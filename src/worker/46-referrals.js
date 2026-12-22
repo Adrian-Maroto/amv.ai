@@ -251,7 +251,7 @@ async function _referralMaybeConvert(env, email) {
      entitlement is read for the anchor - once per invite, on a path that runs
      rarely, which is the right place to spend a read. */
   const refEnt = (await DB.get(env, 'ent', em)) || {};
-  const refPeriod = _periodKeyFor(refEnt.renewedAt, _planOf(refEnt), refEnt.custom);
+  const refPeriod = _periodKeyFor(_periodAnchor(refEnt), _planOf(refEnt), refEnt.custom);
   const used = (await counter(env, `usg:${em}:${refPeriod}`, { op: 'get' })).value || 0;
   if (used < REFERRAL_QUALIFY_TOKENS) return null;
 
@@ -328,6 +328,11 @@ async function referralStatus(request, env) {
    blocked for charging back. The one thing somebody in that position does next
    is pay again. */
 const ENT_CARRY_KEYS = ['refBonus', 'teamId', 'familyOf', 'renewedAt', 'lastEventAt', 'lastEventSrc',
+                        /* When the paid period began (_periodAnchor), how far
+                           Stripe's last paid invoice reaches (the sweep), and
+                           what is owed or was credited for a plan this account
+                           changed away from (50a-plan-change.js). */
+                        'periodAt', 'paidTo', 'planLeft',
                         'blocked', 'blockedReason', 'blockedAt',
                         /* AMV-007: which subscription owns this plan, and the ones that no
                            longer do. Carried like every other fact that must survive a
@@ -554,7 +559,7 @@ async function _billingSubjectOf(env, email, ent){
                 /* The anniversary the allowance window is anchored on. It
                    travels with the subject, so a team member is measured over
                    the TEAM's period rather than opening one of their own. */
-                renewedAt: +e.renewedAt || 0 };
+                renewedAt: _periodAnchor(e) };
   /* THE FAMILY PLAN: the payer and every member draw on ONE allowance, keyed
      by the family (its record is stored under the payer's address). The payer
      is covered by their own plan; a member is covered only while the family
@@ -580,7 +585,7 @@ async function _billingSubjectOf(env, email, ent){
           out.plan = 'family';
           out.customCfg = null;
           out.subject = 'family:' + parent;
-          out.renewedAt = +(pe && pe.renewedAt) || 0;
+          out.renewedAt = _periodAnchor(pe);
           out.familyPayer = parent;
         }
       }
@@ -644,7 +649,7 @@ async function setEntitlement(env, email, plan, extra = {}) {
      an admin edit, several of which can land in the same second after a
      checkout. The one that loses can be the plan somebody just paid for, and
      nothing fails: they simply stay on free. */
-  return _withRecord(env, 'ent', em,
+  const out = await _withRecord(env, 'ent', em,
     async (e, k) => (await DB.get(e, 'ent', k)) || {},
     async () => {},                      // written explicitly below, with the counters
     async (prev) => {
@@ -692,7 +697,8 @@ async function setEntitlement(env, email, plan, extra = {}) {
     return prev;                         // nothing written; the newer state stands
   }
   const ent = { plan, updatedAt: Date.now(), ...extra };
-  delete ent.tieSettled;
+  delete ent.tieSettled; delete ent.periodAt;      // decided below, from what was stated
+  let tookOver = false;
   for (const k of ENT_CARRY_KEYS) if (prev[k] !== undefined && ent[k] === undefined) ent[k] = prev[k];
   if (evtAt && fromProcessor) {
     ent.lastEventAt = evtAt; ent.lastEventSrc = evtSrc;
@@ -706,6 +712,7 @@ async function setEntitlement(env, email, plan, extra = {}) {
       const was = Array.isArray(prev.retiredSubs) ? prev.retiredSubs.slice() : [];
       if (was.indexOf(prev.subId) < 0) was.push(prev.subId);
       ent.retiredSubs = was.slice(-ENT_MAX_RETIRED);
+      tookOver = _planPriceUSD(prev.plan, prev.custom) > 0;
       audit(env, 'entitlement_owner_changed', { email, from: prev.lastEventSrc || '',
         fromSub: prev.subId, to: evtSrc, toSub: evtSub, plan });
     }
@@ -724,7 +731,16 @@ async function setEntitlement(env, email, plan, extra = {}) {
      seat change moves it without a penny changing hands. */
   if ((extra.source === 'stripe' || extra.source === 'paypal') && _planPriceUSD(plan, ent.custom) > 0) {
     ent.renewedAt = Date.now();
+    /* WHERE THE PAID PERIOD BEGAN (_periodAnchor): what the processor states,
+       else what is already known of a subscription that goes on, else now -
+       a new one has just been paid for. Never merely "a message arrived". */
+    const stated = +extra.periodAt || 0;
+    const goesOn = prev.subId === ent.subId && _planPriceUSD(prev.plan, prev.custom) > 0 && _periodAnchor(prev);
+    ent.periodAt = (stated > 0 && stated < Date.now() + 86400000 && stated) || goesOn || evtAt || Date.now();
   }
+  /* What is left of the plan this one replaces, written with the plan itself:
+     one can never be kept without the other. Settled below, off the lock. */
+  if (tookOver) ent.planLeft = (Array.isArray(prev.planLeft) ? prev.planLeft : []).concat([await _planLeftOwed(env, em, prev, ent)]).slice(-PLAN_LEFT_KEEP);
   /* A cancelled or downgraded account has no next charge, and the carry above
      would otherwise hand it the old one - so the billing screen would promise a
      renewal to somebody who has just cancelled. */
@@ -756,6 +772,10 @@ async function setEntitlement(env, email, plan, extra = {}) {
   await _userEvent(env, null, email, 'plan_changed', { plan });
   return ent;
     });
+  /* Outside the lock: settling it is calls to somebody else's server. Any later
+     event for the account tries again what did not finish. */
+  if (_planLeftWaiting(out, Infinity)) await _settlePlanLeft(env, em);
+  return out;
 }
 
 /* AMV-064: a renewal that FAILED must not buy another month of service.
@@ -817,12 +837,12 @@ function _planOf(ent) {
    nothing rather than something reassuring it does not know. */
 function _renewalFromSub(sub) {
   if (!sub || typeof sub !== 'object') return null;
-  const end = +sub.current_period_end || 0;
+  const end = _stripePeriod(sub).end;
   if (!end) return null;
   const iv = sub.items?.data?.[0]?.price?.recurring?.interval || '';
   return {
     autoRenew: !sub.cancel_at_period_end,
-    renewsAt: end * 1000,
+    renewsAt: end,
     cycle: iv === 'year' ? 'year' : (iv === 'month' ? 'month' : ''),
   };
 }
@@ -892,6 +912,7 @@ function _billingState(ent) {
    that a later successful payment restores it exactly. */
 async function _markPastDue(env, email, detail) {
   const em = String(email || '').toLowerCase(); if (!em) return;
+  let elsewhere = false;
   /* AMV-202: THE ONE THAT COSTS A PAYING CUSTOMER THEIR ACCOUNT.
 
      A past-due mark written from a copy read before a payment landed puts that
@@ -903,6 +924,13 @@ async function _markPastDue(env, email, detail) {
     async (e, k, rec) => { if (rec) await DB.put(e, 'ent', k, rec); },
     (rec) => {
       if (rec.plan === 'free') return null;              // nothing to lose
+      /* ONLY THE ONE THAT PAYS FOR THE PLAN CAN BE LATE WITH IT (Dec 21).
+         Trying a bigger plan with a card that is declined is a failed payment
+         on a NEW subscription, and it was held against the plan already paid
+         for: Pro, paid to January 5, was Free a week after somebody's Elite
+         card failed on December 10. The same went for a PayPal agreement that
+         had been replaced and failed later. */
+      if (detail && detail.sub && rec.subId && String(detail.sub) !== String(rec.subId)) { elsewhere = true; return null; }
       if (rec.pastDueSince) return null;                 // keep the FIRST failure date
       rec.pastDueSince = Date.now();
       /* WHY, kept on the record, because the honest sentence differs. A declined
@@ -912,6 +940,7 @@ async function _markPastDue(env, email, detail) {
       if (detail && detail.reason) rec.pastDueReason = String(detail.reason).slice(0, 40);
       return rec;
     });
+  if (elsewhere) { audit(env, 'payment_failed_elsewhere', { email: em, sub: String(detail.sub) }); return; }
   /* Nothing to do is not a failure - the record is written back exactly as it
      was read inside the lock, which changes nothing. */
   if (!ent) return;

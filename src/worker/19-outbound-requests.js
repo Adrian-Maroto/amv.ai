@@ -40,6 +40,9 @@ const OUTBOUND_MAX_HOPS = 5;
 /* A fetch that cannot hang. Everything else here goes through it. */
 function fetchDeadline(url, init, ms){
   const options = Object.assign({}, init || {});
+  /* Every call to Stripe names the version it wants its answer in, here, where
+     no call can forget (44a-stripe-shapes.js). One that names its own keeps it. */
+  if (String(url).startsWith('https://api.stripe.com/')) options.headers = Object.assign({ 'Stripe-Version': STRIPE_EMBED_VERSION }, options.headers || {});
   const timeout = AbortSignal.timeout(Math.max(1000, +ms || OUTBOUND_TIMEOUT_MS));
   const caller = options.signal;
   options.signal = caller ? AbortSignal.any([caller, timeout]) : timeout;

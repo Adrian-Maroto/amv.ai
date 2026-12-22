@@ -90,7 +90,8 @@ section('A different quote from the hosted page');
   await checkout(withPk, { plan: 'elite', cycle: 'month', embedded: true });
   await checkout(withPk, { plan: 'elite', cycle: 'month' });
   ok(sent.length === 2 && sent[0].key && sent[1].key && sent[0].key !== sent[1].key, 'the embedded and hosted sessions never share an idempotency key', sent.map(s => s.key.slice(0, 12)));
-  ok(!sent[1].version && new URLSearchParams(sent[1].body).get('success_url') === 'https://amv.test?upgraded=1', 'not asked for embedded, it is the hosted page as before', sent[1].body.slice(0, 80));
+  /* Every call names the one version now, embedded or not (44a-stripe-shapes.js). */
+  ok(sent[1].version === '2026-03-25.dahlia' && !new URLSearchParams(sent[1].body).has('ui_mode') && new URLSearchParams(sent[1].body).get('success_url') === 'https://amv.test?upgraded=1', 'not asked for embedded, it is the hosted page as before', sent[1].body.slice(0, 80));
 }
 
 section('With no publishable key, the hosted page as before');
@@ -99,7 +100,7 @@ section('With no publishable key, the hosted page as before');
   const r = await checkout(base, { plan: 'pro', cycle: 'year', embedded: true });
   const q = new URLSearchParams(sent[sent.length - 1].body);
   ok(r.status === 200 && /^https:\/\/checkout\.stripe\.test\//.test(r.d.url) && !r.d.clientSecret, 'a hosted page, no client secret', r.d);
-  ok(!q.has('ui_mode') && q.has('success_url') && !sent[sent.length - 1].version, 'and the request is exactly the hosted one', sent[sent.length - 1].body.slice(0, 80));
+  ok(!q.has('ui_mode') && q.has('success_url') && sent[sent.length - 1].version === '2026-03-25.dahlia', 'and the request is exactly the hosted one', sent[sent.length - 1].body.slice(0, 80));
 }
 
 section('Extra usage takes the same payment step');

@@ -20737,7 +20737,9 @@ function _payRenderMethod(method,plan,cycle){
       body.innerHTML='<div class="pay-wallet">'+
         '<button class="pay-wallet-b paypal" id="pay-pp-sub">Subscribe with PayPal →</button>'+
         '<button class="pay-wallet-b venmo" id="pay-vm-sub">Subscribe with Venmo →</button>'+
-        '<p class="pay-note">Sets up a real monthly subscription through PayPal or Venmo. Opens securely, then brings you back.</p></div>';
+        '<p class="pay-note">Sets up a real monthly subscription through PayPal or Venmo. Opens securely, then brings you back.</p><p class="pay-note" id="pay-pp-left" hidden></p></div>';
+      /* Before it is paid: credit from the plan held now is spent at Stripe. */
+      if((loadStr('amv_plan')||'free')!=='free') AMV_API._fetch('/v1/billing/left').then(r=>r.json()).then(d=>{ const p=$('pay-pp-left'); if(p && d && d.credit && d.credit.amount>0){ p.textContent=T('PayPal cannot take off what you have not used of your current plan. It stays on your account for your next payment by card.'); p.hidden=false; } }).catch(e=>_logErr('planLeft',e));
       const go=async ()=>{ const pre=_preopenPay(); try{ const u=await AMV_API.paypalSubscribe(plan,(S.user&&S.user.email)||''); _openExternalPay(u,plan,'paypal',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('PayPal could not start: '+(e.message||'try again'),'error',4500); } };
       on($('pay-pp-sub'),'click',go); on($('pay-vm-sub'),'click',go);
       return;

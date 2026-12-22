@@ -51,22 +51,26 @@ async function stripeSubscribe(request, env){
       body: form({ 'invoice_settings[default_payment_method]':pm }) });
 
     const sr = await fetchDeadline('https://api.stripe.com/v1/subscriptions', { method:'POST', headers:sk,
-      body: form({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.payment_intent' }) });
+      body: form({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.confirmation_secret' }) });
     const sd = await sr.json();
     if(!sr.ok) return json({ error:sd.error?.message || 'subscription failed' }, 402);
 
     // The card may need 3-D Secure. Do NOT grant anything until it is done.
     const status = sd.status;
-    const pi = sd.latest_invoice && sd.latest_invoice.payment_intent;
+    const confirm = sd.latest_invoice && sd.latest_invoice.confirmation_secret;
     if(status !== 'active' && status !== 'trialing'){
       await DB.put(env, 'billing', user.email, Object.assign(rec, { customerId:customer, subId:sd.id, status }));
       audit(env, 'subscribe_pending', { by:user.email, plan, status });
       return json({ ok:false, code:'requires_action', status,
-        clientSecret: (pi && pi.client_secret) || null,
+        clientSecret: (confirm && confirm.client_secret) || null,
         need:'Your bank needs to confirm this payment before the plan starts.' }, 402);
     }
     await DB.put(env, 'billing', user.email, Object.assign(rec, { customerId:customer, subId:sd.id, status }));
-    await setEntitlement(env, user.email, plan);   // authoritative: server grants the plan
+    /* Authoritative: the server grants the plan, and says which subscription
+       pays for it. It said neither whose nor since when, so ending the plan
+       this one replaced (below) looked like the end of the plan itself. */
+    await setEntitlement(env, user.email, plan, Object.assign({ source: 'stripe', sub: sd.id,
+      eventAt: 1000 * (+sd.created || 0) || Date.now(), periodAt: _stripePeriod(sd).anchor }, _renewalFromSub(sd)));
     /* An upgrade is a new subscription on the same customer, and Stripe does
        not know it replaces the old one. Checkout's completion cancels the old
        one; this route never did, so upgrading from the card form billed both

@@ -4209,6 +4209,21 @@ function _periodResetAtFor(renewedAt, plan, customCfg, nowMs) {
 const _periodResetAtOf = (user, nowMs) =>
   _periodResetAtFor(user && user.billingRenewedAt, user && user.plan, user && user.customCfg, nowMs);
 
+/* THE DAY THE PROCESSOR BILLS FROM, WHICH IS NOT THE DAY IT LAST SPOKE (Dec 21).
+
+   The window was anchored on `renewedAt`, which moves whenever a processor says
+   a plan is still paid for - and Stripe says so for things that cost nothing.
+   Turning auto-renew off sends one of those messages and turning it back on
+   sends another, so each press opened a fresh month: one month's price, a full
+   allowance every day, from a switch on the Billing screen.
+
+   So the two facts are two fields. `renewedAt` stays what the renewal sweep
+   reads, the last proof of life. `periodAt` is when the period being paid for
+   began, and it moves only when that does: a new subscription took the plan, or
+   Stripe states a different billing day (setEntitlement). Records written
+   before it existed are measured the way they were. */
+function _periodAnchor(ent) { return +(ent && (ent.periodAt || ent.renewedAt)) || 0; }
+
 /* The key for a billing subject's current allowance window. Takes what it
    needs rather than a whole user, so the cron and the request path - which
    hold different shapes - can both ask the same question. */
@@ -16890,6 +16905,9 @@ const OUTBOUND_MAX_HOPS = 5;
 /* A fetch that cannot hang. Everything else here goes through it. */
 function fetchDeadline(url, init, ms){
   const options = Object.assign({}, init || {});
+  /* Every call to Stripe names the version it wants its answer in, here, where
+     no call can forget (44a-stripe-shapes.js). One that names its own keeps it. */
+  if (String(url).startsWith('https://api.stripe.com/')) options.headers = Object.assign({ 'Stripe-Version': STRIPE_EMBED_VERSION }, options.headers || {});
   const timeout = AbortSignal.timeout(Math.max(1000, +ms || OUTBOUND_TIMEOUT_MS));
   const caller = options.signal;
   options.signal = caller ? AbortSignal.any([caller, timeout]) : timeout;
@@ -17801,22 +17819,26 @@ async function stripeSubscribe(request, env){
       body: form({ 'invoice_settings[default_payment_method]':pm }) });
 
     const sr = await fetchDeadline('https://api.stripe.com/v1/subscriptions', { method:'POST', headers:sk,
-      body: form({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.payment_intent' }) });
+      body: form({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.confirmation_secret' }) });
     const sd = await sr.json();
     if(!sr.ok) return json({ error:sd.error?.message || 'subscription failed' }, 402);
 
     // The card may need 3-D Secure. Do NOT grant anything until it is done.
     const status = sd.status;
-    const pi = sd.latest_invoice && sd.latest_invoice.payment_intent;
+    const confirm = sd.latest_invoice && sd.latest_invoice.confirmation_secret;
     if(status !== 'active' && status !== 'trialing'){
       await DB.put(env, 'billing', user.email, Object.assign(rec, { customerId:customer, subId:sd.id, status }));
       audit(env, 'subscribe_pending', { by:user.email, plan, status });
       return json({ ok:false, code:'requires_action', status,
-        clientSecret: (pi && pi.client_secret) || null,
+        clientSecret: (confirm && confirm.client_secret) || null,
         need:'Your bank needs to confirm this payment before the plan starts.' }, 402);
     }
     await DB.put(env, 'billing', user.email, Object.assign(rec, { customerId:customer, subId:sd.id, status }));
-    await setEntitlement(env, user.email, plan);   // authoritative: server grants the plan
+    /* Authoritative: the server grants the plan, and says which subscription
+       pays for it. It said neither whose nor since when, so ending the plan
+       this one replaced (below) looked like the end of the plan itself. */
+    await setEntitlement(env, user.email, plan, Object.assign({ source: 'stripe', sub: sd.id,
+      eventAt: 1000 * (+sd.created || 0) || Date.now(), periodAt: _stripePeriod(sd).anchor }, _renewalFromSub(sd)));
     /* An upgrade is a new subscription on the same customer, and Stripe does
        not know it replaces the old one. Checkout's completion cancels the old
        one; this route never did, so upgrading from the card form billed both
@@ -23286,6 +23308,7 @@ async function _route(request, env, ctx) {
     '/v1/admin/refunds',        // the refund requests, read-only
     '/v1/spend/buys',           // your purchase receipts, read-only
     '/v1/billing/refund',       // GET says what this account can do; POST acts (see billingRefund)
+    '/v1/billing/left',         // what is left of the plan paid for now (see planLeft)
 
     /* Two routes are a GET and a POST of the same thing: the GET lists, the
        POST changes. Both must be reachable, and the handler decides which it
@@ -23551,6 +23574,7 @@ async function _route(request, env, ctx) {
     case '/v1/stripe/checkout': return stripeCheckout(request, env);
     case '/v1/stripe/portal':   return stripePortal(request, env);
     case '/v1/stripe/auto-renew': return stripeAutoRenew(request, env);
+    case '/v1/billing/left':    return planLeft(request, env);
     case '/v1/billing/refund':  return request.method === 'POST' ? billingRefund(request, env) : billingRefundState(request, env);
     case '/v1/stripe/invoices': return stripeInvoices(request, env);
     case '/v1/stripe/webhook':  return stripeWebhook(request, env, ctx);
@@ -26254,10 +26278,14 @@ async function _eraseAccount(env, email, opt) {
     if (custId && env.STRIPE_SECRET_KEY) {
       const sk = { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY,
                    'Content-Type': 'application/x-www-form-urlencoded' };
-      const ls = await fetchDeadline('https://api.stripe.com/v1/subscriptions?status=active&limit=100&customer=' +
+      /* Every state that can still take money, not only `active`: one past due
+         is retried by Stripe for weeks, after the account is gone. */
+      const ls = await fetchDeadline('https://api.stripe.com/v1/subscriptions?status=all&limit=100&customer=' +
         encodeURIComponent(custId), { headers: sk });
       const ld = await ls.json().catch(() => ({}));
+      if (!ls.ok) cancelFailed++;
       for (const sub of ((ld && ld.data) || [])) {
+        if (_SUB_STILL_BILLS.indexOf(String(sub.status || '')) < 0) continue;
         try {
           const dr = await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub.id),
             { method: 'DELETE', headers: sk });
@@ -26284,23 +26312,11 @@ async function _eraseAccount(env, email, opt) {
   try {
     const ent = await DB.get(env, 'ent', email);
     const ppSub = ent && ent.lastEventSrc === 'paypal' ? String(ent.subId || '') : '';
-    if (ppSub && env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET) {
-      const token = await _paypalToken(env);
-      if (!token) { cancelFailed++; }
-      else {
-        const r = await fetchDeadline(
-          `${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(ppSub)}/cancel`, {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ reason: 'Account deleted at the customer\u2019s request' }),
-          });
-        /* PayPal answers 204 on success, and 422 when the subscription is
-           already cancelled or expired - which is the outcome asked for, so it
-           is not a failure. */
-        if (r.status === 204 || r.ok) cancelled++;
-        else if (r.status === 422) { /* already not billing; nothing to do */ }
-        else cancelFailed++;
-      }
+    /* And one a newer plan replaced that PayPal has not ended yet. */
+    const old = ((ent && ent.planLeft) || []).filter(o => o && o.state === 'owed' && o.src === 'paypal').map(o => o.sub);
+    for (const id of [ppSub].concat(old).filter(Boolean)) {
+      const how = await _endPaypalSub(env, id, 'Account deleted at the customer\u2019s request');
+      if (how === 'ended') cancelled++; else if (how === 'failed') cancelFailed++;
     }
   } catch { cancelFailed++; }
 
@@ -26847,6 +26863,10 @@ async function _refreshTeamPlan(env, email, ent){
       team.plan = (ent && ent.plan) || 'free';   /* sold: paired with pastDueSince below */
       if(ent && ent.pastDueSince) team.pastDueSince = ent.pastDueSince; else delete team.pastDueSince;
       team.customCfg = (ent && ent.custom) || null;
+      /* Cached with the plan it belongs to, as it is when the team is made: it
+         was set there and never again, so a team whose owner changed plans went
+         on being measured over the old plan's month. */
+      team.renewedAt = _periodAnchor(ent);
     });
   }catch(e){ /* the cache refreshes on the next write; never fail a billing event */ }
 }
@@ -26935,7 +26955,7 @@ async function teamCreate(request, env){
   team.plan = ownerEnt.plan || 'free';   /* sold: the lapse rides alongside and _teamPlan applies it at read */
   /* The owner's renewal anniversary, cached with the plan it belongs to, so a
      seat's allowance window is the one the team is actually billed on. */
-  team.renewedAt = +ownerEnt.renewedAt || 0;
+  team.renewedAt = _periodAnchor(ownerEnt);
   if(ownerEnt.pastDueSince) team.pastDueSince = ownerEnt.pastDueSince;
   team.customCfg = ownerEnt.custom || null;
   /* AMV-034: the same three writes, and the same compensation. A team record
@@ -34747,6 +34767,76 @@ const PLAN_FROM_PRICE = (env) => {
 
 // Write a user's entitlement. This is the ONLY way a plan gets set on the
 // server, and it's only ever called from a verified webhook.
+/* ============================================================
+   WHAT STRIPE SENDS, IN EITHER SHAPE (Dec 21)
+
+   A Stripe account answers in the version it was opened with unless a call
+   names another, and an account opened today is several breaking versions past
+   the shapes AMV was written against. Four things it reads had moved:
+
+     the paid period      off the subscription, onto its item
+     the subscription     off an invoice, into invoice.parent
+     the price            off an invoice line, into line.pricing
+     the invoice          off a charge, into a list of invoice payments
+
+   Nothing failed. A missing field is `undefined`, so turning auto-renew off
+   was recorded nowhere, the renewal date never showed, and a refund of an old
+   charge could not say which subscription it was for.
+
+   Two halves. Every call AMV makes names one version (STRIPE_EMBED_VERSION,
+   added in fetchDeadline), so an answer has one shape whatever the account's
+   own is. A webhook is sent in the version its endpoint was made with, which
+   AMV does not choose, so what an EVENT carries is read through the functions
+   here, which know both. Checked against Stripe's own type definitions (its
+   Node SDK 23.4.0), not yet against a live account.
+   ============================================================ */
+function _stripeId(x) { return typeof x === 'string' ? x : (x && x.id) || ''; }
+
+/* When a subscription's paid period runs, and the day it is billed from, in
+   milliseconds; 0 for what the object does not say. The billing day is
+   `billing_cycle_anchor` where it is in the past, because a plan billed on the
+   31st has a period that starts on Feb 28 and is still a plan of the 31st. */
+function _stripePeriod(sub) {
+  const it = (sub && sub.items && sub.items.data && sub.items.data[0]) || {};
+  const start = +(sub && sub.current_period_start) || +it.current_period_start || 0;
+  const end = +(sub && sub.current_period_end) || +it.current_period_end || 0;
+  const day = +(sub && sub.billing_cycle_anchor) || 0;
+  return { start: start * 1000, end: end * 1000, anchor: 1000 * (day && (!start || day <= start) ? day : start) };
+}
+function _invoiceSub(inv) {
+  const p = inv && inv.parent && inv.parent.subscription_details;
+  return _stripeId(inv && inv.subscription) || _stripeId(p && p.subscription);
+}
+function _linePrice(line) {
+  const d = line && line.pricing && line.pricing.price_details;
+  return _stripeId(line && line.price) || _stripeId(d && d.price);
+}
+/* The line that says which plan an invoice paid for. An invoice raised by a
+   change of plan or seats lists what it took back first, at the old price, so
+   the first line named the plan somebody had just left. */
+function _invoiceLine(inv) {
+  const lines = (inv && inv.lines && inv.lines.data) || [];
+  const part = (l) => !!(l.proration || (l.parent && ((l.parent.subscription_item_details || {}).proration || (l.parent.invoice_item_details || {}).proration)));
+  return lines.find(l => l && !part(l) && _linePrice(l)) || lines.find(l => l && +l.amount > 0 && _linePrice(l)) || lines[0] || null;
+}
+/* 'month', 'year' or '' - a line's own price says, or how long it covers. */
+function _lineEvery(line) {
+  const r = line && line.price && line.price.recurring && line.price.recurring.interval;
+  if (r) return String(r);
+  const p = line && line.period, days = p ? (+p.end - +p.start) / 86400 : 0;
+  return days > 300 ? 'year' : days > 26 && days < 33 ? 'month' : '';
+}
+/* Which subscription a charge was for, '' when it was for none. */
+async function _chargeSub(env, charge) {
+  let inv = _stripeId(charge && charge.invoice);
+  const pi = _stripeId(charge && charge.payment_intent);
+  if (!inv && pi) {
+    const q = new URLSearchParams({ 'payment[type]': 'payment_intent', 'payment[payment_intent]': pi, limit: '1' });
+    const list = await _stripeRead(env, 'invoice_payments?' + q.toString());
+    inv = _stripeId(list && list.data && list.data[0] && list.data[0].invoice);
+  }
+  return inv ? _invoiceSub(await _stripeRead(env, 'invoices/' + encodeURIComponent(inv))) : '';
+}
 /* ══════════════════════════════════════════════════════════════════════
    ABUSE / REFUND-FRAUD PROTECTION  (auditor #3)
 
@@ -35211,7 +35301,7 @@ async function _referralMaybeConvert(env, email) {
      entitlement is read for the anchor - once per invite, on a path that runs
      rarely, which is the right place to spend a read. */
   const refEnt = (await DB.get(env, 'ent', em)) || {};
-  const refPeriod = _periodKeyFor(refEnt.renewedAt, _planOf(refEnt), refEnt.custom);
+  const refPeriod = _periodKeyFor(_periodAnchor(refEnt), _planOf(refEnt), refEnt.custom);
   const used = (await counter(env, `usg:${em}:${refPeriod}`, { op: 'get' })).value || 0;
   if (used < REFERRAL_QUALIFY_TOKENS) return null;
 
@@ -35288,6 +35378,11 @@ async function referralStatus(request, env) {
    blocked for charging back. The one thing somebody in that position does next
    is pay again. */
 const ENT_CARRY_KEYS = ['refBonus', 'teamId', 'familyOf', 'renewedAt', 'lastEventAt', 'lastEventSrc',
+                        /* When the paid period began (_periodAnchor), how far
+                           Stripe's last paid invoice reaches (the sweep), and
+                           what is owed or was credited for a plan this account
+                           changed away from (50a-plan-change.js). */
+                        'periodAt', 'paidTo', 'planLeft',
                         'blocked', 'blockedReason', 'blockedAt',
                         /* AMV-007: which subscription owns this plan, and the ones that no
                            longer do. Carried like every other fact that must survive a
@@ -35514,7 +35609,7 @@ async function _billingSubjectOf(env, email, ent){
                 /* The anniversary the allowance window is anchored on. It
                    travels with the subject, so a team member is measured over
                    the TEAM's period rather than opening one of their own. */
-                renewedAt: +e.renewedAt || 0 };
+                renewedAt: _periodAnchor(e) };
   /* THE FAMILY PLAN: the payer and every member draw on ONE allowance, keyed
      by the family (its record is stored under the payer's address). The payer
      is covered by their own plan; a member is covered only while the family
@@ -35540,7 +35635,7 @@ async function _billingSubjectOf(env, email, ent){
           out.plan = 'family';
           out.customCfg = null;
           out.subject = 'family:' + parent;
-          out.renewedAt = +(pe && pe.renewedAt) || 0;
+          out.renewedAt = _periodAnchor(pe);
           out.familyPayer = parent;
         }
       }
@@ -35604,7 +35699,7 @@ async function setEntitlement(env, email, plan, extra = {}) {
      an admin edit, several of which can land in the same second after a
      checkout. The one that loses can be the plan somebody just paid for, and
      nothing fails: they simply stay on free. */
-  return _withRecord(env, 'ent', em,
+  const out = await _withRecord(env, 'ent', em,
     async (e, k) => (await DB.get(e, 'ent', k)) || {},
     async () => {},                      // written explicitly below, with the counters
     async (prev) => {
@@ -35652,7 +35747,8 @@ async function setEntitlement(env, email, plan, extra = {}) {
     return prev;                         // nothing written; the newer state stands
   }
   const ent = { plan, updatedAt: Date.now(), ...extra };
-  delete ent.tieSettled;
+  delete ent.tieSettled; delete ent.periodAt;      // decided below, from what was stated
+  let tookOver = false;
   for (const k of ENT_CARRY_KEYS) if (prev[k] !== undefined && ent[k] === undefined) ent[k] = prev[k];
   if (evtAt && fromProcessor) {
     ent.lastEventAt = evtAt; ent.lastEventSrc = evtSrc;
@@ -35666,6 +35762,7 @@ async function setEntitlement(env, email, plan, extra = {}) {
       const was = Array.isArray(prev.retiredSubs) ? prev.retiredSubs.slice() : [];
       if (was.indexOf(prev.subId) < 0) was.push(prev.subId);
       ent.retiredSubs = was.slice(-ENT_MAX_RETIRED);
+      tookOver = _planPriceUSD(prev.plan, prev.custom) > 0;
       audit(env, 'entitlement_owner_changed', { email, from: prev.lastEventSrc || '',
         fromSub: prev.subId, to: evtSrc, toSub: evtSub, plan });
     }
@@ -35684,7 +35781,16 @@ async function setEntitlement(env, email, plan, extra = {}) {
      seat change moves it without a penny changing hands. */
   if ((extra.source === 'stripe' || extra.source === 'paypal') && _planPriceUSD(plan, ent.custom) > 0) {
     ent.renewedAt = Date.now();
+    /* WHERE THE PAID PERIOD BEGAN (_periodAnchor): what the processor states,
+       else what is already known of a subscription that goes on, else now -
+       a new one has just been paid for. Never merely "a message arrived". */
+    const stated = +extra.periodAt || 0;
+    const goesOn = prev.subId === ent.subId && _planPriceUSD(prev.plan, prev.custom) > 0 && _periodAnchor(prev);
+    ent.periodAt = (stated > 0 && stated < Date.now() + 86400000 && stated) || goesOn || evtAt || Date.now();
   }
+  /* What is left of the plan this one replaces, written with the plan itself:
+     one can never be kept without the other. Settled below, off the lock. */
+  if (tookOver) ent.planLeft = (Array.isArray(prev.planLeft) ? prev.planLeft : []).concat([await _planLeftOwed(env, em, prev, ent)]).slice(-PLAN_LEFT_KEEP);
   /* A cancelled or downgraded account has no next charge, and the carry above
      would otherwise hand it the old one - so the billing screen would promise a
      renewal to somebody who has just cancelled. */
@@ -35716,6 +35822,10 @@ async function setEntitlement(env, email, plan, extra = {}) {
   await _userEvent(env, null, email, 'plan_changed', { plan });
   return ent;
     });
+  /* Outside the lock: settling it is calls to somebody else's server. Any later
+     event for the account tries again what did not finish. */
+  if (_planLeftWaiting(out, Infinity)) await _settlePlanLeft(env, em);
+  return out;
 }
 
 /* AMV-064: a renewal that FAILED must not buy another month of service.
@@ -35777,12 +35887,12 @@ function _planOf(ent) {
    nothing rather than something reassuring it does not know. */
 function _renewalFromSub(sub) {
   if (!sub || typeof sub !== 'object') return null;
-  const end = +sub.current_period_end || 0;
+  const end = _stripePeriod(sub).end;
   if (!end) return null;
   const iv = sub.items?.data?.[0]?.price?.recurring?.interval || '';
   return {
     autoRenew: !sub.cancel_at_period_end,
-    renewsAt: end * 1000,
+    renewsAt: end,
     cycle: iv === 'year' ? 'year' : (iv === 'month' ? 'month' : ''),
   };
 }
@@ -35852,6 +35962,7 @@ function _billingState(ent) {
    that a later successful payment restores it exactly. */
 async function _markPastDue(env, email, detail) {
   const em = String(email || '').toLowerCase(); if (!em) return;
+  let elsewhere = false;
   /* AMV-202: THE ONE THAT COSTS A PAYING CUSTOMER THEIR ACCOUNT.
 
      A past-due mark written from a copy read before a payment landed puts that
@@ -35863,6 +35974,13 @@ async function _markPastDue(env, email, detail) {
     async (e, k, rec) => { if (rec) await DB.put(e, 'ent', k, rec); },
     (rec) => {
       if (rec.plan === 'free') return null;              // nothing to lose
+      /* ONLY THE ONE THAT PAYS FOR THE PLAN CAN BE LATE WITH IT (Dec 21).
+         Trying a bigger plan with a card that is declined is a failed payment
+         on a NEW subscription, and it was held against the plan already paid
+         for: Pro, paid to January 5, was Free a week after somebody's Elite
+         card failed on December 10. The same went for a PayPal agreement that
+         had been replaced and failed later. */
+      if (detail && detail.sub && rec.subId && String(detail.sub) !== String(rec.subId)) { elsewhere = true; return null; }
       if (rec.pastDueSince) return null;                 // keep the FIRST failure date
       rec.pastDueSince = Date.now();
       /* WHY, kept on the record, because the honest sentence differs. A declined
@@ -35872,6 +35990,7 @@ async function _markPastDue(env, email, detail) {
       if (detail && detail.reason) rec.pastDueReason = String(detail.reason).slice(0, 40);
       return rec;
     });
+  if (elsewhere) { audit(env, 'payment_failed_elsewhere', { email: em, sub: String(detail.sub) }); return; }
   /* Nothing to do is not a failure - the record is written back exactly as it
      was read inside the lock, which changes nothing. */
   if (!ent) return;
@@ -35916,6 +36035,7 @@ async function _markPastDue(env, email, detail) {
    message that says we could not CONFIRM the renewal, which is the only thing
    we actually know. */
 const RENEWAL_MAX_AGE_MS = 40 * 24 * 60 * 60 * 1000;   // a month, plus retries, plus room
+const RENEWAL_LATE_MS = 9 * 24 * 60 * 60 * 1000;       // the same room, past a date Stripe gave
 const SWEEP_SYSTEMIC_FRACTION = 0.25;                  // this much at once is not coincidence
 const SWEEP_SYSTEMIC_MIN = 3;                          // and below this there is no pattern to see
 const SWEEP_SCAN_LIMIT = 2000;
@@ -35994,6 +36114,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass = { day, cursor: null, paid: 0, stale: [], staleCount: 0 };
     }
     let read = 0;
+    const unsettled = [];
     /* Within the storage calls one run may make (_opsPerRun, Build 16 audit
        OPS-07): a record read is one call, and a fifth is left for the claims,
        the pass and what the decision writes. The pass carries on next tick. */
@@ -36010,6 +36131,8 @@ async function runRenewalSweep(env, now = Date.now()) {
       }
       for (const row of pg.rows) {
         const e = row.value || {};
+        /* A change of plan whose old half is still open (50a-plan-change.js). */
+        if (unsettled.length < 10 && _planLeftWaiting(e, now - 3600000)) unsettled.push(row.id);
         if (_planPriceUSD(e.plan, e.custom) <= 0) continue;   // nothing is being paid for
         /* Comped, negotiated and owner accounts are granted by a person, not by a
            subscription, so there is no renewal to wait for and never will be. */
@@ -36021,7 +36144,13 @@ async function runRenewalSweep(env, now = Date.now()) {
            this class of defect hides. */
         const lastSeen = e.renewedAt || e.updatedAt || 0;
         if (!lastSeen) continue;                              // cannot judge; do not guess
-        if (now - lastSeen > RENEWAL_MAX_AGE_MS) {
+        /* PAID FOR UNTIL WHEN (Dec 21). A yearly plan has one payment a year,
+           so forty days of silence is how it is meant to look - and this took
+           it for a payment that never came: past due on day 41, Free a week
+           later, with ten and a half months paid for. A plan is late against
+           the date it was paid to, where Stripe has given one. */
+        const paidTo = Math.max(+e.renewsAt || 0, +e.paidTo || 0);
+        if (now - lastSeen > RENEWAL_MAX_AGE_MS && now > paidTo + RENEWAL_LATE_MS) {
           pass.staleCount++;
           if (pass.stale.length < SWEEP_STALE_KEEP) pass.stale.push({ email: row.id, plan: e.plan, lastSeen });
         }
@@ -36029,6 +36158,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass.cursor = pg.next;
       if (!pg.next) break;
     }
+    for (const em of unsettled) await _settlePlanLeft(env, em);
     if (pass.cursor) {
       await env.AMV_KV.put('renewsweep:pass', JSON.stringify(pass), { expirationTtl: 7 * 86400 });
       return { ran: true, partial: true, paid: pass.paid, stale: pass.staleCount, truncated: false };
@@ -36087,13 +36217,15 @@ async function _renewalDecide(env, day, paid, stale, staleCount, truncated) {
   return { ran: true, paid, stale: stale.length, marked: stale.length, truncated };
 }
 
-/* A payment succeeded - the account is current again. */
-async function _clearPastDue(env, email) {
+/* A payment succeeded - the account is current again. `sub` is what was paid,
+   where it is known: paying for something else does not settle the plan. */
+async function _clearPastDue(env, email, sub) {
   const em = String(email || '').toLowerCase(); if (!em) return;
   /* AMV-202: under the record's lock, so clearing the mark cannot write back a
      plan that changed while this was being read. */
   const ent = await _withEnt(env, em, (e) => {
     if (!e || !e.pastDueSince) return null;
+    if (sub && e.subId && String(sub) !== String(e.subId)) return null;
     delete e.pastDueSince;
     return e;
   });
@@ -36117,7 +36249,9 @@ async function getEntitlement(request, env) {
   const ent = converted ? ((await DB.get(env, 'ent', user.email)) || { plan: 'free' }) : ent0;
   // The effective plan is what the client must reflect; `sold` and `billing`
   // explain a mismatch so the app can ask them to fix their card.
-  return json({ ok: true, entitlement: Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' }),
+  const shown = Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' });
+  delete shown.planLeft;                          // the server's own notes on an old plan
+  return json({ ok: true, entitlement: shown,
                 billing: _billingState(ent),
                 renewal: _renewalState(ent),
                 bonusTokens: _bonusTokens(ent),
@@ -36954,9 +37088,14 @@ async function stripeInvoices(request, env) {
   if (!env.STRIPE_SECRET_KEY) return json({ ok: true, invoices: [] });
   const custId = await env.AMV_KV.get(`stripecust:${user.email}`);
   if (!custId) return json({ ok: true, invoices: [] });
-  const r = await fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
-    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
-  });
+  /* With them, any credit this customer holds - what a change of plan gave
+     back (50a-plan-change.js). Not read is not zero: it is simply not shown. */
+  const [r, cus] = await Promise.all([
+    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
+      headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
+    }),
+    _stripeRead(env, 'customers/' + encodeURIComponent(custId)).catch(() => null),
+  ]);
   const d = await r.json();
   if (!r.ok) return json({ error: d.error?.message || 'stripe error' }, 502);
   const invoices = (d.data || []).map(inv => ({
@@ -36964,16 +37103,19 @@ async function stripeInvoices(request, env) {
     number: inv.number || inv.id,
     date: inv.created * 1000,
     amount: _fromMinor(inv.amount_paid != null ? inv.amount_paid : inv.total, inv.currency),
-    currency: (inv.currency || 'usd').toUpperCase(),
+    /* What it was for, before any credit paid part of it. */
+    total: _fromMinor(inv.total != null ? inv.total : inv.amount_paid, inv.currency),
+    currency: (inv.currency || 'usd').toUpperCase(), exp: _minorDigits(inv.currency),
     status: inv.status,
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
     /* Why it was billed and for how long, so Billing can state the price
        somebody really pays - an older price they kept (Dec 15) - from
        Stripe's own invoice rather than the list price. */
     reason: String(inv.billing_reason || ''),
-    interval: String((inv.lines && inv.lines.data && inv.lines.data[0] && inv.lines.data[0].price && inv.lines.data[0].price.recurring && inv.lines.data[0].price.recurring.interval) || ''),
+    interval: _lineEvery(_invoiceLine(inv)),
   }));
-  return json({ ok: true, invoices });
+  const cur = String((cus && cus.currency) || 'usd').toLowerCase(), held = -(+(cus && cus.balance) || 0);
+  return json({ ok: true, invoices, credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
 }
 /* ── Atomic exactly-once guard ─────────────────────────────────────────────
    Money must never be credited, captured or withdrawn twice. Payment providers
@@ -37508,22 +37650,24 @@ async function stripeWebhook(request, env, ctx) {
            somebody who just paid is not left waiting on a second event - and
            the subscription event that follows reads the real quantity off
            Stripe and corrects this if they ever diverge. */
-        const first = { source: 'stripe', sub: obj.subscription };
+        const first = { source: 'stripe', sub: _stripeId(obj.subscription) };
         if (plan === 'team') first.custom = { seats: _teamSeatCount({ seats: obj.metadata?.seats }) };
+        /* Bound first, both directions: what is left of a plan this one
+           replaces is credited to this customer (_settlePlanLeft). */
+        if (obj.customer) await _linkCustomer(env, email, obj.customer);
         await setEntitlement(env, email, plan, { ...first, eventAt: evtAt });
         if (obj.customer) {
-          await _linkCustomer(env, email, obj.customer);   // both directions
           /* The plan they just bought replaces the one they had. Stripe does
              not know that - a Checkout upgrade is a second subscription, not an
              edit - so the old one has to be stopped here or they pay twice. */
-          await _cancelSupersededSubs(env, obj.customer, obj.subscription, email);
+          await _cancelSupersededSubs(env, obj.customer, _stripeId(obj.subscription), email);
         }
         // Record the initial subscription payment so it shows in admin finance
         // even beyond Stripe's own retention window.
         const amt = _fromMinor(obj.amount_total != null ? obj.amount_total : 0, obj.currency);   // minor units of ITS currency (Nov 8 audit FIN-029)
         if (amt > 0) await _recordTxn(env, { provider: 'stripe', email, amount: amt,
           currency: (obj.currency || 'usd').toUpperCase(), kind: plan, status: 'succeeded',
-          ref: obj.subscription || obj.id || '' });
+          ref: _stripeId(obj.subscription) || obj.id || '' });
       }
     } else if (type === 'checkout.session.async_payment_failed') {
       /* The voucher expired, or the direct debit came back. Nothing was granted
@@ -37546,11 +37690,12 @@ async function stripeWebhook(request, env, ctx) {
          account past due (the plan is kept through the grace period, then
          drops to free by itself) so a broken card cannot buy another month. */
       const email = (obj.metadata?.email || '').toLowerCase() || await _emailFromCustomer(env, obj.customer);
-      if (email) await _markPastDue(env, email, { invoice: obj.id || '', attempt: obj.attempt_count || 0 });
+      if (email) await _markPastDue(env, email, { invoice: obj.id || '', attempt: obj.attempt_count || 0, sub: _invoiceSub(obj) });
     } else if (type === 'customer.subscription.updated' || type === 'invoice.paid') {
       // renewal or plan change - re-derive plan from the price
       const email = (obj.metadata?.email || '').toLowerCase() || await _emailFromCustomer(env, obj.customer);
-      const priceId = obj.items?.data?.[0]?.price?.id || obj.lines?.data?.[0]?.price?.id;
+      const line = type === 'invoice.paid' ? _invoiceLine(obj) : null;
+      const priceId = line ? _linePrice(line) : obj.items?.data?.[0]?.price?.id;
       const plan = priceId ? PLAN_FROM_PRICE(env)[String(priceId)] : undefined;
       /* Stripe's own status is the authority on whether this subscription is
          paid for. Granting a plan off the price alone re-granted access to
@@ -37560,7 +37705,7 @@ async function stripeWebhook(request, env, ctx) {
          object IS the subscription; on an invoice it names the one it belongs
          to. Passed through so a message from a subscription that no longer owns
          the plan cannot revoke one the customer is currently paying for. */
-      const subId = (type === 'customer.subscription.updated' ? obj.id : obj.subscription) || '';
+      const subId = (type === 'customer.subscription.updated' ? obj.id : _invoiceSub(obj)) || '';
       /* The first payment of a NEW subscription: whatever it replaces stops
          here. Checkout does this when its session completes; a subscription
          started from the card form in the page, whose bank asked to confirm
@@ -37594,20 +37739,23 @@ async function stripeWebhook(request, env, ctx) {
         if (type === 'customer.subscription.updated') {
           const rn = _renewalFromSub(obj);
           if (rn) { extra.autoRenew = rn.autoRenew; extra.renewsAt = rn.renewsAt; if (rn.cycle) extra.cycle = rn.cycle; }
-        }
+          /* The day it is billed from, which most of these events do not move:
+             the allowance is measured from this and not from the event. */
+          extra.periodAt = _stripePeriod(obj).anchor;
+        } else if (line && line.period && +line.period.end) extra.paidTo = 1000 * +line.period.end;
         if (plan === 'team') {
-          const qty = obj.items?.data?.[0]?.quantity ?? obj.lines?.data?.[0]?.quantity;
+          const qty = obj.items?.data?.[0]?.quantity ?? (line && line.quantity);
           extra.custom = { seats: _teamSeatCount({ seats: qty }) };
         }
         await setEntitlement(env, email, plan, { ...extra, eventAt: evtAt });   // clears pastDueSince
       }
       // Record each recurring renewal payment (invoice.paid carries amount_paid).
       if (type === 'invoice.paid' && email) {
-        await _clearPastDue(env, email);                 // a payment landed: current again
+        await _clearPastDue(env, email, subId);          // a payment landed: current again
         const amt = _fromMinor(obj.amount_paid != null ? obj.amount_paid : 0, obj.currency);
         if (amt > 0) await _recordTxn(env, { provider: 'stripe', email, amount: amt,
           currency: (obj.currency || 'usd').toUpperCase(), kind: (plan || 'renewal'), status: 'succeeded',
-          ref: obj.id || obj.subscription || '' });
+          ref: obj.id || subId || '' });
       }
     } else if (type === 'customer.subscription.deleted') {
       // cancellation/expiry - downgrade to free
@@ -37631,6 +37779,7 @@ async function stripeWebhook(request, env, ctx) {
         const who = await _stripeChargeOwner(env, obj, chargeId);
         if (who.email) {
           await setEntitlement(env, who.email, 'free', { source: 'stripe', disputed: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
+          await _planLeftMove(env, who.email, who.sub, 'back');
           await _abuseRecord(env, who.email, 'dispute', { chargeId: chargeId || obj.id, amount: obj.amount });
           audit(env, 'chargeback', { email: who.email, amount: obj.amount, dispute: obj.id || '', charge: chargeId });
         } else await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId });
@@ -37649,9 +37798,10 @@ async function stripeWebhook(request, env, ctx) {
       audit(env, 'dispute_closed', { email: who.email || '', dispute: obj.id || '', charge: chargeId, outcome });
       if (!who.email) await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId, outcome });
       else if ((outcome === 'won' || outcome === 'warning_closed') && who.sub) {
+        await _planLeftMove(env, who.email, who.sub, 'credited');
         const truth = await _stripeSubTruth(env, who.sub);
         if (truth.plan !== 'free') {
-          await setEntitlement(env, who.email, truth.plan, { source: 'stripe', sub: who.sub, eventAt: evtAt, reinstated: 'dispute_' + outcome });
+          await setEntitlement(env, who.email, truth.plan, { source: 'stripe', sub: who.sub, eventAt: evtAt, periodAt: truth.periodAt, reinstated: 'dispute_' + outcome });
           audit(env, 'dispute_won_reinstated', { email: who.email, plan: truth.plan, sub: who.sub });
         } else audit(env, 'dispute_won_nothing_live', { email: who.email, sub: who.sub, status: truth.status });
       } else if (outcome === 'lost') {
@@ -37690,6 +37840,7 @@ async function stripeWebhook(request, env, ctx) {
         else if (!full) audit(env, 'refund_partial', { email: who.email, charge: charge.id || '', refunded: charge.amount_refunded || 0, of: charge.amount || 0, currency: charge.currency || '' });
         else if (await _claimOnce(env, 'planrefund', charge.id, CLAIM_ONCE_TTL_S)) {
           await setEntitlement(env, who.email, 'free', { source: 'stripe', refunded: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
+          await _planLeftMove(env, who.email, who.sub, 'back');
           await _abuseRecord(env, who.email, 'refund', { chargeId: charge.id, amount: charge.amount_refunded || charge.amount });
           audit(env, 'refund', { email: who.email, amount: charge.amount_refunded || charge.amount });
         }
@@ -37796,7 +37947,7 @@ async function _stripeSubTruth(env, subId){
   const status = String((s && s.status) || 'missing');
   const price = s && s.items && s.items.data && s.items.data[0] && s.items.data[0].price && s.items.data[0].price.id;
   const plan = (status === 'active' || status === 'trialing') && price ? (PLAN_FROM_PRICE(env)[String(price)] || 'free') : 'free';
-  return { plan, status };
+  return { plan, status, periodAt: _stripePeriod(s).anchor };
 }
 /* WHO A DISPUTE OR A REFUND IS ABOUT. A Dispute names a charge and a
    PaymentIntent, never a customer, and its metadata is not AMV's - so the
@@ -37818,10 +37969,7 @@ async function _stripeChargeOwner(env, obj, chargeId){
   }
   const customer = (charge && (typeof charge.customer === 'string' ? charge.customer : charge.customer && charge.customer.id)) || (obj && obj.customer) || '';
   const email = (customer && await _emailFromCustomer(env, customer)) || String((charge && charge.metadata && charge.metadata.email) || '').toLowerCase();
-  let sub = '';
-  const inv = charge && (typeof charge.invoice === 'string' ? charge.invoice : charge.invoice && charge.invoice.id);
-  if (inv) { const i = await _stripeRead(env, 'invoices/' + encodeURIComponent(inv)); sub = String((i && (typeof i.subscription === 'string' ? i.subscription : i.subscription && i.subscription.id)) || ''); }
-  return { email, sub, customer };
+  return { email, sub: await _chargeSub(env, charge), customer };
 }
 /* An event about money that could not be matched to anybody: recorded where
    support reads the audit log, and the operator alerted - never dropped. */
@@ -37852,6 +38000,246 @@ async function _emailFromCustomer(env, customerId) {
   } catch (e) { return ''; }
 }
 
+/* ============================================================
+   CHANGING PLANS: WHAT HAPPENS TO WHAT WAS ALREADY PAID (Dec 21)
+
+   The plan page said "Prorated at checkout". An upgrade is a NEW subscription
+   at full price, and the one it replaced was ended with whatever was left of
+   it gone. A plan paid through PayPal was worse: replaced, it was never ended
+   at all, so both were billed.
+
+   WHAT IS CREDITED: THE PART NOT USED - ITS DAYS OR ITS ALLOWANCE, WHICHEVER
+   IS LESS. Stripe can credit the days by itself (`prorate`), and that was the
+   first version of this. It would have been the most expensive line in AMV: a
+   plan's cost is the AI it runs, and a new plan starts a new allowance, so
+   somebody could use the whole of Elite on the first day, change to Pro and
+   get ninety-seven percent of Elite back, then change up again, for ever. So
+   the days are held against what the server's own meter says was used - the
+   same counter the plan's ceiling and the refund rule read - and AMV states
+   the amount itself, as credit on the Stripe customer, which Stripe takes off
+   their next invoice.
+
+   THE ORDER, chosen for what goes wrong halfway:
+     1. what is owed is written on the entitlement in the same write that moves
+        the plan (setEntitlement), so neither can be kept without the other;
+     2. then, off the lock, the old plan is ended wherever it is billed, the
+        credit is made, and it is read back from Stripe;
+     3. anything that did not finish stays owed. The next event for the account
+        tries again, and so does the daily sweep; after that the owner is told.
+
+   A payment later disputed or refunded takes back the credit it became, and a
+   dispute that is won gives it again.
+
+   A partial refund made by hand in Stripe is not subtracted: it is the owner's
+   own act on one invoice. PayPal cannot carry anything over, and the page says
+   so before anything is paid. Not yet run against a live Stripe account.
+   ============================================================ */
+const PLAN_LEFT_KEEP = 6;                       // changes kept on the record, newest last
+const PLAN_LEFT_TELL_AFTER = 3;                 // tries before the owner is told
+
+function _planLeftWaiting(ent, before) {
+  return !!(ent && Array.isArray(ent.planLeft)) && ent.planLeft.some(o => o && o.state === 'owed' && (+o.at || 0) < before);
+}
+
+/* WHERE A PLAN'S USE IS COUNTED: the counter its ceiling is held against, and
+   the window that counter is for. The payer's own plan, so a seat on somebody
+   else's team is not it; a team's owner spends from the team. */
+async function _planMeter(env, em, ent, at) {
+  const plan = _planOf(ent), custom = (ent && ent.custom) || null;
+  const team = ent && ent.teamId ? await DB.get(env, 'team', ent.teamId) : null;
+  const owns = !!team && String(team.ownerEmail || '').toLowerCase() === em;
+  const subject = owns ? 'team:' + team.id : plan === 'family' ? 'family:' + em : em;
+  const anchor = _periodAnchor(ent);
+  return { key: 'cost:' + subject + ':' + _periodKeyFor(anchor, plan, custom), cap: +_monthlyCeilingUSD({ plan, customCfg: custom }) || 0,
+           from: Date.parse(_periodStartISO(anchor || at, at) + 'T00:00:00Z'), to: _periodResetAtFor(anchor, plan, custom, at) };
+}
+/* What is to be settled for the plan `prev` was. Runs inside the entitlement's
+   lock, so it reads AMV's own storage and nothing else. `carried`: both plans
+   are counted on the same counter - a change on the day the period began - so
+   what was used still counts against the new plan and is not taken twice. */
+async function _planLeftOwed(env, em, prev, next) {
+  const at = Date.now(), was = await _planMeter(env, em, prev, at), now = await _planMeter(env, em, next, at);
+  return Object.assign({ sub: String(prev.subId), src: prev.lastEventSrc || 'stripe', at, state: 'owed', carried: was.key === now.key }, was);
+}
+
+/* The share of a paid period that was not used, 0..1. A month's allowance is
+   worth its days or what is unspent of it, whichever is less; a yearly plan's
+   later months have not begun, and are worth all of themselves. Days are timed
+   from the minute it was paid, not from the midnight an allowance opens at, or
+   changing your mind after five minutes would cost up to a day. */
+function _planUnused(period, o, used) {
+  const MONTH = 30.4375 * 86400000;
+  const months = Math.max(1, Math.round((period.end - period.start) / MONTH));
+  const from = months === 1 ? period.start : Math.max(period.start, o.from), to = months === 1 ? period.end : o.to;
+  const later = Math.max(0, Math.min(months - 1, Math.round((period.end - to) / MONTH)));
+  const days = Math.max(0, Math.min(1, (to - o.at) / Math.max(1, to - from)));
+  return (later + Math.min(days, Math.max(0, 1 - used))) / months;
+}
+
+/* What is left of `sub`, in its currency's smallest unit: { amount, currency,
+   why }. What was paid is read from Stripe's own invoices for this period, so
+   a discount, a plan past due or one never paid for is worth what it was. */
+async function _planLeftAmount(env, sub, o) {
+  const period = _stripePeriod(sub);
+  if (!(period.end > period.start)) throw new Error('Stripe did not say what period the plan is paid for');
+  const list = await _stripeRead(env, 'invoices?' + new URLSearchParams({ subscription: sub.id, status: 'paid', limit: '100',
+    'created[gte]': String(Math.floor(period.start / 1000) - 3600) }).toString());
+  let paid = 0, currency = '';
+  for (const inv of (list && list.data) || []) {
+    paid += (+inv.total || 0) - (+inv.post_payment_credit_notes_amount || 0);
+    currency = currency || String(inv.currency || '').toLowerCase();
+  }
+  if (!(paid > 0) || !currency) return { amount: 0, currency, why: 'unpaid' };
+  const spent = o.carried || !(o.cap > 0) ? 0 : (+((await counter(env, o.key, { op: 'get' })).value) || 0) / o.cap;
+  /* Rounded down, and to a ten where the currency has three decimals, which is
+     what Stripe takes. */
+  const step = _minorDigits(currency) === 3 ? 10 : 1;
+  const amount = Math.floor(paid * _planUnused(period, o, spent) / step) * step;
+  return { amount: Math.max(0, amount), currency, why: amount > 0 ? '' : 'used', used: Math.min(1, spent) };
+}
+
+/* Put `minor` on a Stripe customer's balance - below zero is credit - once for
+   each `mark`, and read it back. A key Stripe forgets after a day is not
+   enough for something tried again tomorrow, so what is already there is
+   looked at first. */
+async function _balanceMove(env, cust, minor, currency, mark, description) {
+  const path = 'customers/' + encodeURIComponent(cust) + '/balance_transactions';
+  const list = await _stripeRead(env, path + '?limit=100');
+  let id = _stripeId(((list && list.data) || []).find(t => t && t.metadata && t.metadata.amv_mark === mark));
+  if (!id) {
+    const r = await fetchDeadline('https://api.stripe.com/v1/' + path, { method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': 'amv-' + mark },
+      body: new URLSearchParams({ amount: String(minor), currency, description, 'metadata[amv_mark]': mark }).toString() });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.id) throw new Error('Stripe did not take the credit (' + r.status + ')');
+    id = d.id;
+  }
+  const back = await _stripeRead(env, path + '/' + encodeURIComponent(id));
+  if (!back || +back.amount !== minor) throw new Error('the credit did not read back');
+  return id;
+}
+
+/* End one PayPal subscription: 'ended', 'already' (PayPal answers 422 when it
+   is no longer billing, which is what was asked for) or 'failed'. */
+async function _endPaypalSub(env, subId, reason) {
+  if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET) return 'failed';
+  try {
+    const token = await _paypalToken(env);
+    if (!token) return 'failed';
+    const r = await fetchDeadline(`${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(subId)}/cancel`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+    return r.ok ? 'ended' : r.status === 422 ? 'already' : 'failed';
+  } catch (e) { return 'failed'; }
+}
+
+/* Settle one change: the old plan stops billing, and what is left of it is
+   credited. Throws when it could not be finished; what it returns is written
+   over the entry. */
+async function _planLeftSettleOne(env, em, o) {
+  if (o.src === 'paypal') {
+    const how = await _endPaypalSub(env, o.sub, 'Replaced by another AMV plan');
+    if (how === 'failed') throw Object.assign(new Error('PayPal did not end the plan'), { billing: true });
+    audit(env, 'paypal_superseded_cancelled', { email: em, sub: o.sub, how });
+    return { state: 'none', why: 'paypal' };
+  }
+  const sub = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(o.sub));
+  if (!sub) return { state: 'none', why: 'gone' };
+  if (_SUB_STILL_BILLS.indexOf(String(sub.status || '')) >= 0) {
+    const dr = await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(o.sub), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY } });
+    if (!dr.ok) throw Object.assign(new Error('Stripe did not end the plan (' + dr.status + ')'), { billing: true });
+    audit(env, 'stripe_superseded_cancelled', { email: em, sub: o.sub, kept: '' });
+  }
+  const left = await _planLeftAmount(env, sub, o);
+  if (!(left.amount > 0)) return { state: 'none', why: left.why };
+  const cust = (await env.AMV_KV.get(`stripecust:${em}`)) || _stripeId(sub.customer);
+  const txn = await _balanceMove(env, cust, -left.amount, left.currency, 'left-' + o.sub, 'What was not used of your last plan');
+  audit(env, 'plan_change_credited', { email: em, sub: o.sub, minor: left.amount, currency: left.currency });
+  return { state: 'credited', amount: left.amount, currency: left.currency, cust, txn, moves: 1 };
+}
+async function _settlePlanLeft(env, email) {
+  const em = String(email || '').toLowerCase();
+  const ent = await DB.get(env, 'ent', em);
+  for (const o of (ent && ent.planLeft) || []) {
+    if (!o || o.state !== 'owed') continue;
+    if (!(await _claimOnce(env, 'planleft', o.sub, 120))) continue;      // another event is settling it now
+    let done = null, failed = null;
+    try { done = await _planLeftSettleOne(env, em, o); }
+    catch (e) { failed = e; }
+    try {
+      await _withEnt(env, em, (rec) => {
+        const mine = ((rec && rec.planLeft) || []).find(x => x && x.sub === o.sub && x.state === 'owed');
+        if (!mine) return null;
+        if (done) { Object.assign(mine, done); for (const k of ['key', 'cap', 'from', 'to', 'carried']) delete mine[k]; }
+        else mine.tries = (+mine.tries || 0) + 1;
+        return rec;
+      });
+    } finally { await _releaseClaim(env, 'planleft', o.sub); }
+    if (!failed) continue;
+    const tries = (+o.tries || 0) + 1;
+    audit(env, 'plan_change_unsettled', { email: em, sub: o.sub, tries, error: String((failed && failed.message) || failed).slice(0, 160) });
+    /* Two plans billing at once is told at once. A credit is tried again first. */
+    if (failed.billing || tries >= PLAN_LEFT_TELL_AFTER) {
+      await alertOnce(env, 'plan_left_' + o.sub, failed.billing
+        ? 'The plan ' + o.sub + ' of ' + em + ' was replaced but could not be ended at ' + (o.src === 'paypal' ? 'PayPal' : 'Stripe') + '. AMV tries again each day; end it there now if you can - this customer is being charged for two plans.'
+        : em + ' changed plans and was told that what they had not used of the old one comes off their next payment, but the credit for ' + o.sub + ' has not gone through after ' + tries + ' tries (' + String(failed.message).slice(0, 120) + '). Check it in Stripe and add it by hand.', 1440);
+    }
+  }
+}
+
+/* The payment behind a credit was taken back (a dispute, a full refund), so
+   the credit is; or a dispute was won, so it is given again. `to` is the state
+   it should end in, so an event delivered twice changes nothing. */
+async function _planLeftMove(env, email, sub, to) {
+  const em = String(email || '').toLowerCase();
+  if (!sub) return;
+  const ent = await DB.get(env, 'ent', em);
+  const o = ((ent && ent.planLeft) || []).find(x => x && x.sub === sub);
+  if (!o) return;
+  if (o.state === 'owed' && to === 'back') {
+    await _withEnt(env, em, (rec) => { const m = rec.planLeft.find(x => x && x.sub === sub); if (!m || m.state !== 'owed') return null; m.state = 'none'; m.why = 'taken_back'; return rec; });
+    return;
+  }
+  if (!(o.amount > 0) || o.state === to || (to === 'credited' && o.state !== 'back')) return;
+  const n = (+o.moves || 1) + 1;
+  await _balanceMove(env, o.cust, to === 'back' ? o.amount : -o.amount, o.currency, 'left-' + sub + '-' + n,
+    to === 'back' ? 'Credit taken back: the payment behind it was returned' : 'Credit given again: the dispute was settled');
+  await _withEnt(env, em, (rec) => { const m = rec.planLeft.find(x => x && x.sub === sub); if (!m) return null; m.state = to; m.moves = n; return rec; });
+  audit(env, to === 'back' ? 'plan_credit_taken_back' : 'plan_credit_given_again', { email: em, sub, minor: o.amount, currency: o.currency });
+}
+
+/* GET /v1/billing/left - what is left of the plan this account pays for now,
+   worked out the way it will be if they change this minute. Reads only. */
+async function planLeft(request, env) {
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  const none = (why) => json({ ok: true, credit: null, why });
+  if (user.teamId && user.teamRole !== 'owner' && String(user.billingSubject || '').startsWith('team:')) return none('team_member');
+  const ent = (await DB.get(env, 'ent', user.email)) || {};
+  const subId = String(ent.subId || '');
+  if (!subId || !(_planPriceUSD(_planOf(ent), ent.custom) > 0)) return none('no_plan');
+  if (ent.lastEventSrc === 'paypal') return none('paypal');
+  if (!env.STRIPE_SECRET_KEY) return none('needs_service');
+  const blocked = await guardAction(env, `planleft:${user.email}`, 20, 200, 'plan quotes');
+  if (blocked) return blocked;
+  try {
+    const sub = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(subId));
+    const cust = await env.AMV_KV.get(`stripecust:${user.email}`), owner = _stripeId(sub && sub.customer);
+    if (!sub || (cust && owner && owner !== cust)) return none('no_plan');
+    if (sub.status !== 'active') return none(sub.status === 'past_due' || sub.status === 'unpaid' ? 'past_due' : 'no_plan');
+    const at = Date.now(), m = await _planMeter(env, user.email, ent, at);
+    /* A new plan's window opens today, so a period that began today is the same one. */
+    const left = await _planLeftAmount(env, sub, Object.assign({ at, carried: m.key.endsWith(':' + new Date(at).toISOString().slice(0, 10)) }, m));
+    if (!(left.amount > 0)) return none(left.why === 'used' ? 'used' : 'none');
+    /* The shape the plan page's own quotes have (public config `prices`). */
+    return json({ ok: true, credit: { amount: left.amount, currency: left.currency, exp: _minorDigits(left.currency) }, plan: _planOf(ent) });
+  } catch (e) {
+    audit(env, 'plan_left_unreadable', { email: user.email, error: String((e && e.message) || e).slice(0, 160) });
+    return none('unreadable');
+  }
+}
 /* =====================================================================
    MARKETPLACE (auditor #12) - community template store.
    Templates are stored as market:<id>; install counts rank them. Publishing
@@ -44453,7 +44841,7 @@ async function paypalWebhook(request, env, ctx) {
     } else if (evt.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED'
             || evt.event_type === 'BILLING.SUBSCRIPTION.SUSPENDED') {
       // Same rule as Stripe: a failed payment does not buy another month.
-      if (email) await _markPastDue(env, email.toLowerCase(), { provider: 'paypal', event: evt.event_type });
+      if (email) await _markPastDue(env, email.toLowerCase(), { provider: 'paypal', event: evt.event_type, sub: ppSub });
     } else if (evt.event_type === 'BILLING.SUBSCRIPTION.ACTIVATED'
             || evt.event_type === 'BILLING.SUBSCRIPTION.RE-ACTIVATED'
             || evt.event_type === 'PAYMENT.SALE.COMPLETED') {
@@ -44486,7 +44874,9 @@ async function paypalWebhook(request, env, ctx) {
           /* renewedAt moves on every successful payment, so the renewal sweep
              sees a live subscription rather than revoking one that is being
              paid for. */
-          if (!cur || cur.plan !== tier || cur.pastDueSince) {
+          /* Paid by something else until now: this subscription takes the plan
+             over, or the end of the old one would end what this one pays for. */
+          if (!cur || cur.plan !== tier || cur.pastDueSince || (ppSub && cur.subId !== ppSub)) {
             await setEntitlement(env, em, tier, { source: 'paypal', eventAt: evtAt, sub: ppSub });
           } else {
             /* AMV-202: a renewal touch-up is still an entitlement write, and a
@@ -44508,7 +44898,7 @@ async function paypalWebhook(request, env, ctx) {
             + (evt.resource?.plan_id || 'none') + '). The customer has PAID and has NOT been granted anything. '
             + 'Check PAYPAL_PLAN_PRO / _ELITE / _ULTRA match the billing plans in PayPal.', 5); } catch (_) {}
         }
-        await _clearPastDue(env, em);
+        await _clearPastDue(env, em, ppSub);
         /* Finished the normal way, so the sweep has nothing to chase. The id is
            the subscription's, which is what _pendStart recorded. */
         await _pendDone(env, evt.resource?.id || '');
@@ -55282,7 +55672,7 @@ async function supportAccount(request, env){
   const conns = (await DB.get(env, CONN_KV, email)) || {};
   let lib = { files: [] }; try { lib = await _libRec(env, email); } catch (e) { lib = { files: [] }; }
   let monthUsed = null;
-  try { monthUsed = +((await counter(env, `usg:${email}:${_periodKeyFor(ent.renewedAt, ent.plan, ent.customCfg)}`, { op: 'get' })).value || 0); } catch (e) { monthUsed = null; }
+  try { monthUsed = +((await counter(env, `usg:${email}:${_periodKeyFor(_periodAnchor(ent), ent.plan, ent.customCfg)}`, { op: 'get' })).value || 0); } catch (e) { monthUsed = null; }
   return json({ ok: true, account: {
     email, created: acct.created || null, name: acct.name ? true : false,
     signIn: { password: !!acct.pwHash, passkeys: Array.isArray(acct.passkeys) ? acct.passkeys.length : 0, authenticator: !!acct.totp, google: !!acct.google },

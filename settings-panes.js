@@ -1907,24 +1907,30 @@ async function _loadInvoices(){
     const d=await r.json();
     if(!el) return;
     const inv=(d&&d.invoices)||[];
+    /* What a change of plan gave back, for as long as it is there to be spent. */
+    const cr=d&&d.credit, had=$('bill-credit'); if(had) had.remove();
+    if(cr && Number.isInteger(cr.amount) && cr.amount>0){
+      const p=document.createElement('p'); p.id='bill-credit'; p.className='bill-credit'; p.setAttribute('role','status');
+      p.textContent=T('Credit on your account: {0}. It comes off your next payment.').replace('{0}',()=>_quoteText(cr)); el.before(p);
+    }
     if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">No invoices yet. Your first payment will show up here.</div>'; return; }
     /* THE PRICE YOU PAY, NOT THE LIST PRICE (Dec 15: Pro $20, Elite $100, and
        people already paying keep their price). The newest full monthly
        charge, in dollars, is what this subscription costs - a prorated
        change or a yearly charge says nothing about the month, so neither is
-       read. */
+       read. The whole of it: a month partly paid from credit costs the same. */
     try{
-      const full=inv.find(v=>v.status==='paid' && v.interval==='month' && /^subscription_(cycle|create)$/.test(v.reason||'') && v.currency==='USD' && v.amount>0);
+      const full=inv.find(v=>v.status==='paid' && v.interval==='month' && /^subscription_(cycle|create)$/.test(v.reason||'') && v.currency==='USD' && (v.total||v.amount)>0), cost=full&&(full.total||full.amount);
       const pe=document.querySelector('.bill-sum-p');
-      if(full && pe && Math.abs(full.amount-(+(PLANS[loadStr('amv_plan')]||{}).price||0))>=0.01)
-        { const per=document.createElement('span'); per.textContent='/ month'; pe.replaceChildren(document.createTextNode('$'+String(+full.amount.toFixed(2))+' '), per); }
+      if(full && pe && Math.abs(cost-(+(PLANS[loadStr('amv_plan')]||{}).price||0))>=0.01)
+        { const per=document.createElement('span'); per.textContent='/ month'; pe.replaceChildren(document.createTextNode('$'+String(+cost.toFixed(2))+' '), per); }
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
       const paid=v.status==='paid';
       return '<div class="bill-inv-row">'+
         '<div class="bill-inv-main"><span class="bill-inv-num">'+escH(v.number)+'</span><span class="bill-inv-date">'+dt+'</span></div>'+
-        '<div class="bill-inv-right"><span class="bill-inv-amt">'+v.currency+' '+v.amount.toFixed(2)+'</span>'+
+        '<div class="bill-inv-right"><span class="bill-inv-amt">'+v.currency+' '+v.amount.toFixed(Number.isInteger(v.exp)?v.exp:2)+'</span>'+
         '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(v.status)+'</span>'+
         (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">Download</a>':'')+
         '</div></div>';
@@ -2369,8 +2375,10 @@ function renderUpgradeView(){
 
      Nothing on it is invented. The monthly price is AMV's; the yearly one is
      a price object the operator made in Stripe, so it says "shown at checkout";
-     tax is the processor's to work out; somebody already paying is prorated,
-     and says so instead of a total they will not be charged. Card details are
+     tax is the processor's to work out; somebody already paying is charged the
+     new plan in full, and what is left of the old one comes off their next
+     payment, which is said with the processor's own figure (_planLeftSay).
+     It used to say "Prorated at checkout", which nothing did. Card details are
      still entered on the processor's hosted page, which this button opens -
      the same one path, openCheckout, as before. */
   const yearly = _upgradeCycle === 'year';
@@ -2407,7 +2415,7 @@ function renderUpgradeView(){
   const qm = quote('month'), qy = quote('year');
   const monthTxt = qm ? fmtQ(qm) : money(P.price), yearTxt = qy ? fmtQ(qy) : '';
   const sumTxt = yearly ? (yearTxt || T('Shown at checkout')) : monthTxt;
-  const due = nowPaid ? T('Prorated at checkout') : sumTxt;
+  const due = sumTxt;
   /* Already on this plan: nothing to buy here. Changing cadence or cancelling
      is done where the subscription lives, which shows the change and its
      price before anything is charged - never a second subscription. */
@@ -2471,7 +2479,9 @@ function renderUpgradeView(){
                (A30): this page cannot know the tax, so it does not call
                the amount the total. */
             + '<div class="upg2-row upg2-total"><dt>' + escH(T('Estimated today, before tax')) + '</dt><dd>' + escH(due) + '</dd></div>'
+            + (nowPaid ? '<div class="upg2-row" id="upg2-left"><dt>' + escH(T('Left on {0}').replace('{0}', PLANS[now].name)) + '</dt><dd>' + escH(T('Off your next payment')) + '</dd></div>' : '')
           + '</dl>'
+          + (nowPaid ? '<p class="upg2-left-say" id="upg2-left-say" role="status">' + escH(_planLeftWords('', now, key)) + '</p>' : '')
           + '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>'
           + (current
             ? '<p class="upg2-current" id="upg-current">' + escH(T('You are already on this plan. To change how often you are billed, or to cancel, use Manage billing - it shows any change and its price before anything is charged.')) + '</p>'
@@ -2487,6 +2497,7 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
+  if (nowPaid) _planLeftSay(now, key);
   /* Back to Main Chat, wherever the upgrade began (A122). */
   on($('upg-back'), 'click', () => { _upgradeFor = ''; setTab('chat'); });
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
@@ -2528,6 +2539,31 @@ function renderUpgradeView(){
   });
 }
 try{ window.renderUpgradeView = renderUpgradeView; }catch(e){}
+/* WHAT HAPPENS TO THE PLAN THEY HAVE (Dec 21, Build 26 A124): in words at
+   once, and with the processor's figure when it answers. `why` is the server's
+   reason for having none. A figure that could not be read leaves the words. */
+function _planLeftWords(why, now, key){
+  const say = why === 'paypal' ? 'Your {0} plan is paid through PayPal. It ends when {1} starts, and what is left of it cannot be carried over.'
+    : why === 'past_due' ? 'Your {0} plan is past due, so nothing is left of it to carry over. It ends when {1} starts.'
+    : why === 'used' ? 'You have used all of what {0} includes this month, so nothing is left to carry over. It ends when {1} starts.'
+    : why === 'none' ? 'Your {0} plan ends when {1} starts.'
+    : 'Your {0} plan ends when {1} starts. What you have not used of it comes off your next payment.';
+  return T(say).replace('{0}', () => PLANS[now].name).replace('{1}', () => PLANS[key].name);
+}
+async function _planLeftSay(now, key){
+  if (!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
+  let d = null;
+  try { const r = await AMV_API._fetch('/v1/billing/left'); d = await r.json(); if (!r.ok) d = null; } catch (e) { console.warn('AMV: what is left of the plan could not be read', e); }
+  const row = $('upg2-left'), words = $('upg2-left-say');
+  /* Another plan may have been picked while this was asked. */
+  if (!row || !words || _upgradeFor !== key || !d) return;
+  const c = d.credit, some = c && Number.isInteger(c.amount) && c.amount > 0;
+  if (some) { row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c)); return; }
+  if (d.why === 'unreadable' || d.why === 'needs_service') return;
+  row.remove();
+  if (d.why === 'team_member' || d.why === 'no_plan') words.remove();
+  else words.textContent = _planLeftWords(d.why || 'none', now, key);
+}
 
 /* THE PAYMENT STEP (owner, Dec 11: "Continue to payment shows the payment
    step with methods ... same everywhere AMV takes payment").

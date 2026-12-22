@@ -351,9 +351,14 @@ async function stripeInvoices(request, env) {
   if (!env.STRIPE_SECRET_KEY) return json({ ok: true, invoices: [] });
   const custId = await env.AMV_KV.get(`stripecust:${user.email}`);
   if (!custId) return json({ ok: true, invoices: [] });
-  const r = await fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
-    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
-  });
+  /* With them, any credit this customer holds - what a change of plan gave
+     back (50a-plan-change.js). Not read is not zero: it is simply not shown. */
+  const [r, cus] = await Promise.all([
+    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
+      headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
+    }),
+    _stripeRead(env, 'customers/' + encodeURIComponent(custId)).catch(() => null),
+  ]);
   const d = await r.json();
   if (!r.ok) return json({ error: d.error?.message || 'stripe error' }, 502);
   const invoices = (d.data || []).map(inv => ({
@@ -361,16 +366,19 @@ async function stripeInvoices(request, env) {
     number: inv.number || inv.id,
     date: inv.created * 1000,
     amount: _fromMinor(inv.amount_paid != null ? inv.amount_paid : inv.total, inv.currency),
-    currency: (inv.currency || 'usd').toUpperCase(),
+    /* What it was for, before any credit paid part of it. */
+    total: _fromMinor(inv.total != null ? inv.total : inv.amount_paid, inv.currency),
+    currency: (inv.currency || 'usd').toUpperCase(), exp: _minorDigits(inv.currency),
     status: inv.status,
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
     /* Why it was billed and for how long, so Billing can state the price
        somebody really pays - an older price they kept (Dec 15) - from
        Stripe's own invoice rather than the list price. */
     reason: String(inv.billing_reason || ''),
-    interval: String((inv.lines && inv.lines.data && inv.lines.data[0] && inv.lines.data[0].price && inv.lines.data[0].price.recurring && inv.lines.data[0].price.recurring.interval) || ''),
+    interval: _lineEvery(_invoiceLine(inv)),
   }));
-  return json({ ok: true, invoices });
+  const cur = String((cus && cus.currency) || 'usd').toLowerCase(), held = -(+(cus && cus.balance) || 0);
+  return json({ ok: true, invoices, credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
 }
 /* ── Atomic exactly-once guard ─────────────────────────────────────────────
    Money must never be credited, captured or withdrawn twice. Payment providers

@@ -137,15 +137,33 @@ section('The subscription is cancelled, not just forgotten');
   globalThis.fetch = async (url, init) => {
     seen.push({ url: String(url), method: (init && init.method) || 'GET' });
     if (/subscriptions\?/.test(String(url)))
-      return { ok: true, json: async () => ({ data: [{ id: 'sub_1' }, { id: 'sub_2' }] }) };
+      return { ok: true, json: async () => ({ data: [{ id: 'sub_1', status: 'active' }, { id: 'sub_2', status: 'active' }, { id: 'sub_late', status: 'past_due' }, { id: 'sub_over', status: 'canceled' }] }) };
     return { ok: true, json: async () => ({ removed: true }) };
   };
   await W.authDeleteAccount(req(), env2);
 
   const cancels = seen.filter(c => c.method === 'DELETE' && /\/subscriptions\//.test(c.url));
-  ok(cancels.length === 2, 'every active subscription is cancelled', cancels.map(c => c.url));
-  ok(cancels.some(c => /sub_1/.test(c.url)) && cancels.some(c => /sub_2/.test(c.url)),
+  ok(cancels.length === 3, 'every subscription that can still charge is cancelled', cancels.map(c => c.url));
+  ok(!cancels.some(c => /sub_over/.test(c.url)), 'and one already over is left', cancels.map(c => c.url));
+  ok(seen.some(c => /subscriptions\?status=all/.test(c.url)), 'because all of them are asked for, not only the active ones', seen.map(c => c.url));
+  ok(cancels.some(c => /sub_1/.test(c.url)) && cancels.some(c => /sub_2/.test(c.url)) && cancels.some(c => /sub_late/.test(c.url)),
      'by id, so none is missed', cancels.length);
+}
+
+section('And at PayPal, with one it was told to replace and has not yet');
+{
+  await seed();
+  const env2 = Object.assign({}, env, { PAYPAL_CLIENT_ID: 'pc', PAYPAL_SECRET: 'ps' });
+  await W.DB.put(env2, 'ent', 'gone@x.com', { plan: 'elite', lastEventSrc: 'paypal', subId: 'I-NOW', planLeft: [
+    { sub: 'I-OLD', src: 'paypal', state: 'owed', at: 1 }, { sub: 'I-ENDED', src: 'paypal', state: 'none', at: 1 }, { sub: 'sub_card', src: 'stripe', state: 'owed', at: 1 }] });
+  const ended = [];
+  globalThis.fetch = async (url) => {
+    if (/oauth2\/token/.test(String(url))) return new Response(JSON.stringify({ access_token: 'T' }), { status: 200 });
+    const m = /billing\/subscriptions\/([^/]+)\/cancel/.exec(String(url)); if (m) { ended.push(m[1]); return new Response(null, { status: 204 }); }
+    return { ok: true, json: async () => ({ removed: true }) };
+  };
+  await W.authDeleteAccount(req(), env2);
+  ok(ended.sort().join() === 'I-NOW,I-OLD', 'the plan they pay for and the one it replaced are both ended, and nothing else is', ended);
 }
 
 section('A cancellation that fails reaches a human');
@@ -161,7 +179,7 @@ section('A cancellation that fails reaches a human');
   console.error = (...a) => logged.push(a.join(' '));
   globalThis.fetch = async (url, init) => {
     if (/subscriptions\?/.test(String(url)))
-      return { ok: true, json: async () => ({ data: [{ id: 'sub_1' }] }) };
+      return { ok: true, json: async () => ({ data: [{ id: 'sub_1', status: 'active' }] }) };
     if ((init && init.method) === 'DELETE') return { ok: false, json: async () => ({}) };
     return { ok: true, json: async () => ({}) };
   };

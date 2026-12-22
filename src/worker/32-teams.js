@@ -119,6 +119,10 @@ async function _refreshTeamPlan(env, email, ent){
       team.plan = (ent && ent.plan) || 'free';   /* sold: paired with pastDueSince below */
       if(ent && ent.pastDueSince) team.pastDueSince = ent.pastDueSince; else delete team.pastDueSince;
       team.customCfg = (ent && ent.custom) || null;
+      /* Cached with the plan it belongs to, as it is when the team is made: it
+         was set there and never again, so a team whose owner changed plans went
+         on being measured over the old plan's month. */
+      team.renewedAt = _periodAnchor(ent);
     });
   }catch(e){ /* the cache refreshes on the next write; never fail a billing event */ }
 }
@@ -207,7 +211,7 @@ async function teamCreate(request, env){
   team.plan = ownerEnt.plan || 'free';   /* sold: the lapse rides alongside and _teamPlan applies it at read */
   /* The owner's renewal anniversary, cached with the plan it belongs to, so a
      seat's allowance window is the one the team is actually billed on. */
-  team.renewedAt = +ownerEnt.renewedAt || 0;
+  team.renewedAt = _periodAnchor(ownerEnt);
   if(ownerEnt.pastDueSince) team.pastDueSince = ownerEnt.pastDueSince;
   team.customCfg = ownerEnt.custom || null;
   /* AMV-034: the same three writes, and the same compensation. A team record

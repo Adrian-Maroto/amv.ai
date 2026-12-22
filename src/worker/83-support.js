@@ -61,7 +61,7 @@ async function supportAccount(request, env){
   const conns = (await DB.get(env, CONN_KV, email)) || {};
   let lib = { files: [] }; try { lib = await _libRec(env, email); } catch (e) { lib = { files: [] }; }
   let monthUsed = null;
-  try { monthUsed = +((await counter(env, `usg:${email}:${_periodKeyFor(ent.renewedAt, ent.plan, ent.customCfg)}`, { op: 'get' })).value || 0); } catch (e) { monthUsed = null; }
+  try { monthUsed = +((await counter(env, `usg:${email}:${_periodKeyFor(_periodAnchor(ent), ent.plan, ent.customCfg)}`, { op: 'get' })).value || 0); } catch (e) { monthUsed = null; }
   return json({ ok: true, account: {
     email, created: acct.created || null, name: acct.name ? true : false,
     signIn: { password: !!acct.pwHash, passkeys: Array.isArray(acct.passkeys) ? acct.passkeys.length : 0, authenticator: !!acct.totp, google: !!acct.google },

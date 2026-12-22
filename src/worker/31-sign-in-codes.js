@@ -1712,10 +1712,14 @@ async function _eraseAccount(env, email, opt) {
     if (custId && env.STRIPE_SECRET_KEY) {
       const sk = { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY,
                    'Content-Type': 'application/x-www-form-urlencoded' };
-      const ls = await fetchDeadline('https://api.stripe.com/v1/subscriptions?status=active&limit=100&customer=' +
+      /* Every state that can still take money, not only `active`: one past due
+         is retried by Stripe for weeks, after the account is gone. */
+      const ls = await fetchDeadline('https://api.stripe.com/v1/subscriptions?status=all&limit=100&customer=' +
         encodeURIComponent(custId), { headers: sk });
       const ld = await ls.json().catch(() => ({}));
+      if (!ls.ok) cancelFailed++;
       for (const sub of ((ld && ld.data) || [])) {
+        if (_SUB_STILL_BILLS.indexOf(String(sub.status || '')) < 0) continue;
         try {
           const dr = await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub.id),
             { method: 'DELETE', headers: sk });
@@ -1742,23 +1746,11 @@ async function _eraseAccount(env, email, opt) {
   try {
     const ent = await DB.get(env, 'ent', email);
     const ppSub = ent && ent.lastEventSrc === 'paypal' ? String(ent.subId || '') : '';
-    if (ppSub && env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET) {
-      const token = await _paypalToken(env);
-      if (!token) { cancelFailed++; }
-      else {
-        const r = await fetchDeadline(
-          `${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(ppSub)}/cancel`, {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ reason: 'Account deleted at the customer\u2019s request' }),
-          });
-        /* PayPal answers 204 on success, and 422 when the subscription is
-           already cancelled or expired - which is the outcome asked for, so it
-           is not a failure. */
-        if (r.status === 204 || r.ok) cancelled++;
-        else if (r.status === 422) { /* already not billing; nothing to do */ }
-        else cancelFailed++;
-      }
+    /* And one a newer plan replaced that PayPal has not ended yet. */
+    const old = ((ent && ent.planLeft) || []).filter(o => o && o.state === 'owed' && o.src === 'paypal').map(o => o.sub);
+    for (const id of [ppSub].concat(old).filter(Boolean)) {
+      const how = await _endPaypalSub(env, id, 'Account deleted at the customer\u2019s request');
+      if (how === 'ended') cancelled++; else if (how === 'failed') cancelFailed++;
     }
   } catch { cancelFailed++; }
 

@@ -33,6 +33,7 @@
    message that says we could not CONFIRM the renewal, which is the only thing
    we actually know. */
 const RENEWAL_MAX_AGE_MS = 40 * 24 * 60 * 60 * 1000;   // a month, plus retries, plus room
+const RENEWAL_LATE_MS = 9 * 24 * 60 * 60 * 1000;       // the same room, past a date Stripe gave
 const SWEEP_SYSTEMIC_FRACTION = 0.25;                  // this much at once is not coincidence
 const SWEEP_SYSTEMIC_MIN = 3;                          // and below this there is no pattern to see
 const SWEEP_SCAN_LIMIT = 2000;
@@ -111,6 +112,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass = { day, cursor: null, paid: 0, stale: [], staleCount: 0 };
     }
     let read = 0;
+    const unsettled = [];
     /* Within the storage calls one run may make (_opsPerRun, Build 16 audit
        OPS-07): a record read is one call, and a fifth is left for the claims,
        the pass and what the decision writes. The pass carries on next tick. */
@@ -127,6 +129,8 @@ async function runRenewalSweep(env, now = Date.now()) {
       }
       for (const row of pg.rows) {
         const e = row.value || {};
+        /* A change of plan whose old half is still open (50a-plan-change.js). */
+        if (unsettled.length < 10 && _planLeftWaiting(e, now - 3600000)) unsettled.push(row.id);
         if (_planPriceUSD(e.plan, e.custom) <= 0) continue;   // nothing is being paid for
         /* Comped, negotiated and owner accounts are granted by a person, not by a
            subscription, so there is no renewal to wait for and never will be. */
@@ -138,7 +142,13 @@ async function runRenewalSweep(env, now = Date.now()) {
            this class of defect hides. */
         const lastSeen = e.renewedAt || e.updatedAt || 0;
         if (!lastSeen) continue;                              // cannot judge; do not guess
-        if (now - lastSeen > RENEWAL_MAX_AGE_MS) {
+        /* PAID FOR UNTIL WHEN (Dec 21). A yearly plan has one payment a year,
+           so forty days of silence is how it is meant to look - and this took
+           it for a payment that never came: past due on day 41, Free a week
+           later, with ten and a half months paid for. A plan is late against
+           the date it was paid to, where Stripe has given one. */
+        const paidTo = Math.max(+e.renewsAt || 0, +e.paidTo || 0);
+        if (now - lastSeen > RENEWAL_MAX_AGE_MS && now > paidTo + RENEWAL_LATE_MS) {
           pass.staleCount++;
           if (pass.stale.length < SWEEP_STALE_KEEP) pass.stale.push({ email: row.id, plan: e.plan, lastSeen });
         }
@@ -146,6 +156,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass.cursor = pg.next;
       if (!pg.next) break;
     }
+    for (const em of unsettled) await _settlePlanLeft(env, em);
     if (pass.cursor) {
       await env.AMV_KV.put('renewsweep:pass', JSON.stringify(pass), { expirationTtl: 7 * 86400 });
       return { ran: true, partial: true, paid: pass.paid, stale: pass.staleCount, truncated: false };
@@ -204,13 +215,15 @@ async function _renewalDecide(env, day, paid, stale, staleCount, truncated) {
   return { ran: true, paid, stale: stale.length, marked: stale.length, truncated };
 }
 
-/* A payment succeeded - the account is current again. */
-async function _clearPastDue(env, email) {
+/* A payment succeeded - the account is current again. `sub` is what was paid,
+   where it is known: paying for something else does not settle the plan. */
+async function _clearPastDue(env, email, sub) {
   const em = String(email || '').toLowerCase(); if (!em) return;
   /* AMV-202: under the record's lock, so clearing the mark cannot write back a
      plan that changed while this was being read. */
   const ent = await _withEnt(env, em, (e) => {
     if (!e || !e.pastDueSince) return null;
+    if (sub && e.subId && String(sub) !== String(e.subId)) return null;
     delete e.pastDueSince;
     return e;
   });
@@ -234,7 +247,9 @@ async function getEntitlement(request, env) {
   const ent = converted ? ((await DB.get(env, 'ent', user.email)) || { plan: 'free' }) : ent0;
   // The effective plan is what the client must reflect; `sold` and `billing`
   // explain a mismatch so the app can ask them to fix their card.
-  return json({ ok: true, entitlement: Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' }),
+  const shown = Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' });
+  delete shown.planLeft;                          // the server's own notes on an old plan
+  return json({ ok: true, entitlement: shown,
                 billing: _billingState(ent),
                 renewal: _renewalState(ent),
                 bonusTokens: _bonusTokens(ent),

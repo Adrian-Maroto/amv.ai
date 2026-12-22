@@ -954,6 +954,7 @@ async function _route(request, env, ctx) {
     '/v1/admin/refunds',        // the refund requests, read-only
     '/v1/spend/buys',           // your purchase receipts, read-only
     '/v1/billing/refund',       // GET says what this account can do; POST acts (see billingRefund)
+    '/v1/billing/left',         // what is left of the plan paid for now (see planLeft)
 
     /* Two routes are a GET and a POST of the same thing: the GET lists, the
        POST changes. Both must be reachable, and the handler decides which it
@@ -1219,6 +1220,7 @@ async function _route(request, env, ctx) {
     case '/v1/stripe/checkout': return stripeCheckout(request, env);
     case '/v1/stripe/portal':   return stripePortal(request, env);
     case '/v1/stripe/auto-renew': return stripeAutoRenew(request, env);
+    case '/v1/billing/left':    return planLeft(request, env);
     case '/v1/billing/refund':  return request.method === 'POST' ? billingRefund(request, env) : billingRefundState(request, env);
     case '/v1/stripe/invoices': return stripeInvoices(request, env);
     case '/v1/stripe/webhook':  return stripeWebhook(request, env, ctx);
