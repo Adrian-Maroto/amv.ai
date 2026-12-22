@@ -32115,12 +32115,12 @@ async function gamePage(request, env, id) {
   const nonce = _randId(16);
   const title = _shareEsc(g.title || 'Game');
   const qs = (g.prompts || []).map(p =>
-    '<div class="q" data-q="' + _shareEsc(p.id) + '">' +
+    '<div class="q" data-q="' + _shareEsc(p.id) + '"' + _rtlAttr(p.text) + '>' +
       '<div class="qt">' + _shareEsc(p.text) + '</div>' +
       (Array.isArray(p.options) && p.options.length
         ? '<div class="opts">' + p.options.map(o =>
             '<button type="button" class="opt" data-v="' + _shareEsc(o) + '">' + _shareEsc(o) + '</button>').join('') + '</div>'
-        : '<input class="ans" maxlength="280" placeholder="Your answer">') +
+        : '<input class="ans" maxlength="280" dir="auto" placeholder="Your answer">') +
     '</div>').join('');
 
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -32146,9 +32146,9 @@ async function gamePage(request, env, id) {
     '.row:last-child{border-bottom:0}.win{color:#7dd88f;font-weight:600}' +
     '.foot{margin-top:28px;color:#9aa0aa;font-size:12px;text-align:center}' +
     '</style></head><body><div class="wrap">' +
-    '<h1>' + title + '</h1>' +
+    '<h1' + _rtlAttr(g.title) + '>' + title + '</h1>' +
     '<p class="sub" id="sub">Join to play. No account needed.</p>' +
-    '<div id="joinbox"><input class="nick" id="nick" maxlength="24" placeholder="Your name" autocomplete="off">' +
+    '<div id="joinbox"><input class="nick" id="nick" maxlength="24" dir="auto" placeholder="Your name" autocomplete="off">' +
     '<button class="go" id="joinbtn">Join</button></div>' +
     '<div id="playbox" hidden>' + qs + '<button class="go" id="send">Send answers</button></div>' +
     '<div id="resbox" hidden></div>' +
@@ -32163,7 +32163,7 @@ async function gamePage(request, env, id) {
     'function post(n,b){return fetch("/v1/game/"+n,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}})})}' +
     'function vals(){var o={};document.querySelectorAll(".q").forEach(function(q){var k=q.getAttribute("data-q");var s=q.querySelector(\'.opt[aria-pressed="true"]\');var i=q.querySelector(".ans");var v=s?s.getAttribute("data-v"):(i?i.value:"");if(v)o[k]=v});return o}' +
     'document.querySelectorAll(".opts").forEach(function(g){g.addEventListener("click",function(e){var b=e.target.closest(".opt");if(!b)return;g.querySelectorAll(".opt").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")})});' +
-    'function showResults(g){var h="";Object.keys(g.results&&g.results.tally||{}).forEach(function(k){var t=g.results.tally[k];h+=\'<div class="res"><div class="qt">\'+esc(t.text)+\'</div>\';(t.ranked||[]).forEach(function(r,i){h+=\'<div class="row"><span class="\'+(i===0&&!t.tied?"win":"")+\'">\'+esc(r.value)+\'</span><span>\'+r.votes+\'</span></div>\'});h+="</div>"});$("resbox").innerHTML=h;$("resbox").hidden=false;$("playbox").hidden=true;$("joinbox").hidden=true;$("sub").textContent=(g.results?g.results.answered:0)+" answered";}' +
+    'function showResults(g){var h="";Object.keys(g.results&&g.results.tally||{}).forEach(function(k){var t=g.results.tally[k];h+=\'<div class="res"><div class="qt" dir="auto">\'+esc(t.text)+\'</div>\';(t.ranked||[]).forEach(function(r,i){h+=\'<div class="row"><span dir="auto" class="\'+(i===0&&!t.tied?"win":"")+\'">\'+esc(r.value)+\'</span><span>\'+r.votes+\'</span></div>\'});h+="</div>"});$("resbox").innerHTML=h;$("resbox").hidden=false;$("playbox").hidden=true;$("joinbox").hidden=true;$("sub").textContent=(g.results?g.results.answered:0)+" answered";}' +
     'function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}' +
     'function refresh(){return post("state",{id:ID,token:tok}).then(function(d){var g=d&&d.game;if(!g)return;if(g.state==="revealed"){showResults(g);return}' +
     'if(tok){$("joinbox").hidden=true;$("playbox").hidden=false;' +

@@ -57,5 +57,14 @@ section('The page a shared chat opens on');
   ok(/\.md ul,\.md ol\{padding-inline-start:22px\}/.test(h) && /blockquote\{border-inline-start/.test(h) && /\.md pre\{direction:ltr/.test(h) && !/text-align:left\}\.md \.pc/.test(h), 'with numbers and bars on the side the text starts from', true);
 }
 
+section('The page a shared game opens on');
+{
+  const w = await world('host@test.com');
+  const s = await w.post('/v1/game/create', { title: 'ليلة الألعاب', prompts: [{ text: 'ما هو فيلمك المفضل؟' }, { text: 'Which day suits you?', options: ['Friday', 'Saturday'] }] });
+  const r = await W.default.fetch(new Request('https://api.amv.test/g/' + s.d.id), w.env, { waitUntil() {}, passThroughOnException() {} }), h = await r.text();
+  ok(/<h1 dir="rtl">/.test(h) && /<div class="q" data-q="q0" dir="rtl">/.test(h) && /<div class="q" data-q="q1">/.test(h), 'its name and each question read their own way', h.match(/<(?:h1|div class="q")[^>]*>/g));
+  ok((h.match(/<input[^>]*>/g) || []).every(x => / dir="auto"/.test(x)) && /class="qt" dir="auto"/.test(h), 'so does an answer, as it is typed and when all are shown', h.match(/<input[^>]*>/g));
+}
+
 if (report('a-result-email-and-a-shared-page-read-the-right-way') > 0) process.exitCode = 1;
 done();

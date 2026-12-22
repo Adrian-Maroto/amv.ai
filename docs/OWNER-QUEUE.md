@@ -653,6 +653,20 @@ payments are off on the live site.
     the dead one. It replaces it now, with everything the old one was allowed to do.
 36. **Next in Crew:** a letter that cancels a subscription is still handed to your mail app. It
     could go out the same way as a job's draft: from your own mailbox, at your press.
+37. **(Done Dec 22.) Arabic, Urdu, Hebrew and Persian read the right way round.** Lists had lost
+    their numbers off the edge, table columns touched, a close button sat on a title, menus opened
+    away from their buttons, and a sentence in Arabic on an English screen had its full stop at the
+    wrong end. The whole app is the mirror of the English one now, each text reads its own way
+    wherever it is, and so do Word, Excel and PowerPoint files, the emails a job sends and the pages
+    a share link opens. English did not move: 30,000 things on 37 screens were compared before and
+    after. Checked by me, not yet by somebody who reads these languages.
+38. **(Done Dec 22.) A page opened from an answer leaves the chat its room.** It lay over half of the
+    message box on every computer up to 1600 wide, in every language, and stayed there over the
+    next chat, a new one, Crew and Settings. The chat stands beside it now, the menu shows its icons
+    while there is little room, and it closes when you leave its chat. On a phone and a small tablet
+    it is the whole screen. Its words and its share window are in the person's language.
+39. **Still in English only, for people without an account:** the page a shared game opens on, and
+    the one that says a link is no longer there.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

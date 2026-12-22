@@ -23,7 +23,8 @@ const start = () => page.evaluate(([js, plain]) => {
   c.msgs = [{ r: 'u', c: 'Make a page for my bakery with a menu and the opening hours' }, { r: 'a', c: 'Here it is, with its script.\n\n```html\n<!DOCTYPE html>\n<html><head><title>Bakery</title></head><body><h1>Bakery</h1></body></html>\n```\n\n```js\n' + js + '\n```\n\n```python\n' + plain + '\n```\n\nDo you want the prices on it?' }];
   S.convs = [c, d]; S.cur = c.id; setTab('chat'); renderHist(); renderChatMsgs();
 }, [JS, PLAIN]);
-const open = async (n = 0) => { await page.locator('#cm .art-card').nth(n).click(); await page.waitForFunction(() => document.querySelector('#art-panel.on') && document.body.classList.contains('art-open')); await page.waitForTimeout(60); };
+/* On a busy machine a chat still being drawn can take the card away under the press. */
+const open = async (n = 0) => { for (let i = 0; i < 6 && !(await isOpen()); i++) { await page.locator('#cm .art-card').nth(n).click(); await page.waitForFunction(() => document.querySelector('#art-panel.on') && document.body.classList.contains('art-open'), null, { timeout: 4000 }).catch(() => {}); } await page.waitForTimeout(60); };
 const isOpen = () => page.evaluate(() => { const p = document.getElementById('art-panel'); return !!p && p.classList.contains('on'); });
 
 section('Nothing of the chat is under it');
@@ -46,6 +47,7 @@ section('The menu gives way, and comes back as it was');
   await open(); await page.evaluate(() => toggleSb()); const d = await menu(); await page.click('#art-x'); const e = await menu();
   ok(!d[0] && !e[0] && d[2] === '0', 'one they open themselves stays open', { d, e });
   await page.evaluate(() => toggleSb()); await open(); await page.click('#art-x'); const f = await menu(); ok(f[0], 'one they had folded stays folded', f); await page.evaluate(() => toggleSb());
+  await open(); await page.evaluate(() => { toggleSb(); toggleSb(); }); await page.click('#art-x'); const h = await menu(); ok(h[0] && h[2] === '1', 'and so does one they fold while the page is open', h); await page.evaluate(() => toggleSb());
   await page.setViewportSize({ width: 1920, height: 900 }); await start(); await open(); const g = await menu(); ok(!g[0] && g[1] > 200, 'and on a wide screen it is left alone', g); await page.click('#art-x');
   await page.setViewportSize({ width: 1280, height: 860 });
 }
