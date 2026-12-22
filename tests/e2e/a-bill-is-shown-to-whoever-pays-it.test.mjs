@@ -80,6 +80,9 @@ section('Plans: nothing is offered that would be paid for and never used');
   const o = await at({ plan: 'team', own: 'team', sold: 'team' }); ok(o.b.pro === 'Switch to Pro' && o.b.elite === 'Switch to Elite' && o.b.ultra === 'Get Ultra' && o.b.free === 'Switch to Free' && !/seat in the team/.test(o.sub), 'the owner can change to any of them', o);
   const p = async (key, e, left) => run(async ([key, e, left]) => { await bill(e); const f = AMV_API._fetch; AMV_API._fetch = async (x, y) => x === '/v1/billing/left' ? new Response(JSON.stringify(left || { ok: true, credit: null, why: 'team_member', people: 1 })) : f(x, y); openUpgrade(key, undefined, 'month'); await wait(250); AMV_API._fetch = f; const t = (s) => { const n = document.querySelector(s); return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; }; return { covered: t('#upg-covered'), pay: t('#upg-pay'), left: t('#upg2-left'), say: t('#upg2-left-say'), cur: t('#upg-current') }; }, [key, e, left]);
   const pro = await p('pro', { plan: 'team', via: 'team' }); ok(/^Your seat in the team would be used instead of this plan, so you would be paying for something you could not use\. To buy it for yourself, leave the team first\.$/.test(pro.covered) && !pro.pay && !pro.left && !pro.say, 'reached another way, its page says why, and has no button to pay', pro);
+  const mine = await p('pro', { plan: 'team', via: 'team', own: 'pro', sold: 'pro' }); ok(/^You also pay for Pro yourself, but it is not used while you have this plan\. You can cancel it in Billing\.$/.test(mine.covered) && !mine.pay, 'its page for somebody who has it already', mine);
+  const tbl = await run(async () => { await bill({ plan: 'team', via: 'team' }); openPlanCompare('pro'); await wait(150); const o = [...document.querySelectorAll('.pc-go')].map(b => b.textContent + (b.disabled ? ' (off)' : '')); closeOvr(); await bill({ plan: 'team', own: 'team', sold: 'team' }); openPlanCompare('pro'); await wait(150); const w = [...document.querySelectorAll('.pc-go')].map(b => b.textContent); closeOvr(); return { o, w }; });
+  ok(tbl.o.join('|') === 'Your team covers you (off)|Your team covers you (off)|Your team covers you (off)|Get Ultra' && tbl.w.join('|') === 'Switch to Free|Switch to Pro|Switch to Elite|Get Ultra', 'and the same in the comparison', tbl);
   const ul = await p('ultra', { plan: 'team', via: 'team' }); ok(!ul.covered && ul.pay && !ul.left && !ul.say, 'a bigger one can be bought, and nobody is told the team’s plan ends', ul);
   const two = await p('ultra', { plan: 'team', via: 'team', own: 'pro', sold: 'pro' }, { ok: true, credit: { amount: 900, currency: 'usd', exp: 2 }, people: 1 }); ok(two.left === 'Left on Proabout $9.00' && /^Your Pro plan ends when Ultra starts\./.test(two.say), 'with one of their own, it is that one that ends', two);
   const boss = { plan: 'team', own: 'team', sold: 'team' }, left = (people) => ({ ok: true, credit: null, why: 'none', people });
@@ -117,6 +120,17 @@ section('When it could not be done, it does not say it was');
   }
   const free = await run(async () => { await bill({ plan: 'pro', own: 'pro', sold: 'pro' }); openCheckout('free'); await wait(400); return { plan: loadStr('amv_plan'), pane: S.settingsPane, tab: S.tab }; });
   ok(free.plan === 'pro' && free.pane === 'billing', 'and choosing Free anywhere leads here, and changes nothing by itself', free);
+}
+
+section('Opened again, before the server has answered');
+{
+  /* The page set the plan again as it started and forgot whose it was, so until the
+     server answered - or for as long as it was offline - somebody in a seat was
+     shown a price and a Cancel button for the owner's plan. */
+  await run(async () => { await bill({ plan: 'team', via: 'team' }); localStorage.setItem('amv_user', JSON.stringify({ name: 'Ann', email: 'ann@x.com', ini: 'A' })); });
+  await page.reload(); await page.waitForFunction(() => typeof S === 'object' && S.user && S.user.email === 'ann@x.com' && typeof _planVia === 'function', null, { timeout: 15000 }); await page.waitForTimeout(600);
+  const r = await run(async () => { setTab('billing'); await new Promise(r => setTimeout(r, 900)); const t = (s) => { const n = document.querySelector('#vc ' + s); return n && n.offsetParent ? n.textContent.replace(/\s+/g, ' ').trim() : ''; }; return { plan: loadStr('amv_plan'), via: _planVia(), name: t('.bill-sum-n'), price: t('.bill-sum-p'), sub: t('.bill-sum-sub'), cancel: t('#bill-cancel') }; });
+  ok(r.plan === 'team' && r.via === 'team' && r.name === 'Team' && !r.price && !r.cancel && /The team’s owner pays for it/.test(r.sub), 'still the team’s plan, and still nothing to pay or cancel', r);
 }
 
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));

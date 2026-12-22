@@ -416,10 +416,10 @@ const PLAN_TIERS={
 /* '' when this account pays for its own plan; 'team' or 'family' when the plan
    comes with somebody else's, as the server says (/v1/entitlement). */
 function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
-/* The plan this account pays for itself, which a seat stands in front of. */
 /* A plan's name as this screen writes it: "Team" is "Equipo" in its own heading,
    so a sentence about it says Equipo too. */
 function _planName(p){ return T((PLANS[p]||PLANS.free).name); }
+/* The plan this account pays for itself, which a seat stands in front of. */
 function _planPaid(){ return _planVia() ? ((S.bill&&S.bill.own)||'free') : (loadStr('amv_plan')||'free'); }
 /* How high a plan stands, as the server ranks it (_planRankOf). */
 function _planRank(p){ p=p||loadStr('amv_plan')||'free'; return p==='custom' ? _customRank() : (PLAN_RANK[p]||0); }
