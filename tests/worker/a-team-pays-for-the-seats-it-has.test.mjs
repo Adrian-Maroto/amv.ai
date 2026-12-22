@@ -19,7 +19,7 @@ const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', 
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'seats.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { stripeWebhook, setEntitlement, teamSeats, teamGet, _billingSubjectOf, _periodKeyFor, _monthlyCeilingUSD, _baseLimits, _teamSeatCount, _teamPoolSeats, _teamSeatsSold, counter, DB };
+export { stripeWebhook, setEntitlement, teamSeats, teamGet, _billingSubjectOf, _periodKeyFor, _monthlyCeilingUSD, _baseLimits, _teamSeatCount, _teamPoolSeats, _teamSeatsSold, _claimOnce, _releaseClaim, counter, DB };
 export function __setUser(fn){ requireUser = fn; }
 export function __setVerify(fn){ verifyStripeSignature = fn; }
 `);
@@ -142,9 +142,12 @@ section('A year, and two presses at once');
   await seats(6); ok(await cap() > PER * 4 && await cap() < PER * 6, 'with the part of this month', await cap()); clock.at('2027-04-06T00:00:00Z'); ok(near(await cap(), PER * 6, 0.01), 'and whole months after it', await cap());
   fresh(); const t = await buy(4); const both = await Promise.all([seats(6), seats(6)]);
   ok(both.filter(r => r.ok).length >= 1 && t.qty === 6 && Object.values(S.invoices).filter(i => i.reason === 'subscription_update').length === 1, 'pressed twice, charged once', both.map(r => r.code || 'ok'));
+  /* While one change is on its way to Stripe, another waits. */
+  clock.mins(2); await W._claimOnce(env, 'teamseats', ME, 60); const wait = await seats(9); ok(wait.status === 409 && wait.code === 'busy' && t.qty === 6, 'and one change at a time', wait); await W._releaseClaim(env, 'teamseats', ME); ok((await seats(9)).ok && t.qty === 9, 'then the next', t.qty);
   /* A dispute that is won gives back the team it was, not the smallest one there is. */
   fresh(); const d = await buy(12); const inv = S.invoices[d.latest], dp = { id: 'dp_1', charge: inv.charge, payment_intent: inv.pi, amount: 1, currency: 'usd' };
-  await hook('charge.dispute.created', dp); clock.days(1); await hook('charge.dispute.closed', Object.assign({ status: 'won' }, dp)); ok((await ent()).plan === 'team' && W._teamSeatCount((await ent()).custom) === 12, 'twelve seats, not three', (await ent()).custom);
+  await hook('charge.dispute.created', dp); ok((await ent()).plan === 'free', 'a dispute takes the plan away, even in the second it was bought', (await ent()).plan);
+  clock.days(1); await hook('charge.dispute.closed', Object.assign({ status: 'won' }, dp)); ok((await ent()).plan === 'team' && W._teamSeatCount((await ent()).custom) === 12, 'twelve seats, not three', (await ent()).custom);
   ok(S.unpinned.length === 0, 'and every call named its version', S.unpinned);
 }
 if (report() > 0) process.exitCode = 1;

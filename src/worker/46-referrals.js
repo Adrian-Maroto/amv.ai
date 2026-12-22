@@ -631,8 +631,11 @@ async function setEntitlement(env, email, plan, extra = {}) {
      needs no read (an update that merely says "canceled" is still settled by
      Stripe, so the order cannot decide it) -
      taking a plan away never waits on Stripe being reachable. Whether that
-     subscription is the one that owns the plan is decided below, as always. */
-  if (String(extra.source || '') === 'stripe' && extra.sub && +extra.eventAt && env.STRIPE_SECRET_KEY && !extra.deleted) {
+     subscription is the one that owns the plan is decided below, as always.
+     NOR IS MONEY TAKEN BACK. A dispute or a full refund says nothing about the
+     subscription, which Stripe goes on calling active - so asked in the same
+     second as anything else, its answer would undo the bank's. */
+  if (String(extra.source || '') === 'stripe' && extra.sub && +extra.eventAt && env.STRIPE_SECRET_KEY && !extra.deleted && !extra.disputed && !extra.refunded) {
     const cur = await DB.get(env, 'ent', em);
     if (cur && cur.lastEventSrc === 'stripe' && +cur.lastEventAt === +extra.eventAt && cur.plan !== plan) {
       const truth = await _stripeSubTruth(env, String(extra.sub));
