@@ -2500,8 +2500,8 @@ function renderUpgradeView(){
             ? '<p class="upg2-current" id="upg-current">' + escH(T('You are already on this plan. To change how often you are billed, or to cancel, use Manage billing - it shows any change and its price before anything is charged.')) + '</p>'
               + '<button class="btn bp upg-cta upg2-cta" id="upg-manage" type="button" data-stab="billing">' + escH(T('Manage billing')) + '</button>'
             : covered || now === key
-            ? '<p class="upg2-current" id="upg-covered">' + escH(T(_planVia() === 'team' ? 'Your seat in the team would be used instead of this plan, so you would pay for nothing. To buy it for yourself, leave the team first.'
-                : 'Your family’s plan would be used instead of this one, so you would pay for nothing. To buy it for yourself, leave the family first.')) + '</p>'
+            ? '<p class="upg2-current" id="upg-covered">' + escH(T(_planVia() === 'team' ? 'Your seat in the team would be used instead of this plan, so you would be paying for something you could not use. To buy it for yourself, leave the team first.'
+                : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family first.')) + '</p>'
             : '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
           + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
           + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'

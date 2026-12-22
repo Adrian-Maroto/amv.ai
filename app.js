@@ -4104,12 +4104,25 @@ const AMVUsage = {
   }
 };
 // Human wording for a reset countdown: "3 hours 12 minutes", "14 minutes", "under a minute".
+/* In the reader's own language: "1 hour 59 minutes", "1 hora 59 minutos". */
+function _pageLang(){ const c=_lang(); return c&&c!=='auto'?c:'en'; }
 function _fmtResetIn(ms){
   const h=Math.floor(ms/3600000), m=Math.floor((ms%3600000)/60000);
-  if(h>0) return h+(h===1?' hour ':' hours ')+m+(m===1?' minute':' minutes');
-  if(m>0) return m+(m===1?' minute':' minutes');
-  return 'under a minute';
+  const n=(v,unit)=>new Intl.NumberFormat(_pageLang(),{style:'unit',unit,unitDisplay:'long'}).format(v);
+  return h>0 ? n(h,'hour')+' '+n(m,'minute') : m>0 ? n(m,'minute') : T('under a minute');
 }
+/* WHEN IT COMES BACK, IN ONE SENTENCE (Dec 22). The words around the time were
+   English in every language, and a month's wait was counted in hours. `say` is
+   the sentence for today, `day` the one for a later date. Returns HTML; the part
+   a clock keeps up to date is marked. */
+function _resetsHTML(at, say, day){
+  const ms=at-Date.now();
+  return ms<86400000
+    ? escH(T(say)).replace('{0}',()=>'<b class="quota-reset-live">'+escH(_fmtResetIn(ms))+'</b>')
+    : escH(T(day)).replace('{0}',()=>'<b>'+escH(new Date(at).toLocaleDateString(_pageLang(),{month:'long',day:'numeric'}))+'</b>');
+}
+/* A plan with nothing above it to buy: more usage is bought on its own. */
+function _planTop(){ const p=loadStr('amv_plan')||'free'; return p==='ultra'||p==='custom'||p==='team'; }
 try{ window.AMVUsage = AMVUsage; }catch(e){}
 
 /* WHO DECIDES WHETHER YOU MAY SEND: THE SERVER, WHEN THERE IS ONE.
@@ -4213,7 +4226,7 @@ function quotaUnlock(quiet){
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
   const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
-  if(!quiet) toast('Your usage has reset - you\u2019re good to go.','success',3500);
+  if(!quiet) toast(T('Your usage has reset. You can go on.'),'success',3500);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
@@ -4232,16 +4245,16 @@ function _renderQuotaNotice(){
   /* A countdown only when there is something to count down to. Otherwise the
      server's own sentence, which is what it was written for. */
   const known=_quotaLockUntil>Date.now();
-  const tail=known
-    ? 'resets in <b class="quota-reset-live">'+escH(_fmtResetIn(_quotaLockUntil-Date.now()))+'</b>'
-    : escH(_quotaMsg||'your allowance returns at the start of your next billing period.');
-  n.innerHTML='<span class="quota-notice-dot"></span>You\u2019re out of usage - '+tail+
-    '<button class="quota-notice-up" data-stab="plans">Upgrade</button>';
+  const say=known
+    ? _resetsHTML(_quotaLockUntil,'You\u2019re out of usage. It resets in {0}.','You\u2019re out of usage. It resets on {0}.')
+    : escH(T('You\u2019re out of usage for now.')+' '+T(_quotaMsg||'Your allowance returns at the start of your next billing period.'));
+  n.innerHTML='<span class="quota-notice-dot"></span><span>'+say+'</span>'+(_planTop()
+    ? '<button class="quota-notice-up" data-dact="_creditOpen">'+escH(T('Add extra usage'))+'</button>'
+    : '<button class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
   const ta=$('mta');
   if(ta && !ta.disabled){
     ta.dataset.ph=ta.placeholder; ta.disabled=true;
-    ta.placeholder=known ? 'Out of usage - resets in '+_fmtResetIn(_quotaLockUntil-Date.now())
-                         : 'Out of usage for this billing period';
+    ta.placeholder=T('You\u2019re out of usage for now.');
   }
 }
 try{ window.quotaLock=quotaLock; window.quotaLocked=quotaLocked; }catch(e){}
@@ -13224,7 +13237,7 @@ function renderChatMsgs() {
       /* A paid plan can also buy extra usage, here, at the moment it is needed.
          The top plan has nothing to upgrade to, so it is offered only that. */
       const paidPlan = plan!=='free';
-      const topPlan = plan==='ultra' || plan==='custom' || plan==='team';
+      const topPlan = _planTop(), via = _planVia();
       /* THREE THINGS THIS CARD USED TO GET WRONG, ALL AT ONCE.
 
          It always drew a countdown, falling back to `Date.now()` when no reset
@@ -13238,18 +13251,21 @@ function renderChatMsgs() {
          for this and was being discarded. */
       const isFamily = m._quotaCode === 'family_cap';
       const when = +m._resetAt || 0;
+      /* Whoever is in a seat is told whose allowance it is: a plan of their own
+         is not what ran out. */
       const whenTxt = when > Date.now()
-        ? 'Your usage resets in <b class="quota-reset-live">' + escH(_fmtResetIn(when - Date.now())) + '</b>. '
-        : (m._quotaMsg ? escH(m._quotaMsg) + ' ' : '');
+        ? (via && m._quotaCode === 'quota_month' ? escH(T(via === 'team' ? 'Your team has used its whole allowance. Its owner can add more.' : 'Your family has used its whole allowance.')) + ' ' : '')
+          + _resetsHTML(when, 'Your usage resets in {0}.', 'Your usage resets on {0}.') + ' '
+        : (m._quotaMsg ? escH(T(m._quotaMsg)) + ' ' : '');
       content='<div class="quota-card"><div class="quota-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>'+
         '<div class="quota-body"><b>'+escH(T('You’re out of usage for now.'))+'</b>'+
         (isFamily
-          ? '<span>'+whenTxt+'Whoever manages your family can raise this limit - a bigger plan will not lift it.</span>'+
-            '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">Got it</button></div>'
-          : '<span>'+whenTxt+(m._creditShort?'Your extra usage balance does not cover this message. ':'')
+          ? '<span>'+whenTxt+escH(T('Whoever manages your family can raise this limit. A bigger plan will not lift it.'))+'</span>'+
+            '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T('Got it'))+'</button></div>'
+          : '<span>'+whenTxt+(m._creditShort?escH(T('Your extra usage balance does not cover this message.'))+' ':'')
               +(m._creditHeld==='stop'?escH(T('You have extra usage, but it is set never to be used. You can change that in Plan & billing.'))+' ':'')
-              +(topPlan?'Add extra usage to keep going right now.':paidPlan?'Upgrade to '+nextPlan+' for much higher limits, or add extra usage, and keep going right now.':'Upgrade to '+nextPlan+' for much higher limits and keep going right now.')+'</span>'+
-            '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">Upgrade to '+nextPlan+'</button>')+
+              +escH(T(topPlan?'Add extra usage to keep going right now.':paidPlan?'Upgrade to {0} for much higher limits, or add extra usage, and keep going right now.':'Upgrade to {0} for much higher limits and keep going right now.').replace('{0}',()=>nextPlan))+'</span>'+
+            '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">'+escH(T('Upgrade to {0}').replace('{0}',()=>nextPlan))+'</button>')+
             (m._creditHeld==='ask'?'<button class="quota-upgrade quota-credit" data-action="credit-use" data-idx="'+i+'">'+escH(T('Use extra usage'))+'</button>'
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
             (m._quotaCode!=='quota_top_week' && !quotaLocked() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
@@ -14642,7 +14658,7 @@ function _usageResetWords(at){
   const ms = (+at || 0) - Date.now();
   if(!(+at) ) return '';
   if(ms < 86400000) return T('Resets in {0}').replace('{0}', _fmtResetIn(Math.max(0, ms)));
-  try{ return T('Resets {0}').replace('{0}', new Date(+at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })); }catch(e){ return ''; }
+  try{ return T('Resets {0}').replace('{0}', new Date(+at).toLocaleDateString(_pageLang(), { weekday: 'short', month: 'short', day: 'numeric' })); }catch(e){ return ''; }
 }
 function _renderSbUsage(){
   const el=$('sb-usage'); if(!el) return;

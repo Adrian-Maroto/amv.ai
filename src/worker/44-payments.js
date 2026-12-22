@@ -92,8 +92,8 @@ function _seatCovers(user, plan) {
   const from = String((user && user.billingSubject) || ''), p = String(plan || '').toLowerCase();
   const seat = from.startsWith('team:') && user.teamRole !== 'owner', family = from.startsWith('family:') && from !== 'family:' + user.email;
   if (!(seat || family) || !SELLABLE_PLANS.has(p) || _planRankOf(p) > _planRankOf(user.plan, user.customCfg)) return null;
-  return json({ error: seat ? 'Your seat in the team would be used instead of this plan, so you would pay for nothing. Nothing has been charged. To buy it for yourself, leave the team first.'
-      : 'Your family’s plan would be used instead of this one, so you would pay for nothing. Nothing has been charged. To buy it for yourself, leave the family first.',
+  return json({ error: seat ? 'Your seat in the team would be used instead of this plan, so you would be paying for something you could not use. To buy it for yourself, leave the team first.'
+      : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family first.',
     code: 'covered' }, 409);
 }
 function _planUnsellable(plan, cycle) {

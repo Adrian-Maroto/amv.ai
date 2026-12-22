@@ -53,7 +53,8 @@ section('Stripe: one press, nothing more is charged, and it goes on to its day')
   ok(r.status === 200 && r.d.ok && !r.d.ended && r.d.renewal.autoRenew === false && day(r.d.renewal.renewsAt) === '2027-01-05' && r.d.renewal.manageable, 'it says the day', r.d);
   ok(s.off === true && s.status === 'active' && !S.calls.some(c => /portal/.test(c.path)), 'Stripe has it as ending then, and no page of Stripe’s was needed', s);
   ok(await inForce() === 'pro' && (await ent()).autoRenew === false, 'still Pro today', await ent());
-  const again = await cancel(); ok(again.d.ok && again.d.already && day(again.d.renewal.renewsAt) === '2027-01-05' && S.calls.filter(c => c.method === 'POST').length === 1, 'pressed again: the same day, and Stripe is not asked twice', again.d);
+  const again = await cancel(); ok(again.d.ok && !again.d.ended && again.d.renewal.autoRenew === false && day(again.d.renewal.renewsAt) === '2027-01-05' && s.off === true && s.status === 'active', 'pressed again: the same day', again.d);
+  s.off = false; const back = await cancel(); ok(back.d.renewal.autoRenew === false && s.off === true, 'started again on Stripe’s own page, and AMV never heard: Cancel still stops it', [back.d, s.off]);
   await W.stripeAutoRenew(post({ on: true }), env); ok(s.off === false && (await ent()).autoRenew === true, 'and until then it can be undone', s.off);
   await cancel(); clock.at('2027-01-05T12:00:01Z'); s.status = 'canceled'; await hook('customer.subscription.deleted', S.sub(s)); ok(await inForce() === 'free' && S.cash === 1500, 'on the day it is Free, and one month was paid for', [await inForce(), S.cash]);
   ok(audits.some(a => a.event === 'plan_cancelled' && a.by === 'stripe'), 'it is written down', audits.map(a => a.event).slice(-6));

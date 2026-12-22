@@ -219,7 +219,7 @@ section('Nobody with a seat is sold a plan they could not use');
   globalThis.fetch = async (u) => { sent.push(String(u)); return new Response(JSON.stringify({ id: 'cs_1', url: 'https://checkout.stripe.com/c/1', access_token: 't', links: [{ rel: 'approve', href: 'https://www.paypal.com/x' }] }), { status: 200 }); };
   const grown = (n) => W.DB.put(env, 'consent', at(n), { birthYear: 1980 });
   const buy = async (n, plan, route = '/v1/stripe/checkout') => { sent = []; await grown(n); const r = await call(route, { plan, payment_method: 'pm_1' }, T[n]); return { status: r.status, code: r.d.code, say: r.d.error, sent: sent.length, url: r.d.url }; };
-  const t = await team(3, 1), who = t.o + 'm0', no = (r) => r.status === 409 && r.code === 'covered' && r.sent === 0 && /Nothing has been charged/.test(r.say);
+  const t = await team(3, 1), who = t.o + 'm0', no = (r) => r.status === 409 && r.code === 'covered' && r.sent === 0 && /paying for something you could not use/.test(r.say);
   for (const p of ['pro', 'elite', 'team']) { const r = await buy(who, p); ok(no(r) && /leave the team first/.test(r.say), p + ', in a seat: refused, and nothing is asked of the bank', r); }
   const card = await buy(who, 'pro', '/v1/subscribe'), pp = await buy(who, 'pro', '/v1/paypal/subscribe'); ok(no(card) && no(pp), 'whichever way it is paid', [card, pp]);
   const up = await buy(who, 'ultra'); ok(up.status === 200 && up.url && up.sent > 0, 'one that is bigger than the seat is theirs to buy', up);

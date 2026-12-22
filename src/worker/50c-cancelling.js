@@ -69,6 +69,13 @@ async function _paypalSub(env, subId) {
 }
 const _PAYPAL_OVER = new Set(['CANCELLED', 'EXPIRED']);
 
+/* The same four things can go wrong with either of them, said the same way. */
+const _PAY_SAY = {
+  away: 'Our payment processor could not be reached, so nothing was changed. Try again in a moment.',
+  refused: 'Our payment processor did not make the change, so nothing was changed. Try again in a moment.',
+  unknown: 'AMV could not confirm whether this was done. Open this page again in a few minutes and look before you press it again.',
+};
+
 /* Stripe told to renew, or not to. Returns { sub } as Stripe now has it, or
    { ended: true }, or a refusal: { code, error, status }. */
 async function _stripeRenews(env, email, subId, on) {
@@ -89,7 +96,7 @@ async function _stripeRenews(env, email, subId, on) {
      cancelled subscription is not. */
   let cur;
   try { cur = await _stripeRead(env, path); }
-  catch (e) { return no('stripe_error', 'Stripe could not be reached, so nothing was changed. Try again in a moment.', 502); }
+  catch (e) { return no('stripe_error', _PAY_SAY.away, 502); }
   if (!cur) return no('no_subscription', 'The subscription for this plan could not be found.', 404);
   if (theirs(cur)) return stranger(cur, 'before');
 
@@ -98,13 +105,13 @@ async function _stripeRenews(env, email, subId, on) {
   const done = (s) => now ? !s || s.status === 'canceled' : !!s && !s.cancel_at_period_end === on;
   const r = now ? await ask('DELETE') : await ask('POST', new URLSearchParams({ cancel_at_period_end: on ? 'false' : 'true' }).toString());
   const d = r ? await r.json().catch(() => null) : null;
-  if (r && !r.ok && r.status < 500) return no('stripe_error', (d && d.error && d.error.message) || 'Stripe refused the change.', 502);
+  if (r && !r.ok && r.status < 500) { audit(env, 'autorenew_refused', { email, sub: subId, say: String((d && d.error && d.error.message) || r.status).slice(0, 200) }); return no('stripe_error', _PAY_SAY.refused, 502); }
   let sub = r && r.ok ? d : null;
   /* No answer is not a no (LESSONS 728): what it is now is asked. */
   if (!sub) {
     try { sub = await _stripeRead(env, path); }
-    catch (e) { return no('unknown', 'AMV could not confirm whether this was done. Open this page again in a few minutes and look before you press it again.', 504); }
-    if (!done(sub)) return no('stripe_error', 'Stripe could not make the change, so nothing was changed. Try again in a moment.', 502);
+    catch (e) { return no('unknown', _PAY_SAY.unknown, 504); }
+    if (!done(sub)) return no('stripe_error', _PAY_SAY.refused, 502);
   }
   if (sub && theirs(sub)) return stranger(sub, 'after');
   return now ? { ended: true } : { sub };
@@ -118,10 +125,12 @@ async function billingCancel(request, env) {
   if (sp) return sp;
   const no = (code, error, status) => json({ ok: false, code, error }, status);
   const ent = (await DB.get(env, 'ent', user.email)) || {}, subId = String(ent.subId || '');
-  if (!(_planPriceUSD(_planOf(ent), ent.custom) > 0) && !ent.pastDueSince) return no('no_plan', 'There is no paid plan on this account to cancel.', 404);
-  if (!subId || (ent.lastEventSrc !== 'stripe' && ent.lastEventSrc !== 'paypal')) return no('not_here', 'This plan is not paid for by card or PayPal here, so there is nothing to cancel.', 409);
-  if (!(ent.lastEventSrc === 'stripe' ? env.STRIPE_SECRET_KEY : env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return no('needs_service', 'Payments are not connected on this deployment yet, so nothing can be cancelled here.', 503);
-  if (ent.autoRenew === false) return json({ ok: true, already: true, renewal: _renewalState(ent) });
+  if (!(_planPriceUSD(_planOf(ent), ent.custom) > 0) && !ent.pastDueSince) return no('no_plan', 'There is no plan on this account that is paid for here, so there is nothing to cancel.', 404);
+  if (!subId || (ent.lastEventSrc !== 'stripe' && ent.lastEventSrc !== 'paypal')) return no('not_here', 'There is no plan on this account that is paid for here, so there is nothing to cancel.', 409);
+  if (!(ent.lastEventSrc === 'stripe' ? env.STRIPE_SECRET_KEY : env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return no('needs_service', 'Payments are not connected here yet, so nothing can be charged and your plan has not changed.', 503);
+  /* PayPal's cannot be started again, so what is written here is how it is. A
+     card's can, from Stripe's own page, so Stripe is asked every time. */
+  if (ent.autoRenew === false && ent.lastEventSrc === 'paypal') return json({ ok: true, already: true, renewal: _renewalState(ent) });
   const told = async (what) => { audit(env, 'plan_cancelled', Object.assign({ email: user.email, sub: subId, by: ent.lastEventSrc }, what)); await _userEvent(env, request, user.email, 'plan_cancelled', what); };
 
   if (ent.lastEventSrc === 'stripe') {
@@ -132,7 +141,7 @@ async function billingCancel(request, env) {
 
   let sub;
   try { sub = await _paypalSub(env, subId); }
-  catch (e) { return no('unreachable', 'PayPal could not be reached, so nothing was changed. Try again in a moment.', 502); }
+  catch (e) { return no('unreachable', _PAY_SAY.away, 502); }
   const owner = String((sub && sub.custom_id) || '').split('|')[0].toLowerCase();
   if (owner && owner !== user.email) { audit(env, 'paypal_cancel_mismatch', { email: user.email, sub: subId }); return no('forbidden', 'That subscription does not belong to this account.', 403); }
   /* Read first: PayPal drops the next payment's date with the subscription. */
@@ -140,8 +149,8 @@ async function billingCancel(request, env) {
   if (sub && !_PAYPAL_OVER.has(sub.status)) {
     const how = await _endPaypalSub(env, subId, 'Cancelled in AMV');
     let after; try { after = await _paypalSub(env, subId); } catch (e) { after = undefined; }
-    if (after === undefined && how === 'failed') return no('unknown', 'AMV could not confirm whether this was done. Open this page again in a few minutes and look before you press it again.', 504);
-    if (after && !_PAYPAL_OVER.has(after.status)) return no('not_cancelled', 'PayPal did not cancel it, so it is still being paid. Try again in a moment.', 502);
+    if (after === undefined && how === 'failed') return no('unknown', _PAY_SAY.unknown, 504);
+    if (after && !_PAYPAL_OVER.has(after.status)) return no('not_cancelled', _PAY_SAY.refused, 502);
   }
   const keeps = await _paypalStopped(env, user.email, subId, paidTo, Date.now());
   await told(keeps ? { until: keeps } : { ended: true });

@@ -50,8 +50,8 @@ async function _creditState(env, subject){
    its own to upgrade, and what ran out is everybody's (Dec 22). */
 function _allowanceUsedSay(user){
   const from = String((user && user.billingSubject) || '');
-  return from.startsWith('team:') ? 'Your team has used its whole allowance for this billing cycle. It resets next month, or the team\u2019s owner can add more.'
-    : from.startsWith('family:') ? 'Your family has used its whole allowance for this billing cycle. It resets next month.'
+  return from.startsWith('team:') ? 'Your team has used its whole allowance. Its owner can add more.'
+    : from.startsWith('family:') ? 'Your family has used its whole allowance.'
     : 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.';
 }
 function _creditEligible(user){
