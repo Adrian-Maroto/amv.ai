@@ -1909,7 +1909,7 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !shownIds.has(x.id)).sort((a, b) => (a.next || 9e15) - (b.next || 9e15)).slice(0, 8).forEach(x => {
     const w = schedOf(x);
     const nx = x.next && x.next > now ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', st: x.waiting ? 'queue' : 'on', t: w.title, s: [w.when, x.waiting ? T('Waits for the step before it to finish') : nx].filter(Boolean).join(' \u00b7 ') });
+    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', st: x.waiting ? 'queue' : 'on', t: w.title, s: x.waiting ? T('Waits for the step before it to finish') : [w.when, nx].filter(Boolean).join(' \u00b7 ') });
   });
   const on = st.server.filter(live).length + st.auton.length;
   const nextJob = st.server.filter(x => live(x) && !x.waiting && x.next > now + 60e3).sort((a, b) => a.next - b.next)[0];

@@ -225,11 +225,11 @@ section('A166, A167: editing a schedule keeps its days and its time zone, and ea
   });
   ok(r.day === 'Mon, Wed, Fri' && /^Every Monday, Wednesday,? and Friday at 7:30/.test(r.label) && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
   ok(r.sent && r.sent.tz === 'Asia/Tokyo' && r.sent.top === 'Asia/Tokyo' && /Asia\/Tokyo/.test(r.tz || ''), 'and the job stays in the time zone it was set up in, which is named', { sent: r.sent, tz: r.tz });
-  const st = Object.fromEntries(r.rows.map(x => [x[0], x]));
+  const st = {}; r.rows.forEach(x => { st[x[0]] = st[x[0]] || x; });
   ok(['run', 'queue', 'ask', 'fail', 'done'].every(k => st[k]) && new Set(['run', 'queue', 'ask', 'fail', 'done'].map(k => st[k][3])).size === 5 && /approval/.test(st.ask[2]) && /^Failed/.test(st.fail[2]) && /^Queued/.test(st.queue[2]) && /^Running/.test(st.run[2]), 'running, queued, waiting for you, failed and done are five words and five shapes', r.rows.map(x => x.slice(0, 3)));
   /* A step that waits for the one before it is not waiting for a yes (Dec 22). */
   const step = r.rows.find(x => x[1] === 'Second step');
-  ok(step && step[0] === 'queue' && /Waits for the step before it to finish/.test(step[2]) && !/approval/.test(step[2]), 'a later step waits for the step before it, not for the person', step && step.slice(0, 3));
+  ok(step && step[0] === 'queue' && step[2] === 'Waits for the step before it to finish', 'a later step waits for the step before it, not for the person', step && step.slice(0, 3));
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

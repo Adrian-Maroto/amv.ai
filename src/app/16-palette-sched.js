@@ -1041,7 +1041,7 @@ function _daysSaid(ds, width){
   try{ return new Intl.ListFormat(L,{type:'conjunction',style:width==='short'?'narrow':'long'}).format(names); }catch(e){ return names.join(', '); }
 }
 /* How often, when there is no time of day. */
-function _everySaid(r){ r=String(r||''); return T({'10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
+function _everySaid(r){ r=String(r||''); return T({once:'Runs once','10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
 
 
 function openCoworkWith(goal){ openCowork(); setTimeout(()=>{ const g=$('cw-goal'); if(g){ g.value=goal; g.focus(); } const wk=document.querySelector('[data-cad="weekly"]'); }, 60); }
