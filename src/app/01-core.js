@@ -60,6 +60,7 @@ const on = (el, ev, fn) => {
    this dialog - even though the backdrop no longer calls it. */
 const onBackdrop = (el, fn) => {
   if(!el || typeof fn!=='function') return;
+  _dirFields(el);                         // what a field opens with reads its own way
   el.addEventListener('click', (e) => {
     if(e.target !== e.currentTarget) return;
     const panel = el.firstElementChild;
@@ -140,7 +141,7 @@ function _renderFramedRefusal(){
    it cannot live in the requester's private bucket. It is safe because every
    read filters by the signed-in identity (AMVFamily.check/mine), and because
    the server is authoritative for links once the backend is connected. */
-const _GLOBAL_KEYS = new Set(['amv_cookie_session','amv_links','amv_user','amv_theme','amv_accent','amv_sb_rail','amv_session_started','amv_credits','amv_credits_autoreload','amv_reduce_motion','amv_mute_chime','amv_oauth_return','amv_oauth_state','amv_gtoken','amv_gtoken_exp','amv_gauth','amv_api_base','amv_api_token','amv_api_refresh','amv_token_exp','amv_refresh_cookie','amv_owner','amv_lang','amv_support_email','amv_dev_split','amv_turnstile_site',
+const _GLOBAL_KEYS = new Set(['amv_cookie_session','amv_links','amv_user','amv_theme','amv_accent','amv_sb_rail','amv_recents_shut','amv_recents_shut_ws','amv_session_started','amv_credits','amv_credits_autoreload','amv_reduce_motion','amv_mute_chime','amv_oauth_return','amv_oauth_state','amv_gtoken','amv_gtoken_exp','amv_gauth','amv_api_base','amv_api_token','amv_api_refresh','amv_token_exp','amv_refresh_cookie','amv_owner','amv_lang','amv_support_email','amv_dev_split','amv_turnstile_site',
   'amv_market_local','amv_market_purchases','amv_market_wallet','amv_market_ratings','amv_market_reviews','amv_market_installed','amv_market_threads',
   'amv_cookie_consent','amv_analytics_id',
   /* An invite code is captured before anyone is signed in, and belongs to the
@@ -226,8 +227,8 @@ function _scopeKey(k){
 function amvAgo(ts, style){
   const t = +ts || 0; if(!t) return '';
   const d = (Date.now() - t) / 1000, a = Math.abs(d), sign = d >= 0 ? -1 : 1;
-  let lang = 'en'; try{ lang = (document.documentElement.lang && document.documentElement.lang !== 'auto') ? document.documentElement.lang : 'en'; }catch(e){}
-  if(a >= 7 * 86400){ try{ return new Date(t).toLocaleDateString(lang, { month:'short', day:'numeric' }); }catch(e){ return new Date(t).toLocaleDateString(); } }
+  const lang = _locOf(document.documentElement.lang) || 'en';
+  if(a >= 7 * 86400){ try{ return new Date(t).toLocaleDateString(lang, { month:'short', day:'numeric' }); }catch(e){ return new Date(t).toLocaleDateString(_loc()); } }
   try{
     const f = new Intl.RelativeTimeFormat(lang, { numeric:'auto', style: style || 'long' });
     if(a < 60) return f.format(0, 'second');
@@ -553,8 +554,16 @@ function _planQuote(plan, c){
 /* A quote as money, divided (a year as a month) or multiplied (seats). */
 function _quoteText(q, div, times){
   const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
   catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
+}
+/* An amount in US dollars the way the person's language writes it: "$20", "20 US$", "20 $". Whole when
+   it is whole, or with its cents where cents are being counted. One function for every price AMV
+   writes: the team card said "20 US$" in Spanish while the plan page beside it said "$20" (Dec 22). */
+function _usd(n, cents){
+  const v = +n || 0, d = cents || v % 1 ? 2 : 0;
+  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  catch (e) { return '$' + v.toFixed(d); }
 }
 /* What n Team seats cost a month: the processor's seat price when it gave
    one (Build 24 audit A28), the plan table's only when it did not. */
@@ -565,7 +574,7 @@ function _seatCost(n){
 /* A count grouped the way the reader's language groups it - 1,333,000, not
    1333000 (Build 24 audit A33). */
 function _num(v){
-  try { const l = _lang(); return new Intl.NumberFormat(l && l !== 'auto' ? l : undefined).format(v); }
+  try { return new Intl.NumberFormat(_loc()).format(v); }
   catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 }
 /* Server speech, as /v1/public-config describes it. Both false until it says
@@ -2145,13 +2154,43 @@ function _lazyLoad(file, here){
 /* ONE LOADING SHAPE FOR A LIST THAT IS ON ITS WAY (Build 26 audit A207):
    quiet rows where the rows will be, so the box opens near its final height
    instead of a word that is then replaced by a list. */
-function _waitRows(n){ return '<div class="dlg-wait" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
+function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="sr-only">' + escH(T('Loading\u2026')) + '</span><div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
+/* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
+   "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
+function _waitSpin(){ return '<span class="wait" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
+/* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
+   line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
+   the line is over in under half a second - unless the screen still has something on its way, and
+   then it holds near the end until that is here. While the page is empty the mark is drawn instead
+   (#vc-load), so the first screen of a visit has no line. Reduced motion: it stands still, and only
+   while something is really on its way. */
+/* Never while the app starts: it draws its first screen more than once (the address is read when
+   everything is here), and those draws are nobody's press. Set at the end of the bundle. */
+let _secBarFrom = Infinity;
+function _secBar(id){
+  const b = $(id || 'vc-bar'), host = b && b.parentElement; if(!b || !b.animate || performance.now() < _secBarFrom) return;
+  const n = b._n = (b._n || 0) + 1, t0 = performance.now(), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const waits = () => [...host.querySelectorAll('[aria-busy="true"],.skel,.lz-wait,.wait')].some(e => e.getClientRects().length);
+  let run = null;
+  b.getAnimations().forEach(a => a.cancel()); b.classList.remove('on');
+  if(!still) run = b.animate([{ transform:'scaleX(0)', opacity:1 }, { transform:'scaleX(.88)', opacity:1 }], { duration:8000, easing:'cubic-bezier(.04,.86,.16,1)', fill:'forwards' });
+  const look = () => {
+    if(n !== b._n) return;
+    const age = performance.now() - t0;
+    if((age < 260 && !still) || (age < 20000 && waits())){ if(still) b.classList.add('on'); setTimeout(look, 90); return; }
+    b.classList.remove('on'); if(!run) return;
+    const at = getComputedStyle(b).transform; run.cancel();
+    b.animate([{ transform:at, opacity:1 }, { transform:'scaleX(1)', opacity:1, offset:.6 }, { transform:'scaleX(1)', opacity:0 }], { duration:340, easing:'ease-out' });
+  };
+  setTimeout(look, 90);
+}
+try{ window._secBar = _secBar; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
   /* A spinner that shows only if the wait passes a third of a second - a
      quick arrival flashes nothing (owner, Dec 15, queue 38). */
-  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin"></span> ' + escH(T('Loading\u2026')) + '</div>';
+  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'
@@ -2493,13 +2532,10 @@ try{ window.confirmDestructive = confirmDestructive; }catch(e){}
    emptyState({icon,title,sub,btn:{label,act,arg}}) -> HTML string */
 function emptyState(o){
   o=o||{};
-  const btn = o.btn ? '<button class="es-btn" data-dact="'+(o.btn.act||'')+'" data-darg="'+(o.btn.arg||'')+'">'+escH(o.btn.label||'Get started')+'</button>' : '';
-  // icon can be an emoji (o.icon) or an SVG path (o.svg). SVG reads more premium.
-  const iconInner = o.svg
-    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+o.svg+'</svg>'
-    : (o.icon||'\u2728');
+  const btn = o.btn ? '<button class="btn bp es-btn" data-dact="'+(o.btn.act||'')+'" data-darg="'+(o.btn.arg||'')+'">'+escH(o.btn.label||'Get started')+'</button>' : '';
+  /* A drawing in the line style of the rest, or none: never an emoji (Dec 22). */
   return '<div class="empty-state es-aura">'+
-    '<div class="es-icon'+(o.svg?' es-icon-svg':'')+'">'+iconInner+'</div>'+
+    (o.svg ? '<div class="es-icon es-icon-svg"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+o.svg+'</svg></div>' : '')+
     '<div class="es-title">'+escH(o.title||'Nothing here yet')+'</div>'+
     (o.sub?'<div class="es-sub">'+escH(o.sub)+'</div>':'')+
     btn+
@@ -3069,7 +3105,7 @@ function _paginate(key, total, pageSize){
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
 function _showMoreBtn(key, remaining){
-  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString(_loc())+'</span></button>';
 }
 /* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
    ones with the new: three thousand rows in, a press took a second on a fast
@@ -3085,7 +3121,7 @@ function _moreRows(list, id, btn, html, left){
   const from = list.children.length, held = document.activeElement === btn;
   list.insertAdjacentHTML('beforeend', html);
   if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
-  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(_loc()); }
   else btn.parentElement.remove();
   return true;
 }
@@ -3100,7 +3136,7 @@ function _showModalAsync({title, body, okText='OK', cancelText, placeholder, def
     const r=$('ovr'); if(!r){ resolve(null); return; }
     r.innerHTML=
       '<div class="ov" id="modal-bg"><div class="ob" id="modal-box" style="max-width:520px;min-width:320px;cursor:auto;position:relative">'+
-        '<button class="oc" id="modal-close" aria-label="Close" style="position:absolute;top:10px;right:10px">×</button>'+
+        '<button class="oc" id="modal-close" aria-label="Close" style="position:absolute;top:10px;inset-inline-end:10px">×</button>'+
         (title?'<h2 style="margin-bottom:10px">'+escH(title)+'</h2>':'')+
         '<div class="ob-sub" style="margin-bottom:16px;white-space:pre-wrap;line-height:1.5">'+escH(body)+'</div>'+
         (figure && /^data:image\//.test(String(figure.src||'')) && safeMediaSrc(figure.src)

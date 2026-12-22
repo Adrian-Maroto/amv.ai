@@ -26,10 +26,10 @@
 #conn-sec .conn-grid .conn-row.broken{box-shadow:inset 3px 0 0 var(--red)!important}
 #conn-sec .conn-grid .conn-row.broken{flex-wrap:wrap!important}
 #conn-sec .conn-row.broken .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}
-@media (max-width:560px){#conn-sec .conn-grid .conn-row{flex-wrap:wrap!important}#conn-sec .conn-row .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}#conn-sec .conn-row .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0 0 0 calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}}
-#conn-sec .conn-row.broken .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0 0 0 calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}
+@media (max-width:560px){#conn-sec .conn-grid .conn-row{flex-wrap:wrap!important}#conn-sec .conn-row .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}#conn-sec .conn-row .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0;margin-inline-start:calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}}
+#conn-sec .conn-row.broken .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0;margin-inline-start:calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}
 #conn-sec .conn-tile{flex:none;display:grid;width:40px!important;height:40px!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;overflow:hidden}
-#conn-sec .conn-tile .int-mono{display:grid;place-items:center;width:40px!important;height:40px!important;border-radius:50%;background:hsl(var(--mono-h,220) 55% 50% / .2);color:hsl(var(--mono-h,220) 60% 84%);font-weight:700}
+#conn-sec .conn-tile .int-mono{display:grid;place-items:center;width:40px!important;height:40px!important;border-radius:50%;background:hsl(var(--mono-h,220) 55% 50% / .2);color:hsl(var(--mono-h,220) 60% 84%);font-weight:500}
 body.light #conn-sec .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
 `;
   document.head.appendChild(st);
@@ -465,10 +465,9 @@ function launchTask(key){
 let _tkQ = '', _tkC = 'all', _tkN = 60, _tkList = [], _tkCc = '';
 function _tkCatOf(t){ try{ return _cjCat({ ccKind: t.kind }); }catch(e){ return 'Home & life'; } }
 function _tkRow(t){
-  /* The task and nothing else (Nov 28): no company's letter, no site under
-     it - the mark is the kind of thing it is about (a bank, a flight). */
-  let ic = '\u2022'; try{ ic = t.ic || (CC_KINDS[t.kind] || [ic])[0]; }catch(e){}
-  return `<button class="tk-row tk2-row" data-cc="${escH(t.kind)}" data-dact="launchTask" data-darg="${escH(t.id)}"><span class="tk-ic" aria-hidden="true">${escH(ic)}</span><span class="tk-body"><span class="tk-t" data-no-i18n>${escH(t.title)}</span></span><span class="tk-arrow" aria-hidden="true">→</span></button>`;
+  /* The task and nothing else (Nov 28): no company's letter, no site under it - and no picture
+     beside it either (Dec 22, "minimalistic, professional"). */
+  return `<button class="tk-row tk2-row" data-cc="${escH(t.kind)}" data-dact="launchTask" data-darg="${escH(t.id)}"><span class="tk-body"><span class="tk-t" data-no-i18n>${escH(t.title)}</span></span><span class="tk-arrow" aria-hidden="true">→</span></button>`;
 }
 /* Which country's list has been answered (even with nothing), so the body
    says Loading only while it is - in the list's own place, where the rows
@@ -482,22 +481,22 @@ function _tkRows(){
   return (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkUniversalFirst(_tkList)).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
 }
 function _tkListHTML(){
-  if(!_tkList.length) return (_tkCc && _tkAnswered !== _tkCc) ? `<p class="tk2-wait" role="status" aria-busy="true">${escH(T('Loading…'))}</p>` : '';
+  if(!_tkList.length) return (_tkCc && _tkAnswered !== _tkCc) ? _waitRows(6) : '';
   /* A search or a category: one list, the first rows and Show more. */
   const rows = _tkRows();
   if(rows){
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
     return `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
-      + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
+      + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString(_loc())}</span></button></div>` : '');
   }
   /* Everything: under each category, the first few and See all - the
      universal tasks first, the ones that name the country after them
      (_tkUniversalFirst). */
   const by = {}; _tkUniversalFirst(_tkList).forEach(t => { const c = _tkCatOf(t); (by[c] = by[c] || []).push(t); });
   return _tkCats().filter(c => by[c]).map(c => `<section class="tk2-cat">
-      <div class="tk2-cat-h"><h2>${escH(T(c))}</h2><span>${escH(T('{0} examples').replace('{0}', by[c].length.toLocaleString()))}</span></div>
+      <div class="tk2-cat-h"><h2>${escH(T(c))}</h2><span>${escH(T('{0} examples').replace('{0}', by[c].length.toLocaleString(_loc())))}</span></div>
       <div class="tk2-list">${by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).map(_tkRow).join('')}</div>
-      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}" aria-label="${escH(_seeAllLabel(false, by[c].length.toLocaleString(), c))}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString()))}</button>` : ''}
+      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}" aria-label="${escH(_seeAllLabel(false, by[c].length.toLocaleString(_loc()), c))}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString(_loc())))}</button>` : ''}
     </section>`).join('');
 }
 /* TASKS ARE UNIVERSAL FIRST (owner, Dec 13): money, travel and the rest as
@@ -584,22 +583,21 @@ function _tkTake(w, key){
   _tkList = list; _tkPop = w.popular; _tkAnswered = key;
 }
 async function _tkLoad(key){
+  let ok = false;
   try{
-    const ok = await _ccReady();
-    if(key !== _tkCc) return;
-    if(ok && window.ccWorldTasks) _tkTake(window.ccWorldTasks(), key);
-    else{
-      _tkAnswered = key;
-      const sub = $('tk2-sub');
-      if(sub){ sub.hidden = false; sub.innerHTML = escH(T('The tasks could not load just now.')) + ' <button type="button" class="btn bs" id="tk2-retry">' + escH(T('Try again')) + '</button>';
-        on($('tk2-retry'), 'click', () => { _tkCc = ''; renderTasksView(); }); }
-    }
-    _tkPaint();
-  }catch(e){
-    if(key !== _tkCc) return;
-    _tkAnswered = key; try{ _tkPaint(); }catch(_){}
-    console.warn('[AMV] tasks could not be built', e);
+    ok = await _ccReady() && !!window.ccWorldTasks;
+    if(ok && key === _tkCc) _tkTake(window.ccWorldTasks(), key);
+  }catch(e){ ok = false; console.error('[AMV] tasks could not be built', e); }
+  if(key !== _tkCc) return;
+  /* Not fetched, or fetched and broken: either way the page says so. It used to say nothing in the
+     second case and stood empty (Dec 22). */
+  if(!ok){
+    _tkAnswered = key;
+    const sub = $('tk2-sub');
+    if(sub){ sub.hidden = false; sub.innerHTML = escH(T('The tasks could not load just now.')) + ' <button type="button" class="btn bs" id="tk2-retry">' + escH(T('Try again')) + '</button>';
+      on($('tk2-retry'), 'click', () => { _tkCc = ''; renderTasksView(); }); }
   }
+  _tkPaint();
 }
 /* launchUnique (the "Only on AMV" cards' doors) left with that section, Nov 15. */
 let _taskCat=null;
@@ -825,15 +823,15 @@ function renderAutomationView(){
   const vc=$('vc'); if(!vc) return;
   const sc=s=>s==='done'?'#5bb37f':s==='running'?'#5784da':s==='failed'?'#e06464':'#cfa851';
   const si=s=>s==='done'?'✓':s==='running'?'⟳':s==='failed'?'✕':'⏳';
-  const cards=['<button type="button" class="bgq-card" data-dact="_bgAddGmailCheck"><span class="bgq-ic" aria-hidden="true">📧</span><span class="bgq-t">Check Gmail</span><span class="bgq-s">Analyze unread emails</span></button>',
-  '<button type="button" class="bgq-card" data-dact="_bgAddCalendarCheck"><span class="bgq-ic" aria-hidden="true">📅</span><span class="bgq-t">Plan my week</span><span class="bgq-s">Calendar optimization</span></button>',
-  '<button type="button" class="bgq-card" data-dact="showCustomTask"><span class="bgq-ic" aria-hidden="true">⚡</span><span class="bgq-t">Custom Task</span><span class="bgq-s">Any AI task in background</span></button>'].join('');
+  const cards=['<button type="button" class="bgq-card" data-dact="_bgAddGmailCheck"><span class="bgq-t">Check Gmail</span><span class="bgq-s">Analyze unread emails</span></button>',
+  '<button type="button" class="bgq-card" data-dact="_bgAddCalendarCheck"><span class="bgq-t">Plan my week</span><span class="bgq-s">Calendar optimization</span></button>',
+  '<button type="button" class="bgq-card" data-dact="showCustomTask"><span class="bgq-t">Custom Task</span><span class="bgq-s">Any AI task in background</span></button>'].join('');
   const taskList=_bgQueue.tasks.length ? _bgQueue.tasks.slice().reverse().map(function(t){
     let h='<div style="background:rgba(22,27,34,.7);border:1px solid rgba(255,255,255,.08);border-radius:var(--r-lg);padding:14px;margin-bottom:8px">';
     h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">';
     h+='<span style="color:'+sc(t.status)+';font-size:var(--t-lg)">'+si(t.status)+'</span>';
-    h+='<span style="font-size:var(--t-base);font-weight:600;flex:1">'+escH(t.title)+'</span>';
-    h+='<span style="font-size:var(--t-2xs);color:'+sc(t.status)+';background:'+sc(t.status)+'22;border-radius:var(--r-md);padding:2px 10px;font-weight:600">'+t.status+'</span>';
+    h+='<span style="font-size:var(--t-base);font-weight:500;flex:1">'+escH(t.title)+'</span>';
+    h+='<span style="font-size:var(--t-2xs);color:'+sc(t.status)+';background:'+sc(t.status)+'22;border-radius:var(--r-md);padding:2px 10px;font-weight:500">'+t.status+'</span>';
     h+='</div>';
     if(t.status==='running') h+='<div style="height:4px;background:rgba(255,255,255,.1);border-radius:var(--r-2xs);margin-bottom:8px"><div style="height:100%;width:'+(t.progress||30)+'%;background:var(--blue);border-radius:var(--r-2xs);transition:width .5s"></div></div>';
     if(t.error) h+='<div style="font-size:var(--t-sm);color:var(--red-txt);padding:8px;background:rgba(248,81,73,.08);border-radius:var(--r-sm);margin-top:4px">'+escH(t.error)+'</div>';
@@ -841,13 +839,13 @@ function renderAutomationView(){
       h+='<div style="font-size:var(--t-sm);color:var(--mu);background:rgba(0,0,0,.25);border-radius:var(--r-sm);padding:10px;margin-top:8px;max-height:180px;overflow-y:auto;white-space:pre-wrap;line-height:1.65">'+escH(t.result.slice(0,500))+(t.result.length>500?' ...(truncated)':'')+'</div>';
       h+='<div style="display:flex;gap:6px;margin-top:8px"><button class="btn bs" data-dact="_toastResultCopied">Copy result</button></div>';
     }
-    h+='<div style="font-size:var(--t-2xs);color:var(--dim);margin-top:6px">'+new Date(t.created).toLocaleString()+'</div>';
+    h+='<div style="font-size:var(--t-2xs);color:var(--dim);margin-top:6px">'+new Date(t.created).toLocaleString(_loc())+'</div>';
     h+='</div>';
     return h;
   }).join('') : emptyState({svg:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',title:'No automations yet',sub:'Set AMV to run on a schedule - a daily news brief, a weekly report - and it works while you don\u2019t. Pick a quick automation above to start.'});
   vc.innerHTML=`<div class="sv fi"><div class="vi"><h2>Automation</h2><p class="vsub">Hand the AI a repeating job and it runs on its own in the background - checking email, summarizing, monitoring - even after you close the tab. Tap a card to queue a task; results land here when each one finishes.</p>
 <div class="ss2" style="background:linear-gradient(135deg,rgba(87, 132, 218,.08),rgba(87, 132, 218,.05));border-color:rgba(88,166,255,.2)">
-<h3>&#9889; Quick Automations</h3>
+<h3>Quick Automations</h3>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${cards}</div>
 </div>
 <div class="ss2">
@@ -875,7 +873,7 @@ function _autoWhenLabel(it){
   const every = { hourly:'every hour', daily:'every day', weekly:'every week', once:'once',
                   '10min':'every 10 minutes' }[it.repeat] || ('every ' + (it.repeat || 'day'));
   let next = '';
-  try{ if(it.next) next = new Date(it.next).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
+  try{ if(it.next) next = new Date(it.next).toLocaleString(_loc(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
   return every + (next ? ' · next ' + next : '');
 }
 
@@ -944,7 +942,7 @@ function _autoServerHTML(){
 
   const unread = results.filter(r=>!r.read).length;
   const resRows = results.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20).map(r=>{
-    let when=''; try{ when=new Date(r.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
+    let when=''; try{ when=new Date(r.at).toLocaleString(_loc(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
     const body = String(r.out||'');
     return '<div class="asrv-res'+(r.read?'':' unread')+'">'
       +'<div class="asrv-top">'
@@ -1065,12 +1063,12 @@ function showCustomTask(){
   const div=document.createElement('div');
   div.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(8px)';
   div.innerHTML='<div style="background:var(--s1);border:1px solid var(--hair);border-radius:var(--r-3xl);padding:28px;width:100%;max-width:460px;box-shadow:0 24px 60px rgba(0,0,0,.4);position:relative">'
-    +'<div style="font-size:var(--t-xl);font-weight:700;color:var(--tx);margin-bottom:4px">Custom Background Task</div>'
+    +'<div style="font-size:var(--t-xl);font-weight:500;color:var(--tx);margin-bottom:4px">Custom Background Task</div>'
     +'<div style="font-size:var(--t-sm);color:var(--mu);margin-bottom:20px">Runs automatically - navigate away and it will complete</div>'
     +'<div style="display:flex;flex-direction:column;gap:14px">'
     +'<div><label class="lbl">Task name</label><input type="text" id="ct-name" placeholder="e.g. Research competitors" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--hair);border-radius:var(--r-md);color:var(--tx);font-size:var(--t-base);outline:none;box-sizing:border-box"></div>'
     +'<div><label class="lbl">Instructions</label><textarea id="ct-prompt" rows="4" placeholder="What do you want AMV to do?" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--hair);border-radius:var(--r-md);color:var(--tx);font-size:var(--t-base);outline:none;resize:vertical;box-sizing:border-box;font-family:inherit"></textarea></div>'
-    +'<button id="ct-go" style="width:100%;padding:13px;background:var(--accent);border:none;border-radius:var(--r-lg);color:var(--on-accent);font-size:var(--t-md);font-weight:700;cursor:pointer;font-family:inherit">&#9889; Run in Background</button>'
+    +'<button id="ct-go" style="width:100%;padding:13px;background:var(--accent);border:none;border-radius:var(--r-lg);color:var(--on-accent);font-size:var(--t-md);font-weight:500;cursor:pointer;font-family:inherit">Run in Background</button>'
     +'</div></div>';
   r.innerHTML=''; r.appendChild(div);
   div.addEventListener('click',e=>{if(e.target===div)r.innerHTML='';});

@@ -86,7 +86,7 @@ function num(s){
   if(pct) v /= 100;
   return neg ? -v : v;
 }
-const NF = (() => { try{ return new Intl.NumberFormat(undefined, { maximumFractionDigits: 10 }); }catch(e){ return null; } })();
+const NF = { l:null, f:null, format(v){ const l = _loc() || ''; if(this.l !== l){ this.l = l; this.f = new Intl.NumberFormat(l || undefined, { maximumFractionDigits: 10 }); } return this.f.format(v); } };
 function show(v){
   if(v instanceof Err) return v.e;
   if(typeof v === 'number'){
@@ -443,12 +443,12 @@ function paint(){
   const foot = footHTML(b);
   const left = sc.scrollLeft, top = sc.scrollTop;
   sc.innerHTML = '<table class="sh-tbl" id="sheet-tbl"><thead>' + head + '</thead><tbody>' + body + '</tbody>' + foot + '</table>';
-  const meta = $('sh-meta'); if(meta) meta.textContent = (g.length - 1).toLocaleString() + ' ' + t('rows') + ' · ' + w + ' ' + t('columns');
+  const meta = $('sh-meta'); if(meta) meta.textContent = (g.length - 1).toLocaleString(_loc()) + ' ' + t('rows') + ' · ' + w + ' ' + t('columns');
   const fb = $('sh-totals'); if(fb) fb.setAttribute('aria-pressed', st.totals ? 'true' : 'false');
   const ub = $('sh-undo'); if(ub) ub.disabled = !st.undo.length;
   const stat = $('sh-stat');
-  if(stat) stat.textContent = (rows.length > SHOW_ROWS ? t('Showing') + ' ' + SHOW_ROWS.toLocaleString() + ' ' + t('of') + ' ' + rows.length.toLocaleString() + ' ' + t('rows. Filter or sort to reach the rest; downloads include every row.')
-    : q ? t('Showing') + ' ' + rows.length.toLocaleString() + ' ' + t('of') + ' ' + (g.length - 1).toLocaleString() + ' ' + t('rows') : '');
+  if(stat) stat.textContent = (rows.length > SHOW_ROWS ? t('Showing') + ' ' + SHOW_ROWS.toLocaleString(_loc()) + ' ' + t('of') + ' ' + rows.length.toLocaleString(_loc()) + ' ' + t('rows. Filter or sort to reach the rest; downloads include every row.')
+    : q ? t('Showing') + ' ' + rows.length.toLocaleString(_loc()) + ' ' + t('of') + ' ' + (g.length - 1).toLocaleString(_loc()) + ' ' + t('rows') : '');
   wire(sc); sc.scrollLeft = left; sc.scrollTop = top;
   if(st.pivot) paintPivot();
 }
@@ -536,7 +536,7 @@ function sortBy(c){
   for(let r = 1; r < g.length; r++) if(!pin.has(r)) free.push(r);
   const slots = free.slice();
   const key = r => b.val(c, r);
-  const coll = (() => { try{ return new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
+  const coll = (() => { try{ return new Intl.Collator(_loc(), { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
   const order = free.slice().sort((x, y) => {
     const a = key(x), z = key(y), an = typeof a === 'number', zn = typeof z === 'number';
     const ae = a === '' || a instanceof Err, ze = z === '' || z instanceof Err;
@@ -612,7 +612,7 @@ function paintPivot(){
     + '<button type="button" class="btn bs" id="pv-use">' + esc(t('Open as a sheet')) + '</button></div>'
     + '<table class="sh-tbl sh-pv-tbl"><thead><tr>' + res[0].map(h => '<th scope="col">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>'
     + res.slice(1, 201).map(r => '<tr><td>' + esc(r[0]) + '</td><td class="sh-n">' + esc(show(r[1])) + '</td></tr>').join('') + '</tbody></table>'
-    + (res.length > 201 ? '<p class="sh-stat">' + (res.length - 1).toLocaleString() + ' ' + t('groups; the first 200 are shown. Open as a sheet to see all.') + '</p>' : '');
+    + (res.length > 201 ? '<p class="sh-stat">' + (res.length - 1).toLocaleString(_loc()) + ' ' + t('groups; the first 200 are shown. Open as a sheet to see all.') + '</p>' : '');
   const g = $('pv-g'), f = $('pv-f'), v = $('pv-v'), u = $('pv-use');
   if(g) g.addEventListener('change', () => { p.g = +g.value; paintPivot(); });
   if(f) f.addEventListener('change', () => { p.f = f.value; paintPivot(); });

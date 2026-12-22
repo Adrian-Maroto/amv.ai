@@ -19,7 +19,7 @@ const r = await page.evaluate(async () => {
   return out;
 });
 section('This release, first');
-ok(r.ver === 'v2.6' && /2026/.test(r.date) && /December/.test(r.date), 'v2.6, dated December 2026', r);
+ok(r.ver === 'v2.7' && /2026/.test(r.date) && /December/.test(r.date), 'v2.7, dated December 2026', r);
 ok(r.before === true && r.after === false, 'the dot shows until it is opened, then clears', r);
 ok(r.links.includes('plans') && r.links.includes('crew') && r.tab === 'plans' && r.closed, 'a change leads to its screen', r);
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

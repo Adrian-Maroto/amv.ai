@@ -171,7 +171,7 @@ section('Someone already in a family is not offered to start one');
     if(/family\\/pending/.test(path)) return { ok:true, invitations:[] };
     return { ok:true };
   }`);
-  ok(/You are in mum@x\.com’s family/.test(txt), 'they see whose family they are in', txt.slice(0, 160));
+  ok(/You are in the family of mum@x\.com/.test(txt), 'they see whose family they are in', txt.slice(0, 160));
   ok(!(await page.evaluate(() => !!document.getElementById('fam-inv-send'))), 'and no invitation form', true);
 }
 

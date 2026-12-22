@@ -718,7 +718,7 @@ function renderMemList(){
   list.innerHTML=S.memory.slice(0, pg.shown).map(m=>
     '<div class="memc">'+
       '<div class="memic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div>'+
-      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString()+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
+      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString(_loc())+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'

@@ -50,7 +50,7 @@ function _hoFromServer(h, dir, prev){
   prev = prev || {};
   const at = +h.at || +prev.at || 0;
   const base = { id: h.id, title: h.title, context: h.context != null ? String(h.context) : (prev.context || ''), status: h.status || prev.status || '',
-    at, when: at ? new Date(at).toLocaleDateString() : (prev.when || ''), item: h.item || prev.item || null };
+    at, when: at ? new Date(at).toLocaleDateString(_loc()) : (prev.when || ''), item: h.item || prev.item || null };
   if(dir === 'in') base.from = h.from_email || prev.from || '';
   else base.to = h.to_email || prev.to || '';
   /* When it was opened and done, and how it was resolved (Dec 9). */
@@ -102,7 +102,7 @@ async function _hoSyncNow(){
    "see like approved or no"). An incoming card had no status at all, and
    kept offering Mark done after it was done. */
 const _hoAt = (h) => +(h && h.at) || 0;
-const _hoDay = (t) => t ? new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' }) : '';
+const _hoDay = (t) => t ? new Date(t).toLocaleDateString(_loc(), { month:'short', day:'numeric' }) : '';
 /* HANDOFF IN THREE GROUPS (owner, Dec 9): what was sent to you; what you
    sent that is not resolved; what you sent that is - each newest first, and
    the resolved ones saying who resolved it, when, and their own words on how.
@@ -132,7 +132,7 @@ function _hoCard(h, dir){
         <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
         <span class="ho-kind">${escH(kind)}</span>
-        <span class="ho-when" data-no-i18n${last?' title="'+escH(new Date(last).toLocaleString())+'"':''}>${escH(last?_hoDay(last):(h.when||''))}</span>
+        <span class="ho-when" data-no-i18n${last?' title="'+escH(new Date(last).toLocaleString(_loc()))+'"':''}>${escH(last?_hoDay(last):(h.when||''))}</span>
         ${_hoStatusOf(h,dir)}
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
@@ -343,11 +343,11 @@ function _hoFieldOk(el){
 .ho-page .ho-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
 .ho-page .ho-see{min-height:44px}
 .ho-page .ho-kind{font-size:var(--t-xs);color:var(--mu);border:1px solid var(--bd);border-radius:var(--r-pill);padding:1px 8px}
-.ho-page .ho-hist{margin:var(--sp-2) 0 0;padding-left:var(--sp-4);color:var(--mu);font-size:var(--t-sm)}
+.ho-page .ho-hist{margin:var(--sp-2) 0 0;padding-inline-start:var(--sp-4);color:var(--mu);font-size:var(--t-sm)}
 .ho-page .ho-err{padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap}
 .ho-page .ho-err p{margin:0}
 .ho-page .ho-err-line{color:var(--mu);font-size:var(--t-sm);margin:0 0 var(--sp-3)}
-.ho-bar{position:fixed;top:calc(var(--nav-h,56px) + 8px);left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 32px);padding:4px 4px 4px var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s1);box-shadow:var(--sh-md);font-size:var(--t-sm);color:var(--tx)}
+.ho-bar{position:fixed;top:calc(var(--nav-h,56px) + 8px);left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 32px);padding-block:4px;padding-inline:var(--sp-4) 4px;border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s1);box-shadow:var(--sh-md);font-size:var(--t-sm);color:var(--tx)}
 .ho-bar-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ho-bar .ho-bar-b{flex:none;min-height:44px;border-radius:var(--r-pill)}
 /* On a phone the four tabs sit two by two, in even columns. */
@@ -599,7 +599,7 @@ async function hoSend(){
   const work=S._hoPulled||null;
   const _k='h'+Date.now().toString(36)+_rid(8);
   const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
-    from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), at:Date.now(), status:'sending',
+    from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(_loc()), at:Date.now(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
   if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
   const cleared=()=>{ try{ S._hoPulled=null; }catch(e){} saveStr(HO_DRAFT, ''); };
@@ -1094,7 +1094,7 @@ function openHandoffManager(){
         '</div></div>').join('')
     : '<div class="ho-empty">'+escH(T('No handoffs yet. When a chat or a Coding session fills up, AMV makes one by itself.'))+'</div>';
   r.innerHTML='<div class="ov" id="ho-bg"><div class="ob" style="max-width:560px">'+
-    '<div style="font-size:var(--t-lg);font-weight:600;margin-bottom:4px">'+escH(T('Context handoffs'))+'</div>'+
+    '<div style="font-size:var(--t-lg);font-weight:500;margin-bottom:4px">'+escH(T('Context handoffs'))+'</div>'+
     '<div style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-bottom:16px">'+escH(T('A handoff is a compressed snapshot of a conversation: the goal, every decision, the current state and the next steps. Load one into a fresh chat and AMV picks up where you left off.'))+'</div>'+
     '<div class="ho-list">'+rows+'</div>'+
     '<div class="ho-paste">'+

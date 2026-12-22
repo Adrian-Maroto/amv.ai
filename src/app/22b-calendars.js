@@ -81,8 +81,8 @@ async function openCalendarFeeds() {
       try {
         const d = new Date(ms);
         return allDay
-          ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-          : d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short',
+          ? d.toLocaleDateString(_loc(), { weekday: 'short', day: 'numeric', month: 'short' })
+          : d.toLocaleString(_loc(), { weekday: 'short', day: 'numeric', month: 'short',
                                           hour: 'numeric', minute: '2-digit' });
       } catch (e) { return ''; }
     };

@@ -44,11 +44,48 @@ section('The screen shows the real log, not a hardcoded row');
   }));
   ok(v.rows === 7, 'every event is listed', v.rows);
   ok(/Signed in/.test(v.txt), 'sign-ins are named in plain language');
-  ok(/Plan changed to pro/.test(v.txt), 'a plan change says which plan');
+  ok(/Plan changed to Pro/.test(v.txt), 'a plan change says which plan');
   ok(/Chrome on Mac/.test(v.txt), 'with the browser family that a person would recognise');
-  ok(/GB/.test(v.txt) && /RU/.test(v.txt), 'and the country, which is the signal that something is wrong');
+  ok(/United Kingdom/.test(v.txt) && /Russia/.test(v.txt), 'and the country, by name, which is the signal that something is wrong');
   ok(v.warn === 4, 'the entries worth a second look are marked - the failures and the password change', v.warn);
   ok(!/Active now/.test(v.txt), 'the old hardcoded "Active now" row is gone');
+}
+
+section('Each line says how, how much and which - in the person’s own language');
+{
+  /* Every one of these details was sent to the log and thrown away before it
+     was kept, so the list said "Auto-renew changed" and could not say which
+     way (Dec 22). Then the sentence was glued from pieces, so in Spanish it
+     was half English. */
+  const HOW = [
+    { at: now - 1000, kind: 'signed_in', dev: 'Chrome on Mac', country: 'GB', reason: 'Google' },
+    { at: now - 2000, kind: 'signed_in', dev: 'Chrome on Mac', country: 'GB', via: 'passkey' },
+    { at: now - 3000, kind: 'autorenew_changed', on: false },
+    { at: now - 4000, kind: 'autorenew_changed', on: true },
+    { at: now - 5000, kind: 'phone_changed', endsWith: '4417' },
+    { at: now - 6000, kind: 'purchase', store: 'Zara', total: '49.9', currency: 'EUR' },
+    { at: now - 7000, kind: 'refund_auto', amount: '20', currency: 'USD' },
+    { at: now - 8000, kind: 'passkey_added', name: 'Dana’s phone' },
+    { at: now - 9000, kind: 'recovery_code_used', count: '7' },
+    { at: now - 10000, kind: 'session_ended', from: 'Firefox on Windows' },
+    { at: now - 11000, kind: 'calendar_subscribed', host: 'calendar.example.com' },
+    { at: now - 12000, kind: 'plan_changed', plan: 'team' },
+  ];
+  const lines = () => page.evaluate(() => [...document.querySelectorAll('.act-row')].map(r => r.textContent.replace(/[\u2066-\u2069]/g, '').replace(/\u00a0|\u202f/g, ' ')));
+  await serve(HOW); await openSecurity(); await page.waitForFunction(() => document.querySelectorAll('.act-row').length === 12, { timeout: 4000 });
+  const en = await lines();
+  const want = [/Signed in with Google/, /Signed in with a passkey/, /Auto-renew turned off/, /Auto-renew turned on/, /now ends in 4417/, /Zara, €49\.90/, /Refunded \$20\.00/, /passkey was added: Dana’s phone/, /Codes left: 7/, /device list: Firefox on Windows/, /connected: calendar\.example\.com/, /Plan changed to Team/];
+  ok(want.every((w, i) => w.test(en[i])), 'in English every line has its detail', want.map((w, i) => w.test(en[i]) ? null : en[i]).filter(Boolean));
+
+  await page.evaluate(async () => { saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); renderSetPane(); });
+  await page.waitForFunction(() => /Google/.test((document.querySelector('.act-row') || {}).textContent || '') && !/Signed in/.test(document.querySelector('.act-row').textContent), { timeout: 5000 }).catch(() => {});
+  const es = await lines();
+  const quiere = [/Acceso con Google/, /Acceso con una llave de acceso/, /Renovación automática desactivada/, /Renovación automática activada/, /termina en 4417/, /Zara, 49,90 €/, /20,00/, /llave de acceso: Dana’s phone/, /7/, /Firefox en Windows/, /calendar\.example\.com/, /Equipo|Team/];
+  ok(es.length === 12 && quiere.every((w, i) => w.test(es[i])), 'and in Spanish the same detail, in Spanish words, amounts and all', quiere.map((w, i) => w.test(es[i] || '') ? null : es[i]).filter(Boolean));
+  ok(es.every(t => !/\b(Signed|turned|changed|connected|added|bought|Codes left|ago)\b/.test(t)), 'with no English left in any line', es.filter(t => /\b(Signed|turned|changed|connected|added|bought|Codes left|ago)\b/.test(t)));
+  ok(/Reino Unido/.test(es[0]) && !/United Kingdom/.test(es[0]), 'the country too', es[0]);
+  await page.evaluate(() => { saveStr('amv_lang', 'en'); });
+  await serve(LOG); await openSecurity(); await page.waitForFunction(() => document.querySelectorAll('.act-row').length === 7, { timeout: 4000 });
 }
 
 section('A run of failed sign-ins is called out, not just listed');

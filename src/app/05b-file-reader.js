@@ -347,7 +347,7 @@ async function _readDocx(z, main){
   await extra('comments', 'Comments in the margin', 'comment', true);
   const text = out.join('\n\n');
   const words = (text.match(/\S+/g) || []).length;
-  return { text, summary: words.toLocaleString() + ' ' + (words === 1 ? T('word') : T('words')) };
+  return { text, summary: words.toLocaleString(_loc()) + ' ' + (words === 1 ? T('word') : T('words')) };
 }
 
 /* ── Excel ──────────────────────────────────────────────────────────────── */
@@ -447,7 +447,7 @@ async function _readXlsx(z, main){
     let block = head + ' - ' + 'A1:' + _xlsxColName(maxC) + maxR + '\n```csv\n' + lines.join('\n') + '\n```';
     if(formulas.length){
       block += '\n' + T('Formulas') + ':\n' + formulas.join('\n');
-      if(formulaCount > formulas.length) block += '\n… ' + (formulaCount - formulas.length).toLocaleString() + ' ' + T('more formulas not listed');
+      if(formulaCount > formulas.length) block += '\n… ' + (formulaCount - formulas.length).toLocaleString(_loc()) + ' ' + T('more formulas not listed');
     }
     out.push(block);
     if(out.reduce((n, s) => n + s.length, 0) > _FR_TEXT_MAX) throw new _FrRefusal('too_long');
@@ -455,7 +455,7 @@ async function _readXlsx(z, main){
   if(!sheetCount) throw new _FrRefusal('damaged');
   return {
     text: T('Each sheet is below as CSV. Row 1 is spreadsheet row 1 and the first column is column A; formulas are listed after the values they produce.') + '\n\n' + out.join('\n\n'),
-    summary: sheetCount + ' ' + (sheetCount === 1 ? T('sheet') : T('sheets')) + ' · ' + cellCount.toLocaleString() + ' ' + T('cells'),
+    summary: sheetCount + ' ' + (sheetCount === 1 ? T('sheet') : T('sheets')) + ' · ' + cellCount.toLocaleString(_loc()) + ' ' + T('cells'),
   };
 }
 
@@ -513,7 +513,7 @@ async function _readPptx(z, main){
     out.push(block);
   }
   if(!n) throw new _FrRefusal('damaged');
-  return { text: out.join('\n\n'), summary: n + ' ' + (n === 1 ? T('slide') : T('slides')) + ' · ' + words.toLocaleString() + ' ' + T('words') };
+  return { text: out.join('\n\n'), summary: n + ' ' + (n === 1 ? T('slide') : T('slides')) + ' · ' + words.toLocaleString(_loc()) + ' ' + T('words') };
 }
 
 /* Which Office file a ZIP is, read from its own declaration of what its main

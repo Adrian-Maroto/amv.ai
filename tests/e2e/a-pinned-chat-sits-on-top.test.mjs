@@ -27,7 +27,7 @@ const seed = () => page.evaluate(() => {
   if (Array.isArray(_SESSIONS)) _SESSIONS.length = 0;
   renderHist();
 });
-const list = () => page.evaluate(() => [...document.querySelectorAll('#hist > *')].map(e => e.classList.contains('hist-day') ? '#' + e.textContent : e.querySelector('.hit')?.textContent).filter(Boolean));
+const list = () => page.evaluate(() => [...document.querySelectorAll('#hist > *')].map(e => e.querySelector('.hit') && e.querySelector('.hit').textContent + (e.querySelector('.rec-pin[aria-label="Pinned"]') ? ' (pin)' : '')).filter(Boolean));
 const menuOf = async (id) => { await page.hover('#hist .hi[data-id="' + id + '"]'); await page.click('#hist .hi[data-id="' + id + '"] .hidots'); await page.waitForSelector('.ctxm'); };
 
 section('The menu says Pin, and pinning puts the chat on top');
@@ -42,14 +42,13 @@ section('The menu says Pin, and pinning puts the chat on top');
   ok(await page.evaluate(() => !/polygon/.test(document.getElementById('cm-star').innerHTML)), 'with a pin, not a star');
   await page.click('#cm-star'); await page.waitForTimeout(200);
   l = await list();
-  ok(l[0] === '#Pinned' && l[1] === 'Old one' && l.indexOf('Fresh one') > 1, 'it moves to the top, under "Pinned", above today\'s chats', l);
+  ok(l.join('|') === 'Old one (pin)|Fresh one', 'it moves to the top of the same list, with a pin that says so', l);
   ok(await page.evaluate(() => S.convs.find(c => c.id === 'b').starred === true), 'kept in the chat\'s own field, so nothing saved changes shape');
   await menuOf('b');
   ok(await page.evaluate(() => document.getElementById('cm-star').textContent.trim()) === 'Unpin', 'its menu then says Unpin');
   await page.click('#cm-star'); await page.waitForTimeout(200);
   l = await list();
-  ok(!l.includes('#Pinned') && l[l.length - 1] === 'Old one', 'unpinned, it goes back to its place by date', l);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/pinned.png', clip: { x: 0, y: 0, width: 300, height: 500 } });
+  ok(l.join('|') === 'Fresh one|Old one', 'unpinned, it goes back to its place by date', l);
 }
 
 section('In Spanish');
@@ -58,7 +57,8 @@ section('In Spanish');
   await seed();
   await page.evaluate(() => { S.convs[1].starred = true; renderHist(); });
   await page.waitForTimeout(300);
-  ok((await list())[0] === '#Fijados', 'the group is "Fijados"', await list());
+  const pin = await page.evaluate(() => document.querySelector('#hist .hi .rec-pin').getAttribute('aria-label'));
+  ok(pin === 'Fijados', 'the pin is read out as "Fijados"', pin);
   await menuOf('b');
   ok(await page.evaluate(() => document.getElementById('cm-star').textContent.trim()) === 'Dejar de fijar', 'and the menu "Dejar de fijar"');
   await page.keyboard.press('Escape');
@@ -75,7 +75,7 @@ section('Coding\'s recents pin the same way');
     _wsLibrary('script');
   });
   await page.waitForSelector('#ws-side .ws-rec-row', { timeout: 45000 });
-  const rows = () => page.evaluate(() => [...document.querySelectorAll('#ws-side .ws-rec > *')].map(e => e.classList.contains('ws-rec-h') ? '#' + e.textContent : e.querySelector('.ws-rec-i')?.textContent).filter(Boolean));
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('#ws-side .rec-h, #ws-side .ws-rec-row')].map(e => e.classList.contains('rec-h') ? '#' + e.textContent : e.querySelector('.ws-rec-i').textContent + (e.querySelector('.rec-pin[aria-label="Pinned"]') ? ' (pin)' : '')));
   let r = await rows();
   ok(r.join('|') === '#Recents|New site|Old site', 'newest first to begin with', r);
   await page.evaluate(() => [...document.querySelectorAll('#ws-side .ws-rec-row')].find(x => /Old site/.test(x.textContent)).querySelector('.ws-rec-m').click());
@@ -83,7 +83,7 @@ section('Coding\'s recents pin the same way');
   await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"], .ws-menu button, .ctxm button')].find(b => b.textContent.trim() === 'Pin').click());
   await page.waitForTimeout(300);
   r = await rows();
-  ok(r.join('|') === '#Pinned|Old site|#Recents|New site', 'pinned, it sits on top under "Pinned"', r);
+  ok(r.join('|') === '#Recents|Old site (pin)|New site', 'pinned, it sits on top of the same list, with a pin', r);
   ok(await page.evaluate(() => _SESSIONS.find(s => s.id === 's-old').pinned === true), 'and it stays pinned in the saved session');
   await page.evaluate(() => setTab('chat'));
 }

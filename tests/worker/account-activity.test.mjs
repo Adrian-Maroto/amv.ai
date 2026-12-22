@@ -236,5 +236,30 @@ section('A sign-out it cannot scope revokes everything, not nothing');
      'and it does not sign THEM out either - only the caller loses their sessions');
 }
 
+section('What is sent to the log is kept by it, or left out on purpose');
+{
+  /* Nine details were sent and silently dropped: which way auto-renew went, how
+     somebody signed in, the end of the new phone number, the shop and the sum
+     (found Dec 22). The screen could only say "changed". So every detail any
+     caller sends is read out of the source here, and one that is not kept has
+     to be named below with its reason. */
+  const LEFT_OUT = {
+    parent: 'names another person', member: 'names another person', by: 'names another person',
+    team: 'an id, not a name', limits: 'an object - the limits are on the screen it links to',
+    kind: 'there is one kind of second step, and the line names it',
+  };
+  const calls = [...src.matchAll(/(?<!function )_userEvent\(env, [^;]*?\{([^{}]*)\}/g)].map(m => m[1]);
+  const sent = new Set(calls.flatMap(c => [...c.matchAll(/(?:^|,)\s*(\w+)\s*(?=[:,]|$)/g)].map(m => m[1])));
+  ok(calls.length >= 15 && sent.size >= 12, 'the calls and what they send were really read', { calls: calls.length, sent: [...sent] });
+  const env = makeEnv(), me = await signup(env, 'detail@x.com', { ua: CHROME_MAC });
+  const all = Object.fromEntries([...sent].map(k => [k, k === 'on' ? false : 'x' + k]));
+  await W._userEvent(env, new Request('https://w/'), 'detail@x.com', 'autorenew_changed', all);
+  const seen = (await (await W.accountActivity(authed('/v1/account/activity', me.token), env)).json()).events.find(e => e.kind === 'autorenew_changed') || {};
+  const lost = [...sent].filter(k => k !== 'kind' && !(k in seen) && !LEFT_OUT[k]);
+  ok(lost.length === 0, 'every detail a caller sends reaches the person’s own list', lost);
+  ok(seen.on === false, 'and "turned off" is kept as off, not lost for being false', seen.on);
+  ok(Object.keys(LEFT_OUT).filter(k => k !== 'kind').every(k => !(k in seen)), 'nobody else is named in it', Object.keys(seen));
+}
+
 report('account-activity');
 done();

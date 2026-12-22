@@ -60,7 +60,7 @@ function _libOpenNow(opts){
     + '<p class="ob-sub">' + escH(T('Everything you have sent AMV in a chat, kept so you can use it again. Temporary chats add nothing here.')) + '</p>'
     + '<input type="search" id="lib-q" class="lib-q" placeholder="' + escH(T('Search your files')) + '" aria-label="' + escH(T('Search your files')) + '">'
     + '<div class="lib-folders" id="lib-folders" role="group" aria-label="' + escH(T('Folders')) + '"></div>'
-    + '<div id="lib-body" aria-live="polite"><p class="shelf-empty">' + escH(T('Loading…')) + '</p></div></div></div>';
+    + '<div id="lib-body" aria-live="polite">' + _waitRows(4) + '</div></div></div>';
   on($('lib-q'), 'input', () => _renderFileLibrary());
   _renderFileLibrary();
 }
@@ -165,10 +165,10 @@ async function _renderFileLibrary(){
       const v = b.getAttribute('data-lib-folder'); _libOpts.folder = v === '\u0000all' ? undefined : v; _renderFileLibrary();
     }));
   }
-  const day = ts => { try{ return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
+  const day = ts => { try{ return new Date(ts).toLocaleDateString(_loc(), { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
   const label = f => [f.format && _FR_LABEL[f.format] ? T(_FR_LABEL[f.format]) : (f.kind === 'img' ? T('Picture') : f.kind === 'pdf' ? 'PDF' : T('Text')),
     f.kind === 'office' ? T('Can be edited') : '',
-    folderOf(f) ? '\u{1F4C1} ' + folderOf(f) : '', f.summary || '', f.size ? fmtSize(f.size) : '', T('Used') + ' ' + day(f.used),
+    folderOf(f) || '', f.summary || '', f.size ? fmtSize(f.size) : '', T('Used') + ' ' + day(f.used),
     cloud && cloud.configured ? (f.remote ? T('In your account') : cloudBySig.has(f.sig) ? '' : T('This device only')) : '',
     inside && inside.has(cloudIdOf(f)) ? _libGist(inside.get(cloudIdOf(f))[0]) : ''].filter(Boolean).join(' · ');
   body.innerHTML = (list.length

@@ -790,7 +790,7 @@ section('A207: a list on its way is drawn as rows where the rows will be, and th
     const p = openSharedChatsManager(); await new Promise(x => setTimeout(x, 150));
     const box = () => document.querySelector('#ovr .ob').getBoundingClientRect().height;
     const wait = document.querySelector('#shr-body .dlg-wait');
-    const out = { rows: wait ? wait.querySelectorAll('.skel:not(.dlg-wait-l)').length : 0, says: wait && wait.getAttribute('role') === 'status' && /Loading/.test(wait.getAttribute('aria-label') || ''), h0: Math.round(box()) };
+    const out = { rows: wait ? wait.querySelectorAll('.skel:not(.dlg-wait-l)').length : 0, says: wait && wait.getAttribute('role') === 'status' && /Loading/.test(wait.textContent), h0: Math.round(box()) };
     release(); await p; await new Promise(x => setTimeout(x, 150));
     out.h1 = Math.round(box()); out.done = !document.querySelector('#shr-body .dlg-wait');
     Object.defineProperty(AMV_API, 'live', was.live); Object.defineProperty(AMV_API, 'hasSession', was.has); AMV_API._fetch = was.f; try { closeOvr(); } catch (e) {}

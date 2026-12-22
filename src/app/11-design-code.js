@@ -724,7 +724,7 @@ function _studioIsShown(a){ return !!a && a === _studioActive(); }
    one composition per first screen, a type and spacing system; plan bigger
    changes, verify, never weaken a test, review your own diff - stated as
    rules every Design, Build and Code instruction carries (docs/RESEARCH.md). */
-const _QUALITY_UI = ' DESIGN RULES: the first screen reads as one composition with one clear focal point; a real type scale (at most two families, tight headings, body at least 16px, lines of 60-75 characters); one spacing scale used everywhere; a small deliberate palette with WCAG AA contrast; no card inside a card, no decorative gradients or glows, no lorem ipsum or placeholder images - write real content; every control has hover, focus and disabled states; it works at phone width with no sideways scroll.';
+const _QUALITY_UI = ' DESIGN RULES: the first screen reads as one composition with one clear focal point; a real type scale (at most two families, tight headings, body at least 16px, lines of 60-75 characters); one spacing scale used everywhere; a small deliberate palette with WCAG AA contrast; no card inside a card, no decorative gradients or glows, no lorem ipsum or placeholder images - write real content; every control has hover, focus and disabled states; it works at phone width with no sideways scroll; a page in Arabic, Hebrew, Persian or Urdu has its lang and dir="rtl" on <html> and a layout that mirrors (margin-inline-start, inset-inline-end, text-align:start).';
 const _QUALITY_CODE = ' ENGINEERING RULES: read the code you change before changing it; for anything bigger than a small fix, decide which files change, what must not change and how you will check it; fix the cause, not the symptom - never weaken, skip or delete a test or an assertion, and never silence an error, to make something pass; handle the empty, loading and error cases; before you finish, re-read what you changed as a reviewer would and fix what you find.';
 /* HOW AMV ANSWERS WHEN IT HAS MADE SOMETHING (owner, Dec 21: "it can't say
    done, this page now has what you asked for. It should say, okay, added a
@@ -914,8 +914,7 @@ function _studioDownload(a){
 // artifacts strip - switch between designs in the project
 function _studioRenderArtifacts(){
   const el=$('studio-arts'); if(!el) return;
-  const typeIc={page:'🖥️',slides:'🎞️',component:'🧩',graphic:'🎨'};
-  el.innerHTML=_STUDIO.artifacts.map(a=>'<div class="studio-art'+(a.id===_STUDIO.activeId?' on':'')+'" data-art="'+a.id+'"><span class="studio-art-ic">'+(typeIc[a.type]||'🖥️')+'</span><span class="studio-art-n">'+escH(a.name||'Design')+'</span></div>').join('');
+  el.innerHTML=_STUDIO.artifacts.map(a=>'<div class="studio-art'+(a.id===_STUDIO.activeId?' on':'')+'" data-art="'+a.id+'"><span class="studio-art-n">'+escH(a.name||'Design')+'</span></div>').join('');
   el.querySelectorAll('[data-art]').forEach(x=>on(x,'click',()=>{ _STUDIO.activeId=x.dataset.art; const a=_studioActive(); if(a){ _studioRenderPreview(a.html); const t=$('studio-frame-t'); if(t)t.textContent=a.name; } _studioRenderArtifacts(); }));
 }
 function _studioAddPrompt(){

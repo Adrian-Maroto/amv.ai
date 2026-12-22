@@ -53,7 +53,7 @@ function _mtblSort(th){
   tr.querySelectorAll('th').forEach(h => h.setAttribute('aria-sort', 'none'));
   th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
   const body = [...table.querySelectorAll('tr')].slice(1);
-  const coll = (() => { try{ return new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
+  const coll = (() => { try{ return new Intl.Collator(_loc(), { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
   const key = r => (r.children[col] ? r.children[col].textContent.trim() : '');
   const dec = _mtblDec(body.map(key));
   /* Read once, so a comparison never re-reads a cell differently. */

@@ -1824,7 +1824,7 @@ function _bnBuild(at){
   });
   document.body.appendChild(m);
   const r = at.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.left = _menuX(r, m.offsetWidth);
   m.style.top = (r.top - m.offsetHeight - 8) + 'px';
   setTimeout(() => document.addEventListener('click', function x(e){ if(!m.contains(e.target)){ m.remove(); document.removeEventListener('click', x); } }), 30);
   try{ m.firstChild.focus(); }catch(e){}
@@ -1958,7 +1958,7 @@ function toggleSb(){
     return;
   }
   // Desktop: collapse to a slim icon rail (not fully hidden), remembered.
-  const rail=document.body.classList.toggle('sb-rail');
+  const rail=document.body.classList.toggle('sb-rail'); _artRail=false;   // their own choice now, not the open page's
   try{ saveStr('amv_sb_rail', rail?'1':'0'); }catch(e){}
 }
 /* SWIPE TO OPEN THE MENU ON A PHONE (Dec 8; the leading assistants' phone
@@ -2271,7 +2271,7 @@ function setTab(t){
   try{ if(t!=='crew' && S.crewPage) S.crewPage=''; }catch(e){}
   /* The old Build names are Script: moving inside it is not a step to go back through. */
   try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
-  S.tab=t;
+  S.tab=t; _artStay();
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
      page is centred but when you click on Pro, Ultra etc. it is not"). Billing
      opens in the Settings panel, centred on the window; Plans and Upgrade were
@@ -2337,6 +2337,7 @@ function setTab(t){
     }
   }catch(e){}
   renderView();
+  if(t !== 'settings') _secBar();
   try{ _mountMobilePaneToggle(t); }catch(e){}
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
@@ -2728,6 +2729,7 @@ const _SIGNOUT_CLEAR_GLOBAL = [
 const _DEVICE_GLOBAL_KEYS = [
   'amv_user','amv_api_token','amv_api_refresh','amv_token_exp',
   'amv_theme','amv_accent','amv_sb_rail','amv_session_started','amv_reduce_motion',
+  'amv_recents_shut','amv_recents_shut_ws',   /* whether the list in the side bar is folded, like the bar itself */
   'amv_mute_chime','amv_api_base','amv_lang','amv_support_email','amv_gauth',
   /* Which auth mode this deployment uses. A fact about the server, not about
      the person, so it survives a sign-out - the next person to sign in on this
@@ -2959,7 +2961,7 @@ function addToProject(id){
   const ws=Array.isArray(S.workspaces)?S.workspaces:[];
   const r=$('ovr'); if(!r) return;
   const list = ws.length
-    ? ws.map(w=>'<button class="proj-pick" data-wid="'+w.id+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--bd);background:var(--s2);border-radius:var(--r-md);color:var(--tx);cursor:pointer;margin-bottom:8px;font-size:var(--t-md)"><span style="font-size:var(--t-xl)">'+_safeIcon(w.icon||'\uD83D\uDCC1')+'</span>'+escH(w.name||'Project')+'</button>').join('')
+    ? ws.map(w=>'<button class="proj-pick" data-wid="'+w.id+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:11px 12px;border:1px solid var(--bd);background:var(--s2);border-radius:var(--r-md);color:var(--tx);cursor:pointer;margin-bottom:8px;font-size:var(--t-md)"><span style="font-size:var(--t-xl)">'+_safeIcon(w.icon||'\uD83D\uDCC1')+'</span>'+escH(w.name||'Project')+'</button>').join('')
     : '<p class="ob-sub">No projects yet. Create one in Projects first.</p>';
   r.innerHTML=
     '<div class="ov" id="ap-bg"><div class="ob">'+
@@ -3024,6 +3026,11 @@ function _copyText(text){
       ok?resolve():reject();
     }catch(e){ reject(e); }
   });
+}
+/* A Copy button that says so once it has, and says so when the browser refused. */
+function _copyButton(id, text){
+  on($(id),'click',()=>{ _copyText(text).then(()=>{ const b=$(id); if(b){ b.textContent=T('Copied'); setTimeout(()=>{ b.textContent=T('Copy'); },1500); } },
+    ()=>toast(T('Your browser blocked copying. Select it and copy it yourself.'),'error')); });
 }
 function shareConv(id){
   const c=S.convs.find(x=>x.id===id);
@@ -3116,7 +3123,7 @@ async function _openShareModal(c, o){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
+  _copyButton('share-copy', link);
   /* The checkbox reflects what the SERVER accepted, not what was clicked - if
      the call fails it goes back, because a tick that did not take is a lie. */
   on($('share-listed'),'change',async function(){
@@ -3158,12 +3165,12 @@ function _renderSharedView(data){
      language (_translateUI knows this page, Dec 22); what was said in the chat does not. */
   const home=safeUrl(location.origin+location.pathname), name=data.t||'Shared conversation';
   const msgs=(data.m||[]).map(m=>
-    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n>'+md(String(m.c||''))+'</div></div>'
+    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n'+_dirAttr(m.c)+'>'+md(String(m.c||''))+'</div></div>'
   ).join('');
   document.body.innerHTML=
     '<div class="shared-view">'+
       '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+escH(home)+'">Try AMV free</a></div>'+
-      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n':'')+'>'+escH(name)+'</h1>'+
+      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n'+_dirAttr(data.t):'')+'>'+escH(name)+'</h1>'+
       '<div class="shared-msgs">'+(msgs||'<p>This conversation is empty.</p>')+'</div>'+
       '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+escH(home)+'">Try AMV free</a></div>'+
       '</div>'+
@@ -3222,7 +3229,7 @@ async function openSharedChatsManager(){
          minute (Build 26 audit A212). */
       const li=b.closest('.shr-item');
       if(li){ li.classList.add('shr-gone'); b.remove();
-        const at=new Date(d.at||Date.now()).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+        const at=new Date(d.at||Date.now()).toLocaleTimeString(_loc(), { hour:'numeric', minute:'2-digit' });
         const n=document.createElement('div'); n.className='shr-gone-s'; n.setAttribute('role','status');
         n.textContent=T('Revoked at {0}. Anyone opening it is told it is no longer shared - within a minute everywhere.').replace('{0}', at); li.appendChild(n); }
       toast(T('Link revoked. It stops working everywhere within a minute.'),'success',4000);

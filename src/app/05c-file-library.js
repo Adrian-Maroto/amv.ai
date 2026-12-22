@@ -213,7 +213,7 @@ function _attachMenu(anchor){
     + (anchor && anchor.id === 'att-btn' && $('research-btn') ? '<button type="button" class="ctxi" role="menuitem" data-att="research">' + escH(T('Research')) + '</button>' : '');
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
+  menu.style.left = _menuX(r, 232);
   const above = r.top - menu.offsetHeight - 6;
   menu.style.top = (above > 8 ? above : Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8)) + 'px';
   let keysOff = null;

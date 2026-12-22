@@ -46,7 +46,7 @@ function _awayWhen(ts){
   const diff = Date.now() - (+ts || 0);
   if(diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + ' min ago';
   if(diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
-  try{ return new Date(ts).toLocaleString(undefined, { weekday:'short', hour:'numeric', minute:'2-digit' }); }
+  try{ return new Date(ts).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }); }
   catch(e){ return ''; }
 }
 

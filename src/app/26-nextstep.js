@@ -10,7 +10,8 @@
    The fix is not a tour or a checklist. It is one earned line after a good
    answer, offering the thing only AMV can do next - and it really does it. A
    research answer offers to have that ready every morning, and accepting
-   creates a genuine background automation. Code offers to open in Dev.
+   creates a genuine background automation. Code offers nothing: what was made has
+   its card, and nothing in chat says "Open this in ..." (owner, Dec 22).
 
    Rules that keep it a feature rather than nagging:
      - Only after a COMPLETE answer. Never on an error, a cut-off reply, or
@@ -33,45 +34,16 @@ function _nextStepFirstDone(){ try{ return loadStr(_NEXT_FIRST_KEY)==='1'; }catc
 function _nextStepFirstSeen(){ try{ saveStr(_NEXT_FIRST_KEY,'1'); }catch(e){} }
 try{ window._nextStepFirstDone=_nextStepFirstDone; window._nextStepFirstSeen=_nextStepFirstSeen; }catch(e){}
 
-/* The fenced blocks that render as interactive components are not code.
-   Counting them as code offered to "open this in Coding" on a comparison table,
-   and would then have written that table into a project as a source file.
-   Read from the registry (05h), not listed here: the hand-written list missed
-   cards, calc and form when those were added. */
-const _NEXT_NOT_CODE = ['text',''].concat(Object.keys(AMV_UI));
-const _NEXT_EXT = { js:'js', javascript:'js', jsx:'jsx', ts:'ts', typescript:'ts', tsx:'tsx',
-  py:'py', python:'py', html:'html', css:'css', json:'json', sh:'sh', bash:'sh', shell:'sh',
-  sql:'sql', md:'md', markdown:'md', java:'java', go:'go', rs:'rs', rust:'rs',
-  c:'c', cpp:'cpp', cs:'cs', rb:'rb', ruby:'rb', php:'php', swift:'swift', kt:'kt', yaml:'yml', yml:'yml' };
-
-/* The real code blocks in an answer, in order. */
-function _nextStepBlocks(answerText){
-  const out = [];
-  const re = /```([^\n`]*)\n([\s\S]*?)```/g;
-  let m;
-  while((m = re.exec(String(answerText||'')))){
-    const lang = (m[1]||'').trim().toLowerCase().split(/\s+/)[0];
-    const code = m[2];
-    if(_NEXT_NOT_CODE.indexOf(lang) >= 0) continue;
-    if(!code || !code.trim()) continue;
-    out.push({ lang, code });
-  }
-  return out;
-}
-try{ window._nextStepBlocks=_nextStepBlocks; }catch(e){}
-
 /* Which next step, if any, this exchange has earned. Returns null far more
    often than not, and that is the point. */
 function _nextStepFor(userText, answerText){
   const u = String(userText||'').toLowerCase();
   const a = String(answerText||'');
   if(a.length < 400) return null;                 // a one-liner has not earned a follow-up
+  /* What was made stands alone under its words: a page for a bakery "with prices" is not
+     something to have ready every morning. A chart or a table in an answer is not code. */
+  for(const m of a.matchAll(_FENCED)) if(!AMV_UI[m[1].toLowerCase()]) return null;
 
-  // Code that exists, rather than a conversation about code.
-  if(_nextStepBlocks(a).length >= 1 && a.length > 800){
-    return { kind:'dev', label:'Open this in Coding',
-      why:'Coding keeps the files, runs them, and lets you keep building on them.' };
-  }
   // Something the user will want again tomorrow.
   if(/\b(latest|news|today|this week|current|update me|what.s happening|market|prices?)\b/.test(u)
      && !/\bonce\b/.test(u)){
@@ -111,45 +83,10 @@ function _nextStepFor(userText, answerText){
   return null;
 }
 
-/* A name for a block that does not overwrite anything already in the project.
-   Adding files to somebody's open project must never silently replace a file
-   they are working on. */
-function _nextStepDevName(lang, i, taken){
-  const ext = _NEXT_EXT[String(lang||'').toLowerCase()] || 'txt';
-  const base = (ext === 'html') ? 'index' : 'main';
-  let name = (i === 0) ? base + '.' + ext : base + '-' + (i+1) + '.' + ext;
-  let n = 2;
-  while(taken.indexOf(name) >= 0){ name = base + '-' + (n++) + '.' + ext; }
-  return name;
-}
-
 /* Perform it. Each branch does real work - none of these open a modal that
    only describes the feature. */
-async function _nextStepRun(kind, userText, answerText){
+async function _nextStepRun(kind, userText){
   try{
-    if(kind==='dev'){
-      /* It used to switch tabs and nothing else, so somebody who accepted "Open
-         this in Coding - Coding keeps the files, runs them, and lets you keep
-         building on them" arrived at an empty project with none of their code in
-         it. The offer is only worth making if it carries the work across. */
-      const blocks = _nextStepBlocks(answerText);
-      if(!blocks.length || typeof _devSetFile !== 'function'){
-        setTab('dev');
-        if(!blocks.length) try{ toast(T('There was no code in that answer to open, so Coding is as you left it.'),'info',4000); }catch(e){}
-        return;
-      }
-      const taken = (typeof _devProjectFiles === 'function') ? _devProjectFiles().slice() : [];
-      const added = [];
-      blocks.forEach((b, i) => {
-        const name = _nextStepDevName(b.lang, i, taken);
-        try{ _devSetFile(name, b.code); taken.push(name); added.push(name); }catch(e){}
-      });
-      setTab('dev');
-      if(!added.length){ try{ toast(T('Could not open that in Coding.'),'error',4000); }catch(e){} return; }
-      try{ toast(added.length === 1 ? _tf('Opened in Coding as {0}', added[0])
-                                    : _tf('Opened in Coding as {0} files', added.length), 'success', 4000); }catch(e){}
-      return;
-    }
     if(kind==='jobs'){ if(typeof openJobHunt==='function') openJobHunt(); else setTab('crew'); return; }
     if(kind==='crew'){
       setTab('crew');
@@ -190,9 +127,8 @@ function _nextStepHTML(msgs){
     if(!Array.isArray(msgs) || msgs.length < 2) return '';
     const last = msgs[msgs.length-1];
     /* `_stopped` is the user pressing Stop, and it was missing from this list:
-       a half-written file is exactly the cut-off reply the rule above promises
-       to exclude, and "Open this in Coding" on it would carry the truncation into
-       a project. */
+       a half-written answer is exactly the cut-off reply the rule above promises
+       to exclude. */
     if(!last || last.r!=='a' || last.streaming || last._error || last._interrupted || last._stopped) return '';
     if(!last.c || typeof last.c!=='string') return '';
     const lastUser = [...msgs].reverse().find(m=>m.r==='u');

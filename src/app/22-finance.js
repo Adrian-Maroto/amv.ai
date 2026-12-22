@@ -264,7 +264,7 @@ function _investLoad(){
 function _renderInvestPane(pane){
   if(typeof window._renderInvestPaneNow === 'function') return window._renderInvestPaneNow(pane);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading…')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _investLoad().then(ok => {
     if(ok) window._renderInvestPaneNow(pane);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';

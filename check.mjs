@@ -1075,7 +1075,9 @@ step('Every on-screen string in the code has a translation', () => {
   const es = JSON.parse(readFileSync(R('i18n/es.json'), 'utf8'));
   /* app.<hash>.js is app.js minified (build.mjs step 3): read once, as app.js. */
   const files = ['app.js', ...readdirSync(R('public')).filter(f => f.endsWith('.js') && !/^app\.[a-f0-9]{12}\.js$/.test(f)).map(f => 'public/' + f)];
-  const CALL = /(?<![\w$.])T\(\s*(['"])((?:\\.|(?!\1)[^\\\n])*)\1\s*\)/g;
+  /* T('...'), and the two that take a sentence with names in it: _tf('... {0}', x)
+     and _en('... {0}', x), whose pattern is the key (Dec 22 - both were invisible here). */
+  const CALL = /(?<![\w$.])(?:T\(\s*(['"])((?:\\.|(?!\1)[^\\\n])*)\1\s*\)|_(?:tf|en)\(\s*(['"])((?:\\.|(?!\3)[^\\\n])*)\3\s*,)/g;
   const unescape = s => s.replace(/\\u\{([0-9a-fA-F]+)\}/g, (m, h) => String.fromCodePoint(parseInt(h, 16)))
     .replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)))
     .replace(/\\n/g, '\n').replace(/\\(['"\\])/g, '$1');
@@ -1083,7 +1085,7 @@ step('Every on-screen string in the code has a translation', () => {
   const missing = new Map();
   for (const f of files) {
     for (const m of readFileSync(R(f), 'utf8').matchAll(CALL)) {
-      const key = unescape(m[2]);
+      const key = unescape(m[2] ?? m[4]);
       if (!/[A-Za-z]{2}/.test(key)) continue;
       seen++;
       if (!Object.prototype.hasOwnProperty.call(es, key) && !missing.has(key)) missing.set(key, f);

@@ -156,6 +156,20 @@ CPU throttle, 0 of 24 with the hold (LESSONS 541). The font suite pins it:
 the hold must be in the head, after the whole header and body shell, and
 before the bundle.
 
+## Shell note 11 - The language is asked for with the page
+
+The app's code used to draw its first screen in English, then fetch the words of the
+language somebody chose, then translate what was on the screen in place. Two things were
+wrong with that, on every single load: a flash of English, and every sentence with a name
+or a number in it ("Good evening, Dana") staying English, because only a sentence that is
+word for word in the dictionary can be translated in place.
+
+So the boot script asks for the pack before the app's code has arrived, at low priority so
+it never holds the code back, and `_i18nEarly` (04-i18n.js) takes it if it is there when
+the app starts. If it is not, `_langRedraw` makes the screen again when it lands. A language
+that is not one of the seventeen is never asked for, and a failure here is nothing: the
+ordinary way (`_i18nLoadPack`) asks again and says so if it cannot be had.
+
 ## Shell note 10 - The boot script in the head
 
 The only script that runs before anything is drawn. Three jobs:
@@ -185,4 +199,27 @@ The only script that runs before anything is drawn. Three jobs:
 
 The comments lived inline until 2026-10; they were moved here because every
 visitor downloaded them, and the page sits against its weight ceiling.
+
+## Shell note 12 - The mark, while the page is empty
+
+`#vc-load` holds AMV's mark in the middle of the page, breathing, and `#vc-bar` is the thin
+line that runs when another screen opens (`_secBar`, 01-core.js). Both are ordinary markup
+painted with the shell, so there is something to see before the app's code has arrived.
+
+The mark needs no script to come or go: the sheet draws it while `#vc` is empty and hides it
+the moment anything is in there (`#vc:not(:empty) + #vc-load`). So it can never be left
+standing over a screen, and it comes back by itself if the page is ever empty again. If the
+app's code cannot be fetched, the notice that says so takes its place.
+
+## Shell note 13 - The words for a reader that runs no scripts
+
+`#land` was the front page. Everybody goes straight into the app now, and `html.booted-in`
+hides it before the first paint, so nobody with a script-running browser ever sees it. It
+stays because a crawler that runs no scripts reads the page as it was sent, and without it
+would find an empty app.
+
+Until Dec 22 it was still a designed page: drawings, forty classes with their rules, buttons
+with listeners, a running line - about 10 KB of every visit for something never shown. It is
+its words now, in plain headings and paragraphs. Keep it true: a claim nobody could check
+("less than most", "every month something new") does not belong in it.
 

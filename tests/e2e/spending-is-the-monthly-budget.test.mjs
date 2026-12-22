@@ -29,8 +29,27 @@ const state = () => page.evaluate(() => ({
   cfg: AMVSpend.cfg().enabled,
 }));
 
-section('Spending, what it is, this month, auto-spend, the limits, Save');
+section('Switched off: what was spent and the switch, and no limits at all');
 {
+  /* Dec 22, the owner: "when I turn off spending, limits should hide, and then when I turn
+     it on again, limits should show again" - "AMV will not pay for anything" stood over
+     "Buy without asking, under $50". */
+  await open();
+  const look = () => page.evaluate(() => { const vis = e => !!e && !!e.offsetParent && e.getBoundingClientRect().height > 0, v = document.querySelector('.spv');
+    return { on: document.getElementById('mf-enabled').checked, limits: vis(document.getElementById('spx-limits')), inputs: ['mf-auto', 'mf-per', 'mf-cap', 'mf-cur', 'mf-save-limits'].filter(i => vis(document.getElementById(i))), max: vis(document.getElementById('spx-max')), meter: vis(document.getElementById('spx-meter')),
+      spent: vis(document.getElementById('spx-spent')), read: v.innerText.replace(/\s+/g, ' ') }; });
+  let r = await look();
+  ok(!r.on && /will not pay for anything/.test(r.read), 'it is off, and says that AMV will not pay for anything', r.read.slice(0, 200));
+  ok(!r.limits && !r.inputs.length && !r.max && !r.meter, 'no limit, no maximum and no "left this month" beside it', r);
+  ok(!/without asking, under|\$50|\$250|\$500|on its own/.test(r.read.split('How this works')[0]), 'and no sentence names an amount AMV would spend', r.read.slice(0, 300));
+  ok(r.spent, 'what was spent this month is still there');
+  const told = await page.evaluate(async () => { const a = AMVConnectors.get ? AMVConnectors.get('spend') : null; return JSON.stringify(await AMVConnectors.run('spend.limits', {})); });
+  ok(/will not pay for anything/.test(told) && !/autoUnder|"?50"?\b.*perPurchase/.test(told), 'chat, asked for the limits, is told the same and no amount', told.slice(0, 200));
+}
+
+section('Switched on: this month, auto-spend, the limits, Save');
+{
+  await page.evaluate(() => { const c = AMVSpend.cfg(); c.enabled = true; AMVSpend.save(c); });
   await open();
   const r = await page.evaluate(() => {
     const v = document.querySelector('.spv');
@@ -51,7 +70,7 @@ section('Spending, what it is, this month, auto-spend, the limits, Save');
   ok(r.order.every(x => x !== null) && r.order.every((y, i) => i === 0 || y > r.order[i - 1]),
      'in that order, top to bottom: title, what it is, this month, auto-spend, limits, Save limits', r.order);
   ok(r.spent === '$0.00' && r.cap === '$500.00', 'this month: nothing spent of a $500.00 maximum', r);
-  ok(/will not pay/.test(r.line), 'auto-spend says it is off', r.line);
+  ok(/may buy within your limits/.test(r.line), 'auto-spend says it is on', r.line);
   ok(!r.watch && !/Watching for a price/.test(r.text), 'no price watchlist on it');
   ok(!r.invest && !/Investing/.test(r.text), 'and no investing section');
 }
@@ -76,6 +95,8 @@ section('A bank is still linked where a job asks for one');
 
 section('Before consent, the switch opens the terms right under it, and switches nothing on');
 {
+  await page.evaluate(() => { const c = AMVSpend.cfg(); c.enabled = false; AMVSpend.save(c); });
+  await open();
   await page.click('.spx-auto .sw');
   const r = await state();
   ok(r.gate === true && r.on === false && r.cfg === false, 'the terms open in place; spending stays off', r);
@@ -99,12 +120,19 @@ section('The switch changes in the frame it is pressed');
 {
   /* Measured as "the very next read after the click", with no wait between:
      the line and the box both follow the press before anything is saved. */
+  const seen = () => page.evaluate(() => { const l = document.getElementById('spx-limits'); return { limits: !!l.offsetParent, max: !!document.getElementById('spx-max').offsetParent, per: document.getElementById('mf-per').value, say: document.getElementById('mf-limits-say').textContent }; });
+  /* A number changed and saved while it is on: the line under it reads what applies. */
+  await page.fill('#mf-per', '120'); await page.click('#mf-save-limits'); await page.waitForTimeout(300);
+  const before = await seen();
+  ok(before.limits && before.max && /on its own/.test(before.say), 'on: the limits are there, and saving says what AMV may buy on its own', before);
   await page.click('.spx-auto .sw');
-  const off = await state();
+  const off = await state(), offSeen = await seen();
   ok(off.on === false && /will not pay/.test(off.line), 'off at once', off);
+  ok(!offSeen.limits && !offSeen.max && offSeen.say === '', 'the limits went with it, and so did the sentence about what AMV buys on its own', offSeen);
   await page.click('.spx-auto .sw');
-  const on = await state();
+  const on = await state(), onSeen = await seen();
   ok(on.on === true && /may buy/.test(on.line), 'on at once', on);
+  ok(onSeen.limits && onSeen.max && onSeen.per === '120', 'and the limits are back as they were', onSeen);
   await page.waitForTimeout(300);
   ok((await state()).cfg === true, 'and saved behind it');
 }
@@ -123,7 +151,7 @@ section('A refusal from the account puts the switch back, and says why under it'
              said: say.textContent, inAuto: !!say.closest('.spx-auto') };
   });
   ok(r.mid === false, 'it moved at once', r);
-  ok(r.now === true && /may buy/.test(r.line), 'and went back when the account refused', r);
+  ok(r.now === true && /may buy/.test(r.line) && await page.evaluate(() => !!document.getElementById('spx-limits').offsetParent), 'and went back when the account refused, the limits with it', r);
   ok(/refused/.test(r.said) && r.inAuto, 'with the reason beside the switch', r);
 }
 

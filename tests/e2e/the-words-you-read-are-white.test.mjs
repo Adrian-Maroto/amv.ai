@@ -31,7 +31,7 @@ const read = () => page.evaluate(() => {
   const icons = { 'sidebar toggle': icon('[aria-label="Toggle sidebar"]'), 'theme': icon('[aria-label="Toggle light/dark mode"]'), 'keyboard shortcuts': icon('[aria-label="Keyboard shortcuts"]'),
     '+': icon('[aria-label="Add files and more"]'), 'dictate': icon('[aria-label="Dictate"]'),
     'sidebar entry icons': (() => { const s = document.querySelector('#sb .snb svg'); return s ? col(s) + '@' + getComputedStyle(s).opacity : null; })() };
-  const heading = col(textOf('Recent chats') || textOf('RECENT CHATS') || textOf('Recent'));
+  const heading = col(textOf('Recents'));
   return { TX, MU, words, icons, heading };
 });
 
@@ -52,7 +52,7 @@ for (const theme of ['dark', 'light']) {
     if (k === 'sidebar entry icons') ok(near(v.split('@')[0]) && v.endsWith('@1'), k + ' are a soft white, not faded', v);
     else ok(v === r.TX, 'the ' + k + ' icon is in the text colour', [v, r.TX]);
   }
-  ok(r.heading && r.heading !== r.TX, 'a section heading stays quieter than what it heads', [r.heading, r.TX]);
+  ok(r.heading === r.TX, 'the heading over the chats is in the text colour too (owner, Dec 22)', [r.heading, r.TX]);
   if (theme === 'dark') ok(r.TX === 'rgb(255, 255, 255)', 'in dark mode that colour is white', r.TX);
   await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/white-' + theme + '.png' });
 }

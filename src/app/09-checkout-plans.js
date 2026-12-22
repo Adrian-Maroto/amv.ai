@@ -149,10 +149,10 @@ function _planMsgNum(tbl,p){
 }
 /* Written out in full on a card. "100K messages" reads as a rounding; 100,000
    reads as a promise, and it is the promise that is true. */
-function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(); }
-function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString() : n; }
-function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(); }
-function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(); }
+function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(_loc()); }
+function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(_loc()); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString(_loc()) : n; }
+function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(_loc()); }
+function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(_loc()); }
 
 function _rpmForPlan(p){
   if(p==='team') return PLAN_RPM.elite;      // a seat carries Elite capability
@@ -808,7 +808,7 @@ function _preopenPay(){
       try{ w.opener=null; }catch(e){}
       try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Opening secure checkout…</title>'+
         '<body style="margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;background:#fff;display:flex;align-items:center;justify-content:center;height:100vh">'+
-        '<div style="text-align:center"><div style="font-weight:600;margin-bottom:6px">Opening secure checkout…</div>'+
+        '<div style="text-align:center"><div style="font-weight:500;margin-bottom:6px">Opening secure checkout…</div>'+
         '<div style="opacity:.65;font-size:var(--t-base)">One moment - do not close this tab.</div></div>'); }catch(e){}
     }
     return w||null;
@@ -1450,7 +1450,7 @@ try{ window.openUpgrade = openUpgrade; }catch(e){}
    the file's own renderUpgradeView replaces it as it loads. */
 function renderUpgradeView(){
   _lazyScreen('settings-panes.js', renderUpgradeView, 'renderUpgradeView', 'Configure your plan');
-  _payTop('upg-back');
+  _payTopPlans();
 }
 /* CHOOSING AND PAYING IS A PAGE OF ITS OWN (Dec 22, the owner: "a whole new tab, no
    sidebar or anything"). Nothing of AMV's frame is left around the plans, one plan, a
@@ -1458,24 +1458,31 @@ function renderUpgradeView(){
    (Build 26 A122) and whose page it is. Made here rather than in the file that draws
    those screens, because there is no other way out while that file is on its way, or
    when it never arrives. With no label, back is to the job that asked for a plan, else
-   to Main Chat. */
+   to Main Chat.
+
+   One step at a time (Dec 22, the owner: in a plan, "it should say back to plans. And
+   then I could press back to chat, or I could just click on AMV.AI on the top left"):
+   the payment goes back to its plan, a plan to the plans, the plans to the chat. The
+   name at the top left goes to the chat from any of them. */
+function _payTopPlans(){ _payTop('upg-back', T('Back to plans'), () => { _upgradeFor = ''; setTab('plans'); }); }
 function _payTop(id, label, go){
   const vc = $('vc'); if(!vc) return;
   const job = S.plansFrom && S.plansFrom.job, mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
-  const top = mk('header', 'pay-top'), b = mk('button', 'upg-back'), say = mk('span', 'pay-back-t'), mark = mk('span', 'pay-mark');
+  const top = mk('header', 'pay-top'), b = mk('button', 'upg-back'), say = mk('span', 'pay-back-t'), mark = mk('button', 'pay-mark');
   /* The app's own arrow and name, so both are drawn as they are everywhere else. */
   const copy = (from, to) => { const n = $(from); if(n) [...n.children].forEach(k => to.append(k.cloneNode(true))); };
   b.type = 'button'; b.id = id; say.textContent = label || T(job ? 'Back to the job' : 'Back to chat');
   copy('nav-back', b); b.append(say); copy('app-brand', mark);
-  mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', 'AMV.AI');
+  mark.type = 'button'; mark.setAttribute('aria-label', 'AMV.AI, ' + T('Back to chat'));
+  on(mark, 'click', () => { S.plansFrom = null; _upgradeFor = ''; if(window._payCancel) window._payCancel(); setTab('chat'); });
   on(b, 'click', go || (() => {
     S.plansFrom = null; _upgradeFor = '';
     if(!job){ setTab('chat'); return; }
     setTab('crew'); setTimeout(() => { try{ cwPeek(job); }catch(e){} }, 0);
   }));
-  top.append(b, mark); vc.prepend(top);
+  top.append(mark, b); vc.prepend(top);
 }
-try{ window._payTop = _payTop; }catch(e){}
+try{ window._payTop = _payTop; window._payTopPlans = _payTopPlans; }catch(e){}
 /* The line under the checkout button. Empty clears it. */
 function _upgNote(text, kind){
   const n = $('upg-note'); if(!n) return;

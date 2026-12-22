@@ -104,10 +104,11 @@ for (const w of [390, 768, 1280]) {
     const c = newConvObj('T'); c.msgs = [{ r: 'u', c: 'How many loaves for the week?' }, { r: 'a', c: 'Twelve.' }]; S.convs = [c]; S.cur = c.id; setTab('chat'); renderHist(); renderChatMsgs();
     await new Promise(x => setTimeout(x, 500));
     const strip = Math.max(...['cv-plan'].map(i => document.getElementById(i)).concat([document.querySelector('.cv-modes')]).filter(Boolean).map(e => e.getBoundingClientRect().bottom));
-    return { strip: Math.round(strip), first: Math.round(document.querySelector('#cm .mr').getBoundingClientRect().top), behind: getComputedStyle(document.querySelector('.cv-modes')).backgroundColor };
+    return { strip: Math.round(strip), first: Math.round(document.querySelector('#cm .mr').getBoundingClientRect().top), fades: getComputedStyle(document.getElementById('cm')).maskImage || getComputedStyle(document.getElementById('cm')).webkitMaskImage };
   });
   ok(r.first >= r.strip, w + 'px: the first message starts below them', r);
-  ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(r.behind), w + 'px: the icons have the page behind them, so scrolled words do not run through them', r.behind);
+  /* The words fade out before they reach the icons (Dec 22), where a patch used to cover them. */
+  if (w < 1280) ok(/gradient/.test(r.fades), w + 'px: scrolled words fade out before the two icons, so they do not run through them', r.fades);
 }
 
 section('Right to left: the main screens in Arabic, on a phone');

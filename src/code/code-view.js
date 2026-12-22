@@ -222,7 +222,7 @@ function renderCodeView(){
   /* The upload report is sentences with blanks, each translated (owner rule:
      every sentence on the screen in all 17 languages). */
   const tf=(s,...v)=>v.reduce((a,x,i)=>a.split('{'+i+'}').join(x),T(s));
-  const pl=(n,one,many,...v)=>n===1?tf(one,'1',...v):tf(many,Number(n).toLocaleString(),...v);
+  const pl=(n,one,many,...v)=>n===1?tf(one,'1',...v):tf(many,Number(n).toLocaleString(_loc()),...v);
   const ZIP_SKIP=/(^|\/)(node_modules|\.git|__MACOSX|\.next|\.venv|venv|__pycache__)\//;
   const unzip=async(file, said)=>{
     let z;
@@ -259,7 +259,7 @@ function renderCodeView(){
        (big-project.js), so a repository the size of AMV's own opens and stays. */
     const DEV_MAX_PROJECT_CHARS=120000000;
     const have=Object.keys(_DEV.project||{}).length, room=Math.max(0, CTX_MAX_FILES-have);
-    const num=(n)=>Number(n).toLocaleString();
+    const num=(n)=>Number(n).toLocaleString(_loc());
     if(!room){
       toast('This project already has '+num(have)+' files, the most one holds. Remove some, or start a new project.','error',6500);
       return;
@@ -841,7 +841,7 @@ window.renderCodeView=renderCodeView;
       '.dvr-add .dvr-m{color:var(--grn)}',
       '.dvr-del{background:color-mix(in srgb,var(--red) 14%,transparent)}',
       '.dvr-del .dvr-m{color:var(--red)}',
-      '.dvr-c{position:sticky;right:0;width:22px;height:20px;margin:0 3px;padding:0;border:0;border-radius:var(--r-xs);background:var(--accent);color:#fff;font:inherit;font-weight:700;line-height:1;cursor:pointer;opacity:0}',
+      '.dvr-c{position:sticky;right:0;width:22px;height:20px;margin:0 3px;padding:0;border:0;border-radius:var(--r-xs);background:var(--accent);color:#fff;font:inherit;font-weight:500;line-height:1;cursor:pointer;opacity:0}',
       '.dvr-l:hover .dvr-c,.dvr-c:focus-visible{opacity:1}',
       '@media (hover:none){.dvr-c{opacity:.55}}',
       '.dvr-c:focus-visible{outline:2px solid var(--accent);outline-offset:1px}',
@@ -852,7 +852,7 @@ window.renderCodeView=renderCodeView;
       '.dvr-form-a{display:flex;justify-content:flex-end;gap:var(--sp-2)}',
       '.dvr-form-a button,.dvr-bar button{min-height:30px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s2);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}',
       '.dvr-form-go,.dvr-bar-go{border-color:var(--accent)!important;background:var(--accent)!important;color:#fff!important}',
-      '.dvr-note{align-items:flex-start;border-left:3px solid var(--accent)}',
+      '.dvr-note{align-items:flex-start;border-inline-start:3px solid var(--accent)}',
       '.dvr-note-t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}',
       '.dvr-note-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}',
       '.dvr-note-x:hover{background:var(--s3);color:var(--tx)}',

@@ -389,12 +389,12 @@ function taskRequirementMessage(analysis){
     });
   }
   (analysis.inChat||[]).forEach(c=>{
-    out+='\uD83D\uDCAC **'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
+    out+='**'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
          'then ask in chat - AMV shows each action and asks before it runs.\n\n';
   });
   if(analysis.missing.length){
     analysis.missing.forEach(m=>{
-      out+='\uD83D\uDD0C This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
+      out+='This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
            'Connect **'+m.integration+'** in Connections (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
     });
   }
@@ -1084,7 +1084,7 @@ function _intUse(use){
     const v=String(use).slice(4), i=v.indexOf('|'), host=v.slice(0, i), name=v.slice(i + 1);
     return amvUseSite(name, host);
   }
-  setTab(use||'chat'); toast('Upload your file with the \uD83D\uDCCE button, or just describe what you need.','info',4500);
+  setTab(use||'chat'); toast('Upload your file with the + button, or just describe what you need.','info',4500);
 }
 /* AMV'S BROWSER OPENS ON THE PERSON'S OWN COMPUTER (Build 24 audit A37).
    Without one connected, an instruction to use it is a request nothing can
@@ -1948,7 +1948,7 @@ async function openMailConnect(preset, back){
   const leave=()=>{ if(typeof back==='function'){ try{ back(); return; }catch(e){} } close(); };
   /* Drawn at once, so the press answers before the provider list arrives. */
   if(!_MAILP){
-    r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card"><p class="mu" role="status">'+escH(T('Loading…'))+'</p></div>');
+    r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card">'+_waitRows(4)+'</div>');
     r.classList.add('on');
     on($('ml-x'),'click',close);
   }
@@ -2120,7 +2120,7 @@ async function openCoverage(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'cv', wide:true, eyebrow:'AMV worldwide',
                          title:'What AMV does in your country',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(5) });
   _ovWire('cv');
 
   let d=null; try{ d=await AMV_API.coverage(); }catch(e){ d=null; }
@@ -2241,7 +2241,7 @@ async function openEveryday(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'ed', wide:true, eyebrow:'Everyday life',
                          title:'What you already do, every week',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(5) });
   _ovWire('ed');
 
   const saved = loadStr('amv_everyday_country') || '';

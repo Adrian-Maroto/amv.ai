@@ -363,7 +363,12 @@ Companion docs (do not duplicate them here - read them):
   `the-tools-reach-the-model`.
 - CSS is applied as append-only override LAYERs (A1..A17+). New work adds a NEW
   layer at the end to win the cascade. Reuse tokens/classes; do not fork a
-  component per page.
+  component per page. The sheet says START and END, never left and right
+  (`margin-inline-start`, `inset-inline-end`, `text-align:start`), so Arabic,
+  Urdu, Hebrew and Persian are the mirror of English without a second rule:
+  `the-sheet-says-start-and-end` refuses a side, and
+  `a-right-to-left-page-is-the-mirror-of-the-other` measures every screen both
+  ways. Where script places something, it asks `_rtlPage()` or uses `_menuX`.
 - Delegated events: `data-dact` / `data-darg` dispatch through a single
   `document` click handler. Buttons inside a modal that calls
   `event.stopPropagation()` are DEAD for this delegation - guard the backdrop
@@ -382,6 +387,12 @@ Companion docs (do not duplicate them here - read them):
   - never machine-translate a screen whose dictionary has not arrived. A MutationObserver translates content rendered after a language
   switch across `#app`, `#ovr`, and body-appended menus. Chat content is marked
   `data-no-i18n`. Never mistranslate live model output.
+  Which way a TEXT reads is its own matter, not the page's: `_dirOf` counts its
+  words (never the browser's `dir=auto`, which looks at the first letter),
+  `_dirAttr`/`_setDir` say it on the element, `_ownAttr` for a title in a list,
+  `_iso` keeps a name whole inside a sentence. A text with no such letter on a
+  page with none gets nothing at all. The server's copy is `_rtlAttr`
+  (76-email-words.js), Office files' is in office.js (LESSONS 766-771).
   The translation of every sign-in, money and privacy sentence is APPROVED by
   fingerprint in `docs/i18n-critical.json`: after changing one (or adding one),
   read the new wording and run `node scripts/i18n-approve.mjs`, or
@@ -391,12 +402,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,276
-  suites (516 Worker, 760 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,282
+  suites (518 Worker, 764 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1276]` counter on stderr is for (it counts whatever was
+  is what the `[n/1282]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

@@ -205,7 +205,7 @@ async function _shopPropose(input){
   try{ s = await _shopSnap(true); }catch(e){ return { ok:false, text:'AMV could not read the checkout page, so nothing was proposed.' }; }
   if(!_shopSame(s.host, store)) return { ok:false, text:'The browser is on ' + (s.host || 'an unknown page') + ', not ' + store + '. Open the checkout there first.' };
   if(!_shopTotalOnPage(s.text, total, currency)) return { ok:false, text:'The total ' + total.toFixed(2) + ' ' + currency + ' does not appear on the checkout page as its total. Read the page again and pass the order total it shows - the largest amount, in the currency it is shown in. AMV only proposes a price the person can see on the store’s own page.' };
-  const money = (() => { try{ return new Intl.NumberFormat(undefined, { style:'currency', currency }).format(total); }catch(e){ return currency + ' ' + total.toFixed(2); } })();
+  const money = (() => { try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency }).format(total); }catch(e){ return currency + ' ' + total.toFixed(2); } })();
   const ok = await _showModalAsync({
     title: T('Buy for {0}?').replace('{0}', money),
     body: item + '\n' + store + '\n\n' + T('{0}, as the store’s checkout page shows it. AMV holds the amount against your Spending limits, then you press the store’s own pay button in AMV’s browser - AMV never presses it - and AMV reads the confirmation back.').replace('{0}', money),
@@ -271,7 +271,7 @@ async function _shopConfirm(input){
     render:'<div class="chat-buy bad"><b>' + escH(T('Not confirmed')) + '</b> ' + escH(c.item) + '<span class="chat-buy-n">' + escH(T('AMV could not record this purchase. Check the store’s confirmation email.')) + '</span></div>' }; }
   SHOP.pending = null;
   const rc = d.receipt || {};
-  const money = (() => { try{ return new Intl.NumberFormat(undefined, { style:'currency', currency: rc.currency || c.currency }).format(rc.total); }catch(e){ return String(rc.total); } })();
+  const money = (() => { try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency: rc.currency || c.currency }).format(rc.total); }catch(e){ return String(rc.total); } })();
   if(!seen){
     /* Counted against the limits all the same - the safe side if it did go
        through - but never shown as bought. */

@@ -22,7 +22,7 @@ function task(mode){
   const r=$('ovr'); if(!r) return;
   const isFile = mode==='file';
   const title = isFile ? 'Work on a file' : 'Custom task';
-  const fileLine = isFile && _PENDING_FILE ? '<div class="tp-file">📎 '+escH(_PENDING_FILE.name)+' <span>'+Math.round(_PENDING_FILE.size/1024)+' KB</span></div>' : '';
+  const fileLine = isFile && _PENDING_FILE ? '<div class="tp-file">'+escH(_PENDING_FILE.name)+' <span>'+Math.round(_PENDING_FILE.size/1024)+' KB</span></div>' : '';
   const ph = isFile ? "e.g. 'find the bugs and fix them', 'summarize the key points', 'clean this data and chart revenue by month'"
                     : "Describe exactly what you want AMV to do. Be specific - it will actually do it and show the result.";
   r.innerHTML = `<div class="ov tp-ov" id="tp-bg"><div class="tp-modal">
@@ -85,7 +85,7 @@ async function _taskRun(mode){
   }catch(err){
     $('tp-status').style.display='none';
     $('tp-result').innerHTML='<div class="tp-err"><b>Could not complete.</b><br>'+escH(err.message)+(/key/i.test(err.message)?'<br><br>The AMV engine needs to be connected by the workspace owner.':'')+'</div>';
-    $('tp-actions').innerHTML='<button class="btn" id="tp-back2">← Back</button>';
+    $('tp-actions').innerHTML='<button class="btn" id="tp-back2"><span class="flip" aria-hidden="true">←</span> Back</button>';
     on($('tp-back2'),'click',()=>task(mode));
   }
 }

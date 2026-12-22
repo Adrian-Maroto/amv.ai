@@ -91,27 +91,122 @@ function renderChartSVG(spec){ return _guiLazy('chart', spec); }
    Substantial AI output (code files, full HTML pages, documents) is
    captured as an "artifact" and shown in the chat as a compact card.
    Clicking the card opens a rich side panel with Preview/Code tabs,
-   download, share, and "Open in Coding" (owner, Dec 19: there is no Dev,
-   and no Copy here). Small snippets stay inline.
+   download and share. Nothing here says "Open in ..." (owner, Dec 22: Coding is
+   better for coding work and Studio for design, and people know where they are;
+   chat does not send them there), and there is no Copy (Dec 19). Small snippets
+   stay inline.
    ============================================================ */
 window._artifacts = window._artifacts || {};
 let _artifactSeq = 0;
-// Human title + friendly type label from the content.
+/* The ending a file of each language is saved under. */
+const _CODE_EXT={ js:'js', javascript:'js', jsx:'jsx', ts:'ts', typescript:'ts', tsx:'tsx', py:'py', python:'py', html:'html', css:'css', json:'json', sh:'sh', bash:'sh', shell:'sh',
+  sql:'sql', md:'md', markdown:'md', java:'java', go:'go', rs:'rs', rust:'rs', c:'c', cpp:'cpp', cs:'cs', rb:'rb', ruby:'rb', php:'php', swift:'swift', kt:'kt', yaml:'yml', yml:'yml' };
+// Human title + friendly type label from the content. `made`: the title is one
+// AMV gave it, because nothing in the content names it - so it can be translated.
 function _artifactMeta(raw, lang, isHtml){
-  let type, title, icon;
+  let type, title, icon, made='', langName='';
   if(isHtml){
     type='Web page'; icon='page';
     const m=raw.match(/<title[^>]*>([^<]+)<\/title>/i) || raw.match(/<h1[^>]*>([^<]+)<\/h1>/i);
-    title=m?m[1].trim().slice(0,48):'Web page';
+    title=m?m[1].trim().slice(0,48):(made='Web page');
   } else {
     const L=(lang||'').toLowerCase();
-    const langName={js:'JavaScript',jsx:'React',ts:'TypeScript',tsx:'React',py:'Python',python:'Python',html:'HTML',css:'CSS',json:'JSON',sql:'SQL',sh:'Shell',bash:'Shell',go:'Go',rust:'Rust',rs:'Rust',java:'Java',cpp:'C++',c:'C',rb:'Ruby',php:'PHP',swift:'Swift',kt:'Kotlin'}[L]||(lang?lang.toUpperCase():'Code');
+    langName={js:'JavaScript',jsx:'React',ts:'TypeScript',tsx:'React',py:'Python',python:'Python',html:'HTML',css:'CSS',json:'JSON',sql:'SQL',sh:'Shell',bash:'Shell',go:'Go',rust:'Rust',rs:'Rust',java:'Java',cpp:'C++',c:'C',rb:'Ruby',php:'PHP',swift:'Swift',kt:'Kotlin'}[L]||(lang?lang.toUpperCase():'Code');
     type=langName+' file'; icon='code';
     // try to name it from a function/class/component/def
     const nm=raw.match(/(?:function|class|const|def|component)\s+([A-Za-z_$][\w$]*)/) || raw.match(/([A-Za-z_$][\w$]*)\s*=\s*\(/);
-    title=nm?nm[1]:(langName+' snippet');
+    title=nm?nm[1]:(made=langName+' snippet');
   }
-  return { type, title, icon };
+  return { type, title, icon, made, langName };
+}
+/* What the card and the panel call it. The record keeps the English, which its
+   file name and its versions (art-versions.js) go by. */
+function _artName(a){ return !a.made||a.title!==a.made ? a.title : a.isHtml ? T('Web page') : _tf('{0} snippet', a.langName); }
+function _artSub(a){ return a.isHtml ? T('Web page')+(a.files?' \u00b7 '+_tf('{0} files',a.files.length+1):'') : (a.langName==='Code'?T('Code'):_tf('{0} file', a.langName))+' \u00b7 '+(a.lines===1?T('1 line'):_tf('{0} lines', a.lines)); }
+/* ONE THING MADE IS ONE CARD (owner, Dec 22: "it doesn't give out two files, like the
+   code and the preview. It just gives the preview, and then you could press on the code").
+   An engine sometimes writes a page with its styles or its script in blocks of their own.
+   Each became a card, and the page opened without either. They go inside the page here,
+   where it asks for them: one card, which opens it working and has all of it under Code.
+   What a browser cannot run - a server, some data - and anything the page does not ask
+   for comes along as a file of that card, never lost and never changing the page. A short
+   piece of code in the words stays in the words, and an answer with no page in it is left
+   as it is: two scripts are two files. */
+const _FENCED=/```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?\n?([\s\S]*?)```/g;
+const _isPage=c=>/^\s*(?:<!--[\s\S]*?-->\s*)?<(?:!doctype|html)[\s>]/i.test(c);
+const _bigCode=(c,lang)=>(c.split('\n').length>=14||c.length>600)&&!!lang&&lang!=='text';
+const _fileIn=s=>((s||'').match(/[\w@-][\w./@-]*\.(?:css|m?js|json|html?|py|tsx?|jsx|sql|php|rb|go|java|ya?ml|toml|txt|md)\b/i)||[''])[0];
+/* "And its script:" announces something that is inside the card now. What else the line says stays. */
+function _unsay(s, nameOnly){
+  const r=s.trimEnd(), i=r.lastIndexOf('\n')+1, line=r.slice(i).trim();
+  if(!line) return s;
+  if(/^[#>*_`\s\d.)-]*[\w./@-]+\.\w{1,5}[`*_\s:\uFF1A]*$/.test(line)) return r.slice(0,i)+'\n';
+  if(nameOnly) return s;
+  if(/^#{1,6}\s/.test(line)||/^\*\*[^*]+\*\*[:\uFF1A]?$/.test(line)) return r.slice(0,i)+'\n';
+  if(!/[:\uFF1A]\**$/.test(line)) return s;
+  const parts=/^(?:[-*]|\d+[.)])\s/.test(line)?[]:line.split(/(?<=[.!?\u061F\u0964])\s+|(?<=[\u3002\uFF01\uFF1F])/); parts.pop();
+  return r.slice(0,i)+parts.join(' ')+'\n\n';
+}
+function _onePage(t){
+  const none={ t, files:null };
+  if(!/```[\s\S]*<(?:!doctype|html)[\s>]/i.test(t)) return none;
+  const B=[];
+  for(const m of t.matchAll(_FENCED)){
+    const say=t.slice(B.length?B[B.length-1].end:0,m.index).trimEnd(), line=say.slice(say.lastIndexOf('\n')+1);
+    B.push({ at:m.index, end:m.index+m[0].length, lang:m[1].toLowerCase(), code:m[4], name:m[2]||_fileIn(m[3])||(line.length<160?_fileIn(line):'')||_fileIn((/^\s*(?:\/\*|\/\/|<!--|#)([^\n]*)/.exec(m[4])||[])[1]) });
+  }
+  const page=B.find(b=>_isPage(b.code)); if(!page||B.length<2) return none;
+  const base=u=>String(u).split(/[?#]/)[0].split('/').pop().toLowerCase();
+  const css=b=>b.lang==='css'||/\.css$/i.test(b.name), js=b=>/^(?:js|javascript|mjs)$/.test(b.lang)||/\.m?js$/i.test(b.name);
+  /* Runs on a server, or loads files of its own: not something to put inside a page. */
+  const apart=b=>js(b)&&(/\brequire\(|\bmodule\.exports\b|\bprocess\.|\.listen\(|\bfrom\s*['"](?:\.|node:|express\b)/.test(b.code));
+  let html=page.code; const files=[], gone=new Set();
+  const asks=re=>[...html.matchAll(re)].filter(x=>!/^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(x[1])).map(x=>({ tag:x[0], name:base(x[1]) }));
+  const last=(h,s)=>{ const i=h.toLowerCase().lastIndexOf('</body>'); return i<0?h+'\n'+s:h.slice(0,i)+s+'\n'+h.slice(i); };
+  for(const b of B){
+    if(b===page) continue;
+    const big=_bigCode(b.code,b.lang), st=css(b), sc=!st&&js(b);
+    if(_isPage(b.code)){   /* another page of the same site only when the first one links to it */
+      if(b.name&&asks(/<a\b[^>]*\bhref=["']([^"']+)["']/gi).some(x=>x.name===base(b.name))){ files.push(b); gone.add(b); } continue; }
+    if((st||sc)&&!apart(b)){
+      const open=asks(st?/<link\b[^>]*\bhref=["']([^"']+\.css[^"']*)["'][^>]*>/gi:/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi);
+      const slot=open.find(x=>b.name&&x.name===base(b.name))||(open.length===1&&!b.name&&B.filter(x=>x!==page&&(st?css(x):js(x))).length===1?open[0]:null);
+      const bare=st?!/<style\b|rel=["']?stylesheet/i.test(html):!/<script\b/i.test(html)&&/\b(?:document|window|localStorage|addEventListener)\b/.test(b.code);
+      if(slot||(big&&bare)){
+        const c=b.code.trimEnd();
+        if(st){ const md=slot&&(/\bmedia=["']([^"']+)/i.exec(slot.tag)||[])[1], tag='<style'+(md?' media="'+md+'"':'')+'>\n'+c+'\n</style>';
+          html=slot?html.replace(slot.tag,()=>tag):/<\/head>/i.test(html)?html.replace(/<\/head>/i,m=>tag+'\n'+m):last(html,tag); }
+        else { const own=slot?slot.tag.slice(0,slot.tag.indexOf('>')):'', mod=/\btype=["']?module/i.test(own), tag='<script'+(mod?' type="module"':'')+'>\n'+c.replace(/<\/script/gi,'<\\/script')+'\n</script>';
+          /* A script marked to run after the page has loaded does nothing of the kind once it is inside it, so it goes last. */
+          html=slot&&(mod||!/\b(?:defer|async)\b/i.test(own))?html.replace(slot.tag,()=>tag):last(slot?html.replace(slot.tag,()=>''):html,tag); }
+        gone.add(b); continue;
+      }
+    }
+    if(big){ files.push(b); gone.add(b); }
+  }
+  if(!gone.size) return none;
+  let out='', at=0; const named={};
+  for(const b of B){ const say=t.slice(at,b.at); at=b.end;
+    out+=gone.has(b)?_unsay(say):b===page?_unsay(say,true)+'```html\n'+html.trimEnd()+'\n```':say+t.slice(b.at,b.end); }
+  return { t:out+t.slice(at), files:files.length?files.map(b=>{ let n=(b.name||'main.'+(_CODE_EXT[b.lang]||'txt')).replace(/^[./]+/,''); named[n]=(named[n]||0)+1; if(named[n]>1) n=n.replace(/(\.\w+)$/,'-'+named[n]+'$1'); return { name:n, lang:b.lang, raw:b.code }; }):null };
+}
+/* A block with no end: an answer still being written, or one that stopped at its limit. */
+function _openFence(t){
+  if(t.split('```').length%2) return null;
+  const i=t.lastIndexOf('```'), m=/^```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?(?:\n([\s\S]*))?$/.exec(t.slice(i));
+  return m&&/(?:^|\n)[ \t]*$/.test(t.slice(0,i))?{ at:i, lang:m[1].toLowerCase(), name:m[2]||_fileIn(m[3]), code:m[4]||'' }:null;
+}
+/* WHAT IS BEING WRITTEN IS THAT ONE CARD, FROM ITS FIRST LINE. A page takes a minute to write
+   and its raw code used to run past in the chat the whole time; a chart did the same. */
+function _liveMd(text){
+  const o=_openFence(text), piece=o&&!!AMV_UI[o.lang]; if(!o) return md(text);
+  const page=_isPage(o.code), soon=/^html?$/.test(o.lang)&&o.code.trim().length<16, big=_bigCode(o.code,o.lang);
+  if(!page&&!piece&&!soon&&!big) return md(text);   // a short piece grows in its own box
+  const before=text.slice(0,o.at), had=/```[\s\S]*<(?:!doctype|html)[\s>]/i.test(before), n=o.code.split('\n').length;
+  const say=piece?T('Drawing it\u2026'):n<2?T('Writing\u2026'):_tf('Writing\u2026 {0} lines',n);
+  if(piece||had||soon&&!page) return md(had?_unsay(before):before)+'<p class="art-wait">'+escH(say)+'</p>';
+  const a=Object.assign(_artifactMeta(o.code,o.lang,page),{ isHtml:page }); if(o.name) a.title=o.name.split('/').pop();
+  return md(before)+'<div class="art-card art-card-w">'+_artIcon(page)+'<span class="art-card-txt"><span class="art-card-title">'+escH(_artName(a))+'</span><span class="art-card-sub">'+escH(say)+'</span></span></div>';
 }
 // Store an artifact, returning its record. Dedupes identical content within a
 // render pass so re-renders don't multiply artifacts.
@@ -121,7 +216,7 @@ function _artifactStore(raw, lang, isHtml, file){
   for(const k in window._artifacts){ if(window._artifacts[k].raw===raw) return window._artifacts[k]; }
   const id='art'+(++_artifactSeq)+_rid(3);
   const meta=_artifactMeta(raw, lang, isHtml);
-  const lines=raw.split('\n').length;
+  const lines=raw.replace(/\n$/,'').split('\n').length;   // the last line's end is not a line
   const rec={ id, raw, lang:lang||'', isHtml:!!isHtml, ...meta, lines, file:file||'' };
   /* Named by its file when the fence gives one (Dec 19): that name is also
      what ties its versions together (art-versions.js). */
@@ -129,22 +224,20 @@ function _artifactStore(raw, lang, isHtml, file){
   window._artifacts[id]=rec;
   return rec;
 }
+const _artIcon=page=>'<span class="art-card-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(page
+    ? '<path d="M3 9h18M3 9l0 10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4"/><circle cx="6" cy="6.5" r=".6" fill="currentColor"/><circle cx="8.2" cy="6.5" r=".6" fill="currentColor"/>'
+    : '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>')+'</svg></span>';
 // The compact card shown inline in the chat.
 function _artifactCardHTML(art){
-  const icon = art.isHtml
-    ? '<path d="M3 9h18M3 9l0 10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4"/><circle cx="6" cy="6.5" r=".6" fill="currentColor"/><circle cx="8.2" cy="6.5" r=".6" fill="currentColor"/>'
-    : '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>';
-  const sub = art.isHtml ? (art.type) : (art.type+' · '+art.lines+' lines');
-  return '<button class="art-card" data-artopen="'+art.id+'">'+
-      '<span class="art-card-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></span>'+
-      '<span class="art-card-txt"><span class="art-card-title">'+escH(art.title)+'</span><span class="art-card-sub">'+escH(sub)+'</span></span>'+
+  return '<button class="art-card" data-artopen="'+art.id+'">'+_artIcon(art.isHtml)+
+      '<span class="art-card-txt"><span class="art-card-title">'+escH(_artName(art))+'</span><span class="art-card-sub">'+escH(_artSub(art))+'</span></span>'+
       '<span class="art-card-open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span>'+
     '</button>';
 }
 
 // ── Artifact side panel ───────────────────────────────────────
 // Opens a slide-in panel on the right showing the artifact with Preview/Code
-// tabs (Preview only for HTML), plus download, share and Open in Coding.
+// tabs (Preview only for HTML), plus download and share.
 let _artifactPanelOpen=false, _artifactActiveTab='code';
 /* The blob URL currently behind the preview frame. Each render made a new one
    and none were ever released, so every tab switch and every reopen left
@@ -157,6 +250,19 @@ function _artReleaseFrameUrl(){
   try{ URL.revokeObjectURL(_artFrameUrl); }catch(e){}
   _artFrameUrl='';
 }
+/* THE CHAT STANDS BESIDE AN OPEN PAGE, NOT UNDER IT (Dec 22). The rule that moved the
+   chat aside had been switched off by a later one, so on every computer up to about
+   1600 wide the message box was half covered - and the page stayed on top of whatever
+   was opened next: another chat, Crew, Settings. Now the chat keeps the room that is
+   left (LAYER A583); where that is less than a column of text needs, the menu shows its
+   icons until the page is closed; and a page belongs to the chat it was opened from. */
+let _artFor='', _artRail=false, _artFrom='', _artFileAt=0;
+function _artStay(){ if(_artifactPanelOpen && (S.tab!=='chat' || S.cur!==_artFor)) closeArtifact(); }
+function _artMakeRoom(){
+  const w=innerWidth, b=document.body, sb=$('sb');
+  if(w<=900 || _artRail || !sb || b.classList.contains('sb-rail')) return;
+  if(w-sb.offsetWidth-Math.min(560,w*.46)<560){ b.classList.add('sb-rail'); _artRail=true; }
+}
 function openArtifact(id){
   const art=window._artifacts && window._artifacts[id];
   if(!art) return;
@@ -165,17 +271,22 @@ function openArtifact(id){
     panel=document.createElement('div');
     panel.id='art-panel';
     panel.className='art-panel';
+    panel.tabIndex=-1; panel.setAttribute('role','region');
     document.body.appendChild(panel);
   }
   _artifactActiveTab = art.isHtml ? 'preview' : 'code';
-  _renderArtifactPanel(art);
+  _artFor=S.cur; _artFrom=id; _artFileAt=0;
+  _renderArtifactPanel(art); _artMakeRoom();
   // allow layout to settle, then slide in + shift chat
-  requestAnimationFrame(()=>{ panel.classList.add('on'); document.body.classList.add('art-open'); });
+  requestAnimationFrame(()=>{ if(!_artifactPanelOpen) return; panel.classList.add('on'); document.body.classList.add('art-open'); panel.focus({preventScroll:true}); });
   _artifactPanelOpen=true;
 }
 let _artCloseSeq=0;
 function closeArtifact(){
   const panel=document.getElementById('art-panel');
+  /* Somebody in the panel is put back on the card they opened it from. */
+  if(panel && panel.contains(document.activeElement)){ const c=document.querySelector('#cm [data-artopen="'+_artFrom+'"]'); if(c) c.focus({preventScroll:true}); }
+  if(_artRail){ _artRail=false; document.body.classList.remove('sb-rail'); }
   /* The frame is leaving and its document has already loaded, so the URL can be
      released now. The markup stays until the slide-out finishes, or the panel
      would blank out mid-animation instead of sliding away with its content. */
@@ -190,11 +301,13 @@ function closeArtifact(){
     if(p) p.innerHTML='';
   }, 400);   // the .34s transform transition, plus a margin
 }
+/* The page itself, and what came with it that does not belong inside it. */
+function _artFiles(art){ return [{ name:'index.html', lang:art.lang, raw:art.raw }].concat(art.files||[]); }
 function _renderArtifactPanel(art){
   const panel=document.getElementById('art-panel'); if(!panel) return;
   const tabs = art.isHtml
-    ? '<button class="art-tab'+(_artifactActiveTab==='preview'?' on':'')+'" data-arttab="preview">Preview</button>'+
-      '<button class="art-tab'+(_artifactActiveTab==='code'?' on':'')+'" data-arttab="code">Code</button>'
+    ? '<button class="art-tab'+(_artifactActiveTab==='preview'?' on':'')+'" data-arttab="preview">'+escH(T('Preview'))+'</button>'+
+      '<button class="art-tab'+(_artifactActiveTab==='code'?' on':'')+'" data-arttab="code">'+escH(T('Code'))+'</button>'
     : '';
   let body;
   if(art.isHtml && _artifactActiveTab==='preview'){
@@ -218,26 +331,26 @@ function _renderArtifactPanel(art){
     body='<iframe class="art-frame" sandbox="allow-scripts"></iframe>';
   } else {
     _artReleaseFrameUrl();          // switching to the code tab drops the preview entirely
-    const cl = art.lang || (art.isHtml ? 'html' : '');
-    body='<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(art.raw)+'</code></pre>';
+    const all = _artFiles(art), f = all[Math.min(_artFileAt, all.length-1)], cl = f.lang || (art.isHtml ? 'html' : '');
+    body=(all.length>1?'<div class="art-files" role="group" aria-label="'+escH(T('Files'))+'">'+all.map((x,i)=>'<button type="button" class="art-file'+(x===f?' on':'')+'" aria-pressed="'+(x===f)+'" data-artfile="'+i+'">'+escH(x.name)+'</button>').join('')+'</div>':'')
+      +'<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(f.raw)+'</code></pre>';
   }
+  panel.setAttribute('aria-label', _artName(art));
   panel.innerHTML=
     '<div class="art-head">'+
       '<div class="art-head-l">'+
         '<span class="art-head-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(art.isHtml?'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>':'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>')+'</svg></span>'+
-        '<div class="art-head-txt"><div class="art-head-title">'+escH(art.title)+'</div><div class="art-head-sub">'+escH(art.type+(art.isHtml?'':' · '+art.lines+' lines'))+'</div></div>'+
+        '<div class="art-head-txt"><div class="art-head-title">'+escH(_artName(art))+'</div><div class="art-head-sub">'+escH(_artSub(art))+'</div></div>'+
       '</div>'+
-      '<button class="art-x" id="art-x" aria-label="Close">'+
+      '<button class="art-x" id="art-x" aria-label="'+escH(T('Close'))+'">'+
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'+
       '</button>'+
     '</div>'+
     (tabs?'<div class="art-tabs">'+tabs+'</div>':'')+
     '<div class="art-body">'+body+'</div>'+
     '<div class="art-foot">'+
-      '<button class="btn" id="art-download">Download</button>'+
-      '<button class="btn" id="art-share">Share</button>'+
-      (art.isHtml?'<button class="btn" id="art-studio">'+escH(T('Open in Studio'))+'</button>':'')+
-      (art.isHtml||/^(js|javascript|jsx|ts|typescript|tsx|html|css|py|python|react)$/i.test(art.lang)?'<button class="btn bp" id="art-dev">'+escH(T('Open in Coding'))+'</button>':'')+
+      '<button class="btn" id="art-download">'+escH(T('Download'))+'</button>'+
+      '<button class="btn" id="art-share">'+escH(T('Share'))+'</button>'+
     '</div>';
   /* Filled after the markup is in the document, because the frame has to exist
      before it can be handed a page. */
@@ -249,40 +362,9 @@ function _renderArtifactPanel(art){
   // wire controls
   panel.querySelector('#art-x')?.addEventListener('click', closeArtifact);
   panel.querySelectorAll('[data-arttab]').forEach(b=>b.addEventListener('click',()=>{ _artifactActiveTab=b.dataset.arttab; _renderArtifactPanel(art); }));
+  panel.querySelectorAll('[data-artfile]').forEach(b=>b.addEventListener('click',()=>{ _artFileAt=+b.dataset.artfile; _renderArtifactPanel(art); panel.querySelector('[data-artfile="'+_artFileAt+'"]')?.focus(); }));
   panel.querySelector('#art-download')?.addEventListener('click',()=>_artifactDownload(art));
   panel.querySelector('#art-share')?.addEventListener('click',()=>_shareArtifact(art));
-  /* A PAGE FROM CHAT, CARRIED ON IN STUDIO (Dec 12, research F080): it is
-     version 1 of a new design, its first line names the chat it came from,
-     and every Studio check runs on it like any other design. */
-  panel.querySelector('#art-studio')?.addEventListener('click', async ()=>{
-    if(_STUDIO.generating){ toast(T('A design is still being made. Wait for it to finish, then start a new one.'),'info',4500); return; }
-    const c=getCurConv(), from=T('From the chat')+(c&&c.title?' \u201c'+String(c.title).slice(0,80)+'\u201d':'');
-    try{
-      _sessLeave('studio'); _resetToolState('studio');
-      const a=_studioNewArtifact(art.title||'Design','page',from);
-      a.fromChat=c?{ conv:c.id, title:String(c.title||'').slice(0,80) }:null;
-      _studioSetHTML(art.raw, from, a, T('This is the page from your chat. What would you like to change?'));
-      closeArtifact(); setTab('studio');
-      for(let i=0;i<80 && !window._wsStudioTx;i++) await new Promise(r=>setTimeout(r,50));
-      _studioShowCanvas('x'); _studioRenderPreview(art.raw); _studioRenderArtifacts();
-    }catch(e){ toast(T('Studio could not be opened. Check your connection and try again.'),'error',5000); }
-  });
-  panel.querySelector('#art-dev')?.addEventListener('click',()=>{
-    try{
-      /* A project of its own, started the way New starts one: the one that was
-         open is saved, then EVERYTHING of it goes - its name, its repository
-         and the address it publishes to (found Dec 21: they stayed, so
-         publishing this one wrote over the last one's site). */
-      _sessLeave('dev'); _resetToolState('dev');
-      const ext = art.isHtml?'html':({js:'js',javascript:'js',jsx:'jsx',ts:'ts',typescript:'ts',tsx:'tsx',py:'py',python:'py',css:'css',json:'json'}[art.lang.toLowerCase()]||'txt');
-      const fname=(art.title.replace(/[^\w.-]+/g,'_')||'file')+'.'+ext;
-      _devSetFile(fname, art.raw, art.lang);
-      _DEV.activePath=fname;
-      closeArtifact();
-      setTab('dev');
-      toast(T('Opened in Coding'),'info',2000);
-    }catch(e){}
-  });
 }
 // Share an artifact as a clean, branded page. The artifact is encoded into the
 // link itself (no server storage), and opens a read-only branded view.
@@ -297,18 +379,18 @@ function _shareArtifact(art){
   const tooBig=link.length>18000;
   ovr.innerHTML=
     '<div class="share-modal">'+
-      '<div class="share-title">Share this '+(art.isHtml?'page':'artifact')+'</div>'+
-      '<p class="share-sub">Anyone with the link sees a clean, branded '+(art.isHtml?'live preview':'view')+'. It\u2019s encoded in the link - nothing is stored on a server.</p>'+
-      (tooBig?'<div class="share-warn">This artifact is large, so the link is long and may not work in every app. Downloading the file may work better.</div>':'')+
-      '<div class="share-link-row"><input id="art-share-link" class="inp" readonly value="'+escH(link)+'"><button class="btn bp" id="art-share-copy">Copy</button></div>'+
+      '<div class="share-title">'+escH(T(art.isHtml?'Share this page':'Share this file'))+'</div>'+
+      '<p class="share-sub">'+escH(T('Anyone with the link can open it. All of it is inside the link itself, so AMV keeps no copy.'))+'</p>'+
+      (tooBig?'<div class="share-warn">'+escH(T('This one is large, so its link is very long and some apps will cut it off. Sending the file is safer.'))+'</div>':'')+
+      '<div class="share-link-row"><input id="art-share-link" class="inp" readonly value="'+escH(link)+'" aria-label="'+escH(T('Copy link'))+'"><button class="btn bp" id="art-share-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
-        '<button class="btn bs" id="art-share-native">Share via\u2026</button>'+
-        '<button class="btn bs" id="art-share-open">Open preview</button>'+
-        '<button class="btn bs" id="art-share-dl">Download file</button>'+
+        '<button class="btn bs" id="art-share-native">'+escH(T('Share via\u2026'))+'</button>'+
+        '<button class="btn bs" id="art-share-open">'+escH(T('Open preview'))+'</button>'+
+        '<button class="btn bs" id="art-share-dl">'+escH(T('Download file'))+'</button>'+
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('art-share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('art-share-copy'); if(b){b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1500);} }); });
+  _copyButton('art-share-copy', link);
   on($('art-share-native'),'click',()=>{ if(navigator.share){ navigator.share({title:art.title||'AMV artifact',url:link}).catch(()=>{}); } else { _copyText(link).then(()=>toast('Link copied','success')); } });
   on($('art-share-open'),'click',()=>{ try{ window.open(link,'_blank','noopener'); }catch(e){} });
   on($('art-share-dl'),'click',()=>{ closeOvr(); _artifactDownload(art); });
@@ -340,7 +422,7 @@ function _renderSharedArtifact(data){
     /* Same defect as the artifact panel: a blob: document inherits this page's
        policy, so a shared artifact opened by its link ran none of its own
        script. Filled below, once the frame is in the document. */
-    bodyHTML='<p class="shared-wait" role="status">Loading\u2026</p><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
+    bodyHTML='<div class="shared-wait">'+_waitSpin()+'</div><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
   } else {
     bodyHTML='<pre class="shared-art-code" data-no-i18n><code>'+escH(data.c||'')+'</code></pre>';
   }
@@ -372,12 +454,14 @@ function _renderSharedArtifact(data){
 try{ window._shareArtifact=_shareArtifact; }catch(e){}
 
 function _artifactDownload(art){  try{
-    const ext = art.isHtml?'html':({js:'js',javascript:'js',jsx:'jsx',ts:'ts',typescript:'ts',tsx:'tsx',py:'py',python:'py',css:'css',json:'json',sql:'sql'}[art.lang.toLowerCase()]||'txt');
+    if(art.files){ _lazyLoad('zip-export.js',()=>typeof window._amvZipExport==='function').then(ok=>{ if(!ok) throw 0; return window._amvZipExport({ name:art.title.replace(/[^\w.-]+/g,'_')||'page', kind:'project', files:_artFiles(art).map(f=>({ path:f.name, text:f.raw })) }); })
+      .then(r=>{ if(r&&r.ok) toast(_tf('Downloaded {0}',r.file),'success',2000); else if(!r||r.reason!=='cancelled') throw 0; }).catch(()=>toast(T('The download could not be prepared. Check your connection and try again.'),'error',5000)); return; }
+    const ext = art.isHtml?'html':(_CODE_EXT[art.lang.toLowerCase()]||'txt');
     const fname=(art.title.replace(/[^\w.-]+/g,'_')||'artifact')+'.'+ext;
     const blob=new Blob([art.raw],{type:'text/plain'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-    toast('Downloaded '+fname,'success',2000);
+    toast(_tf('Downloaded {0}',fname),'success',2000);
   }catch(e){}
 }
 try{ window.openArtifact=openArtifact; window.closeArtifact=closeArtifact; }catch(e){}
@@ -434,6 +518,8 @@ function _mdShowImg(id){
 }
 try{ window._mdShowImg = _mdShowImg; }catch(e){}
 function md(text) {  if(!text) return '';
+  if(text.includes('```')&&_openFence(text)) text+='\n```';   // it stopped inside a block: that much is code, not words
+  const _op=_onePage(text); text=_op.t;
   /* CODE IS KEPT EXACTLY AS WRITTEN (Build 21 audit AMV21-45). The house rule
      that turns long dashes into hyphens, and the bold/italic rules, ran over
      the whole answer - code included - so a string literal "A\u2014B" copied
@@ -453,7 +539,7 @@ function md(text) {  if(!text) return '';
   t = t.replace(/```(?:html)?\n?(&lt;!DOCTYPE html&gt;[\s\S]*?)```/gi, (match, code) => {
     const html=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     if(typeof _artifactStore==='function'){
-      const art=_artifactStore(html, 'html', true);
+      const art=_artifactStore(html, 'html', true); if(_op.files) art.files=_op.files;
       return _hold(_artifactCardHTML(art), true);
     }
     return match;
@@ -476,13 +562,12 @@ function md(text) {  if(!text) return '';
   t = t.replace(/```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?\n?([\s\S]*?)```/g, (_, lang, fp, info, code) => {
     const fm = fp || ((info || '').match(/(?:title|file(?:name)?)=(?:&quot;|")?([^"&\s]+)|^([\w./-]*[./][\w./-]+)$/) || []).slice(1).find(Boolean) || '';
     const raw=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-    const lines=raw.split('\n').length;
-    const isFullHtml=/^\s*<(!doctype|html)[\s>]/i.test(raw);
+    const isFullHtml=_isPage(raw);
     // Artifact-worthy: full HTML page, or a real code file (>=14 lines or >600
     // chars). Short snippets, one-liners, and shell commands stay inline.
-    const worthy = isFullHtml || ((lines>=14 || raw.length>600) && lang && lang!=='text' && lang!=='');
+    const worthy = isFullHtml || _bigCode(raw,lang);
     if(worthy && typeof _artifactStore==='function'){
-      const art=_artifactStore(raw, lang, isFullHtml, fm);
+      const art=_artifactStore(raw, lang, isFullHtml, fm); if(isFullHtml&&_op.files) art.files=_op.files;
       return _hold(_artifactCardHTML(art), true);
     }
     /* NOTHING KEPT ASIDE (Build 21 audit AMV21-122). Every render filed the
@@ -539,7 +624,7 @@ function md(text) {  if(!text) return '';
       const cells=row.split('|').filter((_,ci,a)=>ci>0&&ci<a.length-1);
       const tag=i===0?'th':'td';
       return '<tr>'+cells.map((c,ci)=>'<'+tag+(num[ci]?' class="num"':'')+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
-    }).join('')+'</table></div></div>';
+    }).join('')+'</table></div></div>'+(/\n$/.test(match)?'\n':'');   /* what follows the blank line is a paragraph */
   })());
 
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
@@ -632,7 +717,23 @@ function md(text) {  if(!text) return '';
      the line breaks that were only there to separate them. */
   t = t.replace(/(?:<br>\s*)*\u0000B(\d+)\u0000(?:\s*<br>)*/g, (_, i) => _keep[+i])
        .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
-  return t;
+  return _mdDir(t, text);
+}
+/* EACH PART OF AN ANSWER READS ITS OWN WAY (Dec 22): a paragraph, a whole list with
+   what is nested in it, a table, a quote; code always left to right. Nothing is touched
+   when neither the page nor the answer has a right-to-left letter in it. */
+function _mdDir(h, text){
+  if(!_rtlPage() && !_RTL_CH.test(text)) return h;
+  const base=_dirOf(String(text).replace(/```[\s\S]*?(?:```|$)/g,' '))||(_rtlPage()?'rtl':'ltr');
+  const set=(tag, inner)=>tag.slice(0,-1)+' dir="'+_dirOf(inner.replace(/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<[^>]+>/g,' '), base)+'">';
+  h=h.replace(/(<(p|h[1-6]|blockquote|table)(?:\s[^>]*)?>)([\s\S]*?)(?=<\/\2>)/g, (_, tag, n, x)=>set(tag, x)+x).replace(/<(pre|code)(?=[\s>])/g, '<$1 dir="ltr"');
+  let deep=0, at=0, tag='', out='';
+  h.replace(/<(\/?)[uo]l\b[^>]*>/g, (m, close, i)=>{
+    if(!close){ if(!deep++){ out+=h.slice(at,i); tag=m; at=i+m.length; } }
+    else if(!--deep){ const x=h.slice(at,i); out+=set(tag,x)+x; at=i; }
+    return m;
+  });
+  return out+h.slice(at);
 }
 /* A run of markdown list lines as nested HTML lists, by indentation. Its own
    function so md() reads as a list of passes and this can be held to account. */
@@ -843,9 +944,9 @@ function _longParts(text){
 
 async function _readLongMessage(text){
   const parts = _longParts(text);
-  const n = parts.length, chars = text.length.toLocaleString();
+  const n = parts.length, chars = text.length.toLocaleString(_loc());
   if(n > LONG_MSG_MAX_PARTS){
-    toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString()
+    toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())
       + '). Send it in pieces, or attach it as files. Nothing was sent.', 'error', 9000);
     return null;
   }
@@ -887,8 +988,8 @@ async function _readLongMessage(text){
     try{
       let out = await ask(k);
       if(!usable(out) && !_userStopped){ toast('Part ' + (k + 1) + ' came back empty - reading it again…', 'info', 4000); out = await ask(k); }
-      if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n' + String(out).trim());
-      else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
+      if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n' + String(out).trim());
+      else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
     }catch(e){
       toast('Part ' + (k + 1) + ' could not be read (' + String((e && e.message) || 'error').slice(0, 120) + '). Nothing was sent.', 'error', 9000);
       return null;
@@ -896,7 +997,7 @@ async function _readLongMessage(text){
   }
   if(missed.length === n){ toast('No part of the message could be read, so nothing was sent.', 'error', 9000); return null; }
   const gap = missed.length
-    ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')').join(', ')
+    ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')').join(', ')
       + ' could not be read; the answer is based on the rest.'
     : '';
   if(gap) toast(gap, 'error', 10000);
@@ -947,15 +1048,15 @@ function _longSourceTool(input, conv){
       hits.push('Characters ' + (a + 1) + '-' + b + ' (the phrase starts at ' + (i + 1) + '):\n' + Q + '\n' + t.slice(a, b) + '\n' + Q);
     }
     return { ok: true, text: hits.length
-      ? 'Found ' + hits.length + (hits.length === 5 ? ' or more' : '') + ' place(s) in the original (' + n.toLocaleString() + ' characters):\n\n' + hits.join('\n\n')
-      : 'Not found anywhere in the original (' + n.toLocaleString() + ' characters). Do not claim it is there.', render: null };
+      ? 'Found ' + hits.length + (hits.length === 5 ? ' or more' : '') + ' place(s) in the original (' + n.toLocaleString('en-US') + ' characters):\n\n' + hits.join('\n\n')
+      : 'Not found anywhere in the original (' + n.toLocaleString('en-US') + ' characters). Do not claim it is there.', render: null };
   }
   const from = Math.max(1, Math.floor(+inp.from || 1));
   let to = Math.floor(+inp.to || (from + LONG_SOURCE_MAX - 1));
   if(!(to >= from)) return { ok: false, text: '"to" must come after "from".', render: null };
-  if(from > n) return { ok: false, text: 'The original is ' + n.toLocaleString() + ' characters long; position ' + from + ' is past its end.', render: null };
+  if(from > n) return { ok: false, text: 'The original is ' + n.toLocaleString('en-US') + ' characters long; position ' + from + ' is past its end.', render: null };
   to = Math.min(n, to, from + LONG_SOURCE_MAX - 1);
-  return { ok: true, text: 'Characters ' + from + '-' + to + ' of ' + n.toLocaleString() + ', exactly as sent:\n' + Q + '\n' + t.slice(from - 1, to) + '\n' + Q
+  return { ok: true, text: 'Characters ' + from + '-' + to + ' of ' + n.toLocaleString('en-US') + ', exactly as sent:\n' + Q + '\n' + t.slice(from - 1, to) + '\n' + Q
     + (to < n ? '\n(Ask again from ' + (to + 1) + ' for more.)' : '\n(This is the end of the message.)'), render: null };
 }
 try{ window._longSourceTool = _longSourceTool; window._longKeep = _longKeep; window._LONG_KEEP = _LONG_KEEP; }catch(e){}
@@ -1220,7 +1321,7 @@ async function sendMsg(_opts) {
        megabytes: conversations are saved on this device, and one pasted book
        would fill the space every other chat is saved in. */
     if(!att && display.length>LONG_MSG_SHOWN)
-      display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString()+' more characters - read in '+read.parts+' parts]';
+      display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString(_loc())+' more characters - read in '+read.parts+' parts]';
   }
 
   if(_originGone()) return;
@@ -1509,7 +1610,7 @@ async function _callAITurn(msgs, _opts) {
   const _agenticSys = '\n\nYOU CAN ACTUALLY DO THINGS - you are not limited to describing them. You have real tools:\n'+
     '\u2022 run_code - when code should be executed, tested, or verified, RUN it and report the real output. Use it to check your own work too.\n'+
     '\u2022 fix_code - when their code is broken, actually run it, fix it, and re-run until it passes.\n'+
-    '\u2022 build_app - when they ask you to build/make/create something interactive (a page, a game, a dashboard, a tool), BUILD it and show them a live working version.\n'+
+    '\u2022 build_app - when they ask you to build/make/create something interactive (a page, a game, a dashboard, a tool), BUILD it and show them a live working version. Its card is shown for you: never write its code in your reply as well.\n'+
     /* The Crew is the one part of AMV that keeps working when the person is not
        here, so it is the part they most often want to change in passing -
        "actually make that weekly", "stop the news one". Without these the
@@ -1523,6 +1624,8 @@ async function _callAITurn(msgs, _opts) {
     '\u2022 account_status - their real plan, usage and what background work has cost. Never estimate any of that from memory; look.\n'+
     'Never claim a background job was created, changed or removed unless the tool said so - if it failed, tell them exactly what failed. These jobs run unattended and cost money on a timer, so they are worth being precise about.\n'+
     'Prefer doing over explaining. Don\u2019t say "here is code you could run" - run it. Don\u2019t say "you could draft that" - draft it. After a tool runs, briefly tell them what you did and what they got.';
+  /* One card for what was made (owner, Dec 22); _onePage above puts right an engine that forgets. */
+  const _oneCard='\n\nONE THING, ONE FILE. A page, an app, a game or anything else that opens in a browser is ONE complete HTML document with its styles and its script inside it, written once, in one ```html block. Never a second block for its CSS or its JavaScript, never the same code again, never "save these files side by side". They get one card that opens it working, with its code one press away. Around it write one to three short plain sentences: what you made, by name, and what is in it. Then ONE question about the thing itself that would make it better: for a bakery, what they sell, the prices, when they open and close.';
   /* "Keep this chat motivational" has to actually take, and has to say so.
      Set BEFORE the prompt is built, so it applies to the very turn that asked
      for it rather than only to the next one - which would look like it was
@@ -1541,7 +1644,7 @@ async function _callAITurn(msgs, _opts) {
   }catch(e){}
   const _projCtx=await _projectContextFor(msgs, _turnConv);
   const _wsp=await _sysWorkspace();
-  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat', _turnConv)+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
+  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_oneCard+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat', _turnConv)+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
   const _turnT0 = Date.now(); let _worked=false;
@@ -2537,7 +2640,7 @@ function _retryWithOpen(anchor){
     + '<span class="inp-model-dot" style="background:' + escH(MODELS[k].color || 'var(--accent)') + '"></span>' + escH(MODELS[k].label) + '</button>').join('');
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.left = _menuX(r, menu.offsetWidth);
   menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelectorAll('[data-rw]').forEach(b => b.addEventListener('click', () => {
     menu.remove();
@@ -2572,7 +2675,7 @@ function _rewriteOpen(anchor){
   _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.setAttribute('data-rwa', i); x.textContent = T(a[0]); menu.append(x); });
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.left = _menuX(r, menu.offsetWidth);
   menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelectorAll('[data-rwa]').forEach(b => b.addEventListener('click', () => {
     menu.remove();
@@ -2887,7 +2990,7 @@ function showModelPicker(){
   menu.style.cssText=
     (up ? 'bottom:'+(window.innerHeight-rect.top+GAP)+'px'
         : 'top:'+(rect.bottom+GAP)+'px')+
-    ';right:'+right+'px'+
+    (_rtlPage() ? ';left:'+Math.max(EDGE, Math.min(rect.left, window.innerWidth-EDGE-width)) : ';right:'+right)+'px'+
     ';max-height:'+room+'px;overflow-y:auto';
   const bars=(c)=>{ if(c===0) return '<span class="mp-auto">\u21c6</span>'; let h=''; for(let i=1;i<=4;i++) h+='<span class="mp-bar'+(i<=c?' on':'')+'"></span>'; return h; };
   /* Apex says what is left of its week, from the server's count (usage-mark.js). */
@@ -3204,7 +3307,7 @@ function _openReactPicker(idx, anchorBtn){
   pick.innerHTML=_REACTION_SET.map(e=>'<button class="react-opt" data-emoji="'+escH(e)+'" data-idx="'+idx+'">'+e+'</button>').join('');
   document.body.appendChild(pick);
   const rect=anchorBtn.getBoundingClientRect();
-  pick.style.left=Math.max(8,Math.min(rect.left, window.innerWidth-pick.offsetWidth-8))+'px';
+  pick.style.left=_menuX(rect, pick.offsetWidth);
   pick.style.top=(rect.top-pick.offsetHeight-6+window.scrollY)+'px';
   pick.querySelectorAll('.react-opt').forEach(b=>{
     b.addEventListener('click',(ev)=>{ ev.stopPropagation(); _toggleReaction(parseInt(b.dataset.idx), b.dataset.emoji); pick.remove(); });
@@ -3475,7 +3578,7 @@ function _openResearchMenu(){
      heading went 30-40px above the window. */
   const r=btn.getBoundingClientRect(), vv=window.visualViewport, vh=vv?vv.height:window.innerHeight, vw=vv?vv.width:window.innerWidth;
   const h=menu.offsetHeight, w=menu.offsetWidth;
-  menu.style.left=Math.max(8, Math.min(r.left, vw-w-8))+'px';
+  menu.style.left=Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, vw-w-8))+'px';
   if(r.top-8-h >= 8){ menu.style.bottom=(window.innerHeight-r.top+8)+'px'; menu.style.top='auto'; }
   else { menu.style.bottom='auto'; menu.style.top=Math.max(8, Math.min(r.bottom+8, vh-h-8))+'px'; if(h > vh-16){ menu.style.maxHeight=(vh-16)+'px'; menu.style.overflowY='auto'; } }
   /* The keyboard the model picker has (A05): focus on the first choice,
@@ -3777,7 +3880,8 @@ function _streamBubbleUpdate(streamIdx, text, activity){
     const el=_streamBubbleEl;
     if(!el || !el.isConnected){ _streamBubbleEl=null; return; }
     if(!el.classList.contains('mb-streaming')) el.classList.add('mb-streaming');
-    el.innerHTML = md(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
+    _setDir(el, _streamPending);
+    el.innerHTML = _liveMd(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
     // keep pinned to bottom only if the user is already near the bottom
     const nearBottom = cm.scrollHeight - cm.scrollTop - cm.clientHeight < 120;
     if(nearBottom) cm.scrollTop=cm.scrollHeight;
@@ -3901,7 +4005,7 @@ let _cmUsers=0;
 function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
-  const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur;
+  const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur; _artStay();
   try{ _syncModelBtn(); _cvModesPaint(); _briefChip(); }catch(e){}
   const msgs=getMsgs();
   /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
@@ -4095,7 +4199,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):(_rsWithCites(m)+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):md(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+(_rsFolds(m)?'':_citesHTML(m)))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):(_rsWithCites(m)+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):(m.streaming?_liveMd:md)(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+(_rsFolds(m)?'':_citesHTML(m)))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */
@@ -4171,7 +4275,7 @@ function renderChatMsgs() {
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
       '<div class="mwrap">'+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
-      '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
+      '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'"'+_dirAttr(isU?_msgSaid(m):rawText)+'>'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
   // One earned next step after a complete answer (AMV-073). Usually nothing.
@@ -4218,10 +4322,7 @@ function renderChatMsgs() {
       const conv=getCurConv(); if(conv){ conv._nextShown=(conv._nextShown||[]).concat(kind); }
       const all=getMsgs();
       const lastUser=[...all].reverse().find(m=>m.r==='u');
-      /* The answer travels with it - "Open this in Dev" has to carry THIS code,
-         and the run function cannot reach it otherwise. */
-      const lastAns=[...all].reverse().find(m=>m.r==='a' && typeof m.c==='string');
-      _nextStepRun(kind, (lastUser&&(lastUser.d||lastUser.c))||'', (lastAns&&lastAns.c)||'');
+      _nextStepRun(kind, (lastUser&&(lastUser.d||lastUser.c))||'');
     }catch(e){}
   }));
   cm.querySelectorAll('[data-next-off]').forEach(b=>b.addEventListener('click',()=>{
@@ -4510,9 +4611,10 @@ function _answerMoreToggle(btn){
     /* Kept inside the window. The row sits wherever the answer ends, which on
        a phone can be the right-hand edge; a menu hanging off it is a menu
        half of which cannot be tapped. */
-    menu.style.left = '';
-    const r = menu.getBoundingClientRect(), edge = (window.innerWidth || 0) - 8;
-    if(r.right > edge) menu.style.left = Math.round(Math.max(8 - r.left, -(r.right - edge))) + 'px';
+    menu.style.insetInlineStart = '';
+    const r = menu.getBoundingClientRect(), edge = (window.innerWidth || 0) - 8, back = _rtlPage();
+    const over = back ? 8 - r.left : r.right - edge, room = back ? edge - r.right : r.left - 8;
+    if(over > 0) menu.style.insetInlineStart = -Math.round(Math.min(over, room)) + 'px';
     const first = menu.querySelector('.mact-mi'); if(first) first.focus();
   }
 }
@@ -4969,7 +5071,7 @@ const AMVCurrency = {
   region(){ try{ const langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en-US']); for(const l of langs){ const p=String(l).split('-'); if(p[1]) return p[1].toUpperCase(); } }catch(e){} return ''; },
   currency(){ try{ const o=loadStr('amv_currency'); if(o&&this.FX[o]) return o; }catch(e){} const c=this.CUR_BY_REGION[this.region()]; return (c&&this.FX[c])?c:'USD'; },
   isLocal(){ return this.currency()!=='USD'; },
-  fmt(usd){ const c=this.currency(); const amt=usd*(this.FX[c]||1); const zero=['JPY','INR','KRW','IDR','VND','CLP','COP','NGN','HUF','ARS'].includes(c)||amt>=1000; try{ return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:zero?0:2}).format(amt);}catch(e){ return c+' '+(zero?Math.round(amt):amt.toFixed(2)); } }
+  fmt(usd){ const c=this.currency(); const amt=usd*(this.FX[c]||1); const zero=['JPY','INR','KRW','IDR','VND','CLP','COP','NGN','HUF','ARS'].includes(c)||amt>=1000; try{ return new Intl.NumberFormat(_loc(),{style:'currency',currency:c,maximumFractionDigits:zero?0:2}).format(amt);}catch(e){ return c+' '+(zero?Math.round(amt):amt.toFixed(2)); } }
 };
 try{ window.AMVCurrency=AMVCurrency; }catch(e){}
 
@@ -4988,131 +5090,6 @@ function _localizePrices(root){
 }
 try{ window._localizePrices=_localizePrices; }catch(e){}
 
-/* === PLANS === */
-function planCards(inApp){
-  /* Every tier has to end up with a button that does something.
-
-     `ultra` had no branch, so it fell to the last line - a <button> with no
-     handler of any kind. The $200 plan's only in-app buy button did nothing
-     when clicked, silently, and it looked identical to the ones that worked.
-     The default now routes to checkout, so a tier added later cannot be dead
-     by omission; the named branches only exist for the two operator-configured
-     payment links. */
-
-function pBtn(label, cls, plan, isLand){
-    if(isLand) return '<button class="plnbtn pbs" data-auth="signup">'+label+'</button>';
-    if(plan==='free'){
-      /* Nothing to buy. Saying so beats a button that appears to sell the plan
-         they are already on - and beats calling openCheckout('free'), which
-         would quietly downgrade a paying customer on a single click. */
-      const onFree=(loadStr('amv_plan')||'free')==='free';
-      return onFree
-        ? '<button class="plnbtn pbs" disabled aria-disabled="true">Your current plan</button>'
-        : '<button class="plnbtn pbs" data-gs="billing">Manage plan</button>';
-    }
-    /* THE PLAN'S OWN PAGE FIRST, NOT THE CARD SLOT MACHINE.
-
-       These went straight to the payment sheet. A card in a row of four gives a
-       plan a price, a one-line anchor and six or seven clipped bullets, and the
-       button under it took somebody's money on the strength of that - with
-       Elite's list opening "Everything in Pro, plus:" while Pro's card was
-       being scrolled past. Somebody deciding on $75 a month deserves to read
-       what $75 a month is before a card form.
-
-       So every one of these opens the upgrade page, which is the same thing
-       Billing's rows already do - one route to money instead of three. The
-       direct-payment-link case is not lost: `upg-pay` reproduces exactly this
-       choice at the moment it is actually needed, which keeps the decision
-       about HOW a payment starts in one place rather than two that have to
-       agree. */
-    return '<button class="plnbtn '+(plan==='pro'?'pbp':'pbs')+'" data-dact="openUpgrade" data-darg="'+escH(plan)+'">'+label+'</button>';
-  }
-  const isLand=!inApp;
-  return [
-    '<div class="plnc">'+
-      '<div class="plntier">Free</div>'+
-      '<div class="plnprice"><sup>$</sup>0</div>'+
-      '<div class="plnper">No card required</div>'+
-      _planAnchorHTML('free')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('free')+
-      pBtn('Get started free','pbs','free',isLand)+
-      _planReassureHTML('free')+
-    '</div>',
-    '<div class="plnc feat">'+
-      '<div class="plnpop">Most Popular</div>'+
-      '<div class="plntier">Pro</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.pro.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.pro.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('pro')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('pro')+
-      pBtn('Start Pro - $'+PLANS.pro.price+'/mo','pbp','pro',isLand)+
-      _planReassureHTML('pro')+
-    '</div>',
-    '<div class="plnc feat feat-elite">'+
-      '<div class="plnpop plnpop-elite">Best Value</div>'+
-      '<div class="plntier">Elite</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.elite.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.elite.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('elite')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('elite')+
-      pBtn('Go Elite - $'+PLANS.elite.price+'/mo','pbs','elite',isLand)+
-      _planReassureHTML('elite')+
-    '</div>',
-    '<div class="plnc">'+
-      '<div class="plntier">Ultra</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.ultra.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.ultra.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('ultra')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('ultra')+
-      pBtn('Go Ultra - $'+PLANS.ultra.price+'/mo','pbs','ultra',isLand)+
-      _planReassureHTML('ultra')+
-    '</div>',
-  ].join('');
-}
-/* Custom plan as a slim full-width banner below the four core tiers. */
-/* Teams on the pricing page.
-
-   The per-seat plan is not a step on the four-card ladder - it has no single
-   price, because the total depends on how many people are on it - so it gets a
-   banner of its own, the same shape Custom uses for the same reason. Without
-   this the product had exactly one entry point, on a tab most people never open,
-   which is a strange place to keep the thing that makes a company pay you ten
-   times as much. */
-function _teamPlanBanner(inApp){
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
-  const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
-  const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
-  return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
-      '<div class="cpb-t">Working with other people?</div>'+
-      '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
-        'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
-        'not one plan split ten ways. From '+min+' seats. Add somebody any time and pay for the days left; fewer seats start at your next renewal.</div></div>'+
-    '<div class="cpb-r">'+btn+'</div>'+
-  '</div>';
-}
-try{ window._teamPlanBanner=_teamPlanBanner; }catch(e){}
-
-function _customPlanBanner(inApp){
-  const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-dact="openCustomPlan">Build your plan \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Build your plan \u2192</button>';
-  return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Custom \u00b7 from $10/mo</div>'+
-      '<div class="cpb-t">Want a plan sized exactly to you?</div>'+
-      '<div class="cpb-d">Pick your budget and pay for what you use - all models including Apex, agents and the app sandbox. Hard-capped, so it\u2019s never a surprise charge. Resize or cancel anytime.</div></div>'+
-    '<div class="cpb-r">'+btn+'</div>'+
-  '</div>';
-}
 
 
 
@@ -5138,6 +5115,19 @@ function _recentConvs(){
 function _histHasRows(){
   return _recentConvs().length>0 || (Array.isArray(_SESSIONS) && _SESSIONS.length>0);
 }
+/* RECENTS FOLDS (Dec 22, from the owner's photo: "Recents" with an arrow beside it), and stays
+   as it was left on this device. What a search found is never behind a folded heading.
+   Answers whether the list under it is hidden. The same heading in Coding and Studio. */
+function _recentsHead(b, key, asked){
+  const shut=!asked && loadStr(key)==='1';
+  if(b) b.setAttribute('aria-expanded', String(!shut));
+  return shut;
+}
+function _recentsFlip(key){ saveStr(key, loadStr(key)==='1' ? '' : '1'); }
+function recentsFold(){ _recentsFlip('amv_recents_shut'); renderHist(); }
+/* A pinned one is on top of the same list; this is what says why. */
+function _pinMark(){ return '<svg class="rec-pin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'+escH(T('Pinned'))+'"><path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/></svg>'; }
+try{ window.recentsFold=recentsFold; }catch(e){}
 function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
   try{ _hoSchedulePush(); }catch(e){ try{ console.error('AMV: handed-over work could not be saved back', e); }catch(_){} }
@@ -5163,6 +5153,7 @@ function renderHist(){
      the text ones"). Script and Studio list their own sessions in their own
      left bar (workspace.js). */
   if(hdr) setHistHeader(!!(search || S.starFilter || convs.length));
+  area.hidden=_recentsHead($('hist-fold'), 'amv_recents_shut', !!(search || S.starFilter));
   if(!convs.length){
     area.innerHTML = search
       ? '<div class="nh">No results for &ldquo;'+escH(search)+'&rdquo;</div>'
@@ -5186,10 +5177,8 @@ function renderHist(){
 
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
-      '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
-        (cv.starred?'<path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/>':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') +
-      '</svg>'+
-      '<span class="hit">'+escH(cv.title||'New Conversation')+'</span>'+
+      '<span class="hit"'+_ownAttr(cv.title)+'>'+escH(cv.title||'New Conversation')+'</span>'+
+      (cv.starred?_pinMark():'')+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
@@ -5215,32 +5204,10 @@ function renderHist(){
   const sc=_shelfCounts();
   const shelf=(sc.archived||sc.trashed) && !search && !S.starFilter
     ? '<button type="button" class="hist-shelf" data-dact="openChatShelf">'+escH(T('Archived & Trash'))+' <span>'+(sc.archived+sc.trashed)+'</span></button>' : '';
-  /* GROUPED BY WHEN (owner, Dec 8: the small things the leading assistants
-     do). Their histories read Today, Yesterday, Previous 7 days, Previous 30
-     days, then by month and by year - a long flat list is where an old chat
-     gets lost. The rows are already newest first, so a heading goes wherever
-     the period changes. Not while searching or showing starred chats: those
-     answer a question, and headings would split the answer. */
-  const grouped = !search && !S.starFilter && chatRows.some(r=>r.t>0||r.c.starred);
-  const dayLabel = (t)=>{
-    if(!t) return T('Older');
-    const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-    const day=864e5;
-    if(t>=start) return T('Today');
-    if(t>=start-day) return T('Yesterday');
-    if(t>=start-7*day) return T('Previous 7 days');
-    if(t>=start-30*day) return T('Previous 30 days');
-    const d=new Date(t), loc=(typeof _lang==='function' && _lang()!=='auto') ? _lang() : undefined;
-    try{ return d.getFullYear()===now.getFullYear() ? d.toLocaleDateString(loc,{month:'long'}) : String(d.getFullYear()); }
-    catch(e){ return String(d.getFullYear()); }
-  };
-  let lastLabel='';
-  const chatsHTML = chatRows.map(r=>{
-    if(!grouped) return rowHTML(r);
-    const l=r.c.starred?T('Pinned'):dayLabel(r.t);
-    const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
-    lastLabel=l; return head+rowHTML(r);
-  }).join('');
+  /* ONE LIST (Dec 22, the owner: "I don't like the separation either. All chats together").
+     It was split into Today, Yesterday, Previous 30 days, October - small grey words
+     between the names. Newest first says the same without them. */
+  const chatsHTML = chatRows.map(rowHTML).join('');
   area.innerHTML=chatsHTML+shelf;
   bind();
 }
@@ -5255,7 +5222,7 @@ function showConvMenu(e,id){
   document.querySelectorAll('.ctxm').forEach(m=>m.remove());
   const menu=document.createElement('div');
   menu.className='ctxm cm-menu'; menu.setAttribute('role','menu');
-  menu.style.left=Math.min(e.clientX,window.innerWidth-200)+'px';
+  menu.style.left=(_rtlPage()?Math.max(8,e.clientX-200):Math.min(e.clientX,window.innerWidth-200))+'px';
   menu.style.visibility='hidden';
   menu.style.top='0px';
   const c=S.convs.find(x=>x.id===id);
@@ -5280,7 +5247,10 @@ function showConvMenu(e,id){
 
 /* === PROFILE DROPDOWN MENU === */
 function showProfMenu(trigger) {
-  document.querySelectorAll('.prof-menu').forEach(m=>m.remove());
+  /* THE SAME BUTTON CLOSES IT (Dec 22, the owner: "I should be able to click the top right
+     again to hide the bar"). A second press took the menu away and put a new one there. */
+  const was=document.querySelector('.prof-menu');
+  if(was){ if(was._close) was._close(); else was.remove(); return; }
   const rect=trigger.getBoundingClientRect();
   const u=S.user||{name:'Guest',email:'',ini:'?'};
   const pfp=u.email?loadStr('amv_pfp_'+u.email):'';
@@ -5291,7 +5261,7 @@ function showProfMenu(trigger) {
      account sat below it, unreachable on a 568px phone. It is as tall as
      the room below its button and scrolls inside. */
   const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-  menu.style.cssText='top:'+(rect.bottom+8)+'px;right:'+(window.innerWidth-rect.right)+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
+  menu.style.cssText='top:'+(rect.bottom+8)+'px;'+(_rtlPage()?'left:'+rect.left:'right:'+(window.innerWidth-rect.right))+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
   menu.setAttribute('role','menu'); menu.setAttribute('aria-label',T('Your account'));
   
   const _pk=loadStr('amv_plan')||'free';
@@ -5375,7 +5345,9 @@ function showProfMenu(trigger) {
   try{ trigger.setAttribute('aria-expanded','true'); }catch(e){}
   let keysOff=null;
   // Wire items
-  const close=()=>{ menu.remove(); try{ trigger.setAttribute('aria-expanded','false'); }catch(e){} if(keysOff) keysOff(); };
+  let away=null;
+  const close=()=>{ menu.remove(); try{ trigger.setAttribute('aria-expanded','false'); }catch(e){} if(keysOff) keysOff(); if(away) document.removeEventListener('click',away); };
+  menu._close=close;
   keysOff=_menuKeys(menu, trigger, '.prof-item', close);
   document.getElementById('pm-upgrade')?.addEventListener('click',()=>{ close(); setTab('plans'); });
   document.getElementById('pm-learn')?.addEventListener('click',()=>{ close(); setTab('help'); });
@@ -5387,7 +5359,7 @@ function showProfMenu(trigger) {
   document.getElementById('pm-signout')?.addEventListener('click',()=>{ close(); signOut(); });
   document.getElementById('pm-signout-erase')?.addEventListener('click',()=>{ close(); signOutAndErase(); });
   document.getElementById('pm-delete-account')?.addEventListener('click',()=>{ close(); _confirmDeleteAccount(); });
-  setTimeout(()=>document.addEventListener('click',function h(e){if(!menu.contains(e.target)){close();document.removeEventListener('click',h);}},50));
+  setTimeout(()=>{ if(!menu.isConnected) return; away=e=>{ if(!menu.contains(e.target)) close(); }; document.addEventListener('click',away); },50);
 }
 /* Show Sign up / Log in in the header ONLY when signed out.
    They sit at the right of the top bar and disappear the moment you have an account. */
@@ -5543,7 +5515,7 @@ function _ovWire(id){
 function _ovOpenLoading(id, eyebrow, title, wide){
   const r=$('ovr'); if(!r) return false;
   r.innerHTML=_ovShell({ id, wide:wide!==false, eyebrow, title,
-                         body:'<p class="mu">'+escH(T('Loading\u2026'))+'</p>' });
+                         body:_waitRows(4) });
   _ovWire(id);
   return true;
 }
@@ -5605,7 +5577,7 @@ function _planPitch(key){
          and the month is shown as what is left, in Usage. */
       [1,t('<b>A daily allowance</b> to try everything, no card'),1],
       /* Owner, Nov 25: after the standard messages, more on the lighter engine. */
-      [1,t('<b>{n} every {h} hours</b>, then <b>{l} more</b> on the lighter engine',{n:PLAN_MESSAGES_5H.free.toLocaleString(),l:PLAN_MESSAGES_5H_LIGHT.free.toLocaleString(),h:H}),1],
+      [1,t('<b>{n} every {h} hours</b>, then <b>{l} more</b> on the lighter engine',{n:PLAN_MESSAGES_5H.free.toLocaleString(_loc()),l:PLAN_MESSAGES_5H_LIGHT.free.toLocaleString(_loc()),h:H}),1],
       [1,t('Chat, code &amp; interactive 3D models'),1],
       [1,t('File analysis - PDF, images, code')],
       [0,t('AMV Forge and Apex, the top engines')],

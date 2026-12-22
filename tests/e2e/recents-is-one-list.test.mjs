@@ -1,0 +1,100 @@
+/* RECENTS IS ONE LIST UNDER ONE HEADING.
+
+   The owner, Dec 22, with a photo of the side bar they want: "It should look more like
+   this for recents. Not that big. Anything that looks like that with that font looks vibe
+   coded on AMV. I don't like the separation either. All chats together." Until then the
+   chats were split into Today, Yesterday, Previous 30 days, October, each a small grey
+   word like the small grey "Recent chats" above them all.
+
+   Held as it is drawn, in the main side bar and in Coding's and Studio's own: the heading
+   is the size of the names and white, it folds the list and is left as it was, nothing
+   stands between two chats, and a name has its whole row. */
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+import { existsSync } from 'fs';
+
+const seed = (page) => page.evaluate(() => {
+  document.getElementById('cookie-consent-banner')?.remove(); localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true }));
+  const n = Date.now(), d = 864e5, ages = [0, 1, 3, 9, 20, 45, 80, 400];
+  S.convs = ages.map((a, i) => ({ id: 'n' + i, title: i ? 'Chat number ' + i : 'A chat whose name is long enough to reach the end of its row', msgs: [{ r: 'u', c: 'x' }], created: n - a * d, updated: n - a * d }));
+  S.cur = 'n3'; S.starFilter = false; renderHist();
+  _SESSIONS.length = 0; ['Newest', 'Older', 'Oldest'].forEach((title, i) => _SESSIONS.push({ id: 's' + i, kind: 'dev', title, updated: n - ages[i * 3] * d, state: { project: { 'a.html': '<p>a</p>' }, log: [] } }));
+});
+const look = (page, bar) => page.evaluate((bar) => {
+  const lum = c => { const m = c.match(/[\d.]+/g).map(Number); return Math.round((m[0] * .3 + m[1] * .59 + m[2] * .11) * (m.length > 3 ? m[3] : 1)); };
+  const text = e => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left); };
+  const of = e => { const c = getComputedStyle(e), b = e.getBoundingClientRect(); return { px: parseFloat(c.fontSize), weight: +c.fontWeight, light: lum(c.color), left: text(e), h: Math.round(b.height) }; };
+  const box = document.querySelector(bar.box), head = document.querySelector(bar.head), rows = [...document.querySelectorAll(bar.row)], names = [...document.querySelectorAll(bar.name)];
+  return { width: Math.round(box.getBoundingClientRect().width), head: { ...of(head), says: head.textContent.trim(), open: head.getAttribute('aria-expanded'), of: head.getAttribute('aria-controls'), tag: head.tagName },
+    rows: rows.map(e => ({ h: Math.round(e.getBoundingClientRect().height), top: Math.round(e.getBoundingClientRect().top) })), names: names.map(e => ({ ...of(e), says: e.textContent })),
+    between: [...document.querySelector(bar.list).children].filter(e => !e.matches(bar.row)).map(e => e.textContent), icons: rows.flatMap(r => [...r.querySelectorAll('svg')]).filter(s => !s.closest('button')).length,
+    shown: !!document.querySelector(bar.list).offsetParent && names.some(e => e.offsetParent), room: Math.round(rows[0].getBoundingClientRect().right - names[0].getBoundingClientRect().right), wide: box.scrollWidth - box.clientWidth };
+}, bar);
+const CHAT = { box: '#sb', head: '#hist-fold', list: '#hist', row: '#hist > .hi', name: '#hist .hi .hit' };
+const CODING = { box: '#ws-side', head: '#ws-side .rec-h', list: '#ws-rec-l', row: '#ws-rec-l > .ws-rec-row', name: '#ws-rec-l .ws-rec-i' };
+
+section('One heading, and every chat under it');
+const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 860 } }), { page, errors } = app;
+await seed(page); await page.mouse.move(900, 500); await page.waitForTimeout(250);
+{
+  const r = await look(page, CHAT);
+  ok(r.head.says === 'Recents' && r.head.tag === 'BUTTON' && r.head.open === 'true' && r.head.of === 'hist', '"Recents", a button that says it is open and what it opens', r.head);
+  ok(r.names.length === 8 && r.between.length === 0, 'eight chats from today to last year, and nothing between them', [r.names.length, r.between]);
+  ok(r.names.map(n => n.says).join() === ['A chat whose name is long enough to reach the end of its row', 1, 2, 3, 4, 5, 6, 7].map(x => +x ? 'Chat number ' + x : x).join(), 'newest first', r.names.map(n => n.says));
+  ok(r.names.every(n => n.px === r.head.px) && r.head.px >= 13 && r.head.px <= 15 && r.head.weight >= 500 && r.names.every(n => n.weight < 500), 'the heading is a heading by its weight, in the size of the names', [r.head, r.names[1]]);
+  ok(r.head.light > 215 && r.names.every(n => n.light > 215), 'heading and names are white', [r.head.light, r.names.map(n => n.light)]);
+  ok(r.names.every(n => Math.abs(n.left - r.head.left) <= 1) && r.icons === 0, 'the names begin where the heading does, with no icon before them', [r.head.left, r.names.map(n => n.left), r.icons]);
+  ok(r.rows.every((x, i) => x.h >= 32 && x.h <= 40 && (!i || x.top - r.rows[i - 1].top <= 41)), 'and every row is as far from the next', r.rows);
+  ok(Math.abs(r.width - 240) <= 8 && r.wide <= 0, 'the side bar is narrower than the 272 it was', r.width);
+  ok(r.room <= 14, 'a long name runs to the end of its row: nothing is kept free for a menu that is not shown', r.room);
+}
+{
+  await page.hover('#hist .hi'); await page.waitForTimeout(250);
+  const d = await page.evaluate(() => { const b = document.querySelector('#hist .hi .hidots'), r = b.getBoundingClientRect(), h = document.querySelector('#hist .hi .hit').getBoundingClientRect(); return { shown: +getComputedStyle(b).opacity > .5, over: h.right > r.left + 1, w: Math.round(r.width) }; });
+  ok(d.shown && !d.over && d.w >= 20, 'pointed at, the menu is there and the name makes way for it', d);
+}
+
+section('The arrow folds it, and it stays as it was left');
+{
+  await page.click('#hist-fold'); await page.waitForTimeout(250);
+  let r = await look(page, CHAT);
+  ok(!r.shown && r.head.open === 'false', 'folded: the list is gone, and the heading says so', [r.shown, r.head.open]);
+  await page.evaluate(() => renderHist());
+  ok(!(await look(page, CHAT)).shown, 'drawn again, it is still folded');
+  await page.fill('#hist-search', 'number 4'); await page.waitForTimeout(400);
+  r = await look(page, CHAT);
+  ok(r.shown && r.names.length === 1 && r.head.open === 'true', 'a search shows what it found: never behind a folded heading', [r.shown, r.names.map(n => n.says)]);
+  await page.fill('#hist-search', ''); await page.waitForTimeout(400);
+  ok(!(await look(page, CHAT)).shown, 'and with the search gone it is folded again');
+  await page.focus('#hist-fold'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+  r = await look(page, CHAT);
+  ok(r.shown && r.names.length === 8 && r.head.open === 'true', 'the keyboard opens it', [r.shown, r.head.open]);
+}
+
+section('Coding\'s own side bar is the same list');
+{
+  await page.evaluate(() => { _wsLibrary ? _wsLibrary('script') : setTab('script'); }); await page.waitForSelector('#ws-side .ws-rec-row', { timeout: 45000 }); await page.mouse.move(900, 500); await page.waitForTimeout(250);
+  let r = await look(page, CODING);
+  ok(r.head.says === 'Recents' && r.names.map(n => n.says).join() === 'Newest,Older,Oldest' && r.between.length === 0, '"Recents" and the projects, nothing between them', [r.head.says, r.names.map(n => n.says), r.between]);
+  ok(r.names.every(n => n.px === r.head.px && n.light > 215 && Math.abs(n.left - r.head.left) <= 1) && r.head.weight >= 500 && Math.abs(r.width - 240) <= 8, 'the same size, white, on the same edge, in a bar as wide', r);
+  await page.click('#ws-side .rec-h'); await page.waitForTimeout(150); r = await look(page, CODING);
+  ok(!r.shown && r.head.open === 'false' && await page.evaluate(() => document.activeElement.classList.contains('rec-h')), 'it folds, and the keyboard stays on it', r.head);
+  await page.click('#ws-side .rec-h'); await page.waitForTimeout(150);
+  ok((await look(page, CODING)).shown, 'and opens');
+}
+ok(errors.length === 0, 'no page errors', errors.slice(0, 3)); await app.close();
+
+section('On a phone, and in Arabic');
+{
+  const app = await bootApp({ tab: 'chat', viewport: { width: 390, height: 844 }, hasTouch: true }), { page, errors } = app;
+  await seed(page); await page.evaluate(() => toggleSb()); await page.waitForTimeout(450);
+  let r = await look(page, CHAT);
+  ok(r.head.h >= 44 && r.rows.every(x => x.h >= 44) && r.wide <= 0, 'the heading and every row are big enough to press', [r.head.h, r.rows.map(x => x.h)]);
+  await page.evaluate(async () => { await _setLanguage('ar'); renderHist(); }); await page.waitForTimeout(300);
+  const ar = await page.evaluate(() => { const b = document.getElementById('hist-fold'), s = b.querySelector('svg').getBoundingClientRect(), t = b.querySelector('span').getBoundingClientRect(); return { says: b.textContent.trim(), arrowAfter: s.right <= t.left + 1 }; });
+  ok(/[\u0600-\u06ff]/.test(ar.says) && ar.arrowAfter, 'in Arabic it is in Arabic, and the arrow comes after the word', ar);
+  ok(errors.length === 0, 'no page errors', errors.slice(0, 3)); await app.close();
+}
+
+ok(!existsSync(new URL('recent-chats-are-grouped-by-when.test.mjs', import.meta.url)), 'and nothing holds the old groups any more');
+report('recents-is-one-list'); done();

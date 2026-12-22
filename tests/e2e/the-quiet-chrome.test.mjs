@@ -36,9 +36,8 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
 
   section('3 - no group labels in the main sidebar (' + where + ')');
   {
-    /* The day headings over your chats ("Today", "Recent chats") stay -
-       they say something; a label over four entries did not. */
-    const r = await page.evaluate(() => { setTab('chat'); return [...document.querySelectorAll('#sb .sbl')].map(e => e.textContent.trim()).filter(t => /^(Create|Agents)$/i.test(t)); });
+    /* "Recents" is the one heading in it (Dec 22): a label over four entries said nothing. */
+    const r = await page.evaluate(() => { setTab('chat'); return [...document.querySelectorAll('#sb *')].filter(e => !e.children.length).map(e => e.textContent.trim()).filter(t => /^(Create|Agents|Today|Yesterday|Previous \d+ days)$/i.test(t)); });
     ok(r.length === 0, 'no "Create" or "Agents" over four entries', r);
   }
 

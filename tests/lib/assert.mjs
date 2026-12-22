@@ -6,6 +6,9 @@ let passed = 0, failed = 0;
 const failures = [];
 
 export function ok(cond, label, detail) {
+  /* The two the wrong way round always passes - a sentence is truthy - and the
+     suite then checks nothing at all while printing ticks (Dec 22). */
+  if (typeof cond === 'string' && typeof label !== 'string') throw new Error('ok(condition, label): the label came first in "' + cond.slice(0, 80) + '"');
   if (cond) {
     passed++;
     sayLine(`  \x1b[32m✓\x1b[0m ${label}`);

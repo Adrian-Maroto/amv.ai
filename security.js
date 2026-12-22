@@ -66,7 +66,7 @@ function _secProof(){
   });
 }
 
-function _secWhen(ts){ try{ return ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }catch(e){ return ''; } }
+function _secWhen(ts){ try{ return ts ? new Date(ts).toLocaleDateString(_loc(), { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }catch(e){ return ''; } }
 
 function _secPaint(){
   const host = $('sec-mfa'); if(!host || !_secState) return;
@@ -92,7 +92,7 @@ function _secPaint(){
     + '<div id="sec-proof"></div><div class="set-sub" id="sec-msg" role="status" aria-live="polite"></div>'
     /* WHO LOOKED (OPS-001): every time AMV support opened this account's
        details, with the reason they gave. Support never sees content. */
-    + '<div class="ss2"><h3>' + escH(T('Support access')) + '</h3><div class="set-sub" id="sec-access">' + escH(T('Loading…')) + '</div></div>';
+    + '<div class="ss2"><h3>' + escH(T('Support access')) + '</h3><div class="set-sub" id="sec-access">' + _waitSpin() + '</div></div>';
   on($('sec-pk-add'), 'click', _secAddPasskey);
   on($('sec-totp-on'), 'click', _secTotpOn);
   on($('sec-totp-off'), 'click', _secTotpOff);

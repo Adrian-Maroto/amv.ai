@@ -179,7 +179,8 @@ section('The Family controls, which the tab sweep never reaches');
      account" - "Read their email", "Make purchases on their account". The
      owner removed that feature as a security risk, so they are gone. What
      replaced them in the Family pane carries the same stakes: a parent's
-     "Can buy things" and "Can take money out" switches for a child, and the
+     "Can take out money" switch for a child (its neighbour, for a marketplace
+     that is gone, was taken away on Dec 22), and the
      Join / Decline on an invitation that hands somebody else your spending.
      A mis-tap on an ordinary button costs a wrong screen; a mis-tap here moves
      money or control of it.
@@ -210,14 +211,14 @@ section('The Family controls, which the tab sweep never reaches');
   }, MIN);
 
   ok(!r.error, 'the family pane renders', r.error);
-  ok(r.n >= 2, 'and draws a child\u2019s switches', r.n);
+  ok(r.n >= 1, 'and draws a child\u2019s switch', r.n);
   ok(r.rows.every(x => x.hasBox), 'each switch is a real checkbox, not a picture of one');
   const under = r.rows.filter(x => x.h < MIN - EPS);
   ok(under.length === 0,
      'and each is at least ' + MIN + 'px tall, because the label is what a thumb hits',
      under.map(x => x.text + ' ' + x.dim));
-  ok(r.rows.some(x => /buy/i.test(x.text)) && r.rows.some(x => /money out/i.test(x.text)),
-     'the ones this is really about are among them',
+  ok(r.rows.some(x => /take out money/i.test(x.text)),
+     'the one this is really about is among them',
      r.rows.map(x => x.text));
   ok(r.btns.length >= 4, 'Join, Decline, Remove and Save were all drawn', r.btns.map(x => x.text));
   const smallB = r.btns.filter(x => x.h < MIN - EPS || x.w < MIN - EPS);

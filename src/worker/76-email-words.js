@@ -16,6 +16,15 @@
    ══════════════════════════════════════════════════════════════════════════ */
 const EMAIL_LANGS = new Set(['en', 'es', 'zh', 'hi', 'ar', 'pt', 'fr', 'de', 'ja', 'ru', 'id', 'bn', 'ur', 'tr', 'vi', 'it', 'ko', 'ta']);
 const EMAIL_RTL = new Set(['ar', 'ur']);
+/* The attribute for a piece of an email or a shared page that reads right to left, by the rule the page
+   uses (_dirOf, 04-i18n.js): most of its words decide, and the first one when they are
+   nearly even. Nothing for any other text. */
+const _RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+function _rtlAttr(text) {
+  const w = String(text || '').slice(0, 6000).replace(/https?:\/\/\S+|\S+@\S+|`[^`\n]*`/g, ' ').match(/[\p{L}\p{M}]+/gu) || [];
+  const r = w.filter(x => _RTL_LETTER.test(x)).length / (w.length || 1);
+  return r >= .5 || (r > .15 && _RTL_LETTER.test(w[0])) ? ' dir="rtl"' : '';
+}
 function _emailLang(request, said) {
   try {
     const s = String(said || '').toLowerCase().trim();

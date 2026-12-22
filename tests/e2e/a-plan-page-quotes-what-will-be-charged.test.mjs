@@ -46,7 +46,7 @@ section('Build 24 audit A25 and A27: yen in whole yen, and one quote on every pa
   const r = await open('pro', 'month', { pro: { month: { amount: 2000, currency: 'jpy', exp: 0 } }, elite: { month: { amount: 7500, currency: 'eur', exp: 2 } } }, 'free');
   ok(/¥2,000/.test(r.month) && r.rows[0] === '¥2,000' && !/¥20(?!,)/.test(r.month), '2000 JPY reads ¥2,000 (A25)', { month: r.month, rows: r.rows });
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.upg-pick')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
-  ok(tabs.some(t => /^Pro\s?¥2,000\/mo/.test(t)) && tabs.some(t => /^Elite\s?€75\.00\/mo/.test(t)), 'the plan tabs show the same quotes as the summary - not $20 beside ¥2,000 (A27)', tabs);
+  ok(tabs.some(t => /^Pro\s?¥2,000 \/ month/.test(t)) && tabs.some(t => /^Elite\s?€75\.00 \/ month/.test(t)), 'the plan tabs show the same quotes as the summary - not $20 beside ¥2,000 (A27)', tabs);
 }
 {
   const r = await open('pro', 'month', { pro: { month: { amount: 2000, currency: 'jpy' } } }, 'free');

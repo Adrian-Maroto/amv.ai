@@ -1180,7 +1180,7 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
   }[kind] || ['Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.',
               'You merge multiple code-analysis reports into a single precise, well-organized report.'];
   const mergeOnce = async (text) => aiComplete(MERGE[0] + '\n\n' + text, MERGE[1], { model: _sectionModel('debug'), max_tokens: 14000 });
-  let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString()+' characters.]' : p);
+  let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString('en-US')+' characters.]' : p);
   /* Bounded (Build 24 audit D31): a merge that cannot make the text smaller
      is not repeated, and nothing larger than the budget is ever sent. */
   let rounds = 0;
@@ -1438,7 +1438,7 @@ function renderLabView(){
     const existing=String(codeEl.value||'').trim();
     labLoad(existing ? existing+'\n\n'+combined : combined, readable.map(f=>f.name).join(', '));
     const lines=combined.split('\n').length;
-    toast('Loaded '+readable.length+' file'+(readable.length>1?'s':'')+' \u00b7 '+lines.toLocaleString()+' lines. Pick a tool and AMV gets to work.','success',4500);
+    toast('Loaded '+readable.length+' file'+(readable.length>1?'s':'')+' \u00b7 '+lines.toLocaleString(_loc())+' lines. Pick a tool and AMV gets to work.','success',4500);
   };
 
   // File pills above the editor
@@ -1628,21 +1628,21 @@ async function _labAnalyze(kind){
   if(_LAB.busy) return; _labBusy(true); _labStat('Analyzing\u2026');
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
-  _labOut('<div class="lab-running">Analyzing '+lines.toLocaleString()+' lines\u2026</div>');
+  _labOut('<div class="lab-running">Analyzing '+lines.toLocaleString(_loc())+' lines\u2026</div>');
   try{
     const out=await analyzeCodeLarge(code, _LAB.lang, kind, (i,total,merging)=>{
       if(total>1){
         _labStat(merging?'Merging\u2026':'Section '+i+' of '+total);
         _labOut('<div class="lab-running">'+(merging
           ? 'Merging findings across '+total+' sections\u2026'
-          : 'Analyzing '+lines.toLocaleString()+' lines - section '+i+' of '+total+'\u2026')+
+          : 'Analyzing '+lines.toLocaleString(_loc())+' lines - section '+i+' of '+total+'\u2026')+
           '<div class="lab-prog"><div class="lab-prog-b" style="width:'+Math.round((i/total)*100)+'%"></div></div></div>');
       }
     });
     const titles={bugs:'Bugs found',smells:'Code smells',refactor:'Refactored code',security:'Security scan',tests:'Tests written',stacktrace:'Error explained'};
     _labStat('\u2713 done','ok');
     _labOut('<div class="lab-sec"><div class="lab-sec-h">'+escH(titles[kind]||kind)+
-      ' <span class="lab-sec-sub">'+lines.toLocaleString()+' lines analyzed</span></div>'+
+      ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines analyzed</span></div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(out):'<pre class="lab-pre">'+_esc(out)+'</pre>')+'</div></div>');
   }catch(e){
     _labStat('\u2717 '+e.message,'err');
@@ -1678,7 +1678,7 @@ async function _labDebug(){
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
   _labStat('Auto-debugging\u2026');
-  _labOut('<div class="lab-running">Running '+lines.toLocaleString()+' lines, then fixing whatever breaks\u2026</div>');
+  _labOut('<div class="lab-running">Running '+lines.toLocaleString(_loc())+' lines, then fixing whatever breaks\u2026</div>');
   try{
     const res=await autoDebug(code, _LAB.lang, 3, (st)=>{
       _labOut('<div class="lab-running">'+escH((st&&(st.note||st.msg))||'Working\u2026')+
@@ -1702,7 +1702,7 @@ async function _labDebug(){
         + (out.unverified ? '\n\nThe code now in the editor is the LAST ATTEMPTED FIX, and it has NOT been run - treat it as a suggestion, not a result.' : '');
     _labOut('<div class="lab-sec'+(passed?'':' err')+'">'+
       '<div class="lab-sec-h">'+(passed?'Fixed':'Could not fully fix')+
-        ' <span class="lab-sec-sub">'+lines.toLocaleString()+' lines</span></div>'+
+        ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines</span></div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(explain):escH(explain))+'</div>'+
       (out.stdout?'<div class="lab-sec-h" style="margin-top:12px">Output</div><pre class="lab-pre">'+_esc(out.stdout)+'</pre>':'')+
       (out.lastError?'<div class="lab-sec-h" style="margin-top:12px">Last error</div><pre class="lab-pre">'+_esc(out.lastError.slice(0,4000))+'</pre>':'')+
@@ -1869,7 +1869,7 @@ async function _labAsk(){
     const shown = code.slice(0, LAB_PROMPT_CODE_MAX);
     const prompt =
       'LANGUAGE: '+_LAB.lang+'\n\n'+
-      'CURRENT CODE'+(shown.length < code.length ? ' (the first '+shown.length.toLocaleString()+' of '+code.length.toLocaleString()+' characters; change only what is shown)' : '')+':\n```'+_LAB.lang+'\n'+shown+'\n```\n\n'+
+      'CURRENT CODE'+(shown.length < code.length ? ' (the first '+shown.length.toLocaleString('en-US')+' of '+code.length.toLocaleString('en-US')+' characters; change only what is shown)' : '')+':\n```'+_LAB.lang+'\n'+shown+'\n```\n\n'+
       (lastOut.trim() ? 'LAST OUTPUT / RESULT:\n'+lastOut.slice(0,3000)+'\n\n' : '')+
       (_LAB.chat.slice(-6,-1).map(m=>(m.role==='user'?'User: ':'You: ')+String(m.text).slice(0,600)).join('\n')||'')+
       '\n\nUSER: '+q;
@@ -2098,7 +2098,6 @@ function openResearchWatch(topic){
   ovr.innerHTML=
     '<div class="rw-modal">'+
       '<div class="rw-head">'+
-        '<span class="rw-emoji">🔭</span>'+
         '<div><div class="rw-title">Set up a research watch</div>'+
         '<p class="rw-sub">AMV checks on your topic on a schedule and reports what\u2019s happening - the facts, the news, the sentiment. It never tells you to buy, sell, or short; that\u2019s your call.</p></div>'+
       '</div>'+
@@ -2159,7 +2158,7 @@ function _showNewWatch(item){
   try{
     S._focusAuto = item && item.id ? String(item.id) : '';
     setTab('crew');
-    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
+    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
     let n = 0;
     const iv = setInterval(() => {
       const el = S._focusAuto ? [...document.querySelectorAll('[data-auto-id]')].find(x => x.getAttribute('data-auto-id') === S._focusAuto && x.getClientRects().length) : null;

@@ -216,7 +216,7 @@
       for(const ev of evs){ if(+ev.seq > me.after){ drawEvent(me, ev); me.after = +ev.seq; } }
       me.status = String(res.d.status || '');
       const u = res.d.usage || {};
-      if(me.cost) me.cost.textContent = (+u.in || +u.out) ? T('Used about ${0} of engine time ({1} tokens in, {2} out).').replace('{0}', (+u.usd || 0).toFixed(4)).replace('{1}', (+u.in || 0).toLocaleString()).replace('{2}', (+u.out || 0).toLocaleString()) : '';
+      if(me.cost) me.cost.textContent = (+u.in || +u.out) ? T('Used about ${0} of engine time ({1} tokens in, {2} out).').replace('{0}', (+u.usd || 0).toFixed(4)).replace('{1}', (+u.in || 0).toLocaleString(_loc())).replace('{2}', (+u.out || 0).toLocaleString(_loc())) : '';
       const edited = Array.isArray(res.d.testsChanged) && res.d.testsChanged.length > 0;
       me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '')
         + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : res.d.testsUnseen ? ' ' + T('AMV could not tell whether test files changed.') : '')

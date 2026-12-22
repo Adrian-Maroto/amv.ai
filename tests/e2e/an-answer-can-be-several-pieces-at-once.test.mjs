@@ -27,7 +27,7 @@ const CARDS = { kind: 'cards', label: 'Stay', items: [{ title: 'Casa A', subtitl
 const CALC = { kind: 'calc', label: 'Split', inputs: [{ id: 'total', label: 'Total', value: 100 }, { id: 'people', label: 'People', value: 4 }],
   outputs: [{ label: 'Each', formula: 'total/people', format: 'number' }] };
 
-section('One registry, and the three places that read it agree');
+section('One registry, and the places that read it agree');
 {
   const r = await page.evaluate(async () => {
     const kinds = Object.keys(AMV_UI);
@@ -35,12 +35,11 @@ section('One registry, and the three places that read it agree');
     const sys = String(SYS) + await _sysWorkspace();
     const taught = kinds.filter(k => sys.includes('```' + k));
     const blockLines = sys.split('\n').filter(l => /^- \w+ \(/.test(l) && /```\w+/.test(l)).map(l => l.match(/```(\w+)/)[1]);
-    return { kinds, taught, blockLines, notCode: _NEXT_NOT_CODE };
+    return { kinds, taught, blockLines };
   });
   ok(r.kinds.length >= 9 && r.kinds.includes('view'), 'the registry holds every piece, the view among them', r.kinds);
   ok(r.taught.length === r.kinds.length, 'the model is taught every piece the page can draw', r.kinds.filter(k => !r.taught.includes(k)));
   ok(r.blockLines.every(k => r.kinds.includes(k)), 'and is taught nothing the page cannot draw', r.blockLines.filter(k => !r.kinds.includes(k)));
-  ok(['cards', 'calc', 'form', 'view'].every(k => r.notCode.includes(k)), 'none of them is offered to "open in Dev" as a source file - cards, calc and form were', r.notCode);
 }
 
 section('A piece that does not check out is shown as written, never as an empty component');
