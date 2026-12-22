@@ -21,6 +21,7 @@ import { legacyMarketplaceFixture } from '../lib/legacy-marketplace-fixture.mjs'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { strictPaypal } from '../lib/paypal.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
 
@@ -50,6 +51,8 @@ globalThis.fetch = async (url, opts) => {
     return paypalSub
       ? { ok: true, status: 200, json: async () => paypalSub }
       : { ok: false, status: 404, json: async () => ({}) };
+  /* PayPal's own plan, by the month, for what the page says. */
+  if (/billing\/plans\//.test(u)) return { ok: true, status: 200, json: async () => strictPaypal().plan('P-PRO', { value: '20.00' }) };
   if (/oauth2\/token/.test(u)) return { ok: true, status: 200, json: async () => ({ access_token: 't' }) };
   if (/hooks\.|slack|discord/i.test(u)) { alerts.push(String((opts && opts.body) || '')); return { ok: true, status: 200, json: async () => ({}) }; }
   return { ok: true, status: 200, json: async () => ({}) };
@@ -70,7 +73,7 @@ function mkEnv() {
     },
     AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: () => ({ async fetch() { return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j', ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
-    STRIPE_SECRET_KEY: 'sk_test', PAYPAL_CLIENT_ID: 'c', PAYPAL_SECRET: 's', PAYPAL_MODE: 'live',
+    STRIPE_SECRET_KEY: 'sk_test', PAYPAL_CLIENT_ID: 'c', PAYPAL_SECRET: 's', PAYPAL_MODE: 'live', PAYPAL_WEBHOOK_ID: 'wh',
     STRIPE_PRICE_PRO: 'price_pro', STRIPE_PRICE_ELITE: 'price_elite', STRIPE_PRICE_ULTRA: 'price_ultra',
     PAYPAL_PLAN_PRO: 'P-PRO', ALERT_WEBHOOK: 'https://hooks.example/a',
   };

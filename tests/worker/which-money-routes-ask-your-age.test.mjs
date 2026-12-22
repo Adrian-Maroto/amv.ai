@@ -45,7 +45,7 @@ section('Every route that moves money asks');
   /* The ways to start paying ask through one function, so none can be the door
      left open: the card form asked nothing until Dec 22. */
   for (const fn of ['stripeCheckout', 'stripeSubscribe', 'paypalSubscribe', 'creditCheckout'])
-    ok(/await _buyerRefused\(env, user\)/.test(bodyOf(fn) || ''), fn + ' asks who is buying', fn);
+    ok(/await _buyerRefused\(env, user(, 'paypal')?\)/.test(bodyOf(fn) || ''), fn + ' asks who is buying', fn);
   for (const fn of ['browserRun', 'marketBuy', 'marketWithdraw', '_buyerRefused', 'marketPublish']) {
     const b = bodyOf(fn);
     ok(b !== null, fn + ' exists to be checked', fn);

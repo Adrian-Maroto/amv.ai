@@ -20,7 +20,7 @@ const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', 
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'money-back.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { billingRefund, billingRefundState, adminRefunds, adminRefundDecide, _refundCredit, counter, stripeAutoRenew, stripeWebhook, paypalWebhook, stripeSubscribe, paypalSubscribe, stripeCheckout, creditCheckout, adminFinance, setEntitlement, runRenewalSweep, reconcilePayments, _pendStart, _planOf, _renewalState, _abuseRecord, _paypalNamed, DB };
+export { billingRefund, billingRefundState, adminRefunds, adminRefundDecide, _refundCredit, counter, stripeAutoRenew, stripeWebhook, paypalWebhook, stripeSubscribe, paypalSubscribe, stripeCheckout, creditCheckout, adminFinance, publicConfig, _paypalPrice, setEntitlement, runRenewalSweep, reconcilePayments, _pendStart, _planOf, _renewalState, _abuseRecord, _paypalNamed, DB };
 export function __setUser(fn){ requireUser = fn; }
 export function __setVerify(a, b){ verifyStripeSignature = a; verifyPaypalWebhook = b; }
 export function __setAdmin(fn){ _adminGate = fn; }
@@ -35,8 +35,9 @@ let store, env, S, P, evt;
 function fresh(at = '2026-12-05T12:00:00Z') {
   clock.at(at); store = new Map([['custemail:cus_1', ME], ['stripecust:' + ME, 'cus_1'], ['consent:' + ME, JSON.stringify({ birthYear: 1990 })]]);
   S = strictStripe(); P = S.paypal; evt = 0; audits.length = 0; globalThis.fetch = S.fetch; me('pro');
+  P.plans = { 'P-PRO': { value: '15.00' } };          // what this stand-in for Stripe charges for Pro
   env = { JWT_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'w', APP_URL: 'https://amv.test', ALERT_WEBHOOK: 'https://alert.test/x', STRIPE_PRICE_PRO: 'price_pro', STRIPE_PRICE_PRO_YEAR: 'price_pro_y', STRIPE_PRICE_ELITE: 'price_elite', STRIPE_PRICE_TEAM_SEAT: 'price_seat',
-    PAYPAL_CLIENT_ID: 'pc', PAYPAL_SECRET: 'ps', PAYPAL_MODE: 'live', PAYPAL_PLAN_PRO: 'P-PRO', PAYPAL_PLAN_ELITE: 'P-ELITE',
+    PAYPAL_CLIENT_ID: 'pc', PAYPAL_SECRET: 'ps', PAYPAL_WEBHOOK_ID: 'wh', PAYPAL_MODE: 'live', PAYPAL_PLAN_PRO: 'P-PRO', PAYPAL_PLAN_ELITE: 'P-ELITE',
     AMV_KV: { get: async k => store.has(k) ? store.get(k) : null, put: async (k, v) => { store.set(k, String(v)); }, delete: async k => { store.delete(k); }, list: async ({ prefix } = {}) => ({ keys: [...store.keys()].filter(k => k.startsWith(prefix || '')).map(name => ({ name })), list_complete: true }) } };
 }
 const me = (plan) => W.__setUser(async () => ({ email: ME, plan, billingSubject: ME }));
@@ -244,12 +245,33 @@ section('Test money buys nothing from anybody but the owner');
   const KEY = 'sk_test_' + 'a1B2c3D4'.repeat(3), ways = [['the checkout', () => W.stripeCheckout(post({ plan: 'pro' }), env)], ['the card form', () => W.stripeSubscribe(post({ plan: 'pro', payment_method: 'pm_1' }), env)], ['PayPal', () => W.paypalSubscribe(post({ plan: 'pro' }), env)], ['extra usage', () => W.creditCheckout(post({ usd: 10 }), env)]];
   for (const [name, go] of ways) {
     const set = () => { fresh(); me(name === 'extra usage' ? 'pro' : 'free'); env.STRIPE_SECRET_KEY = KEY; env.PAYPAL_MODE = 'sandbox'; env.OWNER_EMAIL = 'Boss@x.com'; };
-    set(); const no = await go(), d = await no.json(); ok(no.status === 503 && d.code === 'payments_testing' && /Nothing has been charged/.test(d.error) && !S.calls.some(c => c.method === 'POST') && !P.calls.some(c => !/oauth2/.test(c.path)), name + ': anybody else is told payments are not open, and nothing is started', d);
+    set(); const no = await go(), d = await no.json(); ok(no.status === 503 && d.code === 'payments_testing' && /Nothing has been charged/.test(d.error) && !S.calls.some(c => c.method === 'POST') && !P.calls.some(c => c.method === 'POST' && !/oauth2/.test(c.path)), name + ': anybody else is told payments are not open, and nothing is started', d);
     set(); env.OWNER_EMAIL = ME; const claimed = await (await go()).json(); ok(claimed.code === 'payments_testing', 'not even at the owner’s address, until it is confirmed', claimed);
     await W.DB.put(env, 'acct', ME, { email: ME, emailVerifiedAt: Date.now() }); const mine = await (await go()).json().catch(() => ({})); ok(mine.code !== 'payments_testing', 'the owner can try it', mine);
     set(); env.PAY_TEST_OPEN = '1'; const staging = await (await go()).json().catch(() => ({})); ok(staging.code !== 'payments_testing', 'and on a staging copy anybody can', staging);
   }
   fresh(); me('free'); env.STRIPE_SECRET_KEY = KEY.replace('_test_', '_live_'); ok((await (await W.stripeCheckout(post({ plan: 'pro' }), env)).json()).code !== 'payments_testing', 'with the real keys, everybody', 1);
+}
+
+section('PayPal is offered where it is right from end to end, and nowhere else');
+{
+  const offer = async () => (await (await W.publicConfig(new Request('https://x/v1/config', { headers: { 'CF-Connecting-IP': '1.2.3.4' } }), env)).json()).paypal || null;
+  const start = async (plan = 'pro') => { const r = await W.paypalSubscribe(post({ plan }), env); return { status: r.status, d: await r.json() }; };
+  const set = (more) => { fresh(); me('free'); delete env.STRIPE_SECRET_KEY; P.plans = { 'P-ELITE': { value: '100.00' } }; Object.assign(env, more || {}); };
+  set(); let o = await offer(); ok(o && o.plans.join() === 'pro,elite' && o.test === false, 'with its keys, its webhook and the prices the page shows, both plans', o);
+  const s = await start(); ok(s.status === 200 && /^https:\/\/www\.paypal\.com\//.test(s.d.url) && P.subs[s.d.id].custom_id === ME + '|pro' && P.subs[s.d.id].status === 'APPROVAL_PENDING', 'and pressing it starts one, under the customer’s name', s.d);
+  const none = async (what, more, plans) => { set(more); Object.assign(P.plans, plans || {}); const a = await offer(), b = await start(); ok((!a || !a.plans.includes('pro')) && b.status === 503 && b.d.code === 'paypal_sub_unconfigured' && !P.calls.some(c => c.method === 'POST' && /subscriptions$/.test(c.path)), what, [a, b.d]); return a; };
+  await none('no webhook: a payment would be taken and no plan would start', { PAYPAL_WEBHOOK_ID: '' });
+  await none('AMV adds tax, which PayPal cannot work out for each buyer', { STRIPE_TAX: 'on' });
+  o = await none('PayPal’s plan charges $15 and the page says $20', {}, { 'P-PRO': { value: '15.00' } }); ok(o && o.plans.join() === 'elite' && S.alerts.some(a => /charges 15\.00 USD a month and the page says 20\.00 USD/.test(a)), 'the other is still offered, and the owner is told what to make', S.alerts);
+  await none('PayPal’s plan is in another currency', {}, { 'P-PRO': { currency: 'EUR' } });
+  await none('PayPal’s plan is gone', {}, { 'P-PRO': null }); await none('or switched off', {}, { 'P-PRO': { status: 'INACTIVE' } });
+  const c = P.plan('x').billing_cycles[0], bad = { 'a yearly one': [{ ...c, frequency: { interval_unit: 'YEAR', interval_count: 1 } }], 'every three months': [{ ...c, frequency: { interval_unit: 'MONTH', interval_count: 3 } }], 'a trial first': [{ ...c, tenure_type: 'TRIAL' }, c], 'one that stops after a year': [{ ...c, total_cycles: 12 }], 'no price said': [{ ...c, pricing_scheme: {} }] };
+  for (const [what, cycles] of Object.entries(bad)) ok(W._paypalPrice(P.plan('x', { billing_cycles: cycles })) === null, 'not ' + what, what);
+  ok(W._paypalPrice(P.plan('x', { payment_preferences: { setup_fee: { value: '5.0' } } })) === null && W._paypalPrice(P.plan('x', { taxes: { percentage: '20', inclusive: false } })) === null && W._paypalPrice(P.plan('x', { taxes: { percentage: '20', inclusive: true } })).amount === 2000 && W._paypalPrice(null) === null, 'nor one with a fee or a tax on top; tax inside the price is the price', 1);
+  set(); P.down = (m, p) => /plans/.test(p); ok(await offer() === null && (await start()).d.code === 'unreachable', 'PayPal cannot be asked: not offered, and nothing is started', 1); P.down = () => false; ok((await offer()).plans.length === 2, 'asked again, it is', 1);
+  await offer(); await offer(); ok(P.calls.filter(c => /plans/.test(c.path)).length <= 5, 'its prices are kept for an hour, not read for every visitor', P.calls.filter(c => /plans/.test(c.path)).length);
+  set({ PAYPAL_MODE: 'sandbox' }); o = await offer(); ok(o.test === true && (await start()).d.code === 'payments_testing', 'in its sandbox the page is told, and only the owner can', o);
 }
 
 section('Whose it is, as AMV wrote it');

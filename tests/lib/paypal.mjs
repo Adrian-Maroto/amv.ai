@@ -24,7 +24,7 @@ const iso = (t) => new Date(t === undefined ? Date.now() : t).toISOString().repl
 const monthOn = (t) => { const d = new Date(t), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.getTime(); };
 
 export function strictPaypal() {
-  const P = { subs: {}, sales: {}, ended: [], calls: [], token: true, cancel: 204, lose: '', down: () => false, signed: true, n: 0 };
+  const P = { plans: {}, subs: {}, sales: {}, ended: [], calls: [], token: true, cancel: 204, lose: '', down: () => false, signed: true, n: 0 };
   const price = new Map();
 
   P.subscribe = ({ id = 'I-' + (++P.n), plan_id = 'P-PRO', custom_id = '', value = '20.00', currency = 'USD', status = 'ACTIVE' } = {}) => {
@@ -32,6 +32,8 @@ export function strictPaypal() {
     return P.subs[id] = { id, status, plan_id, custom_id, quantity: '1', create_time: iso(), start_time: iso(),
       billing_info: { outstanding_balance: { currency_code: currency, value: '0.0' }, cycle_executions: [{ tenure_type: 'REGULAR', sequence: 1, cycles_completed: 0 }], next_billing_time: iso(), failed_payments_count: 0 } };
   };
+  P.plan = (id, more = {}) => Object.assign({ id, status: 'ACTIVE', billing_cycles: [{ frequency: { interval_unit: 'MONTH', interval_count: 1 }, tenure_type: 'REGULAR', sequence: 1, total_cycles: 0,
+    pricing_scheme: { fixed_price: { value: more.value || '20.0', currency_code: more.currency || 'USD' } } }], payment_preferences: { setup_fee: { value: '0.0', currency_code: 'USD' } } }, more);
   /* A payment taken now under `id`. */
   P.pay = (id) => {
     const s = P.subs[id], p = price.get(id) || { value: '20.00', currency: 'USD' }, sale = 'SALE' + (++P.n);
@@ -66,6 +68,14 @@ export function strictPaypal() {
     /* The newer shape of the same payment: the customer's name, and no subscription. */
     if (method === 'GET' && (m = at(/^\/v2\/payments\/captures\/([^/]+)$/))) { const s = P.sales[m[1]], sub = s && P.subs[s.billing_agreement_id];
       return s ? J({ id: s.id, status: { completed: 'COMPLETED', refunded: 'REFUNDED', partially_refunded: 'PARTIALLY_REFUNDED' }[s.state], amount: { value: s.amount.total, currency_code: s.amount.currency }, custom_id: sub && sub.custom_id, create_time: s.create_time }) : no(404, 'RESOURCE_NOT_FOUND'); }
+    /* A plan nobody described is a plain monthly one for $20. */
+    if (method === 'GET' && (m = at(/^\/v1\/billing\/plans\/([^/]+)$/))) return P.plans[m[1]] === null ? no(404, 'RESOURCE_NOT_FOUND') : J(P.plan(m[1], P.plans[m[1]]));
+    if (method === 'POST' && u.pathname === '/v1/billing/subscriptions') {
+      const b = JSON.parse(opts.body || '{}'); if (!b.plan_id || P.plans[b.plan_id] === null) return no(404, 'RESOURCE_NOT_FOUND');
+      if (String(b.custom_id || '').length > 127) return no(400, 'INVALID_REQUEST');
+      const s = P.subscribe({ plan_id: b.plan_id, custom_id: b.custom_id, status: 'APPROVAL_PENDING' });
+      return J({ id: s.id, status: s.status, links: [{ href: 'https://www.paypal.com/webapps/billing/subscriptions?ba_token=BA-' + s.id, rel: 'approve', method: 'GET' }] }, 201);
+    }
     if (method === 'GET' && (m = at(/^\/v1\/billing\/subscriptions\/([^/]+)$/))) return P.subs && P.subs[m[1]] ? J(P.subs[m[1]]) : no(404, 'RESOURCE_NOT_FOUND');
     if (method === 'POST' && (m = at(/^\/v1\/billing\/subscriptions\/([^/]+)\/cancel$/))) {
       /* A reason is required, 1 to 128 characters. Over is over: PayPal answers

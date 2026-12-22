@@ -118,7 +118,7 @@ section('How the limit works names the engines the plan really has');
    said the English one: "Élite" over "Obtener Elite" (Dec 22). */
 const oneName = async () => {
   await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('plans'); renderPlansView(); }); await page.waitForTimeout(400);
-  const pairs = await page.evaluate(() => [...document.querySelectorAll('.pl2-card')].filter(c => !c.classList.contains('cur')).map(c => [c.querySelector('.pl2-name').textContent.trim(), c.querySelector('.pl2-cta').textContent.trim()]));
+  const pairs = await page.evaluate(() => [...document.querySelectorAll('.pl2-card')].filter(c => !c.classList.contains('cur')).map(c => [c.querySelector('.pl2-name').firstChild.textContent.trim(), c.querySelector('.pl2-cta').textContent.trim()]));
   ok(pairs.length >= 3 && pairs.every(([name, btn]) => btn.includes(name)), 'and each button calls its plan what its card calls it', pairs);
 };
 

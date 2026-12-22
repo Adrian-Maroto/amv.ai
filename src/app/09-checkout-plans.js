@@ -467,10 +467,28 @@ async function _checkoutPage(plan, cycle){
     if(e && (e.code === 'needs_service' || e.code === 'not_configured')){
       _upgNote(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'), 'err');
     } else {
-      _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
+      /* A refusal with a reason is said; anything else is "it did not open". */
+      _upgNote(e && e.code && e.message ? T(e.message) : T('Checkout could not open. Nothing was charged - please try again.'), 'err');
     }
   }
 }
+/* PAYPAL, FROM THE PLAN'S OWN PAGE (Dec 22). It takes a plan by the month, agreed to
+   on PayPal's page in this tab; it comes back to ?paypal_sub (_awaitPaypal). */
+async function _paypalPage(plan){
+  if(_checkoutBusy) return;
+  if(_needsAccountToPay(plan)) return openCheckout(plan);
+  const btn = $('upg-pp'), label = (b) => { if(!btn || !btn.isConnected) return; btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false'); btn.textContent = T(b ? 'Opening PayPal…' : 'Pay with PayPal'); };
+  _checkoutBusy = true; label(true); _upgNote('');
+  try{
+    const url = _payUrl(await AMV_API.paypalSubscribe(plan, (S.user && S.user.email) || ''));
+    if(!url) throw new Error('no address');
+    _payGo(url); setTimeout(() => label(false), 4000);
+  }catch(e){
+    label(false);
+    _upgNote(e && e.code && e.message ? T(e.message) : T('PayPal could not open. Nothing was charged - please try again.'), 'err');
+  }finally{ _checkoutBusy = false; }
+}
+try{ window._paypalPage = _paypalPage; }catch(e){}
 try{ window._checkoutPage = _checkoutPage; window._payGo = _payGo; }catch(e){}
 
 /* THE CHARGE IS IN DOLLARS AND NOBODY WAS TOLD.

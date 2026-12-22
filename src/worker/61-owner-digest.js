@@ -465,7 +465,11 @@ async function paypalSubscribe(request, env) {
   const planId = PLAN_IDS[plan];
   if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
   { const no = _seatCovers(user, plan); if (no) return no; }
-  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
+  /* The same answer the page was given (_paypalPlans): set up from end to end, and
+     charging what the page says. */
+  let sells = null;
+  try { sells = await _paypalPlans(env); } catch (e) { return json({ error: 'PayPal could not be reached, so nothing was started and nothing has been charged. Try again in a moment.', code: 'unreachable' }, 502); }
+  if (!planId || !sells || !sells[plan]) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
   /* AFTER everything above that can only end in no, on purpose. If this deployment cannot take a
      payment at all, "confirm your age" asks somebody for their birth year
      under false pretences - they answer, and only then find out there is no

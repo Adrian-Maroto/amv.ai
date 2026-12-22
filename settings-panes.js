@@ -2382,6 +2382,8 @@ function renderUpgradeView(){
      with a seat is not theirs to end (Dec 22). */
   const paid = _planPaid(), nowPaid = !!(PLANS[paid] && PLANS[paid].price) && paid !== key;
   const covered = _planCovered(key);
+  /* PayPal takes a plan by the month (_paypalPlans on the server says which). */
+  const paypal = !yearly && _paypalOffered(key);
   /* THE RENEWAL DATE (Build 24 audit A31). Somebody already on this plan is
      told the processor's own date (S.renewal), or that it ends there when
      auto-renew is off - never one projected from this device's clock. For a
@@ -2490,7 +2492,9 @@ function renderUpgradeView(){
             : '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
           + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
           + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'
-            + escH(T('Continue to payment')) + '</button>')
+            + escH(T('Continue to payment')) + '</button>'
+          + (paypal ? '<button class="btn bs upg-cta upg2-cta" id="upg-pp" type="button" aria-disabled="true">' + escH(T('Pay with PayPal')) + '</button>'
+            + '<p class="upg2-left-say" id="upg-pp-left" hidden>' + escH(T('PayPal cannot take off what you have not used of your current plan. It stays on your account for your next payment by card.')) + '</p>' : ''))
           + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
           + (covered ? '' : '<p class="upg2-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
             + escH(T('Card details go into our payment processor’s secure form - AMV never sees them.')) + '</p>')
@@ -2517,19 +2521,22 @@ function renderUpgradeView(){
     _upgradeCycle = c; renderUpgradeView();
     try { const n = vc.querySelector('[data-cyc="' + c + '"]'); if (n) n.focus(); } catch (e) {}
   }));
-  const agree = $('upg-agree'), pay = $('upg-pay');
-  const sync = () => { if (pay) pay.setAttribute('aria-disabled', agree && agree.checked ? 'false' : 'true'); if (agree && agree.checked) _upgNote(''); };
+  const agree = $('upg-agree'), pay = $('upg-pay'), viaPaypal = $('upg-pp');
+  const sync = () => { [pay, viaPaypal].forEach(b => { if (b) b.setAttribute('aria-disabled', agree && agree.checked ? 'false' : 'true'); }); if (agree && agree.checked) _upgNote(''); };
   on(agree, 'change', sync); sync();
   const cannotOpen = () => _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
   /* aria-disabled, not disabled: a disabled button cannot be pressed, so it
      cannot say WHY nothing happens. Pressed without the tick, it says what is
      missing and puts the focus on the box. */
+  const agreed = () => {
+    if (agree && agree.checked) return true;
+    _upgNote(T('Tick the box above to agree to the recurring charge first.'), 'err');
+    try { agree.focus(); } catch (e) {}
+    return false;
+  };
+  on(viaPaypal, 'click', () => { if (agreed()) _paypalPage(key); });
   on(pay, 'click', () => {
-    if (!(agree && agree.checked)) {
-      _upgNote(T('Tick the box above to agree to the recurring charge first.'), 'err');
-      try { agree.focus(); } catch (e) {}
-      return;
-    }
+    if (!agreed()) return;
     if(typeof openCheckout !== 'function'){ try{ setTab('plans'); }catch(e){} return; }
     /* The payment step inside AMV when the deployment can show it (Dec 11);
        otherwise the processor's own page, as before. */
@@ -2572,7 +2579,11 @@ async function _planLeftSay(now, key){
   const team = _planLeftTeam(+d.people || 1, key);
   if (team && !words.textContent.includes(team.trim())) words.textContent += team;
   const c = d.credit, some = c && Number.isInteger(c.amount) && c.amount > 0;
-  if (some) { row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c)); return; }
+  if (some) {
+    row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c));
+    const pp = $('upg-pp-left'); if (pp) pp.hidden = false;      // credit is spent where cards are
+    return;
+  }
   /* An amount that cannot be read is not "nothing left". */
   if (c || d.why === 'unreadable' || d.why === 'needs_service') return;
   row.remove();
