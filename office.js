@@ -118,48 +118,65 @@ function _mdRuns(s){
 }
 const _plain = s => _mdRuns(s).map(r => r.text).join('');
 
+/* RIGHT TO LEFT (Dec 22). Word, Excel and PowerPoint lay everything out left to right
+   until each paragraph, table and sheet says otherwise, so an Arabic, Hebrew, Persian or
+   Urdu answer opened with its full stops at the wrong end and its columns backwards.
+   Decided by the rule the page uses (_dirOf); a text without such a letter is the file
+   it always was. */
+const _rtlBase = t => { t = String(t || ''); return _RTL_CH.test(t) ? _dirOf(t.replace(/```[\s\S]*?(?:```|$)/g, ' ')) || 'ltr' : ''; };
+const _isRtl = (s, base) => !!base && _dirOf(_plain(s), base) === 'rtl';
+/* Words in other letters inside such a line are pieces of their own, left to right. */
+const _scripts = t => String(t).split(/([A-Za-z\u00C0-\u024F](?:[^\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]*[A-Za-z0-9\u00C0-\u024F])?)/).filter(Boolean).map(x => [x, !/[A-Za-z\u00C0-\u024F]/.test(x)]);
+const _rtlLang = t => /[\u0590-\u05FF]/.test(t) ? 'he-IL' : _pageLang() === 'ur' ? 'ur-PK' : 'ar-SA';
+
 /* ── Word ───────────────────────────────────────────────────────────────── */
-function _wRuns(s){
-  return _mdRuns(s).map(r => '<w:r>' + (r.b || r.i || r.code || r.hl ? '<w:rPr>' + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.hl ? '<w:highlight w:val="yellow"/>' : '')
-    + (r.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>' : '') + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + _x(r.text) + '</w:t></w:r>').join('');
+function _wRuns(s, rtl){
+  return _mdRuns(s).map(r => (rtl && !r.code ? _scripts(r.text) : [[r.text, false]]).map(([text, back]) => {
+    const p = (r.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>' : '') + (r.b ? '<w:b/>' + (back ? '<w:bCs/>' : '') : '') + (r.i ? '<w:i/>' + (back ? '<w:iCs/>' : '') : '')
+      + (r.hl ? '<w:highlight w:val="yellow"/>' : '') + (back ? '<w:rtl/>' : '');
+    return '<w:r>' + (p ? '<w:rPr>' + p + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + _x(text) + '</w:t></w:r>';
+  }).join('')).join('');
 }
-const _wP = (inner, style, extra) => '<w:p>' + (style || extra ? '<w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (extra || '') + '</w:pPr>' : '') + inner + '</w:p>';
+const _wP = (inner, style, extra, rtl) => '<w:p>' + (style || extra || rtl ? '<w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (extra || '') + (rtl ? '<w:bidi/>' : '') + '</w:pPr>' : '') + inner + '</w:p>';
 function amvDocx(md, title){
   const body = [];
   /* Each numbered list is its own numbering, starting where it starts, so
      two lists never run on into each other and "4, 5" stays 4, 5. */
-  const olNums = [];
-  if(title) body.push(_wP(_wRuns(title), 'Title'));
+  const olNums = [], base = _rtlBase((title || '') + '\n' + md);
+  const para = (text, style) => { const r = _isRtl(text, base); return _wP(_wRuns(text, r), style, '', r); };
+  if(title) body.push(para(title, 'Title'));
   for(const b of _mdBlocks(md)){
-    if(b.t === 'h') body.push(_wP(_wRuns(b.text), 'Heading' + Math.min(3, b.level)));
-    else if(b.t === 'p') body.push(_wP(_wRuns(b.text)));
+    if(b.t === 'h') body.push(para(b.text, 'Heading' + Math.min(3, b.level)));
+    else if(b.t === 'p') body.push(para(b.text));
     else if(b.t === 'hr') body.push(_wP('', null, '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="AAAAAA"/></w:pBdr>'));
     else if(b.t === 'code') body.push(...b.text.split('\n').map(l => _wP('<w:r><w:t xml:space="preserve">' + _x(l) + '</w:t></w:r>', 'Code')));
     else if(b.t === 'ul' || b.t === 'ol'){
       let nid = 1;
       if(b.t === 'ol'){ nid = 3 + olNums.length; olNums.push({ id: nid, start: b.start || 1 }); }
-      body.push(...b.items.map(it => _wP(_wRuns(it.text), 'ListParagraph',
-        '<w:numPr><w:ilvl w:val="' + it.level + '"/><w:numId w:val="' + nid + '"/></w:numPr>')));
+      const r = _isRtl(b.items.map(it => it.text).join(' '), base);
+      body.push(...b.items.map(it => _wP(_wRuns(it.text, r), 'ListParagraph',
+        '<w:numPr><w:ilvl w:val="' + it.level + '"/><w:numId w:val="' + nid + '"/></w:numPr>', r)));
     }
     else if(b.t === 'table'){
-      const w = Math.max(...b.rows.map(r => r.length));
-      body.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'
+      const w = Math.max(...b.rows.map(r => r.length)), back = _isRtl(b.rows.map(r => r.join(' ')).join(' '), base);
+      const cell = (t, head) => { const r = !!base && _isRtl(t, back ? 'rtl' : 'ltr'); return _wP(_wRuns(head ? '**' + _plain(t) + '**' : t, r), null, '', r); };
+      body.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/>' + (back ? '<w:bidiVisual/><w:tblW w:w="5000" w:type="pct"/>' /* as wide as the text: office programs disagree on which side such a table starts */ : '<w:tblW w:w="0" w:type="auto"/>') + '</w:tblPr><w:tblGrid>'
         + '<w:gridCol w:w="' + Math.floor(9360 / w) + '"/>'.repeat(w) + '</w:tblGrid>'
         + b.rows.map((r, ri) => '<w:tr>' + Array.from({ length: w }, (_, ci) => '<w:tc><w:tcPr><w:tcW w:w="' + Math.floor(9360 / w) + '" w:type="dxa"/></w:tcPr>'
-          + _wP(ri === 0 ? _wRuns('**' + _plain(r[ci] || '') + '**') : _wRuns(r[ci] || '')) + '</w:tc>').join('') + '</w:tr>').join('')
+          + cell(r[ci] || '', ri === 0) + '</w:tc>').join('') + '</w:tr>').join('')
         + '</w:tbl>', _wP(''));
     }
   }
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   const st = (id, name, rpr, ppr, extra) => '<w:style w:type="paragraph"' + (id === 'Normal' ? ' w:default="1"' : '') + ' w:styleId="' + id + '"><w:name w:val="' + name + '"/>' + (extra === undefined ? '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' : extra)
     + '<w:qFormat/>' + (ppr ? '<w:pPr>' + ppr + '</w:pPr>' : '') + (rpr ? '<w:rPr>' + rpr + '</w:rPr>' : '') + '</w:style>';
-  const styles = _XH + '<w:styles ' + W + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>'
+  const styles = _XH + '<w:styles ' + W + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>'
     + '<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
     + st('Normal', 'Normal', '', '', '')
-    + st('Title', 'Title', '<w:b/><w:sz w:val="48"/>', '<w:spacing w:after="240"/>')
-    + st('Heading1', 'heading 1', '<w:b/><w:sz w:val="36"/>', '<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>')
-    + st('Heading2', 'heading 2', '<w:b/><w:sz w:val="30"/>', '<w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/>')
-    + st('Heading3', 'heading 3', '<w:b/><w:sz w:val="26"/>', '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="2"/>')
+    + st('Title', 'Title', '<w:b/><w:bCs/><w:sz w:val="48"/><w:szCs w:val="48"/>', '<w:spacing w:after="240"/>')
+    + st('Heading1', 'heading 1', '<w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/>', '<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>')
+    + st('Heading2', 'heading 2', '<w:b/><w:bCs/><w:sz w:val="30"/><w:szCs w:val="30"/>', '<w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/>')
+    + st('Heading3', 'heading 3', '<w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/>', '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="2"/>')
     + st('ListParagraph', 'List Paragraph', '', '<w:spacing w:after="60"/><w:ind w:left="720"/>')
     + st('Code', 'Code', '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/>', '<w:spacing w:after="0"/><w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>')
     + '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>'
@@ -173,7 +190,7 @@ function amvDocx(md, title){
     + olNums.map(n => '<w:num w:numId="' + n.id + '"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="' + n.start + '"/></w:lvlOverride></w:num>').join('')
     + '</w:numbering>';
   const doc = _XH + '<w:document ' + W + ' xmlns:r="' + _R + '"><w:body>' + (body.join('') || _wP(''))
-    + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>' + (base === 'rtl' ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>';
   return _zipStore([
     ['[Content_Types].xml', _types([['/word/document.xml', 'wordprocessingml.document.main'], ['/word/styles.xml', 'wordprocessingml.styles'], ['/word/numbering.xml', 'wordprocessingml.numbering']])],
     ['_rels/.rels', _rels([['rId1', 'officeDocument', 'word/document.xml']])],
@@ -198,7 +215,9 @@ function amvXlsx(md, names){ return _xlsx(_mdTables(md), names); }
    pipe or a line break that a markdown table could not. */
 function _xlsx(tables, names){
   if(!tables.length) return null;
-  const sheet = rows => _XH + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+  const back = rows => _dirOf(rows.map(r => r.join(' ')).join(' ')) === 'rtl', any = tables.some(back);
+  const sheet = rows => _XH + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + (back(rows) ? '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>' : '') + '<sheetData>'
     + rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
       const ref = _colName(ci) + (ri + 1), s = String(v == null ? '' : v).trim(), bold = ri === 0 ? ' s="1"' : '';
       if(s === '') return '';
@@ -211,7 +230,8 @@ function _xlsx(tables, names){
         const pct = num.endsWith('%'), sty = pct ? ' s="2"' : (/\d,\d{3}/.test(s) ? ' s="3"' : '');
         return '<c r="' + ref + '"' + sty + '><v>' + (pct ? parseFloat(num) / 100 : num) + '</v></c>';
       }
-      return '<c r="' + ref + '" t="inlineStr"' + bold + '><is><t xml:space="preserve">' + _x(s) + '</t></is></c>';
+      const sty = back(rows) && _dirOf(s) === 'rtl' ? ' s="' + (ri === 0 ? 5 : 4) + '"' : bold;
+      return '<c r="' + ref + '" t="inlineStr"' + sty + '><is><t xml:space="preserve">' + _x(s) + '</t></is></c>';
     }).join('') + '</row>').join('') + '</sheetData></worksheet>';
   const used = new Set();
   const nameOf = (n, i) => { let b = String(n || ('Sheet ' + (i + 1))).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 31) || ('Sheet ' + (i + 1)), k = b, j = 2; while(used.has(k.toLowerCase())) k = b.slice(0, 28) + ' ' + j++; used.add(k.toLowerCase()); return k; };
@@ -220,7 +240,7 @@ function _xlsx(tables, names){
     ['[Content_Types].xml', _types([['/xl/workbook.xml', 'spreadsheetml.sheet.main'], ['/xl/styles.xml', 'spreadsheetml.styles']]
       .concat(tables.map((_, i) => ['/xl/worksheets/sheet' + (i + 1) + '.xml', 'spreadsheetml.worksheet'])))],
     ['_rels/.rels', _rels([['rId1', 'officeDocument', 'xl/workbook.xml']])],
-    ['xl/workbook.xml', _XH + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + _R + '"><sheets>'
+    ['xl/workbook.xml', _XH + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + _R + '">' + (any ? '<bookViews><workbookView/></bookViews>' : '') + '<sheets>'
       + sheetNames.map((n, i) => '<sheet name="' + _x(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
     ['xl/_rels/workbook.xml.rels', _rels(tables.map((_, i) => ['rId' + (i + 1), 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml']).concat([['rId' + (tables.length + 1), 'styles', 'styles.xml']]))],
     ['xl/styles.xml', _XH + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -228,8 +248,10 @@ function _xlsx(tables, names){
       + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
       + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
       + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      + '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-      + '<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
+      + '<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      + '<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      /* The same two for a cell that reads right to left. */
+      + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment readingOrder="2"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment readingOrder="2"/></xf></cellXfs>'
       + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
   ];
   tables.forEach((rows, i) => files.push(['xl/worksheets/sheet' + (i + 1) + '.xml', sheet(rows)]));
@@ -247,7 +269,7 @@ function _mdSlides(md, title){
     if(b.t === 'h') cur.points.push({ text: _plain(b.text), level: 0, b: true });
     else if(b.t === 'p') cur.points.push({ text: _plain(b.text), level: 0 });
     else if(b.t === 'ul' || b.t === 'ol') b.items.forEach(it => cur.points.push({ text: _plain(it.text), level: it.level }));
-    else if(b.t === 'table') b.rows.forEach(r => cur.points.push({ text: r.map(_plain).join('  ·  '), level: 0 }));
+    else if(b.t === 'table') b.rows.forEach(r => { const t = r.map(_plain); cur.points.push({ text: t.join(_RTL_CH.test(t.join('')) ? '  \u200F·\u200F  ' : '  ·  '), level: 0 }); });
     else if(b.t === 'code') cur.points.push({ text: b.text.split('\n').slice(0, 8).join('\n'), level: 0 });
   }
   return slides.length ? slides : [{ title: title || 'Slide', points: [] }];
@@ -261,12 +283,13 @@ function amvPptx(md, title){
     + (title ? '<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr>' : '<p:cNvSpPr txBox="1"/><p:nvPr/>') + '</p:nvSpPr>'
     + '<p:spPr><a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
     + '<p:txBody><a:bodyPr wrap="square" rtlCol="0"><a:normAutofit/></a:bodyPr><a:lstStyle/>' + paras + '</p:txBody></p:sp>';
-  const slides = _mdSlides(md, title).slice(0, 60);
+  const slides = _mdSlides(md, title).slice(0, 60), base = _rtlBase((title || '') + '\n' + md);
+  const side = t => _isRtl(t, base) ? ' algn="r" rtl="1"' : base ? ' algn="l" rtl="0"' : '', lang = t => _isRtl(t, base) ? _rtlLang(t) : 'en-US';
   const slideXml = s => _XH + '<p:sld ' + A + ' ' + P + ' ' + RR + '><p:cSld><p:spTree>' + grp
-    + box(2, 'Title', 457200, 304800, 8229600, 1066800, '<a:p><a:r><a:rPr lang="en-US" sz="3200" b="1"/><a:t>' + _x(s.title) + '</a:t></a:r></a:p>', true)
+    + box(2, 'Title', 457200, 304800, 8229600, 1066800, '<a:p>' + (side(s.title) ? '<a:pPr' + side(s.title) + '/>' : '') + '<a:r><a:rPr lang="' + lang(s.title) + '" sz="3200" b="1"/><a:t>' + _x(s.title) + '</a:t></a:r></a:p>', true)
     + box(3, 'Content', 457200, 1447800, 8229600, 4876800, (s.points.length ? s.points.slice(0, 14) : [{ text: '', level: 0 }]).map(pt =>
-        '<a:p><a:pPr marL="' + (342900 + 342900 * pt.level) + '" indent="-285750"><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>'
-        + '<a:r><a:rPr lang="en-US" sz="' + (pt.level ? 1600 : 2000) + '"' + (pt.b ? ' b="1"' : '') + '/><a:t>' + _x(pt.text) + '</a:t></a:r></a:p>').join(''))
+        '<a:p><a:pPr marL="' + (342900 + 342900 * pt.level) + '" indent="-285750"' + side(pt.text) + '><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>'
+        + '<a:r><a:rPr lang="' + lang(pt.text) + '" sz="' + (pt.level ? 1600 : 2000) + '"' + (pt.b ? ' b="1"' : '') + '/><a:t>' + _x(pt.text) + '</a:t></a:r></a:p>').join(''))
     + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
   const clr = (n, v) => '<a:' + n + '><a:srgbClr val="' + v + '"/></a:' + n + '>';
   const fill3 = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3);
@@ -322,9 +345,9 @@ function amvDesignPptx(slides, title){
   const textBox = (t, id) => '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Text ' + (id - 2) + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
     + '<p:spPr><a:xfrm><a:off x="' + emu(t.x) + '" y="' + emu(t.y) + '"/><a:ext cx="' + Math.max(E, emu(t.w + 2)) + '" cy="' + Math.max(E, emu(t.h)) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
     + '<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
-    + String(t.text).split('\n').map(line => '<a:p><a:pPr algn="' + (ALIGN[t.align] || 'l') + '"/><a:r><a:rPr lang="en-US" sz="' + Math.max(100, Math.min(400000, Math.round(t.size * 50))) + '"'
+    + String(t.text).split('\n').map(line => { const back = _isRtl(line, _rtlBase(line)); return '<a:p><a:pPr algn="' + (ALIGN[t.align] || (back && t.align !== 'left' ? 'r' : 'l')) + '"' + (back ? ' rtl="1"' : '') + '/><a:r><a:rPr lang="' + (back ? _rtlLang(line) : 'en-US') + '" sz="' + Math.max(100, Math.min(400000, Math.round(t.size * 50))) + '"'
       + (t.weight >= 600 ? ' b="1"' : '') + (t.italic ? ' i="1"' : '') + ' dirty="0"><a:solidFill><a:srgbClr val="' + hex(t.color) + '"/></a:solidFill>'
-      + (t.font ? '<a:latin typeface="' + _x(t.font) + '"/>' : '') + '</a:rPr><a:t>' + _x(line) + '</a:t></a:r></a:p>').join('')
+      + (t.font ? '<a:latin typeface="' + _x(t.font) + '"/>' : '') + '</a:rPr><a:t>' + _x(line) + '</a:t></a:r></a:p>'; }).join('')
     + '</p:txBody></p:sp>';
   const picture = '<p:pic><p:nvPicPr><p:cNvPr id="2" name="Design"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
     + '<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'

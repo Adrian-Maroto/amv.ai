@@ -19596,3 +19596,8 @@ html[dir="rtl"] [data-own][dir="ltr"]{text-align:right}
 html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
 /* A question's lines are AMV's words and the person's, one after the other: each its own way. */
 #modal-box .ob-sub{unicode-bidi:plaintext}
+/* A line one tenth taller than its letters fits English and cuts the feet off Arabic,
+   Hindi, Tamil and Vietnamese. The box is taller, the row is not. */
+.bn-lbl,.sb-status-txt{line-height:1.6;margin-block:-.25em}
+/* On a phone the Settings close button was wider than the room left beside the menu. */
+@media (max-width:720px){:root:not(#_a):not(#_b) .set-close{padding:0!important}}
