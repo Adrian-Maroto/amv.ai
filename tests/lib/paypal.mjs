@@ -62,7 +62,10 @@ export function strictPaypal() {
       const b = JSON.parse(opts.body || '{}'), need = ['auth_algo', 'cert_url', 'transmission_id', 'transmission_sig', 'transmission_time', 'webhook_id', 'webhook_event'].filter(k => !b[k]);
       return need.length ? no(400, 'INVALID_REQUEST') : J({ verification_status: P.signed ? 'SUCCESS' : 'FAILURE' });
     }
-    if (method === 'GET' && (m = at(/^\/v1\/payments\/sale\/([^/]+)$/))) return P.sales[m[1]] ? J(P.sales[m[1]]) : no(404, 'INVALID_RESOURCE_ID');
+    if (method === 'GET' && (m = at(/^\/v1\/payments\/sale\/([^/]+)$/))) return P.noSales ? no(410, 'GONE') : P.sales[m[1]] ? J(P.sales[m[1]]) : no(404, 'INVALID_RESOURCE_ID');
+    /* The newer shape of the same payment: the customer's name, and no subscription. */
+    if (method === 'GET' && (m = at(/^\/v2\/payments\/captures\/([^/]+)$/))) { const s = P.sales[m[1]], sub = s && P.subs[s.billing_agreement_id];
+      return s ? J({ id: s.id, status: { completed: 'COMPLETED', refunded: 'REFUNDED', partially_refunded: 'PARTIALLY_REFUNDED' }[s.state], amount: { value: s.amount.total, currency_code: s.amount.currency }, custom_id: sub && sub.custom_id, create_time: s.create_time }) : no(404, 'RESOURCE_NOT_FOUND'); }
     if (method === 'GET' && (m = at(/^\/v1\/billing\/subscriptions\/([^/]+)$/))) return P.subs && P.subs[m[1]] ? J(P.subs[m[1]]) : no(404, 'RESOURCE_NOT_FOUND');
     if (method === 'POST' && (m = at(/^\/v1\/billing\/subscriptions\/([^/]+)\/cancel$/))) {
       /* A reason is required, 1 to 128 characters. Over is over: PayPal answers

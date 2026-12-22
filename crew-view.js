@@ -1669,7 +1669,25 @@ function _cjCard(j){
     ${allowed ? `<button class="cw-toggle cj-tg ${j.on ? 'on' : ''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="${escH((j.on ? T('Turn off') : T('Turn on')) + ': ' + _cjSay(j, j.title))}"><span class="cw-knob"></span></button>` : ''}
   </div>`;
 }
+/* THE JOBS WAIT WITH THE CHIPS (Dec 22). The chips held their place while a
+   country's list was on its way; the cards under them did not. They showed the
+   jobs for everywhere, under a heading that already named the country, and swapped
+   them a moment later - on a slow phone, under somebody's finger. Blank cards of
+   the same size instead, and not for long: after CJ_WAIT_MS the jobs for everywhere
+   are shown, because those are of some use and a blank is not. */
+const CJ_WAIT_MS = 4000;
+function _cjWaits(){
+  const cc = _cwCountryGuess();
+  if(!cc || _cjQ || _cjTried[cc] || (window._ccCrewJobs || {})[cc]) return false;
+  _cjEnsure(cc);
+  return Date.now() - _cjAsked[cc] < CJ_WAIT_MS;
+}
+function _cjBlankHTML(){
+  const card = '<div class="cj-blank"><div class="cj-card-b"><span class="cj-card-ic"></span><span class="cj-card-t"></span><span class="cj-card-d"></span><span class="cj-card-w">&nbsp;</span></div></div>';
+  return '<div class="cj-grid" aria-hidden="true">' + card.repeat(CJ_FIRST) + '</div><div class="cj-more-w cj-more-wait" aria-hidden="true"><span class="btn bs cj-more">&nbsp;</span></div>';
+}
 function _cjGridHTML(){
+  if(_cjWaits()) return _cjBlankHTML();
   const list = _cjFiltered();
   if(!list.length){
     return `<div class="cj-empty">${escH(T('No job here matches that.'))} <button class="cj-link" data-dact="cjAsk">${escH(T('Type it in the box above instead'))}</button></div>`;
@@ -1699,7 +1717,8 @@ const _cjTried = {}, _cjAsked = {};
    answer to "where is this?"), and a redraw for a new country is not the
    first render that used to ask. */
 function _cjEnsure(cc){
-  if(_cjAsked[cc]) return; _cjAsked[cc] = true;
+  if(_cjAsked[cc]) return; _cjAsked[cc] = Date.now();
+  setTimeout(() => { try{ if(!_cjTried[cc] && _cwCountryGuess() === cc && document.getElementById('cj-grid')) _cjPaint(); }catch(e){} }, CJ_WAIT_MS + 20);
   const fin = () => { _cjTried[cc] = true; try{ if(_cwCountryGuess() === cc && document.getElementById('cj-grid')) _cjRepaint(); }catch(e){} };
   try{ _ccReady().then(ok => ok ? ccCrewLoad(cc) : null).then(fin, fin); }catch(e){ fin(); }
 }

@@ -19543,3 +19543,10 @@ body .vi .sf input[type="text"]{border:1px solid var(--ds-hair2)!important;borde
 .quota-actions{flex-wrap:wrap}
 .quota-body span b{font-size:inherit}
 @media (max-width:900px),(pointer:coarse){.quota-actions > button,.quota-notice-up{min-height:44px}}
+
+/* ── LAYER A577 - A country's jobs hold their place until they are here (Dec 22) ──
+   The size of a card and nothing on it, breathing with the chips above. */
+.cj-blank{display:flex;pointer-events:none;border:1px solid transparent;border-radius:var(--r-xl);background:var(--s2);opacity:.6}
+.cj-blank .cj-card-ic{background:transparent}
+.cj-more-wait{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){ .cj-blank{animation:cjw 1.2s ease-in-out infinite alternate} }

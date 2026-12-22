@@ -64,7 +64,7 @@ async function _paypalGet(env, path) {
   const token = env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET ? await _paypalToken(env) : null;
   if (!token) throw new Error('PayPal could not be asked');
   const r = await fetchDeadline(_paypalBase(env) + '/' + path, { headers: { 'Authorization': `Bearer ${token}` } });
-  if (r.status === 404) return null;
+  if (r.status === 404 || r.status === 410) return null;
   if (!r.ok) throw new Error('PayPal answered ' + r.status);
   return await r.json();
 }

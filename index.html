@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="8cdb0eca16eb64ba">
+<meta name="amv-build" content="883f3eec70ea7626">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -11176,6 +11176,10 @@ body .vi .sf input[type="text"]{border:1px solid var(--ds-hair2)!important;borde
 .quota-actions{flex-wrap:wrap}
 .quota-body span b{font-size:inherit}
 @media (max-width:900px),(pointer:coarse){.quota-actions > button,.quota-notice-up{min-height:44px}}
+.cj-blank{display:flex;pointer-events:none;border:1px solid transparent;border-radius:var(--r-xl);background:var(--s2);opacity:.6}
+.cj-blank .cj-card-ic{background:transparent}
+.cj-more-wait{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){ .cj-blank{animation:cjw 1.2s ease-in-out infinite alternate} }
 </style>
 <!-- BUILD:CSS:END -->
 <script>

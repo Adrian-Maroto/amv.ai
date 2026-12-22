@@ -36,7 +36,7 @@ export function strictStripe() {
     const id = 'in_' + (++S.n), have = Math.max(0, -S.balance(sub.customer)), applied = status === 'paid' ? Math.min(have, Math.max(0, total)) : 0;
     if (applied) S.txn(sub.customer, applied, sub.currency, { type: 'applied_to_invoice', invoice: id });
     const cash = status === 'paid' ? Math.max(0, total) - applied : 0; S.cash += cash;
-    S.invoices[id] = { id, customer: sub.customer, sub: sub.id, status, total, cash, currency: sub.currency, created: sec(), reason, pi: 'pi_' + id, charge: 'ch_' + id, refunded: 0,
+    S.invoices[id] = { id, customer: sub.customer, sub: sub.id, status, total, cash, from: -have, applied, currency: sub.currency, created: sec(), reason, pi: 'pi_' + id, charge: 'ch_' + id, refunded: 0,
       lines: lines || [{ amount: total, price: sub.price, every: sub.every, qty: sub.qty, start: start || sub.start, end: end || sub.end, proration: false }] };
     sub.latest = id; return S.invoices[id];
   };
@@ -56,7 +56,7 @@ export function strictStripe() {
     return o;
   };
   S.inv = (i, shape = 'new', expand = []) => {
-    const o = { id: i.id, object: 'invoice', customer: i.customer, status: i.status, total: i.total, amount_paid: i.cash, currency: i.currency, created: i.created, billing_reason: i.reason, post_payment_credit_notes_amount: 0,
+    const o = { id: i.id, object: 'invoice', customer: i.customer, status: i.status, total: i.total, amount_paid: i.cash, starting_balance: i.from || 0, ending_balance: (i.from || 0) + (i.applied || 0), currency: i.currency, created: i.created, billing_reason: i.reason, post_payment_credit_notes_amount: 0,
       status_transitions: { paid_at: i.status === 'paid' ? i.created : null }, attempt_count: 1 };
     o.lines = { data: i.lines.map(l => Object.assign({ amount: l.amount, quantity: l.qty, period: { start: l.start, end: l.end } }, shape === 'old'
       ? { price: { id: l.price, recurring: { interval: l.every } }, proration: l.proration }

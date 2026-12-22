@@ -54,7 +54,9 @@ async function _paypalAbout(env, type, r) {
   if (!/COMPLETED|DENIED/.test(type)) {
     const up = link('up'), sale = r.sale_id || last(link('sale')) || (type === 'PAYMENT.SALE.REVERSED' && !r.billing_agreement_id ? r.id : '');
     const path = sale ? 'v1/payments/sale/' + encodeURIComponent(sale) : /\/v2\/payments\/captures\//.test(up) ? 'v2/payments/captures/' + encodeURIComponent(last(up)) : '';
-    of = path ? _paypalPayment(await _paypalGet(env, path)) : null;
+    /* The first is being retired by PayPal, and the second does not name the
+       subscription: it still names the customer. */
+    of = path ? _paypalPayment((await _paypalGet(env, path)) || (sale && await _paypalGet(env, 'v2/payments/captures/' + encodeURIComponent(sale)))) : null;
   }
   const id = String(r.billing_agreement_id || (of && of.sub) || ''), sub = id ? await _paypalSub(env, id) : null;
   return Object.assign({ id, sub, of }, _paypalNamed((sub && sub.custom_id) || r.custom_id || r.custom || (of && of.custom)));
@@ -97,6 +99,7 @@ async function _paypalPaid(env, { id, sub, email, claimed }, at, paidAt, what) {
 async function _paypalBack(env, { id, of, email }, r, kind, plan) {
   const back = _paypalSum(r.amount), what = Object.assign({ provider: 'paypal', email, sub: id }, back);
   await _recordTxn(env, Object.assign({ id: 'pp_' + r.id, provider: 'paypal', email, kind: plan, status: 'returned', ref: String(r.id || '') }, back));
+  if (kind === 'refund') await _refundAnswered(env, email, Object.assign({ id: String(r.id || ''), status: 'succeeded' }, back));
   if (kind === 'refund' && of && !of.allBack && back.amount < of.amount) return audit(env, 'refund_partial', Object.assign(what, { of: of.amount }));
   if (kind === 'refund' && of && of.at && !_paypalCovers(of.at)) return audit(env, 'refund_plan_kept', Object.assign(what, { why: 'over' }));
   await _planPaidBack(env, { email, src: 'paypal', sub: id, payment: (of && of.id) || String(r.id || ''), kind, amount: Math.round(back.amount * Math.pow(10, _minorDigits(back.currency))), currency: back.currency, note: { by: 'paypal' } });
