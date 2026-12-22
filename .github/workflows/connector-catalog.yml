@@ -1,0 +1,39 @@
+# Builds data/connectors.json: every service that lets an app connect by signing in at the service
+# itself, read from the official public register, kept only when the company runs it on its own domain
+# and it answers today (scripts/connector-catalog.mjs has the rules). Logs in to nothing, registers
+# nothing. Commits the data to the branch it was run on, so it is reviewed like code.
+name: connector-catalog
+on:
+  # Also on a push that changes the request file, so it can run from a working
+  # branch before the workflow reaches main (dispatch needs it on main first).
+  push:
+    branches: ['claude/**']
+    paths: ['data/connectors/request.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: connector-catalog-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      # Pinned to commits for the reason given in test.yml (AMV-058).
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5.0.0
+        with:
+          node-version: 22
+      - name: Read the register
+        timeout-minutes: 75
+        run: node scripts/connector-catalog.mjs
+      - name: Commit the data
+        run: |
+          git config user.name "amv-data-bot"
+          git config user.email "amv-data-bot@users.noreply.github.com"
+          git add data/connectors.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Connectable services from the public register"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
