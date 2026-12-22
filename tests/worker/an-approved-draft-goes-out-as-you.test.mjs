@@ -235,6 +235,11 @@ section('Only the person, signed in');
   ok(/^amv_sk_/.test(key), 'an API key of their own', k.d);
   const r = await w.post('/api/approvals/act', { id: a.id, action: 'approve', digest: a.digest, via: a.way.via }, { Authorization: 'Bearer ' + key });
   ok(r.status >= 400 && !w.slack.posts.length, 'cannot post for them: there is nobody at the screen', { status: r.status, d: r.d });
+  /* An account on hold - a chargeback, an abuse report - writes to nobody. */
+  const ent = JSON.parse(w.store.get('ent:key@test.com')); w.store.set('ent:key@test.com', JSON.stringify({ ...ent, blocked: true, blockedReason: 'chargeback' }));
+  const h = await w.act(a.id, 'approve', { digest: a.digest, via: a.way.via });
+  ok(h.status === 403 && h.d.code === 'account_blocked' && !w.slack.posts.length, 'an account on hold cannot post either', { status: h.status, d: h.d });
+  w.store.set('ent:key@test.com', JSON.stringify(ent));
   const other = await world('other@test.com');
   const s = await other.act(a.id, 'approve', { digest: a.digest, via: a.way.via });
   ok(s.d.found === false && !other.slack.posts.length, 'and nobody else’s account knows the draft', s.d);
@@ -264,6 +269,25 @@ section('Changing where a job’s work goes');
   ok(s.d.delivered === true && w.own.length === 1 && !w.slack.posts.length, 'approved, it is emailed to them', { own: w.own.length });
 }
 
+section('Only a connection that can send is offered, and a broken one is not');
+{
+  const w = await world('ways@test.com');
+  await w.connect('slack', ['slack.read']); await w.connect('google', ['mail.read'], { scope: 'https://www.googleapis.com/auth/gmail.readonly' });
+  await w.job('Post the numbers in #team on Slack every Friday');
+  w.said = 'Forty.'; await w.tick();
+  let l = await w.waiting(), a = l.approvals[0];
+  ok(l.ways.length === 0 && a.way.ready === false && a.way.why === 'connect', 'a Slack that was only allowed to read is no way to post', { ways: l.ways, way: a.way });
+  let r = await w.act(a.id, 'approve', { digest: a.digest, via: 'slack:x' });
+  ok(r.status === 409 && !w.slack.posts.length, 'and pressing sends nothing', r.d);
+  const id = await w.connect('slack', ['slack.write']);
+  a = (await w.waiting()).approvals[0];
+  ok(a.way.ready === true && a.way.via === id, 'with the right to post, it can', a.way);
+  const KEY = 'conn:ways@test.com', conns = JSON.parse(w.store.get(KEY));
+  conns[id].broken = true; w.store.set(KEY, JSON.stringify(conns));
+  l = await w.waiting(); a = l.approvals[0];
+  ok(!l.ways.some(x => x.via === id) && a.way.ready === false && a.way.why === 'connect', 'one that stopped working is not: the card asks to connect it', { ways: l.ways, way: a.way });
+}
+
 section('Read from the words only when the words are plain');
 {
   const me = 'me@home.example', f = (t) => { const r = W._sendToFromText(t, me); return r ? r.by + ':' + r.to : ''; };
@@ -282,7 +306,22 @@ section('Read from the words only when the words are plain');
     'when mail from ana@x.example arrives, tell me what she wants', 'list the emails I sent to ana@x.example last week',
     'draft a reply to ana@x.example’s last question and show it to me', 'look at the #1 result on Google', 'write about #gardening',
     'check whether shop@x.example answered', 'compare Slack with Teams for a company of ten',
+    'summarise the email I sent to ana@x.example last week', 'find the message I wrote to ana@x.example',
   ]) ok(f(t) === '', 'names nobody to send to: ' + t, f(t));
+}
+
+section('The owner’s switch stops it, for everybody, at once');
+{
+  /* Last in this file: a server keeps the switches it read for ten seconds. */
+  const w = await world('switch@test.com');
+  await w.connect('slack', ['slack.write']);
+  await w.job('Post the numbers in #team on Slack every Friday');
+  w.said = 'Forty.'; await w.tick();
+  const a = await one(w);
+  await w.post('/v1/admin/switch', { name: 'write:slack.post', off: true, why: 'posting twice' }, { 'X-Admin-Token': 'a' });
+  const r = await w.act(a.id, 'approve', { digest: a.digest, via: a.way.via });
+  ok(r.status === 502 && r.d.code === 'switched_off' && /switched off just now\. Nothing was sent\./.test(r.d.error) && !w.slack.posts.length, 'nothing is posted, and it says why', { status: r.status, d: r.d });
+  ok((await w.waiting()).approvals.length === 1, 'and it is still there for when it is back', true);
 }
 
 if (report('an-approved-draft-goes-out-as-you') > 0) process.exitCode = 1;
