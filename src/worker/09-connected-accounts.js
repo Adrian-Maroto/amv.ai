@@ -609,11 +609,8 @@ async function connStart(request, env){
   if(!connProviderReady(env, pid))
     return json({ error:'provider_not_configured', provider:pid, name:p.name,
       message:p.name+' is not set up on this deployment. It needs an app registered with '+p.name+' and its client id and secret added as Worker secrets.' }, 503);
-  /* OFFERED, NOT ONLY CONFIGURED (Build 26 audit A009): the same register the
-     page draws from, checked again where the grant begins. */
-  if(!connProviderOffered(env, pid))
-    return json({ error:'not_offered', code:'not_offered', provider:pid, name:p.name,
-      message:p.name+' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
+  /* Switched off from the console: not drawn, and not started either. */
+  { const off = await _switchedOff(env, 'connector:' + pid); if(off) return _switchRefusal(off, p.name); }
 
   /* LEAST PRIVILEGE, ENFORCED HERE RATHER THAN TRUSTED FROM THE CLIENT.
      The caller names the capabilities it wants; anything not in the provider's

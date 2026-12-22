@@ -9,31 +9,6 @@
    beside stand-ins that this file's real renderers replace when it loads.
    A classic script, like the page.
    ═════════════════════════════════════════════════ */
-/* CONNECTED ACCOUNTS READ AS ONE CLEAR LIST (queue item 20, owner Dec 13:
-   "clear, not square boxes, like the best connected screens"). One rounded
-   list with a hairline between accounts instead of a box each; each account
-   marked by its letter in a round tile of its own colour - the same mark as
-   the apps below (a letter, never a brand's logo: see _appMarkHTML) - so
-   Google and GitHub no longer share one grey "G"; one that stopped working
-   carries a red edge as well as its sentence. */
-;(function(){
-  if (document.getElementById('iv-css')) return;
-  const st = document.createElement('style'); st.id = 'iv-css';
-  st.textContent = `
-#conn-sec .conn-grid{display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);overflow:hidden}
-#conn-sec .conn-grid .conn-row{flex-wrap:nowrap!important;width:auto!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:var(--sp-4)!important}
-#conn-sec .conn-grid .conn-row + .conn-row{border-top:1px solid var(--bd)!important}
-#conn-sec .conn-grid .conn-row.broken{box-shadow:inset 3px 0 0 var(--red)!important}
-#conn-sec .conn-grid .conn-row.broken{flex-wrap:wrap!important}
-#conn-sec .conn-row.broken .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}
-@media (max-width:560px){#conn-sec .conn-grid .conn-row{flex-wrap:wrap!important}#conn-sec .conn-row .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}#conn-sec .conn-row .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0;margin-inline-start:calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}}
-#conn-sec .conn-row.broken .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0;margin-inline-start:calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}
-#conn-sec .conn-tile{flex:none;display:grid;width:40px!important;height:40px!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;overflow:hidden}
-#conn-sec .conn-tile .int-mono{display:grid;place-items:center;width:40px!important;height:40px!important;border-radius:50%;background:hsl(var(--mono-h,220) 55% 50% / .2);color:hsl(var(--mono-h,220) 60% 84%);font-weight:500}
-body.light #conn-sec .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
-`;
-  document.head.appendChild(st);
-})();
 /* WHERE AN APP WITHOUT A CONNECTOR IS USED (Nov 15, the owner: "how is Crew
    going to do it if it is not connected?"). AMV's own browser is how chat and
    Crew reach any service with a sign-in: the person signs in on the real
@@ -602,209 +577,203 @@ async function _tkLoad(key){
 /* launchUnique (the "Only on AMV" cards' doors) left with that section, Nov 15. */
 let _taskCat=null;
 
+/* ══ CONNECTIONS (owner, Dec 22, queue 43) ══════════════════════════════════
+
+   "Connections doesn't show anything ... it should show everything, the most popular ones
+   worldwide first, and then when you press see more and scroll down you see more, different
+   country ones. You should be able to search, and every single possible integration pops up.
+   You press connect, it goes to the website, it says are you going to allow AMV to do this?
+   Yes. And then it sends them back and says connected."
+
+   So: one list with no topics and no country to choose. AMV's own connections (what the
+   server says is set up here, _CONN_OFFER) and every service on the public register that
+   lets an app connect (connections.json, built from data/connectors.json), together, in the
+   order the world uses them. Twenty-four, See more, and then the next ones as they are
+   scrolled to. After what the world uses come the services a single country uses, under that
+   country's name, the visitor's first. The search looks through all of it.
+   How the order is made: scripts/connections.mjs, docs/RESEARCH.md. */
+const CONN_FIRST = 24, CONN_STEP = 48;
+let _clOwn = {}, _clList = [], _clHere = false, _clP = null, _clWaited = false, _clN = CONN_FIRST, _clRowsNow = [], _clEye = null;
+function _clLoad(){
+  if(_clP) return _clP;
+  _clP = fetch('connections.json').then(r => r.ok ? r.json() : null).then(d => {
+    if(!d || !d.own || typeof d.own !== 'object' || !Array.isArray(d.list)) throw new Error('connections.json is not the list');
+    const taken = new Set(Object.values(d.own)); let p = 0;
+    _clList = d.list.filter(x => Array.isArray(x) && /^x-[a-z0-9-]{3,36}$/.test(x[0]) && x[1] && /^[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(x[2])).map(x => {
+      while(taken.has(p)) p++;
+      return { id: x[0], name: String(x[1]).slice(0, 60), site: x[2], at: String(x[3] || x[2]), cc: String(x[4] || '').split(' ').filter(Boolean), p: p++ }; });
+    _clOwn = d.own; return (_clHere = true);
+  }).catch(e => { _clP = null; try{ console.warn('[AMV] the list of services could not be read', e); }catch(_){} return false; });
+  return _clP;
+}
+const _clFold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/* Everything that can be connected here, in order. A row is { id, name, sub, site, at, p, g }:
+   `g` is the country it is listed under, '' for what the world uses. */
+function _clRows(){
+  const words = new Map(); _appCats().forEach(c => c.apps.forEach(a => { const id = _appRegId(a); if(!words.has(id)) words.set(id, []); words.get(id).push(a); }));
+  const own = (_CONN_OFFER || []).map(f => { const w = words.get(f.id) || [], p = _clOwn[f.id];
+    return { id: f.id, name: f.product, sub: (w[0] && w[0].desc) || '', site: '', at: f.consent || '', offer: f, p: Number.isInteger(p) ? p : 1e6, g: '',
+             also: (f.aliases || []).concat(w.map(a => a.name)) }; });
+  const here = (() => { try{ return _cwCountryGuess() || ''; }catch(e){ return ''; } })();
+  const listed = !_CONN_LISTED ? [] : _clList.map(x => ({ id: x.id, name: x.name, sub: '', site: x.site, at: x.at, listed: true, p: x.p, also: [],
+    g: x.cc.length ? (x.cc.indexOf(here) >= 0 ? here : x.cc[0]) : '' }));
+  /* The countries after the world: the visitor's own, then by how many services each has. */
+  const n = {}; listed.forEach(r => { if(r.g) n[r.g] = (n[r.g] || 0) + 1; });
+  const turn = (g) => !g ? 0 : g === here ? 1 : 2 + (1 - n[g] / 1e4);
+  return own.concat(listed).sort((a, b) => turn(a.g) - turn(b.g) || (a.g < b.g ? -1 : a.g > b.g ? 1 : a.p - b.p));
+}
+function _clById(id){ return _clRows().find(r => r.id === id) || null; }
+/* What was typed, against the name, the other names people call it (Hotmail finds Outlook) and
+   the web address; without case or accents, the closest first, then by how much it is used. */
+function _clFind(q){
+  const w = _clFold(q); if(!w) return [];
+  const host = w.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+  const near = (r) => {
+    const m = [r.name].concat(r.also).map(_clFold).map(n => n === w ? 0 : !n.indexOf(w) ? 1 : (' ' + n).indexOf(' ' + w) >= 0 ? 2 : n.indexOf(w) >= 0 ? 3 : 9);
+    const s = r.site && (r.site === host || r.site.split('.')[0] === w) ? 0 : r.site && host.length > 2 && r.site.indexOf(host) >= 0 ? 4 : 9;
+    return Math.min(s, ...m);
+  };
+  return _clRows().map(r => [near(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => Object.assign(x[1], { g: '' }));
+}
+/* Connected already, for what this card is about - a Google sign-in that reads the calendar is
+   not a connected Gmail (B23-19); 'off' when it was connected and stopped working. */
+function _clState(r){
+  const slug = r.listed ? r.id : /^r:/.test(r.id) ? r.id.slice(2) : '';
+  if(slug){ const st = _rmcpStateOf(slug); return !st || !st.connected ? '' : st.broken ? 'off' : 'on'; }
+  return _connHasProvider(r.offer.provider, (r.offer.grants || [])[0]) ? 'on' : '';
+}
+const _clTick = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+/* A mark, the name, one line, and one thing to press. A service AMV has not described says whose
+   it is instead - its web address, which is also what somebody should check. */
+function _clRowHTML(r){
+  const st = _clState(r);
+  return '<div class="int-card" data-conn="' + escH(r.id) + '">' +
+    '<div class="int-ic">' + _appMarkHTML(r.name) + '</div>' +
+    '<div class="int-body"><div class="int-name" data-no-i18n>' + escH(r.name) + '</div>' +
+      (r.sub ? '<div class="int-desc">' + escH(T(r.sub)) + '</div>' : '<div class="int-desc" data-no-i18n dir="ltr">' + escH(r.site || r.at) + '</div>') + '</div>' +
+    '<div class="int-act">' + (st === 'on' ? '<span class="int-ok">' + _clTick + escH(T('Connected')) + '</span>'
+      : '<button class="btn int-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '" aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(st ? 'Reconnect' : 'Connect')) + '</button>') + '</div></div>';
+}
+function _clPart(from, to){
+  return _clRowsNow.slice(from, to).map((r, i) => { const was = _clRowsNow[from + i - 1];
+    return (r.g && (!was || was.g !== r.g) ? '<h3 class="int-place">' + escH(_tf('Used most in {0}', _clCountry(r.g))) + '</h3>' : '') + _clRowHTML(r); }).join('');
+}
+function _clCountry(cc){ try{ return new Intl.DisplayNames([_loc()], { type: 'region' }).of(cc) || cc; }catch(e){ return cc; } }
+function _connListHTML(){
+  const q = _intQ.trim(); _clRowsNow = q ? _clFind(q) : _clRows();
+  const n = _clRowsNow.length;
+  if(!n) return '<div class="int-none-box" role="status"><p class="int-none">' + escH(q ? _tf('Nothing called “{0}” can be connected yet.', q) : T('Connecting accounts is not switched on here yet.')) + '</p>' +
+    (q ? '<button class="btn bs" type="button" data-dact="intClearSearch">' + escH(T('Clear search')) + '</button>' : '') + '</div>';
+  return (q ? '<p class="sr-only" role="status">' + escH(_tf('{0} found', n.toLocaleString(_loc()))) + '</p>' : '') +
+    '<div class="int-list">' + _clPart(0, _clN) + '</div>' +
+    (n > _clN ? '<div class="int-more"><button class="btn int-seemore" type="button" id="int-more" data-dact="connMore">' + escH(T('See more')) + '</button></div>' : '');
+}
+/* SEE MORE ADDS, AND THEN SCROLLING DOES. The rows go under the ones already there, so nothing
+   above moves and a keyboard goes on to the first new one (_moreRows). After the first press the
+   next ones are added a little before the end of the list is reached. */
+function connMore(){
+  const b = $('int-more'), list = document.querySelector('#int-catalog .int-list'); if(!b || !list) return;
+  const from = _clN; _clN += CONN_STEP;
+  _moreRows(list, null, b, _clPart(from, _clN), _clRowsNow.length - _clN);
+  if(_clEye) _clEye.disconnect();
+  const next = $('int-more');
+  if(next && typeof IntersectionObserver === 'function'){ _clEye = new IntersectionObserver((es) => { if(es.some(e => e.isIntersecting)) connMore(); }, { root: _appScroller(next), rootMargin: '0px 0px 700px 0px' }); _clEye.observe(next); }
+}
+/* CONNECT GOES TO THE SERVICE. Its own page says what AMV asks for and asks for the yes, so
+   nothing of AMV's stands in between - except for a service AMV has never used itself, where one
+   short window says whose it is and where the sign-in is before anything opens. The button that
+   was pressed says so while it opens, and a second press starts nothing (A034). */
+let _clGoing = '';
+async function connGo(id){
+  const r = _clById(id); if(!r || _clGoing) return;
+  if(_intNeedsAccount(r.name)) return;
+  if(r.listed) return _connScopePick({ name: r.name, scopes: [] }, { product: r.name, consent: r.at, site: r.site, listed: true }, () => rmcpConnect(r.id, true));
+  const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .int-go'), was = b && b.textContent;
+  _clGoing = id; if(b){ b.disabled = true; b.textContent = T('Opening…'); b.setAttribute('aria-busy', 'true'); }
+  let leaving = false;
+  try{ leaving = (/^r:/.test(id) ? await rmcpConnect(id.slice(2)) : await connStartNow(r.offer)) === undefined; }
+  finally{ if(!leaving){ _clGoing = ''; if(b && b.isConnected){ b.disabled = false; b.textContent = was; b.removeAttribute('aria-busy'); } } }
+}
+/* Back from the service with the browser's Back button: the page is shown as it was left, with a
+   button still saying it is opening. */
+window.addEventListener('pageshow', (e) => { if(e.persisted && _clGoing){ _clGoing = ''; if(S.tab === 'integrations') _paintIntegrations(); } });
+try{ window._clLoad = _clLoad; window._clFind = _clFind; window._clById = _clById; window.connGo = connGo; window.connMore = connMore; }catch(e){}
+
 let _intQ = '';
-/* Redraw only the list, from the same register, for what was typed. */
+/* Redraw only the list for what was typed; the box is never drawn again under the typing. */
 function _intSearch(q){
-  _intQ = String(q || '');
+  _intQ = String(q || ''); _clN = CONN_FIRST;
   const cat = document.getElementById('int-catalog'); if(!cat) return;
-  cat.innerHTML = _integrationsCatalogHTML(_intQ.trim() ? { query: _intQ } : undefined);
-  _wireIntegrationCatalog(cat);
+  if(_clEye){ _clEye.disconnect(); _clEye = null; }
+  cat.innerHTML = _connListHTML();
 }
 try{ window._intSearch = _intSearch; }catch(e){}
 function _connSectionHTML(){
   try{ setTimeout(()=>_connLoad(false), 0); }catch(e){}
   return '<section class="conn-sec" id="conn-sec"'+(_connSecShown()?'':' hidden')+'>'+
-    '<div class="sec-head"><h3>'+escH(T('Your connections'))+'</h3>'+
-      '<span class="sec-sub">'+escH(T('Accounts AMV holds a key to, so Crew jobs keep running with this tab closed. Every one shows what it may do and which job used it last.'))+'</span></div>'+
+    '<h3 class="conn-sec-h">'+escH(T('Your connections'))+'</h3>'+
     '<div id="conn-body" class="conn-body">'+_connBodyHTML()+'</div>'+
   '</section>';
 }
-/* EACH TOPIC IN THE ORDER PEOPLE THERE USE ITS APPS (Nov 16, the owner: "all
-   backed up by research - every section, every country, every integration").
-
-   app-reach.json (scripts/app-reach.mjs) holds, for every app on this screen,
-   its Chrome UX Report bucket - how many people load its website in Chrome -
-   worldwide and in each of 104 countries. Inside a topic, after what is
-   connected and what can connect (13-integrations.js), apps go most-visited
-   in the visitor's country first, then most-visited worldwide, then the ones
-   the report does not reach. AMV's own doors (Bank account, Mail worldwide,
-   Any other calendar) have no website to measure and stand right after the
-   apps in the top thousand, since they reach every bank, mailbox and
-   calendar. Fetched as this file arrives; the screen waits for it briefly so
-   it is drawn once, in its order. */
-let _appReach = null, _appReachP = null, _appReachWaited = false;
-const _APP_DOORS = new Set(['mail', 'cal', 'tg', 'sms', 'canvas', 'bank', 'jobs', 'everyday', 'coverage', 'file', 'vscode']);
-function _appReachLoad(){
-  if(_appReachP) return _appReachP;
-  _appReachP = fetch('app-reach.json').then(r => r.ok ? r.json() : null).then(d => {
-    if(d && Array.isArray(d.apps) && typeof d.g === 'string' && d.g.length === d.apps.length && d.c && typeof d.c === 'object'){
-      const idx = Object.create(null); d.apps.forEach((a, i) => { idx[a] = i; });
-      _appReach = { idx, g: d.g, c: d.c, month: String(d.month || '') };
-    }
-    return _appReach;
-  }).catch(() => null);
-  return _appReachP;
+/* YOUR COMPUTER is beside the title, folded: it is how AMV works in somebody's own files, and
+   the people who want it look for it. It used to be a box as wide as the page above the list. */
+function _connMachineHTML(){
+  const on = typeof BRIDGE !== 'undefined' && BRIDGE.connected;
+  return '<details class="conn-machine"' + (_connMachineOpen ? ' open' : '') + '><summary><span class="conn-machine-t">' + escH(T('Your computer')) + '</span>' +
+      '<span class="conn-machine-s">' + escH(T(on ? (BRIDGE.cloud ? 'AMV’s cloud workspace' : 'Connected') : 'Not connected')) + '</span></summary>' +
+    '<div class="conn-machine-b">' + _bridgeCardHTML() + _neverRunHTML() + _mcpCardHTML() + '</div></details>';
 }
-function _appReachKey(a, cc){
-  if(!_appReach || !a) return null;
-  const i = _appReach.idx[a.name]; if(i == null) return null;
-  const row = cc && typeof _appReach.c[cc] === 'string' ? _appReach.c[cc] : '';
-  const here = +(row[i] || 0), world = +(_appReach.g[i] || 0);
-  if(here) return here;
-  if(world) return 7 + world;
-  return _APP_DOORS.has(String(a.how || '').split(':')[0]) ? 1.5 : 50;
-}
-/* Whether people in the country use an app at all: its site among the
-   country's 100,000 most visited (bucket 1-5). Null until the file is here,
-   and for AMV's own doors, which have no site to measure. */
-function _appUsedHere(a, cc){
-  if(!_appReach || !a || !cc || typeof _appReach.c[cc] !== 'string') return null;
-  if(_APP_DOORS.has(String(a.how || '').split(':')[0])) return null;
-  const i = _appReach.idx[a.name]; if(i == null) return null;
-  const h = +(_appReach.c[cc][i] || 0);
-  return h > 0 && h <= 5;
-}
-try{ window._appReachKey = _appReachKey; window._appReachLoad = _appReachLoad; window._appUsedHere = _appUsedHere; }catch(e){}
-try{ _appReachLoad(); }catch(e){}
-
-/* THE COUNTRY, ON INTEGRATIONS TOO (Nov 23). The owner: "you should be able
-   to change your country, just as you do it in Crew ... if I change it in
-   Crew it should match Integrations". One saved country (amv_cw_country,
-   _cwCountryGuess) and one picker (ccPickCountry, country-catalog.js), so
-   changing it in either place changes both. */
-function _intCountryBtnHTML(){
-  let row = null; try{ row = _cwCountryRow(_cwCountryGuess()); }catch(e){}
-  return '<button class="cj-country int-country" id="int-where" type="button" data-dact="intCountry" aria-label="' + escH(T('Change country')) + '">'
-    + (row ? '<span aria-hidden="true">' + row[2] + '</span> ' + escH(T(row[1])) : escH(T('Choose your country')))
-    + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
-}
-function intCountry(){
-  const fail = () => { try{ toast(T('The country list could not be loaded. Check your connection and try again.'), 'error', 5000); }catch(e){} };
-  _ccReady().then(ok => { if(ok && window.ccPickCountry) window.ccPickCountry(() => { try{ if(S.tab === 'integrations' || S.tab === 'apps') renderIntegrationsView(); }catch(e){} }); else fail(); }).catch(fail);
-}
-try{ window.intCountry = intCountry; }catch(e){}
-const _intHeadHTML = () => '<div class="int2-top"><h2 class="int2-h">' + escH(T('Connections')) + '</h2>' + _intCountryBtnHTML() + '</div>';
+const _intHeadHTML = (more) => '<div class="int2-top"><h2 class="int2-h">' + escH(T('Connections')) + '</h2>' + (more || '') + '</div>';
 
 function renderIntegrationsView(){
   const vc=$('vc'); if(!vc) return;
-  if(!_appReach && !_appReachWaited){
-    _appReachWaited = true;
-    Promise.race([_appReachLoad(), new Promise(r => setTimeout(r, 1200))]).then(() => {
-      try{ if(S.tab === 'integrations' || S.tab === 'apps') renderIntegrationsView(); }catch(e){}
+  if(_clEye){ _clEye.disconnect(); _clEye = null; }
+  /* The list is a file of its own, fetched while the browser is idle. Not here yet: the page's
+     heading and the shape of the list for at most 1.2 seconds, then the list with what there is. */
+  if(!_clHere && !_clWaited){
+    _clWaited = true;
+    Promise.race([_clLoad(), new Promise(r => setTimeout(r, 1200))]).then(() => {
+      try{ if(S.tab === 'integrations' || S.tab === 'apps') renderIntegrationsView(); }catch(e){ console.error('[AMV] Connections could not be drawn', e); }
     });
-    /* The screen changes the moment it is pressed: its heading and a loading
-       shape where the apps go, while the order (at most 1.2s) arrives - not
-       the screen somebody just left, which in a slower engine (WebKit,
-       nightly) stood there long enough to read as a dead button. No search
-       box here: one typed into now would be replaced under the cursor. */
-    vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn" aria-busy="true">'
-      + _intHeadHTML()
-      + '<p class="vsub int2-sub">' + escH(T('Connect gives AMV a key to the account that you can take back at any time. Ask AMV starts a new chat about that service, and AMV does nothing there without asking you.')) + ' ' + escH(T('Check the address before you sign in.')) + '</p>'
-      + '<div class="int-wait" role="status" aria-label="' + escH(T('Loading…')) + '">' + '<div class="skel"></div>'.repeat(6) + '</div></div></div>';
+    vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn" aria-busy="true">' + _intHeadHTML()
+      + '<div class="int-wait" role="status" aria-label="' + escH(T('Loading…')) + '">' + '<div class="skel"></div>'.repeat(8) + '</div></div></div>';
     return;
   }
-  /* SEE ALL OPENS A PAGE, NOT A LONGER SCROLL.
-
-     The first version rendered the full directory in place, under the
-     connected accounts, the machine panel and the whole native catalogue - so
-     pressing See all left you looking at exactly what you had been looking at,
-     with more of it somewhere below. What was asked for was a page, and a page
-     is a screen with one thing on it and a way back. */
+  if(!_clHere) _clLoad().then(ok => { if(ok && (S.tab === 'integrations' || S.tab === 'apps') && !_intQ) _intSearch(''); });
+  /* The open registry's own page (13b): programs for somebody's own computer, reached from chat
+     and from a job, not from here. */
   if(typeof _cdirOpenNow === 'function' && _cdirOpenNow()){
-    /* The search comes with you. A topic page with no way to search from it
-       meant going back to the overview first, which is two steps to do the one
-       thing this screen exists for - and it is also where somebody lands after
-       searching, so the box they just used would have vanished. */
     vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn">'
       + ((typeof cdirSearchBarHTML === 'function') ? cdirSearchBarHTML() : '')
       + connectorDirectoryHTML() + '</div></div>';
     try{ _cdirWireFind&&_cdirWireFind(); }catch(e){}
     try{ _wireIntegrationCatalog(vc); }catch(e){}
-    /* A search: the services of every country that match, below the apps. */
     const sq = (typeof window._cdirSearchQ === 'function') ? window._cdirSearchQ() : '';
     if(sq) _ccReady().then(ok => { if(ok && window.ccSearchServices) window.ccSearchServices(sq); });
     return;
   }
-  vc.innerHTML=
-    '<div class="sv fi"><div class="vi vi-conn">'+
-      /* ONE NAME FOR ONE THING. This screen said "Integrations" while the
-         Settings pane showing the same catalogue said "Connectors", so the
-         product had two words for the thing somebody is looking for - which
-         is how you fail to find it. Connectors, in both places.
-
-         The copy also predated Connected accounts. "Click Connect, you
-         approve in a popup, no keys to paste" was true of the old per-service
-         buttons; what matters now, and what somebody deciding whether to hand
-         over a mailbox actually wants to know, is that the grant is scoped,
-         held by the server rather than this browser, and revocable. */
-      _intHeadHTML()+
-      /* Counted, not claimed: the number is the length of the list below. */
-      /* ONLY WHAT IS BACKED. This said "of the apps people use most", and no
-         usage data or survey stands behind that ranking - the list is curated.
-         What IS measured is said instead: the sign-ins are checked against
-         each provider every day (tools/connector-health.mjs, run daily by the
-         connectors workflow), and every Notify me is recorded on the server
-         (/waitlist, one entry per app). */
-      /* Two ways in, said once (Nov 15): Connect is a key AMV holds and you can
-         take back; Use is AMV's browser on the real site, where you sign in
-         yourself. Nothing on this page claims more than that. */
-      /* ONE SENTENCE, AND ONLY WHAT THIS SCREEN DOES (Build 26 audit A011). */
-      '<p class="vsub int2-sub">'+escH(T('Connect signs you in at the service itself and gives AMV a key to that account, which you can take back here at any time.'))+'</p>'+
-      /* A search of what is offered here, and nothing else (A013-A015). */
-      '<div class="int-find"><input id="int-q" type="search" class="int-q" autocomplete="off" placeholder="'+escH(T('Search connections'))+'" aria-label="'+escH(T('Search connections'))+'"></div>'+
-      _connSectionHTML()+
-      /* THE SETUP, FOLDED AWAY UNTIL IT IS WANTED.
-
-         The bridge card and the connector form are two of the largest blocks
-         in this product and they used to open this page - above the catalogue,
-         inside a section called "Email & calendar" that they have nothing to
-         do with. So the first thing somebody saw when they came looking for
-         what AMV connects to was a download button and a command line.
-
-         They are not moved or reduced; they are closed. Anybody who needs them
-         is looking for them, and anybody browsing is not. */
-      '<details class="conn-machine"'+(_connMachineOpen?' open':'')+'>'+
-        '<summary><span class="conn-machine-t">Your computer</span>'+
-          '<span class="conn-machine-s">'+
-            ((typeof BRIDGE!=='undefined' && BRIDGE.cloud && BRIDGE.connected)
-              ? 'AMV\u2019s cloud workspace \u00b7 commands and files; connectors need your own computer'
-              : (typeof BRIDGE!=='undefined' && BRIDGE.connected)
-              ? 'Connected \u00b7 AMV can run connectors and work in your files'
-              : 'Not connected \u00b7 required for local computer connectors')+
-          '</span></summary>'+
-        '<div class="conn-machine-b">'+_bridgeCardHTML()+_neverRunHTML()+_mcpCardHTML()+'</div>'+
-      '</details>'+
-      '<div id="int-catalog">'+_integrationsCatalogHTML(_intQ.trim() ? { query: _intQ } : undefined)+'</div>'+
-      /* NOTHING AFTER THE TOPICS. There used to be a last section called
-         "Everything else, by topic" - a wall of doors into the open registry.
-         Asked for: "no part should say everything else by topic, it should
-         stay consistent". Every topic above now ends in its own door to the
-         same registry, and the search box at the top reaches all of it. */
-    '</div></div>';
+  vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn">' + _intHeadHTML(_connMachineHTML()) +
+    '<div class="int-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+      '<input id="int-q" type="search" class="int-q" autocomplete="off" placeholder="' + escH(T('Search connections')) + '" aria-label="' + escH(T('Search connections')) + '"></div>' +
+    _connSectionHTML() +
+    '<div id="int-catalog">' + _connListHTML() + '</div></div></div>';
   _wireIntegrationCatalog(vc);
-  /* The search filters the list in place; the box is never redrawn under the typing. */
-  try{ const q=document.getElementById('int-q'); if(q){ q.value=_intQ; q.addEventListener('input', ()=>_intSearch(q.value)); } }catch(e){}
-  /* Back from a provider: the search and the place in the list as they were (A036). */
-  try{
-    const pl = (typeof _connTakePlace === 'function') ? _connTakePlace() : null;
-    if(pl){
-      if(pl.q){ const q=document.getElementById('int-q'); if(q) q.value=pl.q; _intSearch(pl.q); }
-      requestAnimationFrame(()=>{ try{ if(pl.y && vc) vc.scrollTop=pl.y; if(pl.wy) window.scrollTo(0, pl.wy); }catch(e){} });
-    }
-  }catch(e){}
-  try{
-    const d=vc.querySelector('details.conn-machine');
-    if(d) on(d,'toggle',()=>{ _connMachineOpen = !!d.open; });
-  }catch(e){}
-  /* Enter searches, because a search box that only responds to a button is a
-     search box somebody presses Enter on and thinks is broken. Through the
-     directory's own wiring, so the keystroke listener and the one that keeps
-     the typed value are attached in one place rather than two. */
-  try{ _cdirWireFind&&_cdirWireFind(); }catch(e){}
+  const q = $('int-q'); if(q) on(q, 'input', () => _intSearch(q.value));
+  if(_connWanted){ _intQ = _connWanted; _connWanted = ''; _intSearch(_intQ); }
+  if(q) q.value = _intQ;
+  /* Back from a service: the search and the place in the list as they were (A036). */
+  const pl = _connTakePlace();
+  if(pl){
+    if(pl.q){ if(q) q.value = pl.q; _intSearch(pl.q); }
+    if(pl.n > _clN){ _clN = pl.n; const cat = $('int-catalog'); if(cat) cat.innerHTML = _connListHTML(); }
+    requestAnimationFrame(()=>{ try{ if(pl.y && vc) vc.scrollTop=pl.y; if(pl.wy) window.scrollTo(0, pl.wy); }catch(e){} });
+  }
+  const d = vc.querySelector('details.conn-machine');
+  if(d) on(d, 'toggle', () => { _connMachineOpen = !!d.open; });
   try{ _killTokenAutofill&&_killTokenAutofill(); }catch(e){}
-  /* Which apps this account has signed in to. Asked once per situation; the
-     page repaints only if the answer changed what it shows. */
-  try{ if(typeof _rmcpLoad==='function') setTimeout(()=>{ _rmcpLoad(false).then(ch=>{ if(ch) _paintIntegrations(); }); }, 0); }catch(e){}
+  /* What this account has signed in to. Asked once per situation; the page is drawn again only
+     if the answer changed what it shows. */
+  setTimeout(() => { _rmcpLoad(false).then(ch => { if(ch) _paintIntegrations(); }); }, 0);
 }
 window.renderIntegrationsView=renderIntegrationsView;
 function _bgAddGmailCheck(){ _bgAddTask({type:'gmail_check',title:'Check Gmail inbox'}); }

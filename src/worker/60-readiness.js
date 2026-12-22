@@ -142,19 +142,21 @@ function _readinessReport(env, seen) {
       on: _has(env, 'CONNECT_KEY'),
       turnsOn: 'Holding account tokens so Crew jobs run with the tab closed. The key seals every stored token with AES-GCM, so a stolen copy of the database is ciphertext rather than mailboxes. Without it AMV refuses to connect an account at all - it will not store a token unencrypted.',
       how: put('CONNECT_KEY') },
-    /* WHICH CONNECTIONS ARE OFFERED (Build 26 audit A009). A provider with
-       its keys set is configured, not offered: Connections lists it only once
-       its sign-in was tested live here and its id is in CONNECT_VERIFIED.
-       The row names what is offered and what is configured but untested, so
-       the next one to test is on the screen. */
+    /* WHICH CONNECTIONS ARE OFFERED (09c): what is set up, said by name, and what
+       is still waiting for its provider's keys - each of those has a row of its
+       own below that says which. */
     (() => {
-      const listed = String(env.CONNECT_VERIFIED || '').trim(), offered = connOffered(env).map(r => r.id);
-      const ready = Object.keys(CONN_REGISTRY).filter(id => !offered.includes(id) && _connRecordConfigured(env, CONN_REGISTRY[id]));
-      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on: !!listed && offered.length > 0,
-        turnsOn: (offered.length ? 'Offered now: ' + offered.join(', ') + '. ' : 'Nothing is offered on Connections yet. ')
-          + (ready.length ? 'Configured but not yet tested here: ' + ready.join(', ') + '. ' : '')
-          + 'To offer one: connect a real test account through it, confirm the right account came back and its first read worked, disconnect it, then add its id. Record the date and evidence in docs/CONNECTIONS.md.',
-        how: put('CONNECT_VERIFIED', 'ids separated by commas, each optionally with its test date, e.g. gmail@2026-12-20,github@2026-12-20') };
+      const offered = connOffered(env).filter(r => !/^r:/.test(r.id)).map(r => r.product);
+      const waiting = Object.values(CONN_REGISTRY).filter(r => !_connRecordConfigured(env, r)).map(r => r.product);
+      const own = Object.keys(REMOTE_APPS).length + _listedApps().size, on = connListedOffered(env);
+      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on,
+        turnsOn: on
+          ? own.toLocaleString('en-US') + ' services that register AMV by themselves can be connected now' + (offered.length ? ', and with your keys: ' + offered.join(', ') : '') + '. '
+            + (waiting.length ? 'Waiting for their provider’s keys: ' + waiting.join(', ') + '. ' : '')
+            + 'Google may show its own warning, or turn people away, until it has approved AMV’s app for reading mail and files (Google Cloud console > Google Auth Platform > Verification).'
+          : 'Nothing can be connected yet: it needs CONNECT_KEY, to seal each sign-in, and APP_URL, the address to come back to.',
+        how: on ? 'Nothing to set. To take one off the screen: Founder Dashboard > Switch off one part > connector:gmail for one card, connector:google for everything behind one sign-in, connector:listed for every service on the long list.'
+                : put(_has(env, 'CONNECT_KEY') ? 'APP_URL' : 'CONNECT_KEY') };
     })(),
     /* A ROTATION IN PROGRESS IS A STATE, AND STATES BELONG ON THIS SCREEN.
 

@@ -1206,7 +1206,8 @@ function checkOAuthCallback(){
   }
   /* What the provider says was accepted, where it says it on the way back
      (Strava); the server decides what it means (B23-18). */
-  _stashConnectReturn(code, state, isApp, q.get('scope') || '');
+  /* And, where a service says who is answering (`iss`), that too: the server checks it is the one it asked. */
+  _stashConnectReturn(code, state, isApp, q.get('scope') || '', q.get('iss') || '');
   _finishPendingConnect();
 }
 try{ window.checkOAuthCallback = checkOAuthCallback; }catch(e){}
@@ -1231,8 +1232,8 @@ try{ window.checkOAuthCallback = checkOAuthCallback; }catch(e){}
    its line runs. A function declaration is whole from the start. */
 function _pendingConnectKey(){ return 'amv_pending_connect'; }
 function _pendingConnectMaxMs(){ return 10 * 60 * 1000; }
-function _stashConnectReturn(code, state, isApp, scope){
-  try{ sessionStorage.setItem(_pendingConnectKey(), JSON.stringify({ code, state, isApp: !!isApp, scope: scope || '', at: Date.now() })); }catch(e){}
+function _stashConnectReturn(code, state, isApp, scope, iss){
+  try{ sessionStorage.setItem(_pendingConnectKey(), JSON.stringify({ code, state, isApp: !!isApp, scope: scope || '', iss: String(iss || '').slice(0, 300), at: Date.now() })); }catch(e){}
 }
 async function _finishPendingConnect(){
   if(_finishPendingConnect.busy) return;
@@ -1267,7 +1268,7 @@ async function _finishPendingConnect(){
       }
     }
     try{ sessionStorage.removeItem(_pendingConnectKey()); }catch(e){}
-    if(p.isApp) await _rmcpFinish(p.code, p.state);
+    if(p.isApp) await _rmcpFinish(p.code, p.state, p.iss);
     else await _connectFinish(p.code, p.state, p.scope);
   }finally{ _finishPendingConnect.busy = false; }
 }

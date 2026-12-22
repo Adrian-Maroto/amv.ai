@@ -3580,7 +3580,8 @@ function _openResearchMenu(){
   const h=menu.offsetHeight, w=menu.offsetWidth;
   menu.style.left=Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, vw-w-8))+'px';
   if(r.top-8-h >= 8){ menu.style.bottom=(window.innerHeight-r.top+8)+'px'; menu.style.top='auto'; }
-  else { menu.style.bottom='auto'; menu.style.top=Math.max(8, Math.min(r.bottom+8, vh-h-8))+'px'; if(h > vh-16){ menu.style.maxHeight=(vh-16)+'px'; menu.style.overflowY='auto'; } }
+  /* Held to what is left under its top, so words that settle a pixel taller once the typeface arrives stay inside too (Dec 22). */
+  else { const t=Math.max(8, Math.min(r.bottom+8, vh-h-8)); menu.style.bottom='auto'; menu.style.top=t+'px'; menu.style.maxHeight=(vh-t-8)+'px'; menu.style.overflowY='auto'; }
   /* The keyboard the model picker has (A05): focus on the first choice,
      arrows move, Escape closes and gives focus back to the button. */
   const _keysDone=_menuKeys(menu, btn, '.rm-opt', ()=>menu.remove());

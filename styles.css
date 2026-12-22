@@ -19369,6 +19369,7 @@ html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
 .pay-top .upg-back{position:relative;margin-inline-start:0;min-width:0}
 .pay-top .upg-back::before{content:'';position:absolute;inset-inline-start:calc(-1 * var(--sp-3) / 2);top:50%;width:1px;height:18px;margin-top:-9px;background:var(--bd)}
 @media (max-width:480px){
+  .pay-mark{min-width:44px;justify-content:center}
   .pay-mark .logo-wm{display:none}
   .pay-top .upg-back{justify-content:flex-start;margin-inline-start:0;color:var(--mu)}
   .pay-top .upg-back svg{width:16px;height:16px}

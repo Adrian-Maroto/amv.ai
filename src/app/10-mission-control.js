@@ -79,9 +79,9 @@ function _crewPrefetch(){
      the code workspace's - for the same reason: opening one draws at once. */
   const go = () => { try{ _loadCrewData().then(ok => { if(ok){ try{ _cwLoadLocal(_cwCountryGuess()); }catch(e){} } }); _loadCrewView();
     _lazyLoad('code-view.js', () => typeof window._devDeploy === 'function');
-    /* With the order its apps are drawn in (app-reach.json): Integrations
-       drew a loading shape first while that arrived (Nov 22). */
-    try{ Promise.resolve(_lazyLoad('integrations-view.js', () => window._intViewHere === true)).then(() => { try{ if(typeof window._appReachLoad === 'function') window._appReachLoad(); }catch(e){} }).catch(() => {}); }catch(e){}
+    /* With the list of what can be connected (connections.json), so Connections opens on it
+       and not on the shape of it. */
+    try{ Promise.resolve(_lazyLoad('integrations-view.js', () => window._intViewHere === true)).then(() => { if(window._clLoad) return window._clLoad(); }).catch(() => {}); }catch(e){}
     /* The country's catalogue too, built once while nobody is waiting, so
        Crew and Tasks open on their real lists (Nov 22: they drew a small
        list first and changed a moment later). */

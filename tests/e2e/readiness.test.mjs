@@ -223,7 +223,8 @@ section('And the rows LOOK like rows, which nothing here ever checked');
      v.rowPad + 'px pad, framed:' + v.rowFramed);
   ok(v.iconW > 0 && v.sameLine, 'the status mark sits beside the name, not above it',
      v.iconW + 'px, sameLine:' + v.sameLine);
-  ok(v.labelWeight >= 600, 'the name of the thing is weighted as a name', v.labelWeight);
+  /* 500 since Dec 22: AMV writes in two weights, and the heavier one is for names. */
+  ok(Math.abs(v.labelWeight - 500) < 1, 'the name of the thing is weighted as a name', v.labelWeight);
   ok(v.howSize < v.labelSize && v.howMuted,
      'and what it turns on reads as supporting text, not as another heading',
      v.howSize + ' vs ' + v.labelSize + ', muted:' + v.howMuted);

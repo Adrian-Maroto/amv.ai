@@ -582,8 +582,9 @@ function _num(v){
 let _SPEECH = { listen: false, speak: false };
 /* Whether this deployment can score search passages by meaning (79-meaning.js). */
 let _MEANING = false;
-/* Which connections this deployment offers (publicConfig.connect, Build 26 A009). */
-let _CONN_OFFER = [];
+/* Which connections this deployment offers (publicConfig.connect, 09c), and whether the services of
+   the long list can be connected too (connectListed, 12b). */
+let _CONN_OFFER = [], _CONN_LISTED = false;
 /* Custom is offered only when the server can sell it (publicConfig.customPlan). */
 let _CUSTOM_SOLD = false;
 function _yearlyAvailable(plan){
@@ -665,7 +666,7 @@ async function _loadPublicConfigOnce(){
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
     _MEANING = d.meaning === true;
-    _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : [];
+    _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : []; _CONN_LISTED = d.connectListed === true;
     _CUSTOM_SOLD = d.customPlan === true;
     try{ if(S.tab==='integrations') _paintIntegrations(); }catch(e){}
 
@@ -1598,7 +1599,7 @@ const AMV_API = {
   },
   async remoteList(){ return this._wrote('/v1/remote/list', {}, 'The list of connected apps could not be read.'); },
   async remoteStart(app, redirect){ return this._wrote('/v1/remote/start', { app, redirect }, 'That connection could not be started.'); },
-  async remoteFinish(code, state){ return this._wrote('/v1/remote/finish', { code, state }, 'That connection could not be completed.'); },
+  async remoteFinish(code, state, iss){ return this._wrote('/v1/remote/finish', { code, state, iss: iss || '' }, 'That connection could not be completed.'); },
   async remoteRemove(app){ return this._wrote('/v1/remote/remove', { app }, 'That could not be disconnected.'); },
   async remoteTools(app){ return this._wrote('/v1/remote/tools', { app }, 'That app\u2019s tools could not be listed.'); },
   async remoteCall(app, tool, args){ return this._wrote('/v1/remote/call', { app, tool, args: args || {} }, 'That app did not complete the action.'); },

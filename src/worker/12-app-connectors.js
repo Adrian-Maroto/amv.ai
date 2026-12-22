@@ -76,6 +76,7 @@ const REMOTE_APPS = {
 };
 const RMCP_KV = 'rmcp';                     // rmcp:<email> -> { [slug]: { sealed, at, lastUsed, broken } }
 const RMCP_STATE_TTL_MS = 5 * 60 * 1000;
+const RMCP_STATE_KEEP = { expirationTtl: 900 };   // a sign-in somebody started and left is not kept for ever
 const RMCP_PROTOCOL = '2025-06-18';
 const RMCP_MAX_BYTES = 400000;              // one reply from an app, however chatty
 const RMCP_MAX_TOOLS = 100;
@@ -161,7 +162,12 @@ async function _rmcpDiscover(app){
   let resource = app.url;
   const said = _rmcpSafeUrl(prm && prm.resource);
   if (said) { try { if (new URL(said).origin === new URL(app.url).origin) resource = said; } catch (e) {} }
+  /* Who will answer, for checking the answer against (RFC 9207, _remoteAnswerHolds): the name
+     the document gives itself when it is on the host that was asked, else the host that was asked. */
+  const named = _rmcpSafeUrl(as.issuer);
   const meta = {
+    issuer: named && new URL(named).origin === new URL(issuer).origin ? String(as.issuer) : issuer,
+    namesItself: as.authorization_response_iss_parameter_supported === true,
     authorize: _rmcpSafeUrl(as.authorization_endpoint), token: _rmcpSafeUrl(as.token_endpoint),
     register: _rmcpSafeUrl(as.registration_endpoint || ''), revoke: _rmcpSafeUrl(as.revocation_endpoint || ''),
     resource,
@@ -364,9 +370,13 @@ async function remoteList(request, env){
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
   const all = (await DB.get(env, RMCP_KV, user.email)) || {};
+  /* The thirty-five, and whatever else this person connected. One that has left the list since is still
+     theirs: shown as not working, under the name it had, so it can be disconnected. */
+  const row = (slug) => { const c = all[slug], app = _remoteApp(slug);
+    return { slug, name: (app && app.name) || (c && c.name) || slug, connected: !!c, broken: !!(c && (c.broken || !app)), at: (c && c.at) || 0, lastUsed: (c && c.lastUsed) || 0,
+             ...(app ? {} : { gone: true }) }; };
   return json({ ok: true, configured: connConfigured(env),
-    apps: Object.keys(REMOTE_APPS).map(slug => ({ slug, name: REMOTE_APPS[slug].name, connected: !!all[slug],
-      broken: !!(all[slug] && all[slug].broken), at: (all[slug] && all[slug].at) || 0, lastUsed: (all[slug] && all[slug].lastUsed) || 0 })) });
+    apps: Object.keys(REMOTE_APPS).concat(Object.keys(all).filter(slug => !Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug))).map(row) });
 }
 
 async function remoteStart(request, env){
@@ -380,21 +390,23 @@ async function remoteStart(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
-  if (!app) return json({ error: 'unknown_app' }, 400);
-  /* Offered, not only listed (Build 26 audit A009, A040): a connector's public
-     page is a lead; it is offered once its sign-in was tested here. */
-  if (!connProviderOffered(env, 'remote:' + slug))
-    return json({ error: 'not_offered', code: 'not_offered', message: app.name + ' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
+  const app = _remoteApp(slug);
+  if (!app) return json({ error: 'unknown_app', message: 'AMV does not know that service.' }, 400);
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const back = _connReturnAddress(env, body);
   if (back.error) return back.error;
-  const redirect = back.redirect;
+  /* One read by hand comes back to the page itself; a listed one to a door of its own (12b). */
+  const redirect = app.listed ? _remoteBackTo(request, slug) : back.redirect;
 
   let meta, cli;
   try { meta = await _rmcpDiscover(app); }
   catch (e) {
     audit(env, 'rmcp_discover_failed', { by: user.email, app: slug, why: String((e && e.message) || '').slice(0, 40) });
     return json({ error: 'app_unreachable', message: app.name + ' did not say how to sign in to its connector just now, so AMV could not start. Nothing was changed. Try again in a moment.' }, 502);
+  }
+  if (app.listed && !_listedSignInHolds(app, meta)) {
+    audit(env, 'rmcp_signin_moved', { by: user.email, app: slug });
+    return json({ error: 'signin_moved', message: app.name + ' now signs people in at a different address from the one AMV checked, so AMV did not open it. Nothing was changed.' }, 409);
   }
   try { cli = await _rmcpClient(env, slug, meta, redirect); }
   catch (e) {
@@ -407,7 +419,7 @@ async function remoteStart(request, env){
   await DB.put(env, 'rmcpstate', state, {
     sealed: await connSeal(env, { verifier, email: user.email, slug, redirect, meta, cli }),
     exp: Date.now() + RMCP_STATE_TTL_MS,
-  });
+  }, RMCP_STATE_KEEP);
   const q = new URLSearchParams({ response_type: 'code', client_id: cli.id, redirect_uri: redirect, state,
     code_challenge: challenge, code_challenge_method: 'S256', resource: meta.resource });
   if (meta.scopes.length) q.set('scope', meta.scopes.join(' '));
@@ -432,8 +444,12 @@ async function remoteFinish(request, env){
   if (!rec.exp || rec.exp < Date.now()) return json({ error: 'expired_state', message: 'That took too long. Start the connection again.' }, 400);
   let st; try { st = await connOpen(env, rec.sealed); } catch (e) { return json({ error: 'state_unreadable' }, 400); }
   if (st.email !== user.email) { audit(env, 'rmcp_state_mismatch', { by: user.email }); return json({ error: 'state_mismatch' }, 400); }
-  const app = REMOTE_APPS[st.slug];
+  const app = _remoteApp(st.slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
+  if (!await _remoteAnswerHolds(app, rec, st, code, String(body.iss || ''))) {
+    audit(env, 'rmcp_answer_elsewhere', { by: user.email, app: st.slug });
+    return json({ error: 'wrong_answer', message: 'That answer did not come from ' + app.name + ', so AMV did not use it. Nothing was connected.' }, 400);
+  }
   const t = await _rmcpToken(st.meta, st.cli, { grant_type: 'authorization_code', code, redirect_uri: st.redirect,
     code_verifier: st.verifier, resource: st.meta.resource });
   if (!t.ok) {
@@ -442,9 +458,16 @@ async function remoteFinish(request, env){
       message: app.name + ' did not complete the sign-in (' + t.why + '). Nothing was connected.' }, 400);
   }
   const sealed = await connSeal(env, { access: t.access, refresh: t.refresh, exp: t.exp, meta: st.meta, cli: st.cli });
-  await _withKind(env, RMCP_KV, user.email, (r) => { r[st.slug] = { sealed, at: Date.now(), lastUsed: 0, broken: false }; }, {});
-  audit(env, 'rmcp_added', { by: user.email, app: st.slug, refresh: !!t.refresh });
-  return json({ ok: true, app: st.slug, name: app.name });
+  const look = await _rmcpFirstLook(app, t.access);
+  if (look.refused) {
+    await _rmcpRevoke(env, { sealed });
+    audit(env, 'rmcp_not_let_in', { by: user.email, app: st.slug });
+    return json({ error: 'not_let_in', app: st.slug,
+      message: app.name + ' signed you in but did not let AMV use the account. Some services allow only apps they have approved, or only an administrator’s account. Nothing was connected.' }, 400);
+  }
+  await _withKind(env, RMCP_KV, user.email, (r) => { r[st.slug] = { sealed, name: app.name, at: Date.now(), lastUsed: 0, broken: false }; }, {});
+  audit(env, 'rmcp_added', { by: user.email, app: st.slug, refresh: !!t.refresh, tools: look.tools });
+  return json({ ok: true, app: st.slug, name: app.name, tools: look.tools });
 }
 
 async function remoteRemove(request, env){
@@ -458,7 +481,7 @@ async function remoteRemove(request, env){
   const all = (await DB.get(env, RMCP_KV, user.email)) || {};
   const c = all[slug];
   if (!c) return json({ error: 'not_found' }, 404);
-  const name = (REMOTE_APPS[slug] || {}).name || slug;
+  const name = (_remoteApp(slug) || c).name || slug;
   const revoked = await _rmcpRevoke(env, c);
   /* Forgotten either way, for the reason connRemove gives: keeping a token AMV
      could not revoke is holding a credential somebody asked it to let go of. */
@@ -494,6 +517,18 @@ function _rmcpToolShown(t){
   return { name: String(t.name).slice(0, 120), description: String(t.description || '').slice(0, 1000), inputSchema: schema,
            ...(Object.keys(annotations).length ? { annotations } : {}) };
 }
+/* What an app can do, as the app lists it: up to five pages, a hundred things. */
+async function _rmcpListTools(url, access){
+  const tools = [], sid = await _rmcpSession(url, access);
+  let cursor = '';
+  for (let page = 0; page < 5 && tools.length < RMCP_MAX_TOOLS; page++) {
+    const r = await _rmcpRpc(url, access, sid, { jsonrpc: '2.0', id: 2 + page, method: 'tools/list', params: cursor ? { cursor } : {} });
+    for (const t of ((r.result && r.result.tools) || [])) if (t && t.name != null) tools.push(t);
+    cursor = (r.result && r.result.nextCursor) || '';
+    if (!cursor) break;
+  }
+  return tools.slice(0, RMCP_MAX_TOOLS);
+}
 async function remoteTools(request, env){
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
@@ -502,28 +537,18 @@ async function remoteTools(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
+  const app = _remoteApp(slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
   if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let tools = [];
-  try {
-    await _rmcpOnce(env, user.email, slug, a.tok, async (access) => {
-      tools = [];
-      const sid = await _rmcpSession(app.url, access);
-      let cursor = '';
-      for (let page = 0; page < 5 && tools.length < RMCP_MAX_TOOLS; page++) {
-        const r = await _rmcpRpc(app.url, access, sid, { jsonrpc: '2.0', id: 2 + page, method: 'tools/list', params: cursor ? { cursor } : {} });
-        for (const t of ((r.result && r.result.tools) || [])) if (t && t.name != null) tools.push(t);
-        cursor = (r.result && r.result.nextCursor) || '';
-        if (!cursor) break;
-      }
-    });
-  } catch (e) {
+  try { tools = await _rmcpOnce(env, user.email, slug, a.tok, (access) => _rmcpListTools(app.url, access)); }
+  catch (e) {
     return _rmcpFail(app, e);
   }
-  const out = tools.slice(0, RMCP_MAX_TOOLS).map(_rmcpToolShown);
+  const out = tools.map(_rmcpToolShown);
   return json({ ok: true, app: slug, name: app.name, tools: out });
 }
 
@@ -535,10 +560,9 @@ async function remoteCall(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
+  const app = _remoteApp(slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
-  { const off = await _switchedOff(env, 'connector:' + slug.toLowerCase());
-    if (off) return _switchRefusal(off, app.name); }
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const tool = String(body.tool || '');
   if (!tool || tool.length > 120) return json({ error: 'bad_tool' }, 400);
   const args = (body.args && typeof body.args === 'object' && !Array.isArray(body.args)) ? body.args : {};
