@@ -240,7 +240,7 @@ async function creditCheckout(request, env){
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd, cust || ''].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd, cust || '', st.bought].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
   if(!r.ok || !(embedded ? d.client_secret : d.url)) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);

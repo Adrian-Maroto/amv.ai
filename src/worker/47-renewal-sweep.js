@@ -392,10 +392,11 @@ async function stripeCheckout(request, env) {
   }
 
   _payTax(env, form);
+  const had = (await DB.get(env, 'ent', user.email)) || {};
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
+               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || '', had.subId || '', (had.retiredSubs || []).slice(-1)[0] || ''].concat(embedded ? ['embedded'] : [])),
                ..._payHeaders(embedded) },
     body: form.toString(),
   });
@@ -458,7 +459,11 @@ function _payAnswer(env, d, embedded, extra){
    someone who comes back tomorrow is not handed yesterday's expired page.
    Stripe keeps a key's answer for 24 hours, and it refuses a key reused with
    different parameters, which a changed quote never does because the quote
-   is in the key. Hashed, so no address is sent to Stripe as a key. */
+   is in the key. Hashed, so no address is sent to Stripe as a key.
+   WHAT CAME OF THE LAST ONE IS IN IT TOO (Dec 22): the subscription they have or
+   had, or how much extra usage they have ever bought. Without it, somebody who
+   used up a pack and wanted the same one again within the half hour was handed
+   the checkout they had already finished, and could not pay. */
 async function _checkoutAttemptKey(parts){
   const bucket = Math.floor(Date.now() / (30 * 60 * 1000));
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.map(String).concat(String(bucket)).join('\u0001')));

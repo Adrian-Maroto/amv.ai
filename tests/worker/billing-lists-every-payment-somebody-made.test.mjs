@@ -89,8 +89,9 @@ section('Somebody with no customer yet: they pay by PayPal, or sit in a team');
   fresh(false); await W.creditCheckout(post({ usd: 10 }), env); const id = Object.keys(S.asked).pop();
   await W.DB.put(env, 'ent', ME, { plan: 'pro', subId: 'sub_9', lastEventSrc: 'stripe' }); await hook('checkout.session.completed', S.finish(id));
   ok(!store.has('stripecust:' + ME) && await balance() === 10, 'a plan by card began meanwhile: the pack is credited, and does not claim the customer', [...store].filter(([k]) => /cust/.test(k)));
-  store.set('stripecust:' + ME, 'cus_1'); await pack(10);
-  ok(store.get('stripecust:' + ME) === 'cus_1', 'nor in place of one already kept', store.get('stripecust:' + ME));
+  fresh(false); await W.creditCheckout(post({ usd: 10 }), env); const late = Object.keys(S.asked).pop();
+  store.set('stripecust:' + ME, 'cus_1'); await hook('checkout.session.completed', S.finish(late));
+  ok(store.get('stripecust:' + ME) === 'cus_1' && await balance() === 10, 'nor in place of one kept while the payment was being made', store.get('stripecust:' + ME));
   fresh(false); await W.DB.put(env, 'ent', ME, { plan: 'pro', subId: 'I-1', lastEventSrc: 'paypal' }); const c = await pack(10);
   ok(store.get('stripecust:' + ME) === c.customer, 'a plan by PayPal is no reason not to', store.get('stripecust:' + ME));
 }
@@ -99,6 +100,18 @@ section('Somebody with no customer yet: they pay by PayPal, or sit in a team');
   fresh(false); const a = await pack(10, false); ok(await balance() === 0, 'nothing heard, nothing credited', '');
   clock.mins(30); await W.reconcilePayments(env);
   ok(await balance() === 10 && store.get('stripecust:' + ME) === a.customer && (await list()).invoices.length === 1, 'the sweep credits it, and it is in the list too', { b: await balance(), c: store.get('stripecust:' + ME) });
+}
+
+section('The same pack again, once the first is paid for');
+{
+  /* Two presses are one checkout, so nobody pays twice. A finished one is not the next one:
+     somebody who had used up a pack was handed it back, and could not pay for another. */
+  fresh(); const press = async () => (await (await W.creditCheckout(post({ usd: 10, embedded: true }), env)).json()), open = () => Object.keys(S.asked).length;
+  await press(); await press(); ok(open() === 1, 'pressed twice, one checkout', open());
+  await hook('checkout.session.completed', S.finish(Object.keys(S.asked)[0])); clock.mins(2);
+  const d = await press(); ok(!d.error && open() === 2, 'paid for, the next press opens a new one, two minutes later', { d, open: open() });
+  await hook('checkout.session.completed', S.finish(Object.keys(S.asked)[1]));
+  ok(await balance() === 20 && (await list()).invoices.length === 2, 'and that is paid for as well', await balance());
 }
 
 section('What could not be read is not called nothing');

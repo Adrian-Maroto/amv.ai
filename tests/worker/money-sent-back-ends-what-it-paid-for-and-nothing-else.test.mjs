@@ -68,6 +68,16 @@ section('PayPal: somebody who pays every month has their plan every month');
   ok(day((await ent()).renewsAt) === '2027-07-05' && (await ent()).autoRenew === true, 'and the screen knows the next day', day((await ent()).renewsAt));
 }
 
+section('By card: refunded, and bought again within the half hour');
+{
+  /* Two presses are one checkout. The one that was paid for and refunded is finished,
+     and was handed back to somebody who had changed their mind and wanted it again. */
+  fresh(); me('free'); const press = async () => (await (await W.stripeCheckout(post({ plan: 'pro' }), env)).json()).id;
+  const first = await press(); ok(first && first === await press(), 'pressed twice, one checkout', first);
+  me('pro'); const s = await buy(); await refund(S.invoices[s.latest]); ok(await inForce() === 'free', 'bought, and refunded', await ent());
+  me('free'); clock.mins(3); const next = await press(); ok(next && next !== first, 'the same plan again opens a checkout of its own', [first, next]);
+}
+
 section('PayPal: a plan starts with a payment, not with agreeing to one');
 {
   fresh(); const s = P.subscribe({ id: 'I-1', custom_id: ME + '|pro' }); await pp('BILLING.SUBSCRIPTION.ACTIVATED', s);

@@ -25,7 +25,7 @@ const J = (o, status = 200) => new Response(o === null ? null : JSON.stringify(o
 const refuse = (message, status = 400) => J({ error: { message } }, status);
 
 export function strictStripe() {
-  const S = { subs: {}, invoices: {}, packs: {}, asked: {}, sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
+  const S = { subs: {}, invoices: {}, packs: {}, asked: {}, opened: new Map(), sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
               fail: () => 0, lose: () => '', paypal: strictPaypal() };
   const sec = (t) => Math.floor((t === undefined ? Date.now() : t) / 1000);
 
@@ -117,11 +117,13 @@ export function strictStripe() {
     ['GET', /^customers\/([^/]+)$/, ['expand'], (m) => J({ id: m[1], object: 'customer', balance: S.balance(m[1]), currency: 'usd', metadata: {} })],
     ['POST', /^customers(\/[^/]+)?$/, ['email', 'metadata', 'invoice_settings'], (m) => J({ id: m[1] ? m[1].slice(1) : 'cus_1' })],
     ['POST', /^payment_methods\/([^/]+)\/attach$/, ['customer'], (m) => J({ id: m[1] })],
-    ['POST', /^checkout\/sessions$/, CHECKOUT, (m, p) => p.has('customer') && p.has('customer_email') ? refuse('You may only specify one of these parameters: customer, customer_email.')
+    /* An attempt named by a key is one session however often it is sent, finished or not. */
+    ['POST', /^checkout\/sessions$/, CHECKOUT, (m, p, key) => key && S.opened.has(key) ? (S.opened.get(key).p === p.toString() ? J(S.opened.get(key).d) : refuse('Keys for idempotent requests can only be used with the same parameters they were first used with.'))
+      : p.has('customer') && p.has('customer_email') ? refuse('You may only specify one of these parameters: customer, customer_email.')
       : [...p.keys()].some(k => /^customer_update\[/.test(k)) && !p.has('customer') ? refuse('`customer_update` can only be used with `customer`.')
       : p.get('automatic_tax[enabled]') === 'true' && p.has('customer') && p.get('customer_update[address]') !== 'auto' ? refuse('Automatic tax calculation in Checkout requires a valid address on the Customer.')
       : p.has('customer_creation') && p.get('mode') === 'subscription' ? refuse('`customer_creation` can only be used in `payment` mode.')
-      : (S.asked['cs_' + (++S.n)] = Object.fromEntries(p), J({ id: 'cs_' + S.n, url: 'https://checkout.test/s', client_secret: 'cs_secret' }))],
+      : (() => { const d = { id: 'cs_' + (++S.n), url: 'https://checkout.test/s', client_secret: 'cs_secret' }; S.asked[d.id] = Object.fromEntries(p); if (key) S.opened.set(key, { p: p.toString(), d }); return J(d); })()],
     ['GET', /^checkout\/sessions\/([^/]+)$/, ['expand'], (m) => S.sessions[m[1]] ? J(S.sessions[m[1]]) : refuse('No such checkout.session', 404)],
     ['POST', /^billing_portal\/sessions$/, ['after_expiration', 'configuration', 'customer', 'customer_account', 'expand', 'flow_data', 'locale', 'on_behalf_of', 'return_url'], () => J({ id: 'bps_1', url: 'https://portal.test/s' })],
     ['GET', /^payment_intents$/, ['created', 'customer', 'customer_account', 'ending_before', 'expand', 'limit', 'starting_after'], (m, p) => {
