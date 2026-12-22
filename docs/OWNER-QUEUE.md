@@ -548,7 +548,16 @@ payments are off on the live site.
    and whoever sells owes it either way. `STRIPE_TAX=on` adds it everywhere, once Stripe
    Tax knows where the business is registered (GO-LIVE.md). Until then the readiness
    screen says that none is added.
-9. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
+9. **(Done Dec 22, asked for by the owner.) The team on one clear card, and seats that
+   cannot be oversold** - docs/OWNER-DECISIONS.md, "Teams and seats". Found on the way
+   and closed: whoever ran a team could take a stranger off another one; somebody in a
+   team could join a second and leave a paid seat behind; an owner who did lost their own
+   team; "nothing was charged" was said when it was not known.
+10. **Still English only on the Team page:** shared projects, templates, assigned work,
+    the activity log and leaving the team. The card itself is in every language.
+11. **German mixes formal and informal** ("Sie" and "du") across the product; about 470
+    sentences say "du". One of the two should go.
+12. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.
 
 ## How this queue is used

@@ -248,12 +248,12 @@ function _renderTeamManageNow(vc, team){
   _teamCard(team, role);
   if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); }
   on($('team-leave'),'click',async()=>{
-    if(!await _askDestructive('Leave '+team.name+'?',
-        'You go back to your own plan and lose access to everything shared with the team.',
-        'Leave team')) return;
-    const btn=$('team-leave'); if(btn){ btn.disabled=true; btn.textContent='Leaving\u2026'; }
-    try{ await AMVTeam.leave(); toast('You have left the team','info'); renderTeamView(); }
-    catch(e){ if(btn){ btn.disabled=false; btn.textContent='Leave team'; } toast(e.message||'Could not leave the team','error',6000); }
+    if(!await _askDestructive(T('Leave {0}?').replace('{0}',()=>team.name),
+        T('You go back to your own plan and lose access to everything shared with the team.'),
+        T('Leave team'))) return;
+    const btn=$('team-leave'); if(btn){ btn.disabled=true; btn.textContent=T('Leaving\u2026'); }
+    try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); }
+    catch(e){ if(btn){ btn.disabled=false; btn.textContent=T('Leave team'); } toast(e.message||T('You could not be taken off the team.'),'error',6000); }
   });
   /* Who is here now: a dot on their own row, and the words for whoever cannot see it. */
   const drawPresence=(present)=>{
@@ -270,9 +270,9 @@ function _renderTeamManageNow(vc, team){
     const _tsvg=(p)=>'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
     const kindIc={project:_tsvg('<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>'),prompt:_tsvg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')};
     el.innerHTML='<div class="team-shared-list">'+shared.map(s=>'<div class="team-shared-row"><span class="tsr-ic">'+(kindIc[s.kind]||_tsvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'))+'</span>'+
-      '<div class="tsr-main"><b>'+escH(s.title)+'</b><span>'+escH(s.kind)+' \u00b7 by '+escH(s.byName||(s.by||'').split('@')[0])+'</span></div>'+
-      '<button class="btn bs tsr-use" data-tsr-use="'+s.id+'" style="font-size:var(--t-xs)">Use</button>'+
-      '<button class="team-x" data-tsr-del="'+s.id+'" title="Remove">\u00d7</button></div>').join('')+'</div>';
+      '<div class="tsr-main"><b>'+escH(s.title)+'</b><span>'+escH(T(s.kind==='prompt'?'Prompt from {0}':'Project from {0}').replace('{0}',()=>s.byName||(s.by||'').split('@')[0]))+'</span></div>'+
+      '<button class="btn bs tsr-use" data-tsr-use="'+s.id+'" style="font-size:var(--t-xs)">'+escH(T('Use'))+'</button>'+
+      '<button class="team-x" data-tsr-del="'+s.id+'" aria-label="'+escH(T('Remove')+': '+s.title)+'">\u00d7</button></div>').join('')+'</div>';
     el.querySelectorAll('[data-tsr-use]').forEach(b=>on(b,'click',()=>{
       const s=shared.find(x=>x.id===b.dataset.tsrUse); if(!s) return;
       /* A COPY IS A COPY ALL THE WAY DOWN (Main Chat eval CHAT-E23). The copy
@@ -284,7 +284,7 @@ function _renderTeamManageNow(vc, team){
       else if(s.kind==='project' && s.item){ _saveWorkspaces([Object.assign(JSON.parse(JSON.stringify(s.item)),{id:'w'+Date.now().toString(36)+_rid(6)})].concat(S.workspaces||[])); toast(T('A copy is in your projects. What you change in it is yours alone.'),'success',5000); }
     }));
     el.querySelectorAll('[data-tsr-del]').forEach(b=>on(b,'click',async()=>{
-      try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast('Removed','info'); }catch(e){ toast(e.message||'Could not remove','error'); }
+      try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast(T('Removed.'),'info'); }catch(e){ toast(e.message||T('That could not be removed.'),'error'); }
     }));
   };
   // A rejected fetch here used to leave the panel blank with no explanation.
@@ -295,24 +295,24 @@ function _renderTeamManageNow(vc, team){
          the message. */
       const el=$('team-shared');
       if(el) el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-        escH((e&&e.message)||'Could not load the shared library.')+
-        ' Everything the team shared is still there - <button class="tt-mini" id="tsr-retry">try again</button></div>';
+        escH((e&&e.message)||T('What the team shared could not be loaded.'))+
+        ' '+escH(T('It is all still there.'))+' <button class="tt-mini" id="tsr-retry">'+escH(T('Try again'))+'</button></div>';
       on($('tsr-retry'),'click',()=>{ AMVTeam.shared().then(drawShared).catch(()=>{}); });
       try{ _logErr('team.shared', e); }catch(_){}
     });
   } else { drawShared([]); }
   const _sharePicker=(kind)=>{
     const items = kind==='prompt' ? (S.prompts||[]) : (S.workspaces||[]);
-    if(!items.length){ toast('You have no '+(kind==='prompt'?'prompts':'projects')+' to share yet','info'); return; }
+    if(!items.length){ toast(T(kind==='prompt'?'You have no prompts to share yet.':'You have no projects to share yet.'),'info'); return; }
     const r=$('ovr'); if(!r) return;
     r.innerHTML='<div class="ov" id="shp-bg"><div class="ob" style="max-width:440px"><button class="oc" data-dact="closeOvr">\u00d7</button>'+
-      '<h2 style="margin-bottom:4px">'+escH(kind==='project'?T('Share a copy of a project'):'Share a prompt')+'</h2><p class="ob-sub" style="margin-bottom:14px">'+escH(kind==='project'?T('Each teammate who uses it gets their own copy, and their changes stay theirs. To edit one project together, open it and choose “Share with my team for editing”.'):T('Each teammate who uses it gets their own copy.'))+'</p>'+
-      '<div class="shp-list">'+items.map((it,i)=>'<button class="shp-item" data-shp="'+i+'">'+escH(it.title||it.name||('Untitled '+kind))+'</button>').join('')+'</div></div></div>';
+      '<h2 style="margin-bottom:4px">'+escH(T(kind==='project'?'Share a copy of a project':'Share a prompt'))+'</h2><p class="ob-sub" style="margin-bottom:14px">'+escH(kind==='project'?T('Each teammate who uses it gets their own copy, and their changes stay theirs. To edit one project together, open it and choose “Share with my team for editing”.'):T('Each teammate who uses it gets their own copy.'))+'</p>'+
+      '<div class="shp-list">'+items.map((it,i)=>'<button class="shp-item" data-shp="'+i+'">'+escH(it.title||it.name||T('Untitled'))+'</button>').join('')+'</div></div></div>';
     onBackdrop($('shp-bg'),closeOvr);
     r.querySelectorAll('[data-shp]').forEach(b=>on(b,'click',async()=>{
       const it=items[+b.dataset.shp]; closeOvr();
-      try{ const ns=await AMVTeam.share(kind, it); drawShared(ns); toast('Shared with your team','success'); }
-      catch(e){ toast(e.message||'Could not share','error'); }
+      try{ const ns=await AMVTeam.share(kind, it); drawShared(ns); toast(T('Shared with your team.'),'success'); }
+      catch(e){ toast(e.message||T('That could not be shared.'),'error'); }
     }));
   };
   on($('team-share-project'),'click',()=>_sharePicker('project'));
@@ -320,6 +320,237 @@ function _renderTeamManageNow(vc, team){
 
   // load + wire the assigned-work board
   _loadTeamTasks(team, role, myEmail);
+}
+const _TASK_LABEL={todo:'To do',in_progress:'In progress',done:'Done'};
+const _TASK_PRIO={high:'High',normal:'Normal',low:'Low'};
+const _PRIO_C={high:'var(--red,#e06464)',normal:'var(--mu,#9a9085)',low:'var(--dim,#5f574d)'};
+async function _loadTeamTasks(team, role, myEmail){
+  const canManage = role==='owner'||role==='admin';
+  const board=$('tt-board'); if(!board) return;
+  let data;
+  try{ data=await AMVTeam.tasks(); }
+  catch(e){
+    /* An empty board is a statement about the team's work. If it could not be
+       read, the board says that instead of claiming there is nothing on it. */
+    board.innerHTML='<div class="tt-failed" style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
+      escH((e&&e.message)||T('The team’s tasks could not be loaded.'))+
+      ' '+escH(T('Nothing has changed.'))+' <button class="tt-mini" id="tt-retry">'+escH(T('Try again'))+'</button></div>';
+    on($('tt-retry'),'click',()=>_loadTeamTasks(team, role, myEmail));
+    return;
+  }
+  const tasks=data.tasks||[];
+  const render=()=>{
+    const el=$('tt-board'); if(!el) return;
+    if(!tasks.length){ el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('No tasks yet - assign the first one above.'))+'</div>'; return; }
+    const cols=['todo','in_progress','done'];
+    el.innerHTML='<div class="tt-cols">'+cols.map(st=>{
+      const items=tasks.filter(t=>t.status===st);
+      return '<div class="tt-col"><div class="tt-col-h">'+escH(T(_TASK_LABEL[st]))+' <span class="tt-count">'+items.length+'</span></div>'+
+        (items.length?items.map(t=>{
+          const mine=t.assignee===myEmail, canMove=canManage||mine||t.createdBy===myEmail;
+          return '<div class="tt-card">'+
+            '<div class="tt-card-t">'+escH(t.title)+'</div>'+
+            (t.notes?'<div class="tt-card-n">'+escH(t.notes)+'</div>':'')+
+            '<div class="tt-card-m"><span class="tt-prio" style="color:'+(_PRIO_C[t.priority]||_PRIO_C.normal)+'">\u25cf '+escH(T(_TASK_PRIO[t.priority]||'Normal'))+'</span>'+
+              '<span class="tt-asg">'+escH(t.assignee?t.assignee.split('@')[0]:T('Unassigned'))+'</span></div>'+
+            (canMove?'<div class="tt-card-a">'+
+              (st!=='todo'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='done'?'in_progress':'todo')+'">\u2190</button>':'')+
+              (st!=='done'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='todo'?'in_progress':'done')+'">'+escH(T(st==='todo'?'Start':'Done'))+' \u2192</button>':'')+
+              ((canManage||t.createdBy===myEmail)?'<button class="tt-mini tt-del" data-tt-del="'+t.id+'" aria-label="'+escH(T('Delete')+': '+t.title)+'">\u00d7</button>':'')+
+            '</div>':'')+
+          '</div>';
+        }).join(''):'<div class="tt-empty">-</div>')+
+      '</div>';
+    }).join('')+'</div>';
+    el.querySelectorAll('[data-tt-move]').forEach(b=>on(b,'click',async()=>{
+      try{ const nt=await AMVTeam.taskUpdate(b.dataset.ttMove,{status:b.dataset.ttTo}); tasks.length=0; tasks.push(...nt); render(); }
+      catch(e){ toast(e.message||T('That could not be changed.'),'error'); }
+    }));
+    el.querySelectorAll('[data-tt-del]').forEach(b=>on(b,'click',async()=>{
+      if(!await showConfirmAsync(T('Delete this task?')+'\n\n'+T('It is removed for everybody on the team and cannot be brought back.'))) return;
+      try{ const nt=await AMVTeam.taskUpdate(b.dataset.ttDel,{del:true}); tasks.length=0; tasks.push(...nt); render(); }
+      catch(e){ toast(e.message||T('That could not be deleted.'),'error'); }
+    }));
+  };
+  render();
+
+  on($('tt-add'),'click',async()=>{
+    const title=$('tt-title')?.value.trim(), asg=$('tt-assignee')?.value||'', prio=$('tt-priority')?.value||'normal';
+    if(!title){ toast(T('Write what the task is.'),'error'); return; }
+    const btn=$('tt-add'); if(btn){btn.disabled=true;btn.textContent=T('Assigning\u2026');}
+    try{
+      const nt=await AMVTeam.taskCreate(title,asg,'',prio);
+      tasks.length=0; tasks.push(...nt);
+      if($('tt-title')) $('tt-title').value='';
+      render();
+      toast(asg?T('Assigned to {0}.').replace('{0}',()=>asg.split('@')[0]):T('Task added.'),'success');
+    }catch(e){ toast(e.message||T('That could not be added.'),'error'); }
+    if(btn){btn.disabled=false;btn.textContent=T('Assign');}
+  });
+  _teamEnginesWire(vc, team);
+  _teamSsoLoad(vc, team).catch(()=>{});
+  _teamProjLoad().then(ok=>{ const el=$('team-projects'); if(!el) return; if(ok) window._tpTeamList(el); else el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm)">'+escH(T('Shared projects could not be loaded. Check your connection and open this page again.'))+'</div>'; });
+  // load the audit log (managers only)
+  if(role==='owner'||role==='admin'){
+    AMVTeam.audit().then(log=>{
+      const el=$('team-audit'); if(!el) return;
+      _teamLogDraw(el, log);
+    }).catch(err=>{
+      /* This is the record an owner checks after something unexpected happened
+         to the team. "No activity yet" for a log that could not be read is the
+         one answer it must never give. */
+      const el=$('team-audit'); if(!el) return;
+      el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
+        escH((err&&err.message)||T('The activity log could not be loaded.'))+
+        ' '+escH(T('That does not mean nothing happened.'))+' <button class="tt-mini" id="tal-retry">'+escH(T('Try again'))+'</button></div>';
+      on($('tal-retry'),'click',()=>_renderTeamManage(vc, team));
+    }).finally(()=>_teamAuditExportWire());
+  }
+}
+/* Download the team's whole activity for a period (Oct 31 audit, item 107),
+   as NDJSON - one event per line, the shape a security team's own system
+   reads. The same route answers an owner's or admin's API key, so it can be
+   pulled on a schedule; the hint says how. */
+function _teamAuditExportWire(){
+  const el=$('team-audit'); if(!el||$('tal-export')) return;
+  const day=(t)=>new Date(t).toISOString().slice(0,10);
+  const box=document.createElement('div');
+  box.className='team-log-export';
+  box.innerHTML='<label>'+escH(T('From'))+' <input type="date" id="tal-from" value="'+day(Date.now()-29*864e5)+'"></label> '+
+    '<label>'+escH(T('To'))+' <input type="date" id="tal-to" value="'+day(Date.now())+'"></label> '+
+    '<button class="tt-mini" id="tal-export">'+escH(T('Download activity (NDJSON)'))+'</button>'+
+    '<div class="team-log-hint">'+escH(T('Up to 92 days at a time, kept for 400 days. A security tool can fetch the same file with an owner\u2019s or admin\u2019s API key from /team/audit/export.'))+'</div>';
+  el.parentNode.insertBefore(box, el);
+  on($('tal-export'),'click',async()=>{
+    const btn=$('tal-export'); btn.disabled=true;
+    try{
+      const from=($('tal-from')||{}).value||'', to=($('tal-to')||{}).value||'';
+      const r=await AMV_API._fetch('/team/audit/export',{method:'POST',body:JSON.stringify({from,to})});
+      if(!r.ok){ const d=await r.json().catch(()=>null); throw new Error((d&&d.error)||T('The activity could not be exported.')); }
+      const blob=await r.blob();
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='amv-team-activity-'+from+'-to-'+to+'.ndjson'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      const n=Number(r.headers.get('X-AMV-Events')||0);
+      toast(n?T('Downloaded {n} events.').replace('{n}',n):T('No activity in that period.'),'success');
+    }catch(e){ toast((e&&e.message)||T('The activity could not be exported.'),'error'); }
+    btn.disabled=false;
+  });
+}
+/* ── WHICH ENGINES THE TEAM USES ──────────────────────────────────────────
+   Pulse and Core are always on: background jobs, chat summaries and the
+   automatic router fall back to them, so turning them off would break the
+   account rather than limit it. Everything else is the team's choice. */
+const _TEAM_BASE_ENGINES=['amv-pulse','amv-core'];
+function _teamChoosable(){
+  return MODEL_ORDER.filter(k=>k!=='auto' && MODELS[k] && _TEAM_BASE_ENGINES.indexOf(MODELS[k].model)<0);
+}
+function _teamEngineNames(list){
+  if(!list || list==='all') return T('every engine on the plan');
+  const ids=String(list).split(',');
+  return ids.map(id=>{ const k=MODEL_ORDER.find(x=>MODELS[x]&&MODELS[x].model===id); return k?MODELS[k].label:id; }).join(', ');
+}
+function _teamEnginesWire(vc, team){
+  const list=$('team-eng-list'), save=$('team-eng-save'); if(!save) return;
+  const ret=$('team-ret');
+  if(ret) on(ret,'change',async()=>{
+    ret.disabled=true; const before=(team.policy&&team.policy.retentionDays)||0;
+    try{ const v=await AMVTeam.setRetention(+ret.value||null); team.policy=Object.assign({}, team.policy||{}, { retentionDays: v });
+      toast(v?T('Saved. Conversations older than {n} days are deleted for every member.').replace('{n}',v):T('Saved. Members\u2019 conversations are kept until they delete them.'),'success',4000); }
+    catch(e){ ret.value=String(before||0); toast((e&&e.message)||T('Could not save how long the team keeps conversations.'),'error',5000); }
+    ret.disabled=false;
+  });
+  const dlp=$('team-dlp');
+  if(dlp) on(dlp,'change',async()=>{
+    dlp.disabled=true;
+    try{ const v=await AMVTeam.setDlp(dlp.checked); team.policy=Object.assign({}, team.policy||{}, { dlp: v }); toast(v?T('Saved. Passwords, keys and card numbers are not sent to AMV.'):T('Saved. The rule about private data is off.'),'success',4000); }
+    catch(e){ dlp.checked=!dlp.checked; toast((e&&e.message)||T('That could not be saved.'),'error',5000); }
+    dlp.disabled=false;
+  });
+  document.querySelectorAll('input[name="team-eng-mode"]').forEach(r=>on(r,'change',()=>{
+    if(list) list.hidden = (document.querySelector('input[name="team-eng-mode"]:checked')||{}).value!=='some';
+  }));
+  on(save,'click',async()=>{
+    const mode=(document.querySelector('input[name="team-eng-mode"]:checked')||{}).value;
+    const engines = mode==='some'
+      ? [...document.querySelectorAll('[data-team-eng]')].filter(x=>x.checked).map(x=>x.dataset.teamEng)
+      : null;
+    const say=$('team-eng-say');
+    save.disabled=true; save.textContent=T('Saving\u2026');
+    try{
+      const now=await AMVTeam.setPolicy(engines);
+      team.policy=Object.assign({}, team.policy||{}, { engines: now ? now.filter(id=>_TEAM_BASE_ENGINES.indexOf(id)<0) : null });
+      /* This person's own picker follows at once, without waiting for the
+         next entitlement read. */
+      _teamEngines = now;
+      toast(now?T('Saved. Your team now uses {0}.').replace('{0}',()=>_teamEngineNames(now.join(','))):T('Saved. Your team can use every engine on its plan.'),'success',5000);
+      _renderTeamManage(vc, team);
+    }catch(e){
+      if(say) say.textContent=(e&&e.message)||T('That could not be saved.');
+      save.disabled=false; save.textContent=T('Save');
+    }
+  });
+}
+
+/* ── COMPANY SIGN-IN, FOR THE OWNER ───────────────────────────────────────
+   Read from the server when the team page opens rather than guessed from the
+   team record, because the proof and the record to add are the server's. The
+   three states are the three things the owner has to do: say which provider,
+   prove the domain, then decide whether to require it. */
+function _teamSsoHTML(isOwner){
+  if(!isOwner) return '';
+  return '<div class="ss2 team-sso" id="team-sso"><h3>Company sign-in</h3>'+
+    '<p class="vsub">Let your people sign in to AMV with your company’s own system - Okta, Microsoft Entra, '+
+      'Google Workspace or anything else that speaks OpenID Connect. They join this team the first time they sign in.</p>'+
+    '<div id="team-sso-body">'+_waitRows(3)+'</div></div>';
+}
+/* The rest of the panel lives in team-sso.js, fetched the first time an owner
+   opens the team page: only owners ever see it, so nobody else downloads it. */
+let _teamSsoP = null;
+function _teamSsoLoad(vc, team){
+  if(!$('team-sso-body')) return Promise.resolve(false);
+  if(!_teamSsoP) _teamSsoP = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'team-sso.js';
+    s.onload = () => res(typeof window._teamSsoStart === 'function');
+    s.onerror = () => { _teamSsoP = null; s.remove(); res(false); };
+    document.head.appendChild(s);
+  });
+  return _teamSsoP.then(ok => {
+    if(ok) return window._teamSsoStart(vc, team);
+    const b = $('team-sso-body');
+    if(b) b.innerHTML = '<p class="team-sso-say">'+escH(T('Company sign-in could not be loaded. Check your connection and open this page again.'))+'</p>';
+    return false;
+  });
+}
+/* ── WHAT EVERYBODY DID, IN WORDS ─────────────────────────────────────────
+   One sentence for each thing the server writes down (_teamAudit). The older
+   list named fifteen of them and showed the rest as they are stored -
+   "invite_withdrawn" - and a line holding a number stopped the whole list from
+   being drawn (found Dec 22, by adding seats). {who} is who it was done to. */
+const _TEAM_DID = {
+  team_created: 'Created the team.', member_invited: 'Invited {who}.', invite_withdrawn: 'Took back the invitation to {who}.', invite_declined: 'Declined the invitation.',
+  member_joined: 'Joined the team.', member_joined_by_link: 'Joined with the link.', member_removed: 'Removed {who}.', member_left: 'Left the team.', role_changed: 'Made {who} {to}.', no_seat: 'Wanted to join. No seat was left.',
+  seats_raised: 'Went from {from} seats to {to}.', seats_lowered: 'Chose {to} seats from the next renewal.',
+  engines_changed: 'Changed which engines the team uses: {engines}.', session_length_changed: 'Changed how long people stay signed in.', retention_changed: 'Changed how long conversations are kept.', data_rule_changed: 'Changed the rule about private data.', agent_rules_changed: 'Changed the rules for members’ computers.',
+  item_shared: 'Shared “{title}”.', project_shared: 'Shared the project “{title}” for editing.', project_edited: 'Edited the project “{title}”.', project_removed: 'Stopped sharing the project “{title}”.',
+  task_created: 'Added the task “{title}”.', task_deleted: 'Deleted the task “{title}”.', task_reassigned: 'Gave the task “{title}” to somebody else.', task_status: 'Moved the task “{title}” to {to}.', audit_exported: 'Downloaded the activity log.',
+  join_domain_set: 'Chose {domain} for the join link.', join_domain_verified: 'Proved that {domain} is yours.', join_domain_removed: 'Removed {domain} from the join link.', join_link_created: 'Made a new join link.', join_link_revoked: 'Turned off the join link.',
+  sso_set: 'Set up company sign-in for {domain}.', sso_verified: 'Proved that {domain} is yours.', sso_required: 'Made company sign-in required for {domain}.', sso_optional: 'Made company sign-in optional for {domain}.', sso_removed: 'Removed company sign-in.',
+  scim_token_created: 'Made a key for the company directory.', scim_off: 'Turned off the company directory.', scim_user_added: 'Added {who} from the company directory.', scim_user_removed: 'Removed {who} from the company directory.', scim_role_changed: 'Made {who} {to}.',
+  scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
+};
+const _teamDid = (e) => {
+  const to = { owner: 'the owner', admin: 'an admin', member: 'a member', viewer: 'a viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to], say = _TEAM_DID[e.action];
+  if(!say) return String(e.action || '').replace(/_/g, ' ');
+  const v = { who: e.target || e.invitee || '', from: e.from, to: to ? T(to) : e.to, title: e.title, domain: e.domain, engines: e.action === 'engines_changed' ? _teamEngineNames(e.engines) : '' };
+  return T(say).replace(/\{(\w+)\}/g, (_, k) => v[k] === undefined || v[k] === null ? '' : String(v[k]));
+};
+function _teamLogDraw(el, log){
+  const mk = (cls, text) => { const n = document.createElement('span'); n.className = cls; n.textContent = text; return n; };
+  if(!log.length){ const p = document.createElement('p'); p.className = 'tseat-note'; p.textContent = T('Nothing yet.'); return el.replaceChildren(p); }
+  const box = document.createElement('div'); box.className = 'team-log';
+  box.append(...log.slice(0, 30).map(e => { const r = document.createElement('div'); r.className = 'team-log-row'; r.append(mk('team-log-who', e.actor === 'scim' ? T('Company directory') : e.actor || ''), ' ', mk('team-log-what', _teamDid(e)), ' ', mk('team-log-when', new Date(e.t).toLocaleString())); return r; }));
+  el.replaceChildren(box);
 }
 /* ── WHO USED HOW MUCH (owners and admins) ──────────────────────────────
    One row per member, heaviest first: this month's tokens against the
@@ -808,7 +1039,12 @@ window._teamInviteAsk = async function(token){
   const acts = mk('div', 'ghp-acts');
   const no = mk('button', 'btn bs', T('Decline')); no.type = 'button'; no.id = 'ti-no';
   const yes = mk('button', 'btn bp', T('Accept')); yes.type = 'button'; yes.id = 'ti-yes';
-  acts.append(no, yes); ob.append(x, h, p, acts); ov.appendChild(ob);
+  /* Accept only where it would work: in another team already, or no seat left,
+     it says which, and the invitation goes on waiting. */
+  const why = info.refusal ? info.refusal.error : info.full ? 'This team is full right now. Ask its owner to free a seat or add more.' : '';
+  if(why){ const w = mk('p', 'ob-sub', T(why)); w.id = 'ti-why'; w.setAttribute('role', 'status'); yes.hidden = true; acts.append(no); ob.append(x, h, p, w, acts); }
+  else { acts.append(no, yes); ob.append(x, h, p, acts); }
+  ov.appendChild(ob);
   ovr.replaceChildren(ov); ovr.classList.add('on');
   let settled = false;
   const later = () => { if(settled) return; settled = true; try{ saveStr('amv_pending_invite', token); }catch(e){} closeOvr(); };
@@ -841,7 +1077,7 @@ window._teamInviteAsk = async function(token){
     try{ await post('/team/invite/decline'); settled = true; closeOvr(); toast(T('You declined the invitation to {0}.').replace('{0}', name), 'info', 5000); }
     catch(e){ yes.disabled = no.disabled = false; toast(e.message, 'error', 6000); }
   });
-  setTimeout(() => yes.focus(), 0);
+  setTimeout(() => (why ? x : yes).focus(), 0);
 };
 
 /* Which engines a team allows, drawn only on the team screen in this file -

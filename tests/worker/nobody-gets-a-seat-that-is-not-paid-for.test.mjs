@@ -179,6 +179,7 @@ section('A plan that shrank: the people asked first come first');
 {
   const t = await team(5, 1); for (const n of ['s1', 's2', 's3']) { await person(n); await t.invite(n); await new Promise(r => setTimeout(r, 3)); }
   const r = await t.rec(); r.customCfg = { seats: 4 }; await W.DB.put(env, 'team', t.id, r);
+  const p3 = (await call('/team/invite/peek', { token: tokens[t.id + 's3'] }, T.s3)).d, p1 = (await call('/team/invite/peek', { token: tokens[t.id + 's1'] }, T.s1)).d; ok(p3.full === true && p1.full === false, 'each is told whether there is a seat for them', [p1.full, p3.full]);
   const third = await t.accept('s3'); ok(full(third) && (await t.accept('s2')).d.ok && (await t.accept('s1')).d.ok, 'two seats for three invitations: the first two asked, whoever presses first', third.d);
   const back = await t.rec(); back.customCfg = { seats: 5 }; await W.DB.put(env, 'team', t.id, back); ok((await t.accept('s3')).d.ok, 'and the third one’s invitation works as soon as there is a seat', 1);
 }
@@ -192,7 +193,9 @@ section('One person, two teams');
   slow = 0; ok(bad.length === 0, 'accepted at the same moment: one team, and no seat left behind in the other', bad.slice(0, 2));
   const a = await team(3), b = await team(3); await person('duo'); await a.invite('duo'); await a.accept('duo'); await b.invite('duo'); const no = await b.accept('duo');
   ok(no.status === 409 && no.d.code === 'in_other_team' && (await b.get()).invites[0].state === 'pending', 'already in one: told to leave it first, and the invitation still works', no.d);
-  await call('/team/leave', {}, T.duo); ok((await b.accept('duo')).d.ok && (await a.get()).seats.left === 2, 'after leaving, it does', 1);
+  const peek = async (t, who) => (await call('/team/invite/peek', { token: tokens[t.id + who] }, T[who])).d, seen = await peek(b, 'duo');
+  ok(seen.refusal.code === 'in_other_team' && seen.full === false, 'and told with the question, before pressing Accept', seen);
+  await call('/team/leave', {}, T.duo); ok((await peek(b, 'duo')).refusal === null && (await b.accept('duo')).d.ok && (await a.get()).seats.left === 2, 'after leaving, it does', 1);
   await a.invite(b.o); const boss = await a.accept(b.o); ok(boss.d.code === 'owns_other_team' && (await b.get()).name, 'somebody who runs a team never loses it to an invitation', boss.d);
 }
 

@@ -81,6 +81,14 @@ async function _otherTeam(env, email, teamId){
   }
   return null;
 }
+/* Why this person cannot come into this team, whoever asked them, or null. */
+async function _elsewhere(env, email, teamId){
+  const other = await _otherTeam(env, email, teamId);
+  if(!other) return null;
+  return String(other.ownerEmail || '').toLowerCase() === email
+    ? { code:'owns_other_team', status:409, error:'You run a team of your own, so this account cannot join another one. Use a different address for it.' }
+    : { code:'in_other_team', status:409, error:'You are already in another team. Leave it first, then use this link again.' };
+}
 /* Off this team: only what points HERE is cleared. Clearing whatever they had
    let anybody who runs a team take a stranger off a different one, by typing
    their address. */

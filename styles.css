@@ -19505,3 +19505,9 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
   .seat-card .team-role-sel{flex:1 1 auto;min-width:0}
   .team-p-x{padding-inline:var(--sp-4)}
 }
+
+/* ── LAYER A574 - The account picture is one shape (Dec 22) ──
+   Made 44px to press, its highlight went on being drawn round the bigger box, so
+   a grey arc hung over a square: the picture had lost its corners. */
+#anav button#nav-av,#anav button#nav-av:hover{box-shadow:none!important}
+#nav-av > :is(svg,img){border-radius:var(--r-md)}

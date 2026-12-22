@@ -196,9 +196,7 @@ async function _joinRefusal(env, user, j){
   const acct = await DB.get(env, 'acct', user.email);
   if(!_addressProved(acct))
     return { code:'address_unproved', status:403, error:'Confirm your address first: sign out, then sign in with the code AMV emails you.' };
-  if(await _otherTeam(env, user.email, j.team.id))
-    return { code:'in_other_team', status:409, error:'You are already in another team. Leave it first, then use this link again.' };
-  return null;
+  return _elsewhere(env, user.email, j.team.id);
 }
 
 /* POST /team/joinlink/peek { token }: what the link would do for the person

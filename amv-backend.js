@@ -27302,10 +27302,8 @@ async function _teamAddMember(env, teamId, email, role, how = {}){
   const turn = await _claimOnceDetail(env, 'teamnew', email, 30);
   if(!turn.claimed) return no('AMV is still finishing your last change of team. Try again in a moment.', 'in_progress', 409);
   try{
-  const other = await _otherTeam(env, email, teamId);
-  if(other) return String(other.ownerEmail || '').toLowerCase() === email
-    ? no('You run a team of your own, so this account cannot join another one. Use a different address for it.', 'owns_other_team', 409)
-    : no('You are already in another team. Leave it first, then use this link again.', 'in_other_team', 409);
+  const away = await _elsewhere(env, email, teamId);
+  if(away) return no(away.error, away.code, away.status);
   const team0 = await DB.get(env, 'team', teamId);
   if(!team0) return no('team gone', 'team_gone', 404);
   let team = team0, settled = [], already = true;
@@ -27441,8 +27439,10 @@ async function teamInvitePeek(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const o = await _teamInviteFor(request, env, user);
   if(o.res) return o.res;
-  const member = (o.team.members || []).some(m => m.email === o.user.email);
-  return json({ ok:true, team: { name: String(o.team.name || '').slice(0, 80) }, role: o.inv.role || 'member', already: member });
+  const member = (o.team.members || []).some(m => m.email === o.user.email), away = member ? null : await _elsewhere(env, o.user.email, o.team.id);
+  /* Said with the question, so nobody is offered an Accept that cannot work. */
+  return json({ ok:true, team: { name: String(o.team.name || '').slice(0, 80) }, role: o.inv.role || 'member', already: member,
+                full: !member && !_seatFor(o.team, o.user.email), refusal: away && { code: away.code, error: away.error } });
 }
 async function teamInviteDecline(request, env){
   const user = await requireUser(request, env);
@@ -28455,9 +28455,7 @@ async function _joinRefusal(env, user, j){
   const acct = await DB.get(env, 'acct', user.email);
   if(!_addressProved(acct))
     return { code:'address_unproved', status:403, error:'Confirm your address first: sign out, then sign in with the code AMV emails you.' };
-  if(await _otherTeam(env, user.email, j.team.id))
-    return { code:'in_other_team', status:409, error:'You are already in another team. Leave it first, then use this link again.' };
-  return null;
+  return _elsewhere(env, user.email, j.team.id);
 }
 
 /* POST /team/joinlink/peek { token }: what the link would do for the person
@@ -28575,6 +28573,14 @@ async function _otherTeam(env, email, teamId){
     if(t && _role(t, email)) return t;
   }
   return null;
+}
+/* Why this person cannot come into this team, whoever asked them, or null. */
+async function _elsewhere(env, email, teamId){
+  const other = await _otherTeam(env, email, teamId);
+  if(!other) return null;
+  return String(other.ownerEmail || '').toLowerCase() === email
+    ? { code:'owns_other_team', status:409, error:'You run a team of your own, so this account cannot join another one. Use a different address for it.' }
+    : { code:'in_other_team', status:409, error:'You are already in another team. Leave it first, then use this link again.' };
 }
 /* Off this team: only what points HERE is cleared. Clearing whatever they had
    let anybody who runs a team take a stranger off a different one, by typing

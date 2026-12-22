@@ -1,5 +1,5 @@
 /* Company sign-in, the owner's half of it - fetched the first time an owner
-   opens the team page (_teamSsoLoad in 06-team-market.js), the way the owner
+   opens the team page (_teamSsoLoad in team-projects.js), the way the owner
    console and the spreadsheet editor are. A classic script, so these land on
    window and use the page's own helpers (escH, on, toast, confirmModal,
    AMVTeam).
