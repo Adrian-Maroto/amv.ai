@@ -94,6 +94,7 @@ section('On every screen, every button of it is on the screen');
           for (const b of [...root.querySelectorAll('button')].filter(b => b.offsetParent)) { const q = b.getBoundingClientRect();
             if (q.left < -0.5 || q.right > innerWidth + 0.5 || (what !== 'card' && (q.top < 0 || q.bottom > innerHeight + 0.5)) || q.height < 40 || b.scrollWidth > b.clientWidth + 1) out.push(b.textContent.trim() + ' at ' + [q.left, q.right, q.top, q.bottom].map(Math.round).join()); }
           const go = root.querySelector('.pvw-approve, .apv-approve'); if (what !== 'expired' && !(go && go.offsetParent)) out.push('no way to approve');
+          if (what === 'preview' && innerWidth <= 640 && [...root.querySelectorAll('.pvw-foot-act > .btn')].filter(b => b.offsetParent).length !== 1) out.push('the rest are not behind the dots');
           if (what === 'more' && root.querySelectorAll('.pvw-foot-act > .btn').length !== [...root.querySelectorAll('.pvw-foot-act > .btn')].filter(b => b.offsetParent).length) out.push('something is still hidden');
           return out;
         }, what);
