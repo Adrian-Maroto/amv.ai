@@ -408,7 +408,7 @@ const I18N_SRC_DIR = 'src/i18n';
 const I18N_LANGS = ['es','zh','hi','ar','pt','fr','de','ja','ru','id','bn','ur','tr','vi','it','ko','ta'];
 function foldI18nFiles(dict) {
   if (!existsSync(I18N_SRC_DIR)) return;
-  const shape = s => JSON.stringify([(s.match(/\{[A-Za-z0-9]+\}/g) || []).sort(), (s.match(/<\/?b>/g) || []).sort()]);
+  const shape = s => JSON.stringify([(s.match(/\{[A-Za-z0-9:]+\}/g) || []).sort(), (s.match(/<\/?b>/g) || []).sort()]);
   const bad = [];
   for (const f of readdirSync(I18N_SRC_DIR).filter(f => f.endsWith('.json')).sort()) {
     let data;

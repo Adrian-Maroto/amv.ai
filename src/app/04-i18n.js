@@ -707,10 +707,35 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
     const te=I18N[tpl]||_i18nLow(tpl.toLowerCase());
     if(te&&te[code]) return te[code].replace(/\{(\d+)\}/g,(m,n)=>nums[+n]!=null?nums[+n]:m);
   }
+  const w=_SAID.get(str), t=w&&I18N[w[0]]; if(t&&t[code]) return _fill(t[code],w[1]);
   return s; }
 /* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
    the look-up, so a name is never taken for a word to translate. */
-function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(_iso(x)), T(s)); }
+function _tf(s, ...v){ const t=T(s), out=_fill(t,v,t===s); if(t===s && !/^(en|auto)$/.test(_lang())) _said(out,s,v); return out; }
+/* A SENTENCE WITH A NAME IN IT KEEPS WHAT IT WAS MADE FROM (Dec 22). "Price drops on
+   Amazon and Walmart" is put together where it is searched, saved and handed to the
+   engine, in English; shown on a Spanish screen it matched nothing in any dictionary
+   and stayed English for good. So the pattern and the names are remembered beside it:
+   T() says it in the person's language wherever it appears, and a pattern nobody has
+   translated yet can be asked for without ever sending the names.
+   _sayAs: how one of those names is itself said - "Amazon y Walmart", "España". */
+const _SAID=new Map(), _SAY_AS=new Map();
+function _said(out, p, v){
+  if(_SAID.size>6000){ let n=0; for(const k of _SAID.keys()){ _SAID.delete(k); if(++n>2000) break; } }
+  _SAID.set(String(out),[p,v]);
+}
+function _sayAs(x, how){ if(_SAY_AS.size>4000) _SAY_AS.clear(); _SAY_AS.set(String(x),how); }
+function _en(p, ...v){
+  const at=v.length===1 && v[0] && typeof v[0]==='object' ? v[0] : v;
+  const out=String(p).replace(/\{([\w:]+)\}/g,(m,k)=>k in at?String(at[k]):m);
+  if(out!==p) _said(out,p,at);
+  return out;
+}
+function _fill(t, v, english){
+  return String(t).replace(/\{([\w:]+)\}/g,(m,k)=>{ if(!(k in v)) return m;
+    let x=v[k]; if(!english && _SAY_AS.has(String(x))) try{ x=_SAY_AS.get(String(x))()||x; }catch(e){ x=v[k]; }
+    return _iso(x); });
+}
 /* WHICH WAY A TEXT READS (Dec 22). Arabic, Urdu, Hebrew and Persian run right to left,
    and nothing said so about what a person writes or AMV answers: on an English screen
    an Arabic sentence had its full stop at the wrong end, on an Arabic one a list lost
@@ -927,6 +952,8 @@ async function _autoTranslateDOM(code, root){
   const nodes=_collectI18nNodes(base);
   const cache=_i18nCache();
   const need=new Set();
+  const asked=s=>{ const w=_SAID.get(s); return w?w[0]:s; };
+  const got=s=>{ const w=_SAID.get(s), c=cache[_i18nKey(code,w?w[0]:s)]; return c&&w?_fill(c,w[1]):c; };
   // apply cached/dict immediately; collect unknowns
   for(const it of nodes){
     if(it.type==='attr'){
@@ -940,8 +967,8 @@ async function _autoTranslateDOM(code, root){
       const akey=o[it.attr].trim(); if(!akey) continue;
       const ad=T(akey);
       if(ad!==akey){ it.node.setAttribute(it.attr, ad); continue; }
-      const ac=cache[_i18nKey(code,akey)];
-      if(ac) it.node.setAttribute(it.attr, ac); else need.add(akey);
+      const ac=got(akey);
+      if(ac) it.node.setAttribute(it.attr, ac); else need.add(asked(akey));
       continue;
     }
     const src=(it.type==='text'?it.node.nodeValue:it.node.getAttribute('placeholder'))||'';
@@ -964,9 +991,9 @@ async function _autoTranslateDOM(code, root){
     let dict=T(key);
     if(dict===key && /\s\s|\n/.test(key)){ const flat=key.replace(/\s+/g,' '); const d2=T(flat); if(d2!==flat) dict=d2; }
     if(dict!==key){ _applyI18n(it,dict); continue; }
-    const cached=cache[_i18nKey(code,key)];
+    const cached=got(key);
     if(cached){ _applyI18n(it,cached); }
-    else need.add(key);
+    else need.add(asked(key));
   }
   if(!need.size || _i18nBusy) return;
   // translate the unknowns with AMV (one batched call), cache, re-apply
@@ -1006,7 +1033,7 @@ async function _autoTranslateDOM(code, root){
         const v=arr[i];
         if(typeof v!=='string') return;
         const t=v.trim();
-        if(!t || t.length>s.length*4+40) return;
+        if(!t || t.length>s.length*4+40 || _i18nSlots(t)!==_i18nSlots(s)) return;
         c[_i18nKey(code,s)]=t; stored++;
       });
       if(stored) _i18nSaveCache(c);
@@ -1017,6 +1044,9 @@ async function _autoTranslateDOM(code, root){
   _i18nBusy=false;
   if(again) _autoTranslateDOM(code, base); // re-apply now that cache is filled
 }
+/* The {slots} of a pattern, whichever order they come in: a translation that lost
+   one, or made one up, would lose a name or show a brace. */
+const _i18nSlots=s=>(String(s).match(/\{[\w:]+\}/g)||[]).sort().join();
 const I18N_MAX_TRIES=2, I18N_COOL_MS=10*60*1000;
 const _i18nTries={}, _i18nCool={};
 /* The shipped code: the page's own bundle and every file of AMV's it has

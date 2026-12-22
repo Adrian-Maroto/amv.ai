@@ -8960,10 +8960,35 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
     const te=I18N[tpl]||_i18nLow(tpl.toLowerCase());
     if(te&&te[code]) return te[code].replace(/\{(\d+)\}/g,(m,n)=>nums[+n]!=null?nums[+n]:m);
   }
+  const w=_SAID.get(str), t=w&&I18N[w[0]]; if(t&&t[code]) return _fill(t[code],w[1]);
   return s; }
 /* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
    the look-up, so a name is never taken for a word to translate. */
-function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(_iso(x)), T(s)); }
+function _tf(s, ...v){ const t=T(s), out=_fill(t,v,t===s); if(t===s && !/^(en|auto)$/.test(_lang())) _said(out,s,v); return out; }
+/* A SENTENCE WITH A NAME IN IT KEEPS WHAT IT WAS MADE FROM (Dec 22). "Price drops on
+   Amazon and Walmart" is put together where it is searched, saved and handed to the
+   engine, in English; shown on a Spanish screen it matched nothing in any dictionary
+   and stayed English for good. So the pattern and the names are remembered beside it:
+   T() says it in the person's language wherever it appears, and a pattern nobody has
+   translated yet can be asked for without ever sending the names.
+   _sayAs: how one of those names is itself said - "Amazon y Walmart", "España". */
+const _SAID=new Map(), _SAY_AS=new Map();
+function _said(out, p, v){
+  if(_SAID.size>6000){ let n=0; for(const k of _SAID.keys()){ _SAID.delete(k); if(++n>2000) break; } }
+  _SAID.set(String(out),[p,v]);
+}
+function _sayAs(x, how){ if(_SAY_AS.size>4000) _SAY_AS.clear(); _SAY_AS.set(String(x),how); }
+function _en(p, ...v){
+  const at=v.length===1 && v[0] && typeof v[0]==='object' ? v[0] : v;
+  const out=String(p).replace(/\{([\w:]+)\}/g,(m,k)=>k in at?String(at[k]):m);
+  if(out!==p) _said(out,p,at);
+  return out;
+}
+function _fill(t, v, english){
+  return String(t).replace(/\{([\w:]+)\}/g,(m,k)=>{ if(!(k in v)) return m;
+    let x=v[k]; if(!english && _SAY_AS.has(String(x))) try{ x=_SAY_AS.get(String(x))()||x; }catch(e){ x=v[k]; }
+    return _iso(x); });
+}
 /* WHICH WAY A TEXT READS (Dec 22). Arabic, Urdu, Hebrew and Persian run right to left,
    and nothing said so about what a person writes or AMV answers: on an English screen
    an Arabic sentence had its full stop at the wrong end, on an Arabic one a list lost
@@ -9180,6 +9205,8 @@ async function _autoTranslateDOM(code, root){
   const nodes=_collectI18nNodes(base);
   const cache=_i18nCache();
   const need=new Set();
+  const asked=s=>{ const w=_SAID.get(s); return w?w[0]:s; };
+  const got=s=>{ const w=_SAID.get(s), c=cache[_i18nKey(code,w?w[0]:s)]; return c&&w?_fill(c,w[1]):c; };
   // apply cached/dict immediately; collect unknowns
   for(const it of nodes){
     if(it.type==='attr'){
@@ -9193,8 +9220,8 @@ async function _autoTranslateDOM(code, root){
       const akey=o[it.attr].trim(); if(!akey) continue;
       const ad=T(akey);
       if(ad!==akey){ it.node.setAttribute(it.attr, ad); continue; }
-      const ac=cache[_i18nKey(code,akey)];
-      if(ac) it.node.setAttribute(it.attr, ac); else need.add(akey);
+      const ac=got(akey);
+      if(ac) it.node.setAttribute(it.attr, ac); else need.add(asked(akey));
       continue;
     }
     const src=(it.type==='text'?it.node.nodeValue:it.node.getAttribute('placeholder'))||'';
@@ -9217,9 +9244,9 @@ async function _autoTranslateDOM(code, root){
     let dict=T(key);
     if(dict===key && /\s\s|\n/.test(key)){ const flat=key.replace(/\s+/g,' '); const d2=T(flat); if(d2!==flat) dict=d2; }
     if(dict!==key){ _applyI18n(it,dict); continue; }
-    const cached=cache[_i18nKey(code,key)];
+    const cached=got(key);
     if(cached){ _applyI18n(it,cached); }
-    else need.add(key);
+    else need.add(asked(key));
   }
   if(!need.size || _i18nBusy) return;
   // translate the unknowns with AMV (one batched call), cache, re-apply
@@ -9259,7 +9286,7 @@ async function _autoTranslateDOM(code, root){
         const v=arr[i];
         if(typeof v!=='string') return;
         const t=v.trim();
-        if(!t || t.length>s.length*4+40) return;
+        if(!t || t.length>s.length*4+40 || _i18nSlots(t)!==_i18nSlots(s)) return;
         c[_i18nKey(code,s)]=t; stored++;
       });
       if(stored) _i18nSaveCache(c);
@@ -9270,6 +9297,9 @@ async function _autoTranslateDOM(code, root){
   _i18nBusy=false;
   if(again) _autoTranslateDOM(code, base); // re-apply now that cache is filled
 }
+/* The {slots} of a pattern, whichever order they come in: a translation that lost
+   one, or made one up, would lose a name or show a brace. */
+const _i18nSlots=s=>(String(s).match(/\{[\w:]+\}/g)||[]).sort().join();
 const I18N_MAX_TRIES=2, I18N_COOL_MS=10*60*1000;
 const _i18nTries={}, _i18nCool={};
 /* The shipped code: the page's own bundle and every file of AMV's it has
@@ -22947,7 +22977,10 @@ const _cwMeta = {};            // code -> { classroom, bankElsewhere, work } fro
 function _cwNames(v, n){
   const parts = String(v || '').split(/\s*(?:,|·|\/| and | y | et | und )\s*/).map(x => x.trim()).filter(Boolean);
   const pick = parts.slice(0, n || 2);
-  return pick.length < 2 ? pick.join('') : pick.slice(0, -1).join(', ') + ' and ' + pick[pick.length - 1];
+  if(pick.length < 2){ const one = pick.join(''); if(/^the\s/i.test(one)) _sayAs(one, () => one.replace(/^the\s+/i, '')); return one; }
+  const out = pick.slice(0, -1).join(', ') + ' and ' + pick[pick.length - 1];
+  _sayAs(out, () => new Intl.ListFormat(_loc(), { type:'conjunction' }).format(pick));
+  return out;
 }
 /* A fact's short name for a title: what is in its brackets when that is a
    name ("the Internal Revenue Service (IRS)" -> "IRS"), otherwise what comes
@@ -22970,6 +23003,7 @@ function _cwMadeForJobs(cc){
   const f = _cwFacts[cc], row = _cwCountryRow(cc);
   if(!f || !row) return [];
   const C = row[1];
+  _cwSayCountry(cc, C);
   return _cwMadeForList().filter(m => f[m.k]).map(m => ({
     id: 'cc_' + cc.toLowerCase() + '_' + m.id, made: true, country: cc, countryName: C,
     cat: m.cat, icon: m.icon, every: m.every, on: false, needs: 'Web research',
@@ -23003,15 +23037,22 @@ function _cwMadeForJobs(cc){
    Philippines". Only for names English writes with the article. */
 const CW_THE = new Set(['United States', 'United Kingdom', 'Philippines', 'Netherlands', 'United Arab Emirates', 'Dominican Republic']);
 function _cwThe(C){ return CW_THE.has(C) ? 'the ' + C : C; }
-function _cwFill(str, f, k, C){
-  const v = k ? String(f[k] || '') : '';
-  return String(str || '').replace(/\{C\}/g, _cwThe(C)).replace(/\{v\}/g, v).replace(/\{1\}/g, _cwNames(v, 1))
-    .replace(/\{2\}/g, _cwNames(v, 2)).replace(/\{3\}/g, _cwNames(v, 3)).replace(/\{s\}/g, _cwShort(v))
-    .replace(/\{cur\}/g, String((f && f.cur) || ''))
-    /* {f:key} / {f2:key} / {f3:key}: another of the country's facts, by name -
-       its weather service, its networks. Only used where the fact exists (see
-       _cwLocalTitle), so it never renders empty. */
-    .replace(/\{f([123]?):(\w+)\}/g, (m, n, key) => _cwNames(String((f && f[key]) || ''), +n || 1));
+function _cwFill(str, f, k, C, more){
+  const v = k ? String(f[k] || '') : '', src = String(str || '');
+  const at = Object.assign({ C:_cwThe(C), v, s:_cwShort(v), cur:String((f && f.cur) || ''), 1:_cwNames(v, 1), 2:_cwNames(v, 2), 3:_cwNames(v, 3) }, more);
+  /* {f:key} / {f2:key} / {f3:key}: another of the country's facts, by name -
+     its weather service, its networks. Only used where the fact exists (see
+     _cwLocalTitle), so it never renders empty. */
+  for(const m of src.matchAll(/\{(f([123]?):(\w+))\}/g)) at[m[1]] = _cwNames(String((f && f[m[3]]) || ''), +m[2] || 1);
+  return _en(src, at);
+}
+/* A country's name in the language of the screen, wherever a sentence has it - and
+   its facts, which are lists of names in English words: "the Agencia Tributaria",
+   "Lidl, Carrefour and Mercadona". */
+function _cwSayCountry(cc, C){
+  [C, _cwThe(C)].forEach(x => _sayAs(x, () => _regionSay(cc)));
+  Object.values(_cwFacts[cc] || {}).forEach(v => { if(typeof v !== 'string' || !/^the\s|\sthe\s|,\s|\sand\s/i.test(v)) return;
+    _sayAs(v, () => { const l = v.replace(/\bthe\s+/gi, '').split(/\s*,\s*|\s+and\s+/).filter(Boolean); return l.length < 2 ? l.join('') : new Intl.ListFormat(_loc(), { type:'conjunction' }).format(l); }); });
 }
 /* NOTHING ON A COUNTRY'S PAGE IS CALLED SOMETHING IT COULD BE CALLED ANYWHERE.
 
@@ -23198,15 +23239,16 @@ function _cwMadeMore(cc){
   if(!f || !row) return [];
   const C = row[1], low = cc.toLowerCase();
   const key = m => (m[0] && m[0].charAt(0) !== '@') ? m[0] : '';
-  const cyc = t => String(t).split('{cycle}').join(CW_FUEL_CYCLE[cc] || 'at its next review');
+  const cyc = { cycle: CW_FUEL_CYCLE[cc] || 'at its next review' };
+  _cwSayCountry(cc, C);
   const receives = (CW_POP_BOOST.find(b => b[0] === 'REMIT') || ['', ''])[1].split(' ').indexOf(cc) >= 0;
   return _cwMadeMoreList().filter(m => _cwRowFor(m, f, cc)).map(m => _cwRemitHere(m[1] === 'remit' && receives, C, f, {
     id: 'cc_' + low + '_' + m[1], made: true, country: cc, countryName: C,
     cat: m[2], icon: m[3], every: m[4] === 'monthly' ? 'weekly' : m[4], ...(_cwEveningTpl(m[6]) ? { hour: 18 } : {}), on: false, needs: 'Web research',
     ...(CW_CONNECTS[m[1]] ? { boost: CW_CONNECTS[m[1]] } : {}),
-    title: cyc(_cwFill(_cwLocalTitle(m[1], f, C, m[5]), f, key(m), C)), desc: cyc(_cwFill(m[6], f, key(m), C)), where: key(m) ? String(f[key(m)]) : C,
+    title: _cwFill(_cwLocalTitle(m[1], f, C, m[5]), f, key(m), C, cyc), desc: _cwFill(m[6], f, key(m), C, cyc), where: key(m) ? String(f[key(m)]) : C,
     asks: m[7] ? { q: _cwFill(m[7], f, key(m), C), ph: m[8] } : null,
-    prompt: cyc(_cwFill(m[9], f, key(m), C)) + ' The user is in ' + C + '. Only real, current information with sources; never invent listings, prices or dates.',
+    prompt: _cwFill(m[9], f, key(m), C, cyc) + ' The user is in ' + C + '. Only real, current information with sources; never invent listings, prices or dates.',
   }));
 }
 
@@ -23219,6 +23261,7 @@ function _cwMadeMore(cc){
 function _cwPopularJobs(cc){
   const list = _cwPopularList(); if(!list.length) return [];
   const row = cc ? _cwCountryRow(cc) : null, C = row ? row[1] : '';
+  if(C) _cwSayCountry(cc, C);
   const f = (cc && _cwFacts[cc]) || {};
   const plain = (s) => String(s || '').replace(/ (?:in|for|at the stores people in) \{C\}/g, '').replace(/\{C\}/g, '').replace(/\s{2,}/g, ' ').trim();
   /* Where a service is blocked nationwide (the same list as country-
@@ -23486,8 +23529,8 @@ function _cwTopTen(cc){
     const b = _cwBaseJob('inbox_digest');
     by.mail = { id:'top_' + low + '_inbox', top:true, section:'Mail', country:cc, countryName:C, cat:'Inbox & calendar', icon:'📬',
       on:false, needs:'Email', connectHow:m1.how, mailName:m1.name, every:'daily',
-      title:'Your ' + m1.name + ' inbox, sorted every evening',
-      desc:'Connect ' + boxNames + ' and each evening AMV lists the emails that actually need you, with a reply drafted for each. Nothing is sent without you.',
+      title:_en('Your {0} inbox, sorted every evening', m1.name),
+      desc:_en('Connect {0} and each evening AMV lists the emails that actually need you, with a reply drafted for each. Nothing is sent without you.', boxNames),
       prompt:(b.prompt || '') + ' The user is in ' + C + '.' };
   }
   if(_cwBank[cc]){
@@ -23495,16 +23538,17 @@ function _cwTopTen(cc){
     const banks = _cwNames([f.cards, f.banks].filter(Boolean).join(', '), 4);
     by.bank = { id:'top_' + low + '_cards', top:true, section:'Bank', country:cc, countryName:C, cat:'Money', icon:'🏦',
       on:false, needs:'Bank connection', every:'daily',
-      title:'Your ' + _cwNames(f.cards || f.banks, 2) + ' accounts, watched daily',
-      desc:'Link ' + banks + ' or any bank directly, read-only - balances, bills and anything unusual, straight from the bank, not from emails. AMV can never move money.',
+      title:_en('Your {0} accounts, watched daily', _cwNames(f.cards || f.banks, 2)),
+      desc:_en('Link {0} or any bank directly, read-only - balances, bills and anything unusual, straight from the bank, not from emails. AMV can never move money.', banks),
       prompt:(b.prompt || '') + ' The user is in ' + C + '.' };
   } else if(m1){
     const b = _cwBaseJob('bills_due');
     const pays = _cwNames([f.banks, f.pay].filter(Boolean).join(', '), 3);
     by.bank = { id:'top_' + low + '_bills', top:true, section:'Bank', country:cc, countryName:C, cat:'Money', icon:'🧾',
       on:false, needs:'Email', connectHow:m1.how, mailName:m1.name, every:'daily',
-      title:'Bills and payments, from your ' + m1.name,
-      desc:'Linking ' + (pays || 'a bank') + ' directly is not available in ' + C + ' yet' + (meta.bankElsewhere ? ' (it needs ' + meta.bankElsewhere + ')' : '') + ', so AMV reads the bills and statements that arrive in ' + m1.name + ' instead.',
+      title:_en('Bills and payments, from your {0}', m1.name),
+      desc:pays ? _en('Linking {0} directly is not available in {1} yet, so AMV reads the bills and statements that arrive in {2} instead.', pays, _cwThe(C), m1.name)
+        : _en('Linking a bank directly is not available in {0} yet, so AMV reads the bills and statements that arrive in {1} instead.', _cwThe(C), m1.name),
       prompt:(b.prompt || '') + ' The user is in ' + C + '.' };
   }
   if(m1 && (m1.how === 'g' || m1.how === 'ms')){
@@ -23512,8 +23556,8 @@ function _cwTopTen(cc){
     const cal = m1.how === 'g' ? 'Google Calendar' : 'Outlook Calendar';
     by.calendar = { id:'top_' + low + '_calendar', top:true, section:'Calendar', country:cc, countryName:C, cat:'Inbox & calendar', icon:'📅',
       on:false, needs:'Calendar', every:'daily',
-      title:'Tomorrow, from your ' + cal,
-      desc:'Every evening: what is on tomorrow, what clashes, and what to prepare - read from ' + cal + ', never changed.',
+      title:_en('Tomorrow, from your {0}', cal),
+      desc:_en('Every evening: what is on tomorrow, what clashes, and what to prepare - read from {0}, never changed.', cal),
       prompt:(b.prompt || '') + ' The user is in ' + C + '.' };
   }
   if(meta.classroom){
@@ -23527,7 +23571,7 @@ function _cwTopTen(cc){
     by.school = take('exams', 'School');
   }
   by.work = take('jobs', 'Work');
-  if(by.work && meta.work) by.work.desc += ' People here work in ' + meta.work + '.';
+  if(by.work && meta.work) by.work.desc = _en('New roles that fit you on {0}, each with a tailored application drafted. Nothing reaches an employer without you. People here work in {1}.', f.jobs, meta.work);
   by.groceries = take('groc', 'Groceries');
   by.shopping = take('shop', 'Shopping');
   by.government = take('tax', 'Government') || take('gov', 'Government');
