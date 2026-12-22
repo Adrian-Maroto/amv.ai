@@ -267,6 +267,7 @@ async function financeLinkStart(request, env){
   if(!user) return json({ error:'sign in first', code:'needs_auth' }, 401);
   const blocked = await guardAction(env, 'finlink:' + user.email, 10, 900, 'account link attempts');
   if(blocked) return blocked;
+  { const off = await _switchedOff(env, 'connector:bank'); if(off) return _switchRefusal(off, 'Linking a bank'); }
   if(!_finReady(env))
     return json({ error:'Bank linking is not switched on for this deployment. Add FINANCE_CLIENT_ID and FINANCE_SECRET and it works with no other change.', code:'needs_service' }, 503);
 

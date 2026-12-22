@@ -34,7 +34,7 @@ const SCREENS = {
 const look = () => {
   const out = {}, W = document.documentElement.clientWidth, back = document.documentElement.dir === 'rtl';
   const walk = (e, path) => {
-    if (/^(SCRIPT|STYLE|IFRAME|CANVAS|PRE|CODE)$/.test(e.tagName) || e.matches('.skip-link,.chome-title,.ws-hi,.logo-wm,#toast-wrap') || (back && e.matches('[dir=ltr]'))) return;
+    if (/^(SCRIPT|STYLE|IFRAME|CANVAS|PRE|CODE)$/.test(e.tagName) || e.matches('.skip-link,.chome-title,.ws-hi,.logo-wm,#toast-wrap,.vc-bar') || (back && e.matches('[dir=ltr]'))) return;
     const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return;
     const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && r.right > -5 && r.left < W + 5 && s.display !== 'inline') out[path] = [r.left, r.right, e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className.baseVal ?? e.className).trim().split(/\s+/).slice(0, 2).join('.')];
     if (e.tagName !== 'svg') [...e.children].forEach((c, i) => walk(c, path + '/' + i));
@@ -63,6 +63,13 @@ async function run(name, viewport) {
   const errors = app.errors.slice(0, 3); await app.close(); return { name, found, switches, errors };
 }
 
+/* The thin line that says a screen is on its way (.vc-bar) is measured on its own, below: it is
+   moving while the screens are read, so where its end is says nothing. Where it STARTS does. */
+{
+  const app = await bootApp({ tab: 'chat', viewport: { width: 1000, height: 700 } }), from = {};
+  for (const dir of ['ltr', 'rtl']) from[dir] = await app.page.evaluate((d) => { document.documentElement.dir = d; const b = document.getElementById('vc-bar'), w = b.parentElement.getBoundingClientRect(); b.getAnimations().forEach(a => a.cancel()); b.style.transform = 'scaleX(.3)'; const r = b.getBoundingClientRect(), o = [Math.round(r.left - w.left), Math.round(w.right - r.right)]; b.style.transform = ''; return o; }, dir);
+  section('The line on the way to a screen'); ok(from.ltr[0] === 0 && from.ltr[1] > 200 && from.rtl[1] === 0 && from.rtl[0] > 200, 'runs from where reading starts, both ways round', from); await app.close();
+}
 for (const r of await Promise.all([run('On a phone', { width: 390, height: 844 }), run('On a computer', { width: 1280, height: 860 })])) {
   section(r.name);
   for (const [k, n, bad] of r.found) ok(n > 12 && bad.length === 0, k + ': everything stands where a mirror puts it', { things: n, off: bad.slice(0, 6) });

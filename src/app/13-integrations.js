@@ -571,7 +571,7 @@ function _connHasProvider(id, scope){
 try{ window._connHasProvider=_connHasProvider; }catch(e){}
 
 /* EVERYTHING ELSE SOMEBODY IS CONNECTED TO, beside the providers' own sign-ins (_connState): a
-   service's own connector, a mailbox opened with an app password, a school, a bank. Nothing a
+   service's own connector, a mailbox opened with an app password, Telegram, a school, a bank. Nothing a
    person holds may become something they cannot see or undo, so each is a row of the same list. */
 function _connOthers(){
   const out=[], mail=_mailConnectedAccount();
@@ -579,6 +579,7 @@ function _connOthers(){
     let name=''; _appCats().forEach(c=>c.apps.forEach(a=>{ if(!name && a.how==='mail:'+mail.provider) name=a.name; }));
     out.push({ name:name||T('Email'), account:mail.address, open:['openMailInbox','','Open inbox'], off:['disconnectMail',''] });
   }
+  const bot=_telegramConnectedBot(); if(bot) out.push({ name:'Telegram', account:'@'+bot, off:['disconnectTelegram',''] });
   if(loadStr('amv_canvas')) out.push({ name:'Canvas', open:['schoolOpen','','Open my school work'], off:['disconnectIntegration','canvas'] });
   let bank=false; try{ bank=typeof AMVFinance!=='undefined' && AMVFinance.linked(); }catch(e){}
   if(bank) out.push({ name:T('Bank account'), open:['openBankLink','','Manage'] });
@@ -894,7 +895,8 @@ async function _connLoadRun(gen, before){
     if(gen !== _connGen) return _connLatest;
     _connState = { state:'done', data:d || null, err:'' };
     try{ saveStr('amv_conn_n', String(((d && d.configured && d.items) || []).length)); }catch(e){}
-    setTimeout(_connRememberH, 60);
+    /* Once now, and again when AMV's own letters are here: another face wraps the lines elsewhere. */
+    setTimeout(_connRememberH, 60); try{ document.fonts.ready.then(() => setTimeout(_connRememberH, 60)); }catch(e){}
     /* THE ROWS, NOT ONLY THE LIST. _connPaint redraws the Connected accounts
        block; the app rows below it ("✓ Connected", Disconnect) and the whole
        Settings → Connectors pane are drawn from this same answer, and were
@@ -1220,7 +1222,7 @@ function _connSavePlace(provider){
   try{
     const q = document.getElementById('int-q'), vc = document.getElementById('vc');
     sessionStorage.setItem('amv_conn_place', JSON.stringify({ at: Date.now(), provider: String(provider || ''),
-      q: q ? String(q.value || '').slice(0, 200) : '', n: document.querySelectorAll('#int-catalog .int-card').length, y: vc ? vc.scrollTop : 0, wy: window.scrollY || 0 }));
+      q: q ? String(q.value || '').slice(0, 200) : '', open: window._clOpened ? window._clOpened() : null, y: vc ? vc.scrollTop : 0, wy: window.scrollY || 0 }));
   }catch(e){}
 }
 function _connTakePlace(){
@@ -1234,10 +1236,11 @@ try{ window._connSavePlace = _connSavePlace; window._connTakePlace = _connTakePl
 function _connGoBack(){
   try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); setTab(back); }catch(e){}
 }
-async function _disconnectSaying(pending){
+async function _disconnectSaying(pending, said){
   try{
     const r = await pending;
-    toast((r && r.message) || 'Disconnected.', (r && r.revoked) ? 'success' : 'info', (r && r.revoked) ? 4000 : 9000);
+    if(said) toast(said, 'success', 6000);
+    else toast((r && r.message) || 'Disconnected.', (r && r.revoked) ? 'success' : 'info', (r && r.revoked) ? 4000 : 9000);
   }catch(e){
     toast(String((e&&e.message)||'That could not be disconnected.'),'error',7000);
   }
@@ -1643,34 +1646,40 @@ async function openMailConnect(preset, back){
 
   const chosen=preset?cat.providers.find(x=>x.id===preset):null;
   const title=(chosen&&!chosen.custom)?T('Connect {0}').replace('{0}', chosen.name):T('Connect your mailbox');
-  r.innerHTML=_mlShell(title, T('Use an app password from your mail provider - not your usual one. The steps for yours are under the box.'),
+  /* ONE MAILBOX WAS PRESSED (Dec 22): nothing to choose, so no list of fifty others. First what to do
+     at the mail provider, with the way there; then the two things to paste. */
+  const one=!!chosen && !chosen.custom && !chosen.paused;
+  const web=one && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(chosen.web||'') ? '<a class="btn bs ml-web" id="ml-web" href="https://'+escH(chosen.web)+'" target="_blank" rel="noopener noreferrer">'+escH(_tf('Open {0}', chosen.name))+'</a>' : '';
+  r.innerHTML=_mlShell(title, one?'':T('Use an app password from your mail provider - not your usual one. The steps for yours are under the box.'),
     '<div class="ml-modal ml-card">'+
-    '<label class="ml-f"><span>'+escH(T('Provider'))+'</span><select id="ml-prov">'+opts+'</select></label>'+
-    cat.providers.filter(p=>p.paused).map(p=>'<p class="mu ml-paused"><b>'+escH(p.name)+' is paused.</b> '+escH(p.paused)+'</p>').join('')+
+    (one ? '<input type="hidden" id="ml-prov" value="'+escH(chosen.id)+'"><p class="ml-setup ml-first" id="ml-setup"></p>'+web
+         : '<label class="ml-f"><span>'+escH(T('Provider'))+'</span><select id="ml-prov">'+opts+'</select></label>'+
+    cat.providers.filter(p=>p.paused).map(p=>'<p class="mu ml-paused"><b>'+escH(p.name)+' is paused.</b> '+escH(p.paused)+'</p>').join(''))+
     '<div id="ml-custom" style="display:none">'+
       '<label class="ml-f"><span>'+escH(T('IMAP server'))+'</span><input id="ml-imap" placeholder="imap.example.com" autocomplete="off"></label>'+
       '<label class="ml-f"><span>'+escH(T('SMTP server'))+'</span><input id="ml-smtp" placeholder="smtp.example.com" autocomplete="off"></label>'+
     '</div>'+
     '<label class="ml-f"><span>'+escH(T('Email address'))+'</span><input id="ml-addr" type="email" placeholder="you@example.com" autocomplete="username"></label>'+
     '<label class="ml-f"><span>'+escH(T('App password'))+'</span><input id="ml-pass" type="password" autocomplete="new-password"></label>'+
-    '<p class="ml-setup" id="ml-setup"></p>'+
+    (one?'':'<p class="ml-setup" id="ml-setup"></p>')+
     '<div class="ml-err" id="ml-err" style="display:none" role="alert"></div>'+
     '<div class="ml-foot"><button class="btn bs" id="ml-cancel" type="button">'+(back?'\u2190 '+escH(T('Back')):escH(T('Cancel')))+'</button>'+
       '<button class="btn bp" id="ml-go" type="button">'+escH(T('Connect'))+'</button></div>'+
     '</div>'+
-    '<p class="cwk-note">'+escH(T('AMV works with the mail providers of {0}+ countries over IMAP. Your password is encrypted on AMV’s server and never sent back to this browser.').replace('{0}', String(+cat.countries||20)))+'</p>');
+    '<p class="cwk-note">'+escH(one ? T('The password is encrypted on AMV’s server and never sent back to this browser. You can disconnect at any time.')
+      : T('AMV works with the mail providers of {0}+ countries over IMAP. Your password is encrypted on AMV’s server and never sent back to this browser.').replace('{0}', String(+cat.countries||20)))+'</p>');
   r.classList.add('on');
 
   const sel=$('ml-prov');
   const showSetup=()=>{
     const p=cat.providers.find(x=>x.id===sel.value);
-    const el=$('ml-setup'); if(el&&p) el.textContent=p.setup||'';
+    const el=$('ml-setup'); if(el&&p){ el.textContent=p.setup||''; _setDir(el, p.setup); }
     const cu=$('ml-custom'); if(cu) cu.style.display=(p&&p.custom)?'':'none';
   };
   /* Opened from a named row - Yahoo Mail, Naver Mail - it starts on that
      provider, so the setup sentence under it is the one for the mailbox they
      pressed. An id the list does not have leaves the first choice selected. */
-  if(preset && cat.providers.some(x=>x.id===preset)) sel.value=preset;
+  if(!one && preset && cat.providers.some(x=>x.id===preset)) sel.value=preset;
   on(sel,'change',showSetup); showSetup();
 
   /* Guarded so a click INSIDE the dialog does not close it, without using
@@ -1712,9 +1721,8 @@ async function openMailConnect(preset, back){
 
 async function disconnectMail(){
   if(!await showConfirmAsync('Disconnect this mailbox?\n\nAMV stops reading it and forgets the password. Any job that needs it will say so instead of running.')) return;
-  try{ await AMV_API.mailDisconnect(); }catch(e){}
-  await refreshMailStatus();
-  toast('Mailbox disconnected','success');
+  /* It said "disconnected" whatever the server answered, with the password still held there. */
+  await _disconnectSaying(AMV_API.mailDisconnect(), T('The mailbox is disconnected and its password is deleted here. You can delete the app password at your mail provider too.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
 }
 
@@ -1867,8 +1875,7 @@ async function openTelegramConnect(){
 window.openTelegramConnect = openTelegramConnect;
 async function disconnectTelegram(){
   if(!await showConfirmAsync('Disconnect Telegram?\n\nAMV forgets the bot token. Messages will stop arriving until you connect it again.')) return;
-  try{ await AMV_API.telegramDisconnect(); }catch(e){}
-  toast('Telegram disconnected','success');
+  await _disconnectSaying(AMV_API.telegramDisconnect(), T('Telegram is disconnected and the bot token is deleted here.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
 }
 window.disconnectTelegram = disconnectTelegram;

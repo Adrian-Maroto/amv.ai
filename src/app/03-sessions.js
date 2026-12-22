@@ -2259,7 +2259,7 @@ function setTab(t){
      to an account. */
   const _gatedTabs=['build','script','studio','dev','lab','handoff','handoffs','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
-    try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
+    try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding',integrations:'Connections',apps:'Connections',handoffs:'Handoff',prompts:'Prompt library',extensions:'Extensions'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
     return;
   }
   try{ if(t!=='team'){ sessionStorage.removeItem('amv_team_setup'); if(window.AMVTeam && AMVTeam.stopPresence) AMVTeam.stopPresence(); } }catch(e){}

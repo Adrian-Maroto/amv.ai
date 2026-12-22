@@ -283,20 +283,19 @@ const CW_SEND_WAYS = {
           ['oauth', 'microsoft', 'Outlook', 'Hotmail, Outlook.com, or Microsoft 365 at work or school', ['mail.read', 'mail.send']],
           ['mail', '', 'Another email account', 'Any other mailbox, by its server address']],
 };
-function _cwSendWays(by){ return (CW_SEND_WAYS[by] || []).filter(w => w[0] !== 'oauth' || _cwOffered(w[1])); }
+function _cwSendWays(by){ return (CW_SEND_WAYS[by] || []).filter(w => _cwWayWorks(w)); }
 /* OFFERED HERE, OR NOT A WAY (Build 26 A055). A sign-in is a way to meet a
-   job's need only when this deployment offers a tested connection for that
-   provider with that permission - the same rule Connections follows, and the
-   rule connStart enforces. The sheet used to list Gmail and Outlook whenever
-   their apps were registered, so the press reached a server that refused it.
-   A mailbox by app password stays: the server logs in and reads the inbox
-   before it keeps one, so each is verified when it is made. */
+   job's need only when the server says that connection works here - the same
+   list Connections draws. A mailbox by app password is a way only where the
+   server can keep its password safe (_CONN_OWN); it logs in and reads the
+   inbox before it keeps one, so each is proved when it is made. */
+const _cwWayWorks = (w, cap) => w[0] === 'oauth' ? _cwOffered(w[1], cap) : _CONN_OWN.indexOf('mail') >= 0;
 function _cwOffered(provider, cap){
   try{ return (_CONN_OFFER || []).some(r => r && r.provider === provider && (!cap || (r.grants || []).indexOf(cap) >= 0)); }catch(e){ return false; }
 }
 function _cwConnectWays(cap){
-  const ways = (CW_CONNECT_WAYS[cap] || []).filter(w => w[0] !== 'oauth' || _cwOffered(w[1], cap));
-  if(cap === 'mail.read'){
+  const ways = (CW_CONNECT_WAYS[cap] || []).filter(w => _cwWayWorks(w, cap));
+  if(cap === 'mail.read' && _CONN_OWN.indexOf('mail') >= 0){
     /* The country's own mailboxes next (WEB.DE in Germany, Naver in Korea),
        then any other by its IMAP address. */
     let cc = ''; try{ cc = _cwCountryGuess(); }catch(e){}
@@ -324,9 +323,9 @@ function openCrewConnect(jobId, cap, fromList){
   const m=missing[0], again=()=>openCrewConnect(j.id, m.cap, fromList);
   _cwConnectSheet({ ways:_cwConnectWays(m.cap), title:T('Connect {0}').replace('{0}', T(m.label)),
     lead:T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title),
-    /* Nothing this AMV has tested can provide it: said, not a list of
-       buttons that would each be refused. */
-    none:T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)),
+    /* Nothing set up here can provide it: said, not a list of buttons that
+       would each be refused. */
+    none:T('This AMV cannot connect {0} yet, so this job cannot run here.').replace('{0}', T(m.label)),
     caps:[m.cap], again, back:fromList ? ()=>{ try{ cwNeeds(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } } : null,
     /* Remembered BEFORE leaving: the sign-in is a navigation away, and the
        point of coming back is to finish turning this job on. */

@@ -37,8 +37,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'inboxfill.harness.mjs');
 writeFileSync(harness, src +
-  '\nexport { _sendEmail, _emailBudgetOk, EMAIL_DAY_CAP, DB, runDueAutomations };\n' +
-  '\nexport { default as worker } from "./inbox.harness.mjs";\n'.replace(/^.*$/, ''));
+  '\nexport { _sendEmail, _emailBudgetOk, EMAIL_DAY_CAP, DB, runDueAutomations };\n');
 const W = await import(harness + '?t=' + Date.now());
 const worker = W.default;
 

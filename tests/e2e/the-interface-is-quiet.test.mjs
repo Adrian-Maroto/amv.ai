@@ -41,8 +41,8 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
       if (!answer && px > (e.closest('.pl2') ? 26.1 : 20.1)) out.push(['large', who, px]);
       if (px < 10.9) out.push(['tiny', who, px]);
       if (!answer && !/^"?Inter"?/.test(c.fontFamily) && !/^var|JetBrains/.test(c.fontFamily)) out.push(['typeface', who, c.fontFamily.split(',')[0]]);
-      /* A heading in disguise: a few small grey words, no full stop, with the thing they head right under them. */
-      if (answer || px > 12.6 || lum(c.color) > 205 || own.length > 44 || own.split(' ').length > 6 || /[.!?…:]$/.test(own) || !/\p{L}{3}/u.test(own)) continue;
+      /* A heading in disguise: a few small grey words, no full stop, with the thing they head right under them. An address is not one. */
+      if (answer || px > 12.6 || lum(c.color) > 205 || own.length > 44 || own.split(' ').length > 6 || own.includes('@') || /[.!?…:]$/.test(own) || !/\p{L}{3}/u.test(own)) continue;
       if (e.closest('button,a,label,summary,td,th,option,select,input,textarea,[role=button],[role=menuitem],time') || c.display === 'inline' || NOTE.test(String(e.className))) continue;
       let n = next(e); if (!n && e.parentElement && e.parentElement.children.length === 1) n = next(e.parentElement);
       if (!n) continue; const a = e.getBoundingClientRect(), b = n.getBoundingClientRect();

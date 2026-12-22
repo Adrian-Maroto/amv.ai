@@ -19466,3 +19466,93 @@ body.sb-rail #sb #hist-header{display:none!important}
 [dir="rtl"] .vc-bar{ transform-origin:100% 50%; }
 .wait{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
 @media (prefers-reduced-motion:reduce){ .vc-load-m{ animation:none; } }
+
+/* ══ LAYER A591 - CONNECTIONS: ONE LIST ══ (owner, Dec 22, queue 43 and 48)
+   A heading per category and boxes under it, as many to a row as fit: a mark, the name, one
+   line and a small Connect. The search is as wide as the page. What somebody is connected to
+   stands above, the same rows here and in Settings. "Your computer" folds beside the title. */
+.vi-conn .int2-top{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
+.vi-conn .int2-top .int2-h{flex:1 1 auto;margin:0}
+#app .vi-conn .conn-machine{flex:0 1 auto;margin:0!important;border:0;background:none;border-radius:0}
+#app .vi-conn .conn-machine[open]{flex:1 0 100%}
+#app .vi-conn .conn-machine > summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:32px;padding:0 var(--sp-2);margin-inline-end:calc(-1 * var(--sp-2));border-radius:var(--r-sm);cursor:pointer;list-style:none}
+#app .vi-conn .conn-machine > summary:hover{background:var(--s2)}
+#app .vi-conn .conn-machine > summary::after{content:'';width:6px;height:6px;margin-inline-start:2px;border:solid var(--mu);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#app .vi-conn .conn-machine[open] > summary::after{transform:translateY(1px) rotate(225deg)}
+#app .vi-conn .conn-machine-t{font-size:var(--t-sm);font-weight:500;color:var(--tx)}
+#app .vi-conn .conn-machine-s{font-size:var(--t-sm);color:var(--mu)}
+#app .vi-conn .conn-machine-b{margin-top:var(--sp-3)}
+.vi-conn .int-find{position:relative;margin:var(--sp-4) 0 var(--sp-5)}
+.vi-conn .int-find > svg{position:absolute;inset-inline-start:14px;top:50%;margin-top:-8px;color:var(--mu);pointer-events:none}
+.vi-conn .int-q{max-width:none;padding-inline-start:40px;border-radius:var(--r-md);font-size:var(--t-md)}
+.vi-conn .conn-sec-h{margin:0 0 var(--sp-2);font-size:var(--t-md);font-weight:500;color:var(--tx)}
+.cnl-sec{margin:0 0 var(--sp-7)}
+.cnl-h{margin:0 0 var(--sp-3);font-size:var(--t-lg);font-weight:500;line-height:1.4;color:var(--tx)}
+.cnl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:10px}
+.cnl-row{box-sizing:border-box;display:flex;align-items:center;gap:10px;min-width:0;min-height:64px;padding:var(--sp-2) var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);content-visibility:auto;contain-intrinsic-size:auto 64px}
+.cnl-row > .int-mono{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-md);font-size:var(--t-md);font-weight:500;background:hsl(var(--mono-h,220) 45% 50% / .18);color:hsl(var(--mono-h,220) 60% 84%)}
+body.light .cnl-row > .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
+.cnl-txt{flex:1 1 0;min-width:0}
+.cnl-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--t-md);font-weight:500;line-height:1.35;color:var(--tx)}
+.cnl-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--t-sm);line-height:1.4;color:var(--mu)}
+.cnl-site{display:block;white-space:nowrap;text-overflow:ellipsis}
+.cnl-go{flex:none;min-height:32px;padding:0 14px;border:1px solid var(--bdl);border-radius:var(--r-pill);background:none;color:var(--tx);font-size:var(--t-sm);font-weight:500;cursor:pointer}
+.cnl-go:hover{background:var(--s2)}
+.cnl-go[disabled]{color:var(--mu);cursor:default}
+.cnl-on{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:var(--t-sm);color:var(--mu)}
+.cnl-on svg{color:var(--grn-txt)}
+.cnl-place{grid-column:1/-1;margin:var(--sp-4) 0 0;font-size:var(--t-md);font-weight:500;color:var(--tx)}
+.cnl-more{display:flex;margin:var(--sp-3) 0 0}
+.cnl-none{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;font-size:var(--t-md);color:var(--mu)}
+.cnl-none p{margin:0}
+/* Connected accounts: one list with a hairline between them, wherever it is shown. */
+.conn-body .conn-grid{display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);overflow:hidden}
+.conn-body .conn-grid .conn-row{flex-wrap:nowrap!important;width:auto!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:var(--sp-3) var(--sp-4)!important}
+.conn-body .conn-grid .conn-row + .conn-row{border-top:1px solid var(--bd)!important}
+.conn-body .conn-grid .conn-row.broken{flex-wrap:wrap!important;box-shadow:inset 3px 0 0 var(--red)!important}
+[dir=rtl] .conn-body .conn-grid .conn-row.broken{box-shadow:inset -3px 0 0 var(--red)!important}
+.conn-body .conn-row.broken .conn-main{flex:1 1 0!important;min-width:calc(100% - 36px - var(--sp-3))!important}
+.conn-body .conn-row.broken .conn-acts{flex:0 0 calc(100% - 36px - var(--sp-3));margin:0;margin-inline-start:calc(36px + var(--sp-3))!important;padding:0!important}
+.conn-body .conn-acts{flex-direction:row!important;align-items:center!important;gap:var(--sp-3)!important}
+.conn-body .conn-tile{display:grid;flex:none;width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:var(--r-md)!important;background:none!important;overflow:hidden}
+.conn-body .conn-tile .int-mono{display:grid;place-items:center;width:100%;height:100%;font-weight:500;background:hsl(var(--mono-h,220) 45% 50% / .18);color:hsl(var(--mono-h,220) 60% 84%)}
+body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
+.conn-body .conn-open{min-height:32px;padding:0 var(--sp-3);border-radius:var(--r-pill);font-size:var(--t-sm)}
+.cpk-whose{margin-top:var(--sp-2)}
+/* A mailbox: what to do at the provider, the way there, then what to paste. */
+.cwk .ml-first{margin:0 0 var(--sp-3);padding:0;border:0;background:none;color:var(--tx);font-size:var(--t-md);line-height:1.6}
+.cwk .ml-web{display:inline-flex;align-items:center;margin:0 0 var(--sp-5);text-decoration:none}
+#app .vi-conn .conn-machine:not([open]) > .conn-machine-b{display:none}
+@media (max-width:760px),(pointer:coarse){
+  /* A 44-pixel target that looks like the small button it is. */
+  .cnl-go{position:relative;min-height:44px;border-color:transparent}
+  .cnl-go::before{content:'';position:absolute;inset:5px 0;border:1px solid var(--bdl);border-radius:var(--r-pill)}
+  .cnl-go:hover{background:none}
+  .conn-body .conn-open{min-height:44px;padding:0 var(--sp-4)}
+  #app .vi-conn .conn-machine > summary{min-height:44px}
+}
+@media (max-width:480px){#app .vi-conn .conn-machine:not([open]) .conn-machine-s{display:none}}
+@media (max-width:560px){
+  .conn-body .conn-grid .conn-row{flex-wrap:wrap!important}
+  .conn-body .conn-row .conn-main{flex:1 1 0!important;min-width:calc(100% - 36px - var(--sp-3))!important}
+  .conn-body .conn-row .conn-acts{flex:0 0 calc(100% - 36px - var(--sp-3));margin:0;margin-inline-start:calc(36px + var(--sp-3))!important;padding:0!important}
+}
+
+/* ══ LAYER A592 - WHAT A VISITOR CAN READ ══ (Dec 22)
+   Four quiet links at the foot of the start screen, for somebody without an account. Where the
+   window is too low to hold them apart from the box, they follow the chips instead. */
+.chome-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--sp-4);margin:0;padding:0 var(--sp-4) var(--sp-3);position:absolute;inset-inline:0;bottom:0}
+#cv:not(.cv-home) .chome-legal{display:none}
+.chome-legal button{background:none;border:0;padding:var(--sp-1) 0;min-height:28px;font:400 var(--t-sm)/1.4 var(--fn);color:var(--mu);cursor:pointer}
+.chome-legal button:hover{color:var(--tx)}
+@media (max-width:760px){.chome-legal{gap:0 var(--sp-2);padding-bottom:var(--sp-1)}.chome-legal button{min-height:44px}}
+/* A low window holds two of them: the Usage Policy is linked from the Terms, and both of the
+   others are in Settings, under About. */
+@media (max-height:700px){.chome-legal{position:static;margin-top:var(--sp-2);padding-bottom:0}.chome-legal button:nth-child(n+3){display:none}}
+@media (max-height:600px) and (max-width:760px){.chome-legal{display:none}}
+/* The policy, inside the cookie question's own sentence: a word to read, and a thumb's height to press. */
+.cc-why{display:inline;background:none;border:0;margin:-13px -4px;padding:13px 4px;font:inherit;color:var(--accent-txt);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+/* On the narrowest phone the longer words of another language take a second row, not the space past the edge. */
+@media (max-width:360px){.cc-actions{flex-wrap:wrap}}
+/* Nobody signed in, nothing to notify: the bell carries `hidden`, and its own display drew it anyway. */
+.notif-btn[hidden]{display:none!important}

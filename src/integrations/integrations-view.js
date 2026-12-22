@@ -579,21 +579,25 @@ let _taskCat=null;
 
 /* ══ CONNECTIONS (owner, Dec 22, queue 43) ══════════════════════════════════
 
-   "Connections doesn't show anything ... it should show everything, the most popular ones
-   worldwide first, and then when you press see more and scroll down you see more, different
-   country ones. You should be able to search, and every single possible integration pops up.
-   You press connect, it goes to the website, it says are you going to allow AMV to do this?
-   Yes. And then it sends them back and says connected."
+   "It's like email, money, home, housing, these categories, and then the boxes below. You only
+   see the main ones, and then you press see more, then you see hundreds, and as you scroll down
+   you're seeing things from Germany, from Spain, from China, from the US, from Mexico, Italy. And
+   make sure that these are actually connected: you could literally click it, it sends you to the
+   website, you connect. And it has to be the most popular ones that you could possibly connect."
 
-   So: one list with no topics and no country to choose. AMV's own connections (what the
-   server says is set up here, _CONN_OFFER) and every service on the public register that
-   lets an app connect (connections.json, built from data/connectors.json), together, in the
-   order the world uses them. Twenty-four, See more, and then the next ones as they are
-   scrolled to. After what the world uses come the services a single country uses, under that
-   country's name, the visitor's first. The search looks through all of it.
-   How the order is made: scripts/connections.mjs, docs/RESEARCH.md. */
-const CONN_FIRST = 24, CONN_STEP = 48;
-let _clOwn = {}, _clList = [], _clHere = false, _clP = null, _clWaited = false, _clN = CONN_FIRST, _clRowsNow = [], _clEye = null;
+   So: a heading per category, the dozen the world uses most under it, and See more, which opens
+   the rest of that category in place - what the world uses first, then what each country uses,
+   the visitor's first. Everything here can be connected by pressing it: AMV's own connections
+   (what the server says is set up, _CONN_OFFER) and every service on the public register that lets
+   an app sign somebody in (connections.json, built from data/connectors.json). Nothing else is
+   listed. The search looks through all of it. How the order is made: scripts/connections.mjs,
+   docs/RESEARCH.md. */
+const CONN_STEP = 48;
+const _clFirst = () => window.innerWidth <= 760 ? 8 : 12;
+let _clOwn = {}, _clList = [], _clRanked = 1e6, _clHere = false, _clP = null, _clWaited = false, _clEye = null;
+/* How many of each category are on the screen, for the ones somebody opened. Kept while the page
+   is, so a list that was opened is still open after connecting something in it. */
+const _clOpen = new Map();
 function _clLoad(){
   if(_clP) return _clP;
   _clP = fetch('connections.json').then(r => r.ok ? r.json() : null).then(d => {
@@ -601,26 +605,41 @@ function _clLoad(){
     const taken = new Set(Object.values(d.own)); let p = 0;
     _clList = d.list.filter(x => Array.isArray(x) && /^x-[a-z0-9-]{3,36}$/.test(x[0]) && x[1] && /^[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(x[2])).map(x => {
       while(taken.has(p)) p++;
-      return { id: x[0], name: String(x[1]).slice(0, 60), site: x[2], at: String(x[3] || x[2]), cc: String(x[4] || '').split(' ').filter(Boolean), p: p++ }; });
-    _clOwn = d.own; return (_clHere = true);
+      return { id: x[0], name: String(x[1]).slice(0, 60), site: x[2], at: String(x[3] || x[2]), cc: /^[A-Z]{2}$/.test(x[4]) ? x[4] : '', t: String(x[5] || 'more'), p: p++ }; });
+    _clOwn = d.own; if(Number.isInteger(d.ranked)) _clRanked = d.ranked; return (_clHere = true);
   }).catch(e => { _clP = null; try{ console.warn('[AMV] the list of services could not be read', e); }catch(_){} return false; });
   return _clP;
 }
 const _clFold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-/* Everything that can be connected here, in order. A row is { id, name, sub, site, at, p, g }:
-   `g` is the country it is listed under, '' for what the world uses. */
+/* Everything that can be connected here. A row is { id, name, sub, site, at, p, t, g }: `p` its place
+   by how much the world uses it, `t` its category (13c-app-catalog.js), `g` the country it is
+   for - '' for what the world uses, '-' for one of every country's that is not in the report. */
 function _clRows(){
-  const words = new Map(); _appCats().forEach(c => c.apps.forEach(a => { const id = _appRegId(a); if(!words.has(id)) words.set(id, []); words.get(id).push(a); }));
+  const words = new Map(); _appCats().forEach(c => c.apps.forEach(a => { const id = _appRegId(a); if(!words.has(id)) words.set(id, []); words.get(id).push(Object.assign({ t: c.id }, a)); }));
   const own = (_CONN_OFFER || []).map(f => { const w = words.get(f.id) || [], p = _clOwn[f.id];
-    return { id: f.id, name: f.product, sub: (w[0] && w[0].desc) || '', site: '', at: f.consent || '', offer: f, p: Number.isInteger(p) ? p : 1e6, g: '',
+    return { id: f.id, name: f.product, sub: (w[0] && w[0].desc) || '', site: '', at: f.consent || '', offer: f, p: Number.isInteger(p) ? p : 1e6, t: (w[0] && w[0].t) || 'more', g: '',
              also: (f.aliases || []).concat(w.map(a => a.name)) }; });
-  const here = (() => { try{ return _cwCountryGuess() || ''; }catch(e){ return ''; } })();
-  const listed = !_CONN_LISTED ? [] : _clList.map(x => ({ id: x.id, name: x.name, sub: '', site: x.site, at: x.at, listed: true, p: x.p, also: [],
-    g: x.cc.length ? (x.cc.indexOf(here) >= 0 ? here : x.cc[0]) : '' }));
-  /* The countries after the world: the visitor's own, then by how many services each has. */
-  const n = {}; listed.forEach(r => { if(r.g) n[r.g] = (n[r.g] || 0) + 1; });
-  const turn = (g) => !g ? 0 : g === here ? 1 : 2 + (1 - n[g] / 1e4);
-  return own.concat(listed).sort((a, b) => turn(a.g) - turn(b.g) || (a.g < b.g ? -1 : a.g > b.g ? 1 : a.p - b.p));
+  /* AMV's own two ways in: a mailbox with an app password, one box each, under the country it is
+     used in; and a bank. A mailbox the list has no place for is one AMV is not connecting now. */
+  if(_CONN_OWN.indexOf('mail') >= 0) _appCats().forEach(c => c.apps.forEach(a => { const p = _clOwn[a.how];
+    if(/^mail:/.test(a.how || '') && Number.isInteger(p)) own.push({ id: a.how, name: a.name, sub: a.desc || 'With an app password', site: '', at: '', p, t: c.id, g: AMV_MAIL_CC[a.how.slice(5)] || '', also: [], way: 'mail' }); }));
+  if(_CONN_OWN.indexOf('bank') >= 0) own.push({ id: 'bank', name: T('Your bank'), sub: 'Balances and payments, read only', site: '', at: '', p: -1, t: 'money', g: '', also: ['bank account'], way: 'bank' });
+  const listed = !_CONN_LISTED ? [] : _clList.map(x => ({ id: x.id, name: x.name, sub: '', site: x.site, at: x.at, listed: true, p: x.p, t: x.t, also: [], g: x.cc || (x.p < _clRanked ? '' : '-') }));
+  return own.concat(listed);
+}
+/* The categories that have something in them, in the order the catalogue is written (mail first).
+   Inside one, `h` is the heading a box stands under: '' for what the world uses, first; the visitor's
+   country; each other country with three or more, the ones with most first; '+' for the countries with
+   one or two, together, where each box says its country; and '-' for the rest. */
+function _clTopics(){
+  const here = (() => { try{ return _cwCountryGuess() || ''; }catch(e){ return ''; } })(), by = {};
+  _clRows().forEach(r => { (by[r.t] = by[r.t] || []).push(r); });
+  const names = _appCats().map(c => [c.id, T(String(c.t).replace(/&amp;/g, '&'))]).concat([['more', T('More services')]]);
+  return names.filter(([id]) => by[id]).map(([id, name]) => {
+    const n = {}; by[id].forEach(r => { n[r.g] = (n[r.g] || 0) + 1; });
+    by[id].forEach(r => { r.h = !r.g || r.g === '-' || r.g === here || n[r.g] > 2 ? r.g : '+'; });
+    const turn = (h) => !h ? 0 : h === here ? 1 : h === '+' ? 3 : h === '-' ? 4 : 2 - n[h] / 1e4;
+    return { id, name, rows: by[id].sort((a, b) => turn(a.h) - turn(b.h) || (a.h < b.h ? -1 : a.h > b.h ? 1 : a.p - b.p)) }; });
 }
 function _clById(id){ return _clRows().find(r => r.id === id) || null; }
 /* What was typed, against the name, the other names people call it (Hotmail finds Outlook) and
@@ -633,51 +652,85 @@ function _clFind(q){
     const s = r.site && (r.site === host || r.site.split('.')[0] === w) ? 0 : r.site && host.length > 2 && r.site.indexOf(host) >= 0 ? 4 : 9;
     return Math.min(s, ...m);
   };
-  return _clRows().map(r => [near(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => Object.assign(x[1], { g: '' }));
+  return _clRows().map(r => [near(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => x[1]);
 }
 /* Connected already, for what this card is about - a Google sign-in that reads the calendar is
    not a connected Gmail (B23-19); 'off' when it was connected and stopped working. */
 function _clState(r){
   const slug = r.listed ? r.id : /^r:/.test(r.id) ? r.id.slice(2) : '';
   if(slug){ const st = _rmcpStateOf(slug); return !st || !st.connected ? '' : st.broken ? 'off' : 'on'; }
+  if(r.way === 'mail'){ const m = _mailConnectedAccount(); return m && 'mail:' + m.provider === r.id ? 'on' : ''; }
+  if(r.way === 'bank'){ try{ return AMVFinance.linked() ? 'on' : ''; }catch(e){ return ''; } }
   return _connHasProvider(r.offer.provider, (r.offer.grants || [])[0]) ? 'on' : '';
 }
 const _clTick = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-/* A mark, the name, one line, and one thing to press. A service AMV has not described says whose
-   it is instead - its web address, which is also what somebody should check. */
-function _clRowHTML(r){
-  const st = _clState(r);
-  return '<div class="int-card" data-conn="' + escH(r.id) + '">' +
-    '<div class="int-ic">' + _appMarkHTML(r.name) + '</div>' +
-    '<div class="int-body"><div class="int-name" data-no-i18n>' + escH(r.name) + '</div>' +
-      (r.sub ? '<div class="int-desc">' + escH(T(r.sub)) + '</div>' : '<div class="int-desc" data-no-i18n dir="ltr">' + escH(r.site || r.at) + '</div>') + '</div>' +
-    '<div class="int-act">' + (st === 'on' ? '<span class="int-ok">' + _clTick + escH(T('Connected')) + '</span>'
-      : '<button class="btn int-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '" aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(st ? 'Reconnect' : 'Connect')) + '</button>') + '</div></div>';
+/* A mark, the name, one line, and one thing to press. The line says what it is; where AMV has no
+   words for it, its web address, which is also what somebody should check; and for a country's own,
+   the country, unless the heading above says it. */
+function _clRowHTML(r, open){
+  const st = _clState(r), from = r.g && r.g !== '-' && !(open && r.h === r.g) ? _clCountry(r.g) : '';
+  return '<div class="cnl-row" data-conn="' + escH(r.id) + '">' + _appMarkHTML(r.name) +
+    '<div class="cnl-txt"><div class="cnl-name" data-no-i18n>' + escH(r.name) + '</div>' +
+      (from ? '<div class="cnl-sub" data-no-i18n>' + escH(from) + '</div>' : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub)) + '</div>' : '<div class="cnl-sub cnl-site" data-no-i18n><bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +
+    (st === 'on' ? '<span class="cnl-on">' + _clTick + escH(T('Connected')) + '</span>'
+      : '<button class="cnl-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '" aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(st ? 'Reconnect' : 'Connect')) + '</button>') + '</div>';
 }
-function _clPart(from, to){
-  return _clRowsNow.slice(from, to).map((r, i) => { const was = _clRowsNow[from + i - 1];
-    return (r.g && (!was || was.g !== r.g) ? '<h3 class="int-place">' + escH(_tf('Used most in {0}', _clCountry(r.g))) + '</h3>' : '') + _clRowHTML(r); }).join('');
+/* Boxes `from` to `to` of one list, under their headings once the category is open. In the first
+   dozen a heading over one box would be more heading than box. */
+function _clPart(rows, from, to, open){
+  return rows.slice(from, to).map((r, i) => { const was = rows[from + i - 1];
+    return (open && r.h && (!was || was.h !== r.h) ? '<h4 class="cnl-place">' + escH(r.h === '+' ? T('Other countries') : r.h === '-' ? T('More') : _clCountry(r.h)) + '</h4>' : '') + _clRowHTML(r, open); }).join('');
 }
 function _clCountry(cc){ try{ return new Intl.DisplayNames([_loc()], { type: 'region' }).of(cc) || cc; }catch(e){ return cc; } }
-function _connListHTML(){
-  const q = _intQ.trim(); _clRowsNow = q ? _clFind(q) : _clRows();
-  const n = _clRowsNow.length;
-  if(!n) return '<div class="int-none-box" role="status"><p class="int-none">' + escH(q ? _tf('Nothing called “{0}” can be connected yet.', q) : T('Connecting accounts is not switched on here yet.')) + '</p>' +
-    (q ? '<button class="btn bs" type="button" data-dact="intClearSearch">' + escH(T('Clear search')) + '</button>' : '') + '</div>';
-  return (q ? '<p class="sr-only" role="status">' + escH(_tf('{0} found', n.toLocaleString(_loc()))) + '</p>' : '') +
-    '<div class="int-list">' + _clPart(0, _clN) + '</div>' +
-    (n > _clN ? '<div class="int-more"><button class="btn int-seemore" type="button" id="int-more" data-dact="connMore">' + escH(T('See more')) + '</button></div>' : '');
+/* What is under one heading: its boxes, and the way to more of them or back to fewer. */
+function _clSection(t){
+  const first = _clFirst(), n = Math.min(t.rows.length, _clOpen.get(t.id) || first), left = t.rows.length - n;
+  const say = (words, label, act) => '<div class="cnl-more"><button class="btn bs" type="button" data-dact="' + act + '" data-darg="' + escH(t.id) + '" aria-label="' + escH(label) + '">' + escH(words) + '</button></div>';
+  return '<div class="cnl">' + _clPart(t.rows, 0, n, _clOpen.has(t.id)) + '</div>' +
+    (left > 0 ? say(T('See more'), _tf('See more in {0}', t.name), 'connMore') : t.rows.length > first ? say(T('Show fewer'), _tf('Show fewer in {0}', t.name), 'connFewer') : '');
 }
-/* SEE MORE ADDS, AND THEN SCROLLING DOES. The rows go under the ones already there, so nothing
-   above moves and a keyboard goes on to the first new one (_moreRows). After the first press the
-   next ones are added a little before the end of the list is reached. */
-function connMore(){
-  const b = $('int-more'), list = document.querySelector('#int-catalog .int-list'); if(!b || !list) return;
-  const from = _clN; _clN += CONN_STEP;
-  _moreRows(list, null, b, _clPart(from, _clN), _clRowsNow.length - _clN);
-  if(_clEye) _clEye.disconnect();
-  const next = $('int-more');
-  if(next && typeof IntersectionObserver === 'function'){ _clEye = new IntersectionObserver((es) => { if(es.some(e => e.isIntersecting)) connMore(); }, { root: _appScroller(next), rootMargin: '0px 0px 700px 0px' }); _clEye.observe(next); }
+function _connListHTML(){
+  const q = _intQ.trim();
+  if(q){
+    const rows = _clFind(q);
+    return !rows.length
+      ? '<div class="cnl-none" role="status"><p>' + escH(_tf('Nothing called “{0}” can be connected yet.', q)) + '</p><button class="btn bs" type="button" data-dact="intClearSearch">' + escH(T('Clear search')) + '</button></div>'
+      : '<p class="sr-only" role="status">' + escH(_tf('{0} found', rows.length.toLocaleString(_loc()))) + '</p>' + _clSection({ id: '', name: q, rows });
+  }
+  const topics = _clTopics();
+  if(!topics.length) return '<div class="cnl-none" role="status"><p>' + escH(T('Connecting accounts is not switched on here yet.')) + '</p></div>';
+  return topics.map(t => '<section class="cnl-sec" data-topic="' + escH(t.id) + '"><h3 class="cnl-h">' + escH(t.name) + '</h3>' + _clSection(t) + '</section>').join('');
+}
+const _clBox = (id) => id ? document.querySelector('#int-catalog [data-topic="' + String(id).replace(/["\\]/g, '') + '"]') : document.getElementById('int-catalog');
+const _clOf = (id) => id ? _clTopics().find(t => t.id === id) : { id: '', name: _intQ, rows: _clFind(_intQ) };
+/* SEE MORE ADDS, AND THEN SCROLLING DOES. The boxes go under the ones already there, so nothing
+   above moves and a keyboard goes on to the first new one (_moreRows). After the press the next
+   ones are added a little before the end of that category is reached. */
+function connMore(id){
+  const t = _clOf(id), box = _clBox(id), list = box && box.querySelector('.cnl'), b = box && box.querySelector('.cnl-more button'); if(!t || !list || !b) return;
+  const was = _clOpen.get(id), from = was || _clFirst(), to = from + CONN_STEP; _clOpen.set(id, to);
+  if(was) _moreRows(list, null, b, _clPart(t.rows, from, to, true), t.rows.length - to);
+  else {
+    /* The first press: the dozen on the screen take their countries' names too, and a keyboard goes
+       on to the first box that was not there. */
+    const held = document.activeElement === b; list.innerHTML = _clPart(t.rows, 0, to, true); if(to >= t.rows.length) b.parentElement.remove();
+    if(held){ const k = list.querySelectorAll('.cnl-row')[from], go = k && k.querySelector('button'); if(go) go.focus({ preventScroll: true }); }
+  }
+  if(to >= t.rows.length && id){ const again = document.createElement('template'); again.innerHTML = _clSection(t); const m = again.content.querySelector('.cnl-more'); if(m) box.append(m); }
+  _clWatch(id);
+}
+/* The end of the category that was opened last is watched; nearing it opens a little more. */
+function _clWatch(id){
+  if(_clEye){ _clEye.disconnect(); _clEye = null; }
+  const box = _clBox(id), b = box && box.querySelector('[data-dact="connMore"]'); if(!b || typeof IntersectionObserver !== 'function') return;
+  _clEye = new IntersectionObserver((es) => { if(es.some(e => e.isIntersecting)) connMore(id); }, { root: _appScroller(b), rootMargin: '0px 0px 700px 0px' }); _clEye.observe(b);
+}
+/* Back to the first dozen, with the category's heading where the eye is. */
+function connFewer(id){
+  const box = _clBox(id), t = _clOf(id); if(!box || !t) return;
+  _clOpen.delete(id); if(_clEye){ _clEye.disconnect(); _clEye = null; }
+  const h = box.querySelector('.cnl-h'); box.innerHTML = (h ? h.outerHTML : '') + _clSection(t);
+  box.scrollIntoView({ block: 'start' }); const b = box.querySelector('.cnl-more button'); if(b) b.focus({ preventScroll: true });
 }
 /* CONNECT GOES TO THE SERVICE. Its own page says what AMV asks for and asks for the yes, so
    nothing of AMV's stands in between - except for a service AMV has never used itself, where one
@@ -687,22 +740,24 @@ let _clGoing = '';
 async function connGo(id){
   const r = _clById(id); if(!r || _clGoing) return;
   if(_intNeedsAccount(r.name)) return;
+  if(r.way === 'mail') return openMailConnect(id.slice(5));
+  if(r.way === 'bank') return openBankLink();
   if(r.listed) return _connScopePick({ name: r.name, scopes: [] }, { product: r.name, consent: r.at, site: r.site, listed: true }, () => rmcpConnect(r.id, true));
-  const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .int-go'), was = b && b.textContent;
+  const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .cnl-go'), was = b && b.textContent;
   _clGoing = id; if(b){ b.disabled = true; b.textContent = T('Opening…'); b.setAttribute('aria-busy', 'true'); }
   let leaving = false;
-  try{ leaving = (/^r:/.test(id) ? await rmcpConnect(id.slice(2)) : await connStartNow(r.offer)) === undefined; }
+  try{ leaving = (/^r:/.test(id) ? await rmcpConnect(id.slice(2)) : await connAddWhenReady(r.offer.provider, r.offer)) === undefined; }
   finally{ if(!leaving){ _clGoing = ''; if(b && b.isConnected){ b.disabled = false; b.textContent = was; b.removeAttribute('aria-busy'); } } }
 }
 /* Back from the service with the browser's Back button: the page is shown as it was left, with a
    button still saying it is opening. */
 window.addEventListener('pageshow', (e) => { if(e.persisted && _clGoing){ _clGoing = ''; if(S.tab === 'integrations') _paintIntegrations(); } });
-try{ window._clLoad = _clLoad; window._clFind = _clFind; window._clById = _clById; window.connGo = connGo; window.connMore = connMore; }catch(e){}
+try{ window._clLoad = _clLoad; window._clRows = _clRows; window._clFind = _clFind; window._clById = _clById; window.connGo = connGo; window.connMore = connMore; window.connFewer = connFewer; window._clOpened = () => Object.fromEntries(_clOpen); }catch(e){}
 
 let _intQ = '';
 /* Redraw only the list for what was typed; the box is never drawn again under the typing. */
 function _intSearch(q){
-  _intQ = String(q || ''); _clN = CONN_FIRST;
+  _intQ = String(q || ''); _clOpen.delete('');
   const cat = document.getElementById('int-catalog'); if(!cat) return;
   if(_clEye){ _clEye.disconnect(); _clEye = null; }
   cat.innerHTML = _connListHTML();
@@ -748,8 +803,6 @@ function renderIntegrationsView(){
       + connectorDirectoryHTML() + '</div></div>';
     try{ _cdirWireFind&&_cdirWireFind(); }catch(e){}
     try{ _wireIntegrationCatalog(vc); }catch(e){}
-    const sq = (typeof window._cdirSearchQ === 'function') ? window._cdirSearchQ() : '';
-    if(sq) _ccReady().then(ok => { if(ok && window.ccSearchServices) window.ccSearchServices(sq); });
     return;
   }
   vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn">' + _intHeadHTML(_connMachineHTML()) +
@@ -765,7 +818,7 @@ function renderIntegrationsView(){
   const pl = _connTakePlace();
   if(pl){
     if(pl.q){ if(q) q.value = pl.q; _intSearch(pl.q); }
-    if(pl.n > _clN){ _clN = pl.n; const cat = $('int-catalog'); if(cat) cat.innerHTML = _connListHTML(); }
+    if(pl.open){ Object.entries(pl.open).forEach(([k, n]) => _clOpen.set(k, n)); $('int-catalog').innerHTML = _connListHTML(); }
     requestAnimationFrame(()=>{ try{ if(pl.y && vc) vc.scrollTop=pl.y; if(pl.wy) window.scrollTo(0, pl.wy); }catch(e){} });
   }
   const d = vc.querySelector('details.conn-machine');

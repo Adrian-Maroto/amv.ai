@@ -25,10 +25,6 @@ import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { authObjectOp } from '../lib/auth-object.mjs';
 import { withAuthOnly } from '../lib/auth-object.mjs';
-import { allIds } from '../lib/offer.mjs';
-/* Every register id tested on this deployment (Build 26 audit A009): this suite
-   is about what a connection does once it is offered. */
-const VERIFIED = await allIds();
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -56,7 +52,6 @@ function mkEnv() {
       return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j'.repeat(40), ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
     CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with',
-    CONNECT_VERIFIED: VERIFIED,
   }, SECRETS);
 }
 const call = async (env, path, body, t) => {

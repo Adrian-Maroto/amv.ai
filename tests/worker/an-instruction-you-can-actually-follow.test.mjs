@@ -25,7 +25,7 @@ const ROOT = join(__dir, '..', '..');
 const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 const toml = readFileSync(join(ROOT, 'wrangler.toml'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
-const harness = join(__dir, '.build', 'readiness.harness.mjs');
+const harness = join(__dir, '.build', 'instruction.harness.mjs');
 writeFileSync(harness, src + `
 export { _readinessReport, WORKER_NAME };
 `);

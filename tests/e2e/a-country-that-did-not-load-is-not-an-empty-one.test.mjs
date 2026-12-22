@@ -38,7 +38,7 @@ section('Connections does not depend on a country file at all');
   const r = await page.evaluate(async () => {
     window.ccLoad.__noop = 1;
     _cwSetCountry('CI'); setTab('integrations'); await new Promise(x => setTimeout(x, 1500));
-    return { note: !!document.querySelector('#int-catalog .int-cc-note'), rows: document.querySelectorAll('#int-catalog .int-card').length };
+    return { note: !!document.querySelector('#int-catalog .int-cc-note'), rows: document.querySelectorAll('#int-catalog .cnl-row').length };
   });
   ok(!r.note && r.rows >= 20, 'a country with no file: the offered connections, and no note about a directory', r);
 }

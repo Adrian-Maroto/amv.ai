@@ -2112,9 +2112,9 @@ async function _cvRecognise(){
   }catch(e){ hits = []; }
   for(const h of hits){
     if(!_cv) return;
-    /* An app AMV's directory connects directly is checked by the job's own
-       needs; one it lists without a connection is offered here like the rest. */
-    try{ const dm = typeof _cxDirMatch === 'function' ? _cxDirMatch(h.name) : null; if(dm && dm.a && dm.a.how) continue; }catch(e){}
+    /* One of AMV's own connections is asked for by the job's needs when it is
+       set up; any other is offered here. */
+    try{ const own = await _cxHere(h.name); if(own && !own.listed) continue; }catch(e){}
     let r = null;
     try{ r = (typeof connectAccountTool === 'function') ? await connectAccountTool({ service: h.name }) : null; }catch(e){ r = null; }
     if(!_cv || !r || !r.render) continue;

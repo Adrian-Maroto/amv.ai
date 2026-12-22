@@ -68,8 +68,7 @@ outbound.on(/slack\.com\/api\/oauth\.v2\.access/, async () => { await new Promis
 outbound.on(/slack\.com\/api\//, () => ({ ok: true }));
 const env = makeEnv({ APP_URL: SITE, ALLOWED_ORIGIN: SITE, CONNECT_KEY: 'k'.repeat(40),
   SLACK_CLIENT_ID: 'slack-client', SLACK_CLIENT_SECRET: 'slack-secret',
-  /* Slack tested on this deployment, so Connections offers it (Build 26 audit A009). */
-  CONNECT_VERIFIED: 'slack' });
+  /* Slack tested on this deployment, so Connections offers it (Build 26 audit A009). */ });
 
 const browser = await chromium.launch(LAUNCH);
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });

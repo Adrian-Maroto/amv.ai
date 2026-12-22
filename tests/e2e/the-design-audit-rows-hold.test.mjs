@@ -678,8 +678,11 @@ section('A209: the analytics choice is one answer, kept apart from what is requi
   await p.route(/amv\.homes/, r => r.abort());
   await p.evaluate(() => { localStorage.removeItem('amv_cookie_consent'); document.getElementById('cookie-consent-banner')?.remove(); _initCookieConsent(); });
   await p.waitForSelector('#cc-decline');
-  const look = await p.evaluate(() => [...document.querySelectorAll('#cookie-consent-banner button')].map(b => ({ t: b.textContent.trim(), small: __under(b.getBoundingClientRect().height, 44), cut: __over(b.scrollWidth, b.clientWidth + 1) })));
+  const look = await p.evaluate(() => [...document.querySelectorAll('#cookie-consent-banner .cc-actions button')].map(b => ({ t: b.textContent.trim(), small: __under(b.getBoundingClientRect().height, 44), cut: __over(b.scrollWidth, b.clientWidth + 1) })));
   ok(look.length === 3 && look.every(b => !b.small && !b.cut), 'at 320px each option is a whole word on a 44px button', look);
+  /* German's words are half as long again: "Nur notwendige", "Alle akzeptieren" stood past the edge and cut the sentence with them. */
+  const de = await p.evaluate(async () => { await _setLanguage('de'); document.getElementById('cookie-consent-banner')?.remove(); _initCookieConsent(); await new Promise(r => setTimeout(r, 500)); const out = [...document.querySelectorAll('#cookie-consent-banner .cc-text, #cookie-consent-banner button')].filter(e => e.getBoundingClientRect().right > innerWidth - 8).map(e => e.textContent.slice(0, 20)); const said = document.getElementById('cc-accept').textContent; await _setLanguage('en'); document.getElementById('cookie-consent-banner')?.remove(); _initCookieConsent(); await new Promise(r => setTimeout(r, 300)); return { out, said }; });
+  ok(!de.out.length && de.said !== 'Accept all', 'nor past the edge in German', de);
   await p.click('#cc-decline');
   const sent = await p.evaluate(async () => {
     saveStr('amv_analytics_endpoint', 'https://beacon.invalid/b'); window.__beacons = 0;

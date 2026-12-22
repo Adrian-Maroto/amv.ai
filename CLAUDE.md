@@ -37,7 +37,9 @@ Companion docs (do not duplicate them here - read them):
   that is not backed yet is listed there as a gap, never presented as backed.
   Add the row in the same change that adds or reorders a list.
 - Usable on EVERY device. Hard to lose money.
-- Auto-push to `main` after each prompt (Stop hook + `.claude/auto-push-main.sh`).
+- Auto-push to `main` after each prompt (Stop hook + `.claude/auto-push-main.sh`). Standing, Dec 22:
+  "I want all always pushed to main so I can always refresh" - a finished, checked piece goes to main
+  the moment it is ready, without asking again.
 - **Building reads like a chat** (owner, Dec 12): in Coding and Studio you say
   something, AMV answers in plain words about what it is doing while it works,
   and the preview changes at the end. The reply says what was made by name and
@@ -399,15 +401,24 @@ Companion docs (do not duplicate them here - read them):
   `critical-copy-is-approved-in-every-language` fails.
 
 ## Verify like this
+- **The loop (Dec 22, LESSONS 772): quick check + Worker suites + the browser suites that touch what
+  changed, push to main, read the run.** The FULL set runs on GitHub, not here: ten machines take a tenth
+  each (`tests/run.mjs --part=2/10 --record=`), one takes the coverage floors, and the gate then runs
+  `npm run check` whole, reading their records instead of running the suites again
+  (`AMV_SUITES_PROVED`) and refusing unless every suite in `tests/` is in them once, passed, on this
+  very tree (`ten-machines-run-every-suite-once`). Eight minutes and ten seconds, measured (Dec 22). `node scripts/suite-times.mjs <run id>` shares the suites out again by how long each took. On this machine the same takes
+  an hour and makes everything beside it two to four times slower - do not run it while working.
+  `gh api -X POST repos/<repo>/actions/workflows/test.yml/dispatches -f ref=<branch>` asks for the whole
+  answer about a branch that is not on main.
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
-  all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
+  all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,282
-  suites (518 Worker, 764 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,292
+  suites (522 Worker, 770 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1282]` counter on stderr is for (it counts whatever was
+  is what the `[n/1292]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a
@@ -612,7 +623,18 @@ these tokens.
   status `--grn` / `--red` / `--gold`. Deprecated aliases - do not use in new
   code: `--green`(use `--grn`), `--amber`(use `--gold`), `--pur`/`--indigo`/
   `--blue`(use `--accent`).
-- **Type scale:** `--t-xs` 11, `--t-sm` 12, `--t-base` 13.5, `--t-md` 14,
+- **Two weights (Dec 22, the owner: "too thick ... minimalistic: professional"):** 400 for what is
+  read, 500 for what names or does something, nothing heavier except the AMV mark and bold inside a
+  chat answer. A page title is `--t-xl` (20) at 500, a section 16, a card 14; a heading over a group is
+  14 at 500 in the text colour, never small grey words. `the-sheet-has-two-weights` and
+  `the-interface-is-quiet` hold it.
+- **Every screen says it is on its way (Dec 22):** `#vc-load` (the mark, while `#vc` is empty),
+  `_secBar(id)` (the thin line on the way to another section), `_waitRows(n)` where a list will be,
+  `_waitSpin()` in a small place - never the drawn word "Loading…" (`a-screen-says-it-is-on-its-way`).
+- **Every dollar amount goes through `_usd(n, cents)`** (01-core.js) and every date, time and count
+  through `_loc()`; a language is changed only by `_setLanguage`; a sentence with a name in it is
+  `_tf('… {0}', x)` on a screen and `_en('… {0}', x)` where it is kept or sent.
+- **Type scale:** `--t-3xs`/`--t-2xs` 11 (the floor), `--t-xs`/`--t-sm` 12, `--t-base` 13.5, `--t-md` 14,
   `--t-lg` 16, `--t-xl` 20, `--t-2xl` 26, `--t-3xl` 34, `--t-hero`. Use these
   instead of hardcoding `font-size:Npx` in new UI. (~600 legacy inline styles
   still hardcode px; migrate opportunistically and screenshot-verify - some live
