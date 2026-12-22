@@ -794,16 +794,13 @@ async function _smtpSend(cfg, msg) {
     await wire.write('DATA\r\n'); await expect(3);
     /* A line that is a single dot ends the message, so a message containing
        one has to have it escaped or the mail is truncated there. */
-    const body = String(msg.text || '').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
-    const headers =
-      'From: ' + cfg.address + '\r\n' +
-      'To: ' + msg.to.join(', ') + '\r\n' +
-      'Subject: =?UTF-8?B?' + b64(String(msg.subject || '')) + '?=\r\n' +
-      'MIME-Version: 1.0\r\n' +
-      'Content-Type: text/plain; charset=UTF-8\r\n\r\n';
-    await wire.write(headers + body + '\r\n.\r\n');
-    await expect(2);
-    await wire.write('QUIT\r\n');
+    const whole = _mimeMessage(['From: ' + cfg.address, 'To: ' + msg.to.join(', '), 'Date: ' + new Date().toUTCString().replace('GMT', '+0000'),
+      'Subject: ' + _mimeHeader(String(msg.subject || '').replace(/[\r\n]+/g, ' '))], msg.text).replace(/^\./gm, '..');
+    await wire.write(whole + '\r\n.\r\n');
+    /* From here the server has it. A clear no is a no; no answer is not. */
+    try { await expect(2); }
+    catch (e) { if (!/^[45]\d\d/.test(String((e && e.message) || ''))) e.afterBody = true; throw e; }
+    try { await wire.write('QUIT\r\n'); } catch (e) { /* it has been taken: how the line closes changes nothing */ }
     return { sent: true };
   } finally {
     try { if (wire) await wire.close(); } catch (e) {}

@@ -325,7 +325,7 @@ async function _autoAccountContext(env, item, email, never){
     /* Each reason gets its own sentence, because the fix is different for
        each: reconnect, unpause, or connect for the first time. One that will not
        open is named beside the ones that did, or half an answer reads as all of it. */
-    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected') : tries.slice(0, 1)){
+    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected' && t.code !== 'connect_key_missing') : tries.slice(0, 1)){
       const why = t.code === 'autonomy_paused'
           ? 'autonomous work is paused, so AMV did not open it'
         : t.code === 'refresh_failed' || t.code === 'expired_no_refresh'
@@ -813,7 +813,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
         ? 'You can search the live web, and you MUST whenever the task depends on anything current - news, prices, listings, schedules, opening hours, weather, results, anything that changes. Name the sources you used. Never answer a question about today from memory. '
           + 'Apart from searching and reading pages, you can only produce text. You cannot send email, act on a website (sign in, click, fill in or submit anything), buy, book, post, or touch any account or file. '
         : 'You can only produce text. You cannot send email, browse, buy, book, post, or touch any account or file. ')
-      + 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. '
+      + (item.sendTo ? '' : 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. ')
       + 'Never state or imply that you have taken an action you cannot take, and never invent a result, a number, or a confirmation. '
       + 'Never use em or en dashes; use a plain hyphen (-) instead.';
 
@@ -828,11 +828,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      claim an action it cannot take, and still may not invent a result. A
      standing instruction is about effort and style, not about permission. */
   const standingText = String(standing || '').trim().slice(0, AUTO_STANDING_MAX);
+  /* A run whose work is a message for somebody else writes that message and nothing
+     around it (26a-send-as-you.js). */
+  const systemOut = item.sendTo ? system + '\n\n' + _sendPrompt(item.sendTo) : system;
   const systemFull = standingText
-    ? system + '\n\nStanding instructions from the user, which apply to all of their background work: '
+    ? systemOut + '\n\nStanding instructions from the user, which apply to all of their background work: '
              + standingText
              + '\nFollow them wherever they do not conflict with the rules above. They never widen what you are allowed to do.'
-    : system;
+    : systemOut;
   /* And the agent this job belongs to, if any (77-agents.js) - after the
      rules too, for the same reason. */
   const systemAgent = systemFull + _agentRunText(agent);
@@ -984,7 +987,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   if(acct.missing.length){
     userTurn += '\n\nIMPORTANT - AMV COULD NOT SEE SOME OF WHAT THIS JOB NEEDS:\n'
       + acct.missing.map(m => '- ' + m.need + ': ' + m.why).join('\n')
-      + '\nSay this plainly at the TOP of your answer, before anything else, and do not '
+      + '\n' + (item.sendTo ? 'Say this under the "' + SEND_NOTE + '" line, never in the message itself, and do not ' : 'Say this plainly at the TOP of your answer, before anything else, and do not ')
       + 'present the rest as complete. Never imply you checked something you could not see.';
   }
   /* AN OPTIONAL SOURCE THAT WAS NOT THERE IS NOT A BROKEN JOB.
@@ -1018,10 +1021,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     throw new Error('model error ' + r.status + ': ' + t.slice(0,180));
   }
   const data = await r.json();
-  let text = _autoClaimCheck((data.content||[]).map(b=>b.text||'').join('').trim(), env, email);
+  /* "I've sent the invoice" is a lie from a job and an ordinary sentence in a letter
+     the person signs, so a message for somebody else is not marked with it. */
+  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email);
+  let text = checked((data.content||[]).map(b=>b.text||'').join('').trim());
   /* A result that reached its length limit ends mid-thought. Read hours
      later, a cut-off list looks like a complete one, so it says so. */
-  if(data.stop_reason === 'max_tokens' && text) text += '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
+  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' This reached its length limit, so it is cut off at the end. Finish it before you send it.'
+    : '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
   // Return usage too so the cron loop can charge automation spend against the
   // user's monthly cost cap - otherwise scheduled jobs would be a free way to
   // burn compute (a research watch every 10 min = thousands of calls/month).
@@ -1053,7 +1060,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
           const fd = await fix.json();
           const fu = fd.usage || {};
           inTok += fu.input_tokens || 0; outTok += fu.output_tokens || 0;
-          const fixed = _autoClaimCheck((fd.content || []).map(b => b.text || '').join('').trim(), env, email);
+          const fixed = checked((fd.content || []).map(b => b.text || '').join('').trim());
           const chk2 = fixed ? _agentContractCheck(agent.contract, fixed) : chk;
           if(fixed && chk2.ok && fd.stop_reason !== 'max_tokens') { text = fixed; chk = chk2; }
         }
@@ -2292,7 +2299,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
     /* What this run may actually do: the job's level, capped by the account's
        ceiling, decided HERE - at the point of spending and sending - so
        nothing that edits a job elsewhere can get past it. */
-    const level = _autoEffective(item, rec);
+    /* One whose work is for somebody else always waits: nothing here sends it, and
+       handed over "without asking" it would have gone nowhere (26a-send-as-you.js). */
+    const capped = _autoEffective(item, rec), level = item.sendTo && capped === 'auto' ? 'require' : capped;
 
     /* SUGGEST ONLY: the runner is not called at all.
 
@@ -2470,8 +2479,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const outcome = (level === 'require') ? 'waiting'
                     : (item.notify === 'email' && env.EMAIL_API_KEY) ? 'emailed'
                     : 'in-app';
+      const resultId = _resultId();
       rec.results = (rec.results||[]).concat({
-        id: _resultId(),
+        id: resultId,
         autoId: item.id, detail: item.detail, out, at: Date.now(), read: false, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
@@ -2519,7 +2529,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
       if(level === 'require'){
-        try{ await _enqueueApproval(env, email, item, out); }catch(e){ /* best-effort */ }
+        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy) } : {}) }); }
+        catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
         /* HELD, NOT SENT - see `_autoEmailBatch`. Sending here meant one
            email per job, so five jobs due at seven in the morning were five

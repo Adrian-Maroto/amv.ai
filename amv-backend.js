@@ -7026,6 +7026,14 @@ async function _slackHas(token, channel, ts){
    on, bounded to the shape Slack uses, because "it did not work" sends
    somebody looking in the wrong place. */
 function _slackRefused(d){ const c = String((d && d.error) || ''); return 'slack_refused:' + (/^[a-z_]{1,40}$/.test(c) ? c : 'unknown'); }
+/* What to do about it, for the ones a person can do something about (Dec 22):
+   "Slack refused the message (not_in_channel)" is Slack's word, not an answer. */
+const SLACK_SAYS = {
+  channel_not_found: 'Slack has no channel called {0} that your account can post in. Nothing was posted.',
+  not_in_channel: 'Your Slack account is not in {0}. Join it in Slack, then try again. Nothing was posted.',
+  is_archived: '{0} is archived in Slack, so nobody can post in it. Nothing was posted.',
+  msg_too_long: 'This is longer than Slack takes in one message. Shorten it, then try again. Nothing was posted.',
+};
 
 async function _ghClose(token, ref){
   const u = 'https://api.github.com/repos/' + _ghRepo(ref.repo) + '/' + (ref.kind === 'pulls' ? 'pulls' : 'issues') + '/' + (+ref.number || 0);
@@ -7034,6 +7042,34 @@ async function _ghClose(token, ref){
   const g = await fetchDeadline(u, { headers: _ghHeaders(token) }, 15000);
   if (!g.ok) return null;
   return (await g.json().catch(()=>({}))).state === 'closed';
+}
+
+const SENT_MAIL_STAYS_SENT = 'Sent mail cannot be called back. If it went to the wrong person, write to them.';
+/* Who an email is to: one address, or a few. Checked before anything is asked of
+   the mailbox. */
+function _mailTo(v){
+  const list = _mailToList(v);
+  if(!list.length || list.length > SEND_TO_MAX || list.some(a => a.length > 254 || !HANDOFF_TO_RE.test(a))) throw new Error('bad_recipient');
+  return list;
+}
+/* A MESSAGE THAT READS THE SAME WHERE IT ARRIVES (Dec 22). A header carries plain
+   letters only, and AMV put the subject in as it was: "Informe añadido" arrived as
+   "Informe aÃ±adido" in most mail apps, and so did every subject in Arabic, Hindi
+   or Japanese. Anything else is written the way mail writes it (RFC 2047), in
+   pieces that keep its lines as short as they must be. The text goes as base64: it survives every
+   server on the way, and a paragraph longer than a line may be is not cut in two. */
+function _mimeHeader(s){
+  const t = String(s == null ? '' : s);
+  if(/^[\x20-\x7e]*$/.test(t)) return t;
+  const enc = new TextEncoder(), out = [];
+  let cur = '', n = 0;
+  for(const ch of t){ const w = enc.encode(ch).length; if(n + w > 39){ out.push(cur); cur = ''; n = 0; } cur += ch; n += w; }
+  if(cur) out.push(cur);
+  return out.map(p => '=?UTF-8?B?' + _b64(enc.encode(p)) + '?=').join('\r\n ');
+}
+function _mimeMessage(headers, text){
+  const body = _b64(new TextEncoder().encode(String(text == null ? '' : text).replace(/\r?\n/g, '\r\n')));
+  return headers.concat('MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', (body.match(/.{1,76}/g) || ['']).join('\r\n')).join('\r\n');
 }
 
 const CONN_ACTIONS = {
@@ -7062,16 +7098,14 @@ const CONN_ACTIONS = {
   'gmail.send': {
     need: 'mail.send', provider: 'google', writes: true,
     async run(token, args){
-      const to = String(args.to || '').slice(0, 320);
-      if(!HANDOFF_TO_RE.test(to)) throw new Error('bad_recipient');
+      const to = _mailTo(args.to);
       /* Header injection: a newline in a subject ends the header and starts
          another, which is how one message becomes a message with extra
          recipients nobody chose. The body is after the blank line and cannot
          do it; the subject is before it and can. */
       const subject = String(args.subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200);
-      const body = String(args.body || '').slice(0, 20000);
-      const raw = ['To: ' + to, 'Subject: ' + subject, 'Content-Type: text/plain; charset=utf-8', '', body].join('\r\n');
-      const b64 = btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const raw = _mimeMessage(['To: ' + to.join(', '), 'Subject: ' + _mimeHeader(subject)], String(args.body || '').slice(0, 20000));
+      const b64 = btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
       const r = await fetchDeadline('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
         { method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' },
           body: JSON.stringify({ raw: b64 }) }, 20000);
@@ -7082,7 +7116,23 @@ const CONN_ACTIONS = {
       const verified = !!d.id && Array.isArray(d.labelIds) && d.labelIds.includes('SENT');
       return { sent: verified, id: d.id || '', verified };
     },
-    irreversible: 'Sent mail cannot be called back. If it went to the wrong person, write to them.',
+    irreversible: SENT_MAIL_STAYS_SENT,
+  },
+  'outlook.send': {
+    need: 'mail.send', provider: 'microsoft', writes: true,
+    async run(token, args){
+      const to = _mailTo(args.to);
+      const r = await fetchDeadline('https://graph.microsoft.com/v1.0/me/sendMail',
+        { method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' },
+          body: JSON.stringify({ message: { subject: String(args.subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200),
+            body: { contentType: 'Text', content: String(args.body || '').slice(0, 20000) },
+            toRecipients: to.map(address => ({ emailAddress: { address } })) }, saveToSentItems: true }) }, 20000);
+      if(!r.ok) throw new Error('outlook_' + r.status);
+      /* Microsoft answers 202 with nothing in it: taken in, not sent yet, and no
+         id to look it up by. So it is asked for, never "done". */
+      return { sent: true, verified: null };
+    },
+    irreversible: SENT_MAIL_STAYS_SENT,
   },
   'calendar.list': {
     need: 'calendar.read', provider: ['google', 'microsoft'], writes: false,
@@ -7390,7 +7440,7 @@ const CONN_ACTIONS = {
           body: JSON.stringify({ channel, text: text.slice(0, 12000) }) }, 20000);
       if (!r.ok) throw new Error('slack_' + r.status);
       const d = await r.json().catch(() => ({}));
-      if (d.ok !== true || !d.ts) throw new Error(_slackRefused(d));
+      if (d.ok !== true || !d.ts) throw Object.assign(new Error(_slackRefused(d)), { where: channel });
       let link = null;
       try { link = await _slackHas(token, d.channel || channel, d.ts); } catch (e) { link = null; }
       return { posted: true, ts: d.ts, channel: d.channel || channel, link: typeof link === 'string' ? link : '',
@@ -7704,7 +7754,16 @@ async function connAct(request, env){
     return json(obj, status);
   };
 
-  const got = await connUse(env, user.email, spec.need, 'action:' + name, { attended: true, provider: spec.provider });
+  const r = await _connActDo(env, user.email, name, body.args || {});
+  return reply(r.body, r.status);
+}
+/* DO ONE ACTION, WITH THE PERSON THERE, AND SAY WHAT CAN BE SAID ABOUT IT. The one
+   path for chat and for a draft somebody approved (26a-send-as-you.js), so neither
+   can claim more than was read back. The caller has asked, counted and made sure
+   of once. `o.id` holds it to one connection - the account that was on the button. */
+async function _connActDo(env, email, name, args, o){
+  const spec = CONN_ACTIONS[name], reply = (body, status) => ({ status: status || 200, body });
+  const got = await connUse(env, email, spec.need, 'action:' + name, { attended: true, provider: spec.provider, ...(o && o.id ? { id: o.id } : {}) });
   if(!got.ok){
     /* The capability is the refusal, and it names itself. "Not connected" and
        "connected, but you did not grant that" are different problems with
@@ -7721,7 +7780,7 @@ async function connAct(request, env){
   }
 
   try{
-    const result = await spec.run(got.token, body.args || {}, got.provider);
+    const result = await spec.run(got.token, args, got.provider);
     /* VERIFY, THEN SAY IT HAPPENED.
 
        Every write reads its own result back from the provider and reports
@@ -7734,22 +7793,22 @@ async function connAct(request, env){
     if(spec.writes){
       const v = result && typeof result === 'object' ? result.verified : undefined;
       if(v === undefined){
-        await _actCount(env, 'unverifiable', user.email);
-        audit(env, 'conn_action_unverifiable', { by: user.email, action: name });
+        await _actCount(env, 'unverifiable', email);
+        audit(env, 'conn_action_unverifiable', { by: email, action: name });
         return reply({ error:'not_verifiable', action: name,
           message:'AMV has no way to check that, so it is not reporting it as done. Look in the account itself.' }, 500);
       }
       if(v === false){
-        await _actCount(env, 'not_confirmed', user.email);
-        audit(env, 'conn_action_not_confirmed', { by: user.email, action: name });
+        await _actCount(env, 'not_confirmed', email);
+        audit(env, 'conn_action_not_confirmed', { by: email, action: name });
         return reply({ error:'not_confirmed', action: name, result: _actShown(result),
           message:'The account said yes, but when AMV checked, the change was not there. Look in the account before trying again, so it does not happen twice.' }, 502);
       }
     }
     if(!spec.writes) return reply({ ok: true, action: name, result });
-    const receipt = await _actReceipt(env, user.email, name, spec, body.args || {}, result);
-    await _actCount(env, receipt.status === 'done' ? 'verified' : 'unchecked', user.email);
-    audit(env, 'action_receipt', { by: user.email, action: name, status: receipt.status, undo: !!receipt.undo });
+    const receipt = await _actReceipt(env, email, name, spec, args, result);
+    await _actCount(env, receipt.status === 'done' ? 'verified' : 'unchecked', email);
+    audit(env, 'action_receipt', { by: email, action: name, status: receipt.status, undo: !!receipt.undo });
     /* What only the server needed (an earlier copy of the cells, a full commit
        id) stays here; the receipt's ticket carries what the undo needs. */
     return reply({ ok: true, action: name, result: _actShown(result), receipt });
@@ -7768,8 +7827,8 @@ async function connAct(request, env){
     const st = +((errText.match(/_(\d{3})$/) || [])[1] || 0);
     const refused = st >= 400 && st < 500;
     const unknown = !!spec.writes && !refused;
-    if(spec.writes) await _actCount(env, unknown ? 'unverifiable' : 'failed', user.email);
-    audit(env, unknown ? 'conn_action_outcome_unknown' : 'conn_action_failed', { by: user.email, action: name,
+    if(spec.writes) await _actCount(env, unknown ? 'unverifiable' : 'failed', email);
+    audit(env, unknown ? 'conn_action_outcome_unknown' : 'conn_action_failed', { by: email, action: name,
       error: errText.slice(0, 120) });
     /* AMV's OWN refusals - raised before any request, or naming a file that
        was never handed over - are said as what they are. */
@@ -7785,10 +7844,14 @@ async function connAct(request, env){
       deletes_need_base: 'Removing files needs the commit the work started from, so AMV does not remove a file somebody else has changed since.',
       no_channel: 'Say which Slack channel to post in; there is no default.',
       no_text: 'There was no message to post.',
+      bad_recipient: 'That is not somewhere an email can be sent. Give one address, or a few separated by commas.',
     }[why];
     if (own) return reply({ error: why, action: name, message: own + ' Nothing was changed.' }, 400);
-    if (why.startsWith('slack_refused:'))
-      return reply({ error: 'slack_refused', action: name, message: 'Slack refused the message (' + why.slice(14) + '). Nothing was posted.' }, 502);
+    if (why.startsWith('slack_refused:')) {
+      const c = why.slice(14), known = Object.prototype.hasOwnProperty.call(SLACK_SAYS, c);
+      const t = _say(known ? SLACK_SAYS[c] : 'Slack refused the message ({0}). Nothing was posted.', known ? String((e && e.where) || '').slice(0, 100) : c);
+      return reply({ error: 'slack_refused', code: 'slack_' + c, action: name, message: t.error, messageT: t.errorT }, 502);
+    }
     if (unknown) return reply({ error: 'outcome_unknown', action: name,
       message: 'AMV could not tell whether that went through - the account did not answer clearly. Look in the account before trying again, so it does not happen twice.' }, 502);
     return reply({ error:'action_failed', action: name,
@@ -11002,6 +11065,9 @@ async function autoCreate(request, env){
     else if(sched.cad === 'weekly') sched = Object.assign({}, sched, { days: sched.days.slice(0, 1) });
   }
   if(sched) next = _schedNextAt(sched, Date.now());
+  const sendToSet = 'sendTo' in body;
+  const sendTo = sendToSet ? _sendToClean(body.sendTo, user.email) : when || kind === 'invest' ? null : _sendToFromText(detail, user.email);
+  if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
     detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
@@ -11011,6 +11077,8 @@ async function autoCreate(request, env){
        Empty for the overwhelming majority of jobs, which are web research and
        need nobody's mailbox. */
     uses,
+    /* Where its work goes once approved, when that is not to them. */
+    ...(sendTo ? { sendTo } : {}), ...(sendToSet ? { sendToSet: true } : {}),
     ...(when ? { when } : {}),
     /* A job another service starts: the nonce sealed into its address, and
        no clock - it is booked when a request arrives. */
@@ -11905,6 +11973,17 @@ async function autoUpdate(request, env){
       }
     }
     if(AUTO_APPROVALS.includes(body.approval)) items[i].approval = body.approval;
+    /* Where its work goes once approved. Left out, a change to what it says to do is
+       read for one again - unless the person had set it themselves. */
+    if('sendTo' in body){
+      const st = _sendToClean(body.sendTo, user.email);
+      if(st && st.error) return json({ error: st.error, ...(st.errorT ? { errorT: st.errorT } : {}), code: st.code }, 400);
+      if(st) items[i].sendTo = st; else delete items[i].sendTo;
+      items[i].sendToSet = true;
+    } else if(typeof body.detail === 'string' && !items[i].sendToSet && !items[i].when){
+      const st = _sendToFromText(items[i].detail, user.email);
+      if(st) items[i].sendTo = st; else delete items[i].sendTo;
+    }
   }
   else return json({ error:'unknown action' }, 400);
 
@@ -11999,6 +12078,10 @@ function _autoScheduleLabel(item){
 }
 
 const AUTO_APPROVALS_MAX = 50;
+/* The most text a draft holds. A run writes up to about 12,000 letters, and a draft
+   kept the first 8,000 of them without a word: the end of a long report was missing
+   from what was approved and from what was emailed (Dec 22). */
+const APV_BODY_MAX = 16000;
 /* AN APPROVAL THAT EXPIRES IS A DENIAL - ON THIS QUEUE TOO.
 
    AUTONOMY.md states that rule and the web-agent path enforces it: a ticket
@@ -12065,8 +12148,8 @@ function _tickId(prefix, now){
   return prefix + Number(now || Date.now()).toString(36) +
          crypto.randomUUID().replace(/-/g, '');
 }
-async function _enqueueApproval(env, email, item, out){
-  const now = Date.now();
+async function _enqueueApproval(env, email, item, out, o){
+  const now = Date.now(), d = (o && o.draft) || null;
   /* AMV-206: the queue is one list on one record, written by an autonomous run
      on one side and by a person deciding on the other. Appended under the lock,
      or an enqueue lands on top of an approve and the decision is gone - which
@@ -12076,9 +12159,19 @@ async function _enqueueApproval(env, email, item, out){
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
     title: String(item.detail || 'Scheduled task').slice(0,140),
     actionType: item.notify === 'email' ? 'send' : 'review',
-    resultType: 'doc',
-    result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0,8000) },
-    preview: String(out||'').slice(0,4000),
+    /* One that is a message for somebody else (26a-send-as-you.js) is held as the
+       message: its subject, its text, and apart from both what AMV has to say about
+       it - a note in the text would have gone out to the client. */
+    ...(d ? {
+      resultType: item.sendTo.by === 'mail' ? 'email' : 'message', sendTo: item.sendTo,
+      result: { type: item.sendTo.by === 'mail' ? 'email' : 'message', body: d.body.slice(0, APV_BODY_MAX), ...(item.sendTo.by === 'mail' ? { subject: d.subject || _sendSubjectOf(d.body, item) } : {}) },
+      preview: d.body.slice(0, 4000), ...(d.note ? { note: d.note } : {}),
+    } : {
+      resultType: 'doc',
+      result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
+      preview: String(out||'').slice(0,4000),
+    }),
+    ...(o && o.resultId ? { fromResult: o.resultId } : {}),
     startedAt: now, readyAt: now, autoApprove: false,
     /* WHO GETS IT, ON THE PATH THAT MATTERS MOST.
 
@@ -13704,7 +13797,7 @@ async function _autoAccountContext(env, item, email, never){
     /* Each reason gets its own sentence, because the fix is different for
        each: reconnect, unpause, or connect for the first time. One that will not
        open is named beside the ones that did, or half an answer reads as all of it. */
-    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected') : tries.slice(0, 1)){
+    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected' && t.code !== 'connect_key_missing') : tries.slice(0, 1)){
       const why = t.code === 'autonomy_paused'
           ? 'autonomous work is paused, so AMV did not open it'
         : t.code === 'refresh_failed' || t.code === 'expired_no_refresh'
@@ -14192,7 +14285,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
         ? 'You can search the live web, and you MUST whenever the task depends on anything current - news, prices, listings, schedules, opening hours, weather, results, anything that changes. Name the sources you used. Never answer a question about today from memory. '
           + 'Apart from searching and reading pages, you can only produce text. You cannot send email, act on a website (sign in, click, fill in or submit anything), buy, book, post, or touch any account or file. '
         : 'You can only produce text. You cannot send email, browse, buy, book, post, or touch any account or file. ')
-      + 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. '
+      + (item.sendTo ? '' : 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. ')
       + 'Never state or imply that you have taken an action you cannot take, and never invent a result, a number, or a confirmation. '
       + 'Never use em or en dashes; use a plain hyphen (-) instead.';
 
@@ -14207,11 +14300,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      claim an action it cannot take, and still may not invent a result. A
      standing instruction is about effort and style, not about permission. */
   const standingText = String(standing || '').trim().slice(0, AUTO_STANDING_MAX);
+  /* A run whose work is a message for somebody else writes that message and nothing
+     around it (26a-send-as-you.js). */
+  const systemOut = item.sendTo ? system + '\n\n' + _sendPrompt(item.sendTo) : system;
   const systemFull = standingText
-    ? system + '\n\nStanding instructions from the user, which apply to all of their background work: '
+    ? systemOut + '\n\nStanding instructions from the user, which apply to all of their background work: '
              + standingText
              + '\nFollow them wherever they do not conflict with the rules above. They never widen what you are allowed to do.'
-    : system;
+    : systemOut;
   /* And the agent this job belongs to, if any (77-agents.js) - after the
      rules too, for the same reason. */
   const systemAgent = systemFull + _agentRunText(agent);
@@ -14363,7 +14459,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   if(acct.missing.length){
     userTurn += '\n\nIMPORTANT - AMV COULD NOT SEE SOME OF WHAT THIS JOB NEEDS:\n'
       + acct.missing.map(m => '- ' + m.need + ': ' + m.why).join('\n')
-      + '\nSay this plainly at the TOP of your answer, before anything else, and do not '
+      + '\n' + (item.sendTo ? 'Say this under the "' + SEND_NOTE + '" line, never in the message itself, and do not ' : 'Say this plainly at the TOP of your answer, before anything else, and do not ')
       + 'present the rest as complete. Never imply you checked something you could not see.';
   }
   /* AN OPTIONAL SOURCE THAT WAS NOT THERE IS NOT A BROKEN JOB.
@@ -14397,10 +14493,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     throw new Error('model error ' + r.status + ': ' + t.slice(0,180));
   }
   const data = await r.json();
-  let text = _autoClaimCheck((data.content||[]).map(b=>b.text||'').join('').trim(), env, email);
+  /* "I've sent the invoice" is a lie from a job and an ordinary sentence in a letter
+     the person signs, so a message for somebody else is not marked with it. */
+  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email);
+  let text = checked((data.content||[]).map(b=>b.text||'').join('').trim());
   /* A result that reached its length limit ends mid-thought. Read hours
      later, a cut-off list looks like a complete one, so it says so. */
-  if(data.stop_reason === 'max_tokens' && text) text += '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
+  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' This reached its length limit, so it is cut off at the end. Finish it before you send it.'
+    : '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
   // Return usage too so the cron loop can charge automation spend against the
   // user's monthly cost cap - otherwise scheduled jobs would be a free way to
   // burn compute (a research watch every 10 min = thousands of calls/month).
@@ -14432,7 +14532,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
           const fd = await fix.json();
           const fu = fd.usage || {};
           inTok += fu.input_tokens || 0; outTok += fu.output_tokens || 0;
-          const fixed = _autoClaimCheck((fd.content || []).map(b => b.text || '').join('').trim(), env, email);
+          const fixed = checked((fd.content || []).map(b => b.text || '').join('').trim());
           const chk2 = fixed ? _agentContractCheck(agent.contract, fixed) : chk;
           if(fixed && chk2.ok && fd.stop_reason !== 'max_tokens') { text = fixed; chk = chk2; }
         }
@@ -15671,7 +15771,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
     /* What this run may actually do: the job's level, capped by the account's
        ceiling, decided HERE - at the point of spending and sending - so
        nothing that edits a job elsewhere can get past it. */
-    const level = _autoEffective(item, rec);
+    /* One whose work is for somebody else always waits: nothing here sends it, and
+       handed over "without asking" it would have gone nowhere (26a-send-as-you.js). */
+    const capped = _autoEffective(item, rec), level = item.sendTo && capped === 'auto' ? 'require' : capped;
 
     /* SUGGEST ONLY: the runner is not called at all.
 
@@ -15849,8 +15951,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const outcome = (level === 'require') ? 'waiting'
                     : (item.notify === 'email' && env.EMAIL_API_KEY) ? 'emailed'
                     : 'in-app';
+      const resultId = _resultId();
       rec.results = (rec.results||[]).concat({
-        id: _resultId(),
+        id: resultId,
         autoId: item.id, detail: item.detail, out, at: Date.now(), read: false, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
@@ -15898,7 +16001,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
       if(level === 'require'){
-        try{ await _enqueueApproval(env, email, item, out); }catch(e){ /* best-effort */ }
+        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy) } : {}) }); }
+        catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
         /* HELD, NOT SENT - see `_autoEmailBatch`. Sending here meant one
            email per job, so five jobs due at seven in the morning were five
@@ -19936,9 +20040,12 @@ async function crewJobs(request, env){
    unseen. Each item is listed with a digest of everything that would be
    delivered; approving a send must hand the same digest back, or nothing is
    sent and the person is asked to read it again. */
-async function _apvDigest(item){
+/* One that goes out from the person's own account (26a-send-as-you.js) is also WHERE
+   and FROM WHICH ACCOUNT: `way` is what the card said about both. */
+async function _apvDigest(item, way){
   const i = item || {};
-  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]);
+  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]
+    .concat(way && way.ready ? [['out', way.by, way.to, way.via, way.account || '']] : []));
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
@@ -19946,9 +20053,11 @@ async function crewApprovals(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
-  const items = await Promise.all((rec.items || []).map(async a => a && typeof a === 'object' ? Object.assign({}, a, { digest: await _apvDigest(a) }) : a));
-  return json({ ok:true, approvals: items });
+  const all = rec.items || [], ways = all.length ? await _sendWays(env, user.email) : [];
+  const items = await Promise.all(all.map(async a => a && typeof a === 'object' ? _apvShown(a, _apvWay(a, ways)) : a));
+  return json({ ok:true, approvals: items, ways });
 }
+async function _apvShown(a, way){ return Object.assign({}, a, way ? { way } : {}, { digest: await _apvDigest(a, way) }); }
 
 /* Editing a pending approval before you approve it.
 
@@ -19960,7 +20069,7 @@ async function crewApprovals(request, env){
    against somebody's real accounts, so a caller must not be able to reach in
    and set fields the UI never offers - most of all anything that could make it
    approve itself. */
-const APPROVAL_PATCH_KEYS = ['title', 'destination', 'recipients', 'scheduledAt', 'recurrence', 'from', 'result'];
+const APPROVAL_PATCH_KEYS = ['title', 'destination', 'recipients', 'scheduledAt', 'recurrence', 'from', 'result', 'sendTo'];
 const APPROVAL_ITEM_MAX = 64 * 1024;
 
 async function crewApprovalEdit(request, env){
@@ -19987,7 +20096,15 @@ async function crewApprovalEdit(request, env){
      back as the plan, and not followed: the screen said "Sent", and whoever it
      named had received nothing. */
   const sends = item.actionType === 'send', own = String(user.email).toLowerCase();
-  if(sends){
+  /* WHERE IT GOES, WHEN IT IS NOT TO THEM: a Slack channel, or somebody's address,
+     from their own account and at their press. Said apart from `destination`, which
+     is only ever the account's own address. */
+  let sendTo = item.sendTo || null;
+  if('sendTo' in patch){
+    sendTo = _sendToClean(patch.sendTo, own);
+    if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
+  }
+  if(sends && !sendTo){
     const to = [patch.destination, patch.result && typeof patch.result === 'object' ? patch.result.to : ''].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
     if(to.some(v => v !== own)) return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 400);
     if(patch.scheduledAt || patch.recurrence) return json({ error:'This is emailed the moment you approve it, so it cannot wait for a time. Approve it when you want it sent.', code:'no_send_time' }, 400);
@@ -19997,12 +20114,18 @@ async function crewApprovalEdit(request, env){
   for(const k of APPROVAL_PATCH_KEYS){
     if(!(k in patch)) continue;
     const v = patch[k];
+    if(k === 'sendTo'){ if(sendTo) next.sendTo = sendTo; else delete next.sendTo; continue; }
     if(k === 'recipients'){ next[k] = Math.max(0, Math.min(100000, Math.floor(+v) || 0)); continue; }
     if(k === 'scheduledAt'){ next[k] = v ? String(v).slice(0, 40) : null; continue; }
     if(typeof v === 'string'){ next[k] = v.slice(0, 4000); continue; }
     next[k] = v;
   }
   if(sends){ next.destination = user.email; next.recipients = 1; next.scheduledAt = null; }
+  delete next.unsure;
+  if('sendTo' in patch){
+    next.resultType = sendTo ? (sendTo.by === 'mail' ? 'email' : 'message') : 'doc';
+    next.result = Object.assign({}, next.result && typeof next.result === 'object' ? next.result : { body: String(next.preview || '') }, { type: next.resultType });
+  }
   /* A single approval must not be able to fill the record. Checked on the
      ASSEMBLED item, because the patch being small says nothing about the
      result of applying it. */
@@ -20028,14 +20151,24 @@ async function crewApprovalEdit(request, env){
     return next;
   }, { items: [] });
   if(!saved) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
-  return json({ ok:true, approval: Object.assign({}, saved, { digest: await _apvDigest(saved) }) });
+  /* The next one from the same job is for the same place - ready for it, and still
+     not sent until it is approved. Said once here rather than chosen every week. */
+  let forJob = false;
+  if('sendTo' in patch && saved.fromJob) await _withAuto(env, _autoKey(user.email), (fresh) => {
+    const it = ((fresh && fresh.items) || []).find(x => x && x.id === saved.fromJob);
+    if(!it || it.repeat === 'once' || JSON.stringify(it.sendTo || null) === JSON.stringify(sendTo)) return { commit: false };
+    if(sendTo) it.sendTo = sendTo; else delete it.sendTo;
+    it.sendToSet = true; forJob = true;
+  }, { items:[], results:[] });
+  return json({ ok:true, forJob, approval: await _apvShown(saved, await _apvWayOf(env, user.email, saved)) });
 }
 
+const APV_CHANGED = 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.';
 const APV_OWN_ADDRESS = 'AMV can only email this to your own address. To send it to somebody else, copy the text, or ask AMV in chat.';
 async function crewApprovalAct(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
-  const { id, action, digest } = await request.json().catch(()=>({}));
+  const { id, action, digest, via } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
   /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
      to take the item off it and answer ok - `restore` among them, which is how
@@ -20061,10 +20194,11 @@ async function crewApprovalAct(request, env){
       if(!fresh.gone.length) delete fresh.gone;
       fresh.items = fresh.items || [];
       fresh.items.splice(Math.min(g.i | 0, fresh.items.length), 0, g.item);
-      return { there: true, job: g.item.fromJob };
+      return { there: true, job: g.item.fromJob, item: g.item };
     }, { items: [] });
     if(!back || !back.there) return json({ error:'This can no longer be brought back.', code:'gone' }, 404);
     /* A "no" taken back is not a no: a run of them offers to pause the job. */
+    await _apvResultSays(env, user.email, back.item, { outcome: 'waiting' });
     if(back.job) await _withAuto(env, _autoKey(user.email), (fresh) => { const t = fresh && fresh.tally && fresh.tally[back.job]; if(t && t.no > 0) t.no--; }, { items:[], results:[] });
     audit(env, 'approval_act', { by:user.email, action });
     return json({ ok:true, action, found:true, delivered:null });
@@ -20099,10 +20233,11 @@ async function crewApprovalAct(request, env){
     }, 409);
   }
 
-  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item)){
+  /* Out from their own Slack or mailbox, because that is the button they pressed. */
+  if(action === 'approve' && via) return _apvSendApproved(env, user, item, String(via), digest);
+  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item, await _apvWayOf(env, user.email, item))){
     audit(env, 'approval_changed', { by: user.email, id, had: !!digest });
-    return json({ error: 'approval_changed', code: 'approval_changed',
-      message: 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.' }, 409);
+    return json({ error: 'approval_changed', code: 'approval_changed', message: APV_CHANGED }, 409);
   }
   /* One that names somebody else, from before an edit could be refused: they would
      not get it, so it does not go out as if they had. */
@@ -20151,7 +20286,7 @@ async function crewApprovalAct(request, env){
            person is told it is not confirmed yet. */
         if(!wentOut && (how.outcome === 'queued' || how.outcome === 'unknown')){
           audit(env, 'approval_send_unconfirmed', { by:user.email, id, outcome: how.outcome });
-          await _withKind(env, 'approvals', user.email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== id); }, { items: [] });
+          await _apvSettled(env, user.email, item, { outcome: 'emailed' });
           return json({ ok:true, action:'approve', found:true, delivered:null, outcome: how.outcome,
             message: how.outcome === 'queued'
               ? 'The email provider did not answer clearly, so AMV is sending it again by itself. It will not arrive twice.'
@@ -20185,6 +20320,7 @@ async function crewApprovalAct(request, env){
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
     _apvForget(fresh, now);
   }, { items: [] });
+  await _apvResultSays(env, user.email, item, { outcome: action === 'reject' ? 'discarded' : delivered === true ? 'emailed' : 'approved' });
   if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
      a one-off draft has no rule to offer and counting it would put somebody's
@@ -20496,6 +20632,251 @@ async function handoffAct(request, env){
                                  + 'tell them, or set it again in a moment.' }) });
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+   AN APPROVED DRAFT GOES WHERE IT WAS MEANT TO GO (Dec 22).
+
+   A job told to "post the week's numbers in #team" wrote the message, waited to
+   be approved, and was then emailed to the person, who posted it by hand. Both
+   halves of the rest were here already: the drafts, and the actions that post to
+   Slack and send from a mailbox in chat. This joins them.
+
+   NOTHING GOES OUT WITHOUT A PRESS ON THAT ONE DRAFT. The run still only writes -
+   connUse refuses an unattended write - and no level, ceiling or rule makes a job
+   post by itself (owner decision #6). AMV never writes to anybody from its own
+   address: it goes from the person's Slack or mailbox, as them.
+
+   WHO IT GOES TO IS THE PERSON'S WORD, set on the job or on the draft. It is never
+   read out of what the job wrote: a web page or an email the run read can put any
+   address it likes into that text, and there it stays text.
+
+   WHAT WAS SHOWN IS WHAT GOES: the words, who it is to and which account it is
+   from are all in the fingerprint the approval hands back (_apvDigest). An account
+   connected or swapped after the card was drawn is a different thing to agree to.
+   ══════════════════════════════════════════════════════════════════════ */
+const SEND_BY = ['slack', 'mail'];
+const SEND_TO_MAX = 10;          // people on one email
+const SEND_SUBJECT_MAX = 200;
+const SLACK_CHANNEL_RE = /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,79}$/u;
+
+/* Who an email is to, from a list or from "a@x.com, b@y.com". */
+function _mailToList(v){
+  return [...new Set((Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,;]/)).map(x => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean))];
+}
+/* Where a job's work goes once approved: { by, to, via } - or null, which is "to
+   me", what approving has always done. An empty `to` is "not said yet": the card
+   asks, and nothing can be sent until it is answered. { error } names a place
+   nothing can be sent to. */
+function _sendToClean(raw, own){
+  if(raw == null || raw === '' || raw === false) return null;
+  const by = String((raw && raw.by) || '').toLowerCase(), v = String((raw && raw.via) || '').slice(0, 80), via = v ? { via: v } : {};
+  if(by === 'slack'){
+    const ch = String(raw.to == null ? '' : raw.to).trim().replace(/^#+/, '');
+    if(!ch) return { by, to: '', ...via };
+    if(/^[CG][A-Z0-9]{8,20}$/.test(ch)) return { by, to: ch, ...via };     // a channel's own id
+    if(!SLACK_CHANNEL_RE.test(ch)) return { error: 'That is not a Slack channel. It looks like #team.', code: 'bad_channel' };
+    return { by, to: '#' + ch.toLowerCase(), ...via };
+  }
+  if(by === 'mail'){
+    const list = _mailToList(raw.to), bad = list.find(a => a.length > 254 || !HANDOFF_TO_RE.test(a));
+    if(bad !== undefined) return { ..._say('{0} is not an email address.', bad.slice(0, 80)), code: 'bad_address' };
+    if(list.length > SEND_TO_MAX) return { ..._say('One email can go to {0} people at most.', SEND_TO_MAX), code: 'too_many' };
+    /* Only to themselves is not "to somebody": AMV emails that itself. */
+    if(list.length && list.every(a => a === String(own || '').toLowerCase())) return null;
+    return { by, to: list.join(', '), ...via };
+  }
+  return { error: 'AMV can send this to a Slack channel or by email.', code: 'bad_send_to' };
+}
+
+/* WHAT THE PERSON TYPED, READ FOR WHERE IT GOES. Only what is plain: a channel
+   written as #team beside the word Slack, or an address that "to" or "email" stands
+   directly in front of. An address after "from", or one whose own emails are the
+   subject ("what ana@x.com's order says"), is not a recipient - and a guess here
+   would put somebody's name on a button. Asked for through chat, the model fills it
+   in whatever the language, and the permission question shows it. */
+const _SEND_POST = /\b(post|share|send|write|publish|announce|message|put|drop)\b/i;
+const _SEND_READ = /\b(read|summari[sz]e|check|watch|monitor|look at|catch up|go through|what (?:is|was|people))\b/i;
+const _SEND_ADDR = '[^\\s@:,;<>()"\u201c\u201d]{1,64}@[^\\s@:,;<>()"\u201c\u201d\'\u2019]+\\.[^\\s@:,;<>()"\u201c\u201d\'\u2019.]{2,}(?=[\\s,;:<>()"\u201c\u201d.!?]|$)';
+function _sendToFromText(text, own){
+  const t = String(text || '');
+  for(const line of t.split(/[.;!?](?=\s|$)|\n+/)){
+    if(!/\bslack\b/i.test(line)) continue;
+    const ch = (/(?:^|[\s("\u201c])#([\p{L}\p{N}][\p{L}\p{N}_-]{0,79})/u.exec(line) || [])[1];
+    if(_SEND_READ.test(line) && !_SEND_POST.test(line)) continue;
+    if(ch) return _sendToClean({ by: 'slack', to: ch }, own);
+    if(_SEND_POST.test(line) && /\b(?:in|on|to|into)\b[^.]{0,60}\bslack\b/i.test(line)) return { by: 'slack', to: '' };
+  }
+  const found = [], add = (re) => { for(const m of t.matchAll(re)) for(const a of m[1].match(new RegExp(_SEND_ADDR, 'g')) || []) found.push(a); };
+  const more = '(?:\\s*(?:,|and|&)\\s*' + _SEND_ADDR + ')*';
+  /* "Summarise what I sent to ana@x.com" names nobody to write to. */
+  add(new RegExp('\\b(?:send|e-?mail|mail|forward|write|reply|deliver)\\b(?:(?!\\b(?:sent|wrote|written|addressed|said|replied|belongs?)\\b)[^\\n.!?]){0,160}?\\bto\\s+(' + _SEND_ADDR + more + ')', 'gi'));
+  add(new RegExp('\\b(?:e-?mail|mail|message)\\s+(' + _SEND_ADDR + more + ')', 'gi'));
+  if(!found.length) return null;
+  const c = _sendToClean({ by: 'mail', to: found }, own);
+  return c && c.error ? null : c;
+}
+
+/* The person's own accounts that can send, as they are at this moment. */
+async function _sendWays(env, email){
+  const [conns, box] = await Promise.all([DB.get(env, CONN_KV, email), DB.get(env, 'mailcfg', email)]);
+  const out = [], add = (w) => { if(!out.some(x => x.by === w.by && x.name === w.name && x.account && x.account === w.account)) out.push(w); };
+  for(const id of Object.keys(conns || {})){
+    const c = conns[id];
+    if(!c || c.broken || !Array.isArray(c.scopes) || !connProviderReady(env, c.provider)) continue;
+    const at = { via: id, account: String(c.account || '') };
+    if(c.provider === 'slack' && c.scopes.includes('slack.write')) add({ by: 'slack', name: 'Slack', ...at });
+    if(c.provider === 'google' && c.scopes.includes('mail.send')) add({ by: 'mail', name: 'Gmail', ...at });
+    if(c.provider === 'microsoft' && c.scopes.includes('mail.send')) add({ by: 'mail', name: 'Outlook', ...at });
+  }
+  if(box && box.secret && box.address) add({ by: 'mail', via: 'mailbox', name: (MAIL_PROVIDERS[box.provider] || {}).name || 'Email', account: String(box.address) });
+  return out;
+}
+/* How THIS draft would go out: from which account, and whether it can yet. */
+function _apvWay(item, ways){
+  const s = item && item.sendTo;
+  if(!s || !SEND_BY.includes(s.by)) return null;
+  const can = (ways || []).filter(w => w.by === s.by), w = can.find(x => x.via === s.via) || can[0];
+  if(!w) return { by: s.by, to: s.to || '', ready: false, why: 'connect' };
+  return { by: s.by, to: s.to || '', via: w.via, name: w.name, account: w.account, ready: !!s.to, ...(s.to ? {} : { why: 'where' }) };
+}
+async function _apvWayOf(env, email, item){ return item && item.sendTo ? _apvWay(item, await _sendWays(env, email)) : null; }
+/* The words that go out: the draft's text and, for an email, its subject. */
+function _apvLetterOf(item){
+  const r = (item && item.result) || {};
+  return { subject: String(r.subject || item.title || '').replace(/[\r\n]+/g, ' ').trim().slice(0, SEND_SUBJECT_MAX), text: String(r.body || item.preview || '').trim() };
+}
+
+/* A RUN'S ANSWER, SPLIT INTO THE MESSAGE AND WHAT IS ONLY FOR THE PERSON. The run is
+   asked for the message alone, with anything they should know first under one plain
+   line (SEND_NOTE) - so "I could not check the price" is on the card and never in the
+   client's inbox. Left out, the whole of it is the message, and they read it first. */
+const SEND_NOTE = 'NOTE TO SENDER:';
+function _sendDraftOf(text, by, warn){
+  const all = String(text || '').trim(), at = all.search(/^[ \t>*_#-]*NOTE TO SENDER:/mi);
+  let body = (at >= 0 ? all.slice(0, at) : all).trim();
+  const said = at >= 0 ? all.slice(at).replace(/^[ \t>*_#-]*NOTE TO SENDER:[ \t*_]*/i, '').trim() : '';
+  const note = [said, warn ? 'AMV marked this run: ' + warn + '.' : ''].filter(Boolean).join('\n').slice(0, 600);
+  let subject = '';
+  if(by === 'mail'){
+    const m = /^\s*(?:\*\*)?subject:(?:\*\*)?[ \t]*([^\n]*)\n+/i.exec(body);
+    if(m){ subject = m[1].replace(/\*\*/g, '').trim().slice(0, SEND_SUBJECT_MAX); body = body.slice(m[0].length).trim(); }
+  }
+  return { body, subject, note };
+}
+/* An email needs a subject. When the run gave none, the first line of the letter
+   that says something, or what the job is. */
+function _sendSubjectOf(body, item){
+  const line = String(body || '').split('\n').map(x => x.trim()).find(x => x.length > 12 && !/[,:]$/.test(x)) || String((item && item.detail) || '');
+  return line.length > 70 ? line.slice(0, 70).replace(/\s+\S*$/, '') : line;
+}
+/* What such a run is told, in place of the line about marking its work unsent. */
+function _sendPrompt(s){
+  const who = s.by === 'slack' ? (s.to ? 'a message for the ' + s.to + ' channel on Slack' : 'a Slack message') : (s.to ? 'an email to ' + s.to : 'an email');
+  return 'THIS RESULT IS ' + who.toUpperCase().slice(0, 1) + who.slice(1) + '. The user reads it, and sends it from their own account if they approve it. '
+    + 'Return ONLY the message itself, written as the user, in the first person, exactly as its reader should see it: plain text, no markdown, no heading, no introduction, and never a line about it being a draft or not yet sent. '
+    + (s.by === 'mail' ? 'Put "Subject: ..." on the first line, then an empty line, then the email. ' : '')
+    + 'Write it in the language the user would write to that reader in. Leave out anything you do not know - never a placeholder in brackets. '
+    + 'If there is something the user should know before sending it - a fact you could not check, a source you could not see - put it after the message, under a line that says exactly "' + SEND_NOTE + '". It is shown to them and never sent. ';
+}
+
+/* Send it, as them. Always one of three answers, because they call for three
+   different things: done, no (nothing left - say why, try again), and unsure (it may
+   have gone - look before trying again). */
+async function _sendAsThem(env, email, way, msg){
+  if(way.via === 'mailbox'){
+    const cfg = await _mailCfgFor(env, email);
+    if(!cfg) return { state: 'no', code: 'mail_not_connected', error: 'No mailbox is connected to AMV yet.' };
+    try{
+      await _smtpSend(cfg, { to: _mailToList(way.to), subject: msg.subject, text: msg.text });
+      audit(env, 'mail_sent', { by: email, to: _mailToList(way.to).length, provider: cfg.provider });
+      return { state: 'done', confirmed: true, result: {}, receipt: { undo: null } };
+    }catch(e){
+      const kind = (e && e.kind) || (String(e && e.message) === 'mail_timeout' ? 'timeout' : 'net');
+      audit(env, 'mail_failed', { by: email, what: 'approved draft', kind, after: !!(e && e.afterBody) });
+      if(e && e.afterBody) return { state: 'unsure' };
+      return Object.assign({ state: 'no' }, _mailFailure(kind, cfg.provider));
+    }
+  }
+  const name = way.by === 'slack' ? 'slack.post' : way.name === 'Outlook' ? 'outlook.send' : 'gmail.send';
+  const off = await _switchedOff(env, 'connector:' + name.split('.')[0], 'write:' + name);
+  if(off) return { state: 'no', code: 'switched_off', error: 'Sending this way is switched off just now. Nothing was sent.' };
+  const args = way.by === 'slack' ? { channel: way.to, text: msg.text } : { to: way.to, subject: msg.subject, body: msg.text };
+  const r = await _connActDo(env, email, name, args, { id: way.via });
+  if(r.status === 200) return { state: 'done', confirmed: !!(r.body.receipt && r.body.receipt.status === 'done'), result: r.body.result || {}, receipt: r.body.receipt || null };
+  if(['outcome_unknown', 'not_confirmed', 'not_verifiable'].includes(r.body.error)) return { state: 'unsure' };
+  return { state: 'no', code: String(r.body.code || r.body.error || 'action_failed'), error: String(r.body.message || ''), ...(r.body.messageT ? { errorT: r.body.messageT } : {}) };
+}
+
+/* POST /api/approvals/act { action:'approve', via } - `via` is the account on the
+   button that was pressed. A page that does not know this way sends none, and its
+   approval does what it says there: it never posts anything. */
+async function _apvSendApproved(env, user, item, via, digest){
+  { const k = _refuseApiKey(user, 'send from your own accounts'); if(k) return k; }
+  const email = user.email, id = item.id, way = await _apvWayOf(env, email, item);
+  if(!way || !way.ready || way.via !== via || String(digest || '') !== await _apvDigest(item, way)){
+    audit(env, 'approval_changed', { by: email, id, had: !!digest, way: way ? way.why || way.by : 'none' });
+    return json({ error: 'approval_changed', code: 'approval_changed', message: APV_CHANGED }, 409);
+  }
+  const held = await _accountHold(env, user, 'send_as_you');
+  if(held) return held;
+  if(way.by === 'mail'){
+    /* Somebody the person told AMV never to write to is not written to because a
+       job was told to. */
+    const never = _neverList(await DB.get(env, 'auto', _autoKey(email)) || {});
+    const hit = _mailToList(way.to).map(a => _neverBlocks(never, a)).find(Boolean);
+    if(hit) return json({ ..._say('You told AMV never to write to {0}, so this was not sent. Change the address, or take it off that list.', hit), code: 'never' }, 409);
+  }
+  const msg = _apvLetterOf(item);
+  if(!msg.text) return json({ error: 'There is nothing in this to send.', code: 'empty' }, 400);
+  const blocked = await guardAction(env, 'connact:w:' + email, 10, 100, 'actions on your connected accounts');
+  if(blocked) return blocked;
+  /* ONE PRESS, ONE MESSAGE: the claim the emailed ones take, for the same reason.
+     It is given back when nothing went, and when nobody can tell - then the card
+     says to look first, and the next press is theirs to make. */
+  const sendKey = email + ':' + id;
+  if(!(await _claimOnce(env, 'apvsend', sendKey, 3600))){
+    audit(env, 'approval_duplicate', { by: email, id });
+    return json({ ok: true, action: 'approve', found: true, delivered: null, duplicate: true });
+  }
+  let out;
+  try{ out = await _sendAsThem(env, email, way, msg); }
+  catch(e){ out = { state: 'unsure' }; audit(env, 'approval_send_failed', { by: email, id, error: String((e && e.message) || e).slice(0, 200) }); }
+  if(out.state !== 'done'){
+    try{ await _releaseClaim(env, 'apvsend', sendKey); }catch(_e){ /* the claim lapses by itself within the hour */ }
+    const unsure = out.state === 'unsure';
+    audit(env, unsure ? 'approval_send_unconfirmed' : 'approval_send_failed', { by: email, id, by_way: way.name, code: out.code || '' });
+    /* Kept on the draft, so every device says "look first", not only this one. */
+    if(unsure) await _withKind(env, 'approvals', email, (fresh) => { const a = (fresh.items || []).find(x => x && x.id === id); if(!a) return { commit: false }; a.unsure = Date.now(); }, { items: [] });
+    return unsure
+      ? json({ ..._say('AMV could not tell whether this went out. Look in {0} before you press again, so it does not go twice.', way.name), code: 'outcome_unknown' }, 502)
+      : json({ error: out.error || 'That did not go out. Nothing was sent.', ...(out.errorT ? { errorT: out.errorT } : {}), code: out.code || 'send_failed' }, 502);
+  }
+  await _apvSettled(env, email, item, { outcome: way.by === 'slack' ? 'posted' : 'sent', to: way.to, from: way.name, link: out.result.link || '' });
+  await _jobApproved(env, email, item.fromJob);
+  audit(env, 'approval_act', { by: email, action: 'approve', delivered: true, by_way: way.name });
+  return json({ ok: true, action: 'approve', found: true, delivered: true, confirmed: out.confirmed,
+    sent: { by: way.by, to: way.to, name: way.name, account: way.account, link: out.result.link || '' }, receipt: out.receipt });
+}
+
+/* DECIDED: off the list, and the run that made it says what became of it. It said
+   "Waiting for your approval" in Crew's history for ever, whatever was decided. */
+async function _apvSettled(env, email, item, end){
+  await _withKind(env, 'approvals', email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== item.id); _apvForget(fresh, Date.now()); }, { items: [] });
+  await _apvResultSays(env, email, item, end);
+}
+async function _apvResultSays(env, email, item, end){
+  if(!item || !item.fromJob) return;
+  try{
+    await _withAuto(env, _autoKey(email), (fresh) => {
+      const all = (fresh && fresh.results) || [];
+      /* By its own id; one made before drafts carried it, by its job and its minute. */
+      const r = item.fromResult ? all.find(x => x && x.id === item.fromResult)
+        : all.find(x => x && x.autoId === item.fromJob && x.outcome === 'waiting' && Math.abs(Number(x.at) - Number(item.readyAt)) < 60000);
+      if(!r) return;
+      r.outcome = end.outcome; r.decidedAt = Date.now();
+      for(const [k, v] of [['sentTo', end.to], ['sentFrom', end.from], ['sentLink', end.link]]){ if(v) r[k] = String(v).slice(0, 400); else delete r[k]; }
+    }, { items: [], results: [] });
+  }catch(e){ audit(env, 'approval_result_unsaid', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
+}
 /* ══════════════════════════════════════════════════════════════════════
    DATA SAFETY - backup & restore  (auditor #5)
 
@@ -47444,16 +47825,13 @@ async function _smtpSend(cfg, msg) {
     await wire.write('DATA\r\n'); await expect(3);
     /* A line that is a single dot ends the message, so a message containing
        one has to have it escaped or the mail is truncated there. */
-    const body = String(msg.text || '').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
-    const headers =
-      'From: ' + cfg.address + '\r\n' +
-      'To: ' + msg.to.join(', ') + '\r\n' +
-      'Subject: =?UTF-8?B?' + b64(String(msg.subject || '')) + '?=\r\n' +
-      'MIME-Version: 1.0\r\n' +
-      'Content-Type: text/plain; charset=UTF-8\r\n\r\n';
-    await wire.write(headers + body + '\r\n.\r\n');
-    await expect(2);
-    await wire.write('QUIT\r\n');
+    const whole = _mimeMessage(['From: ' + cfg.address, 'To: ' + msg.to.join(', '), 'Date: ' + new Date().toUTCString().replace('GMT', '+0000'),
+      'Subject: ' + _mimeHeader(String(msg.subject || '').replace(/[\r\n]+/g, ' '))], msg.text).replace(/^\./gm, '..');
+    await wire.write(whole + '\r\n.\r\n');
+    /* From here the server has it. A clear no is a no; no answer is not. */
+    try { await expect(2); }
+    catch (e) { if (!/^[45]\d\d/.test(String((e && e.message) || ''))) e.afterBody = true; throw e; }
+    try { await wire.write('QUIT\r\n'); } catch (e) { /* it has been taken: how the line closes changes nothing */ }
     return { sent: true };
   } finally {
     try { if (wire) await wire.close(); } catch (e) {}

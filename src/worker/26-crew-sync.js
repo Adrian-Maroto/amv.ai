@@ -37,9 +37,12 @@ async function crewJobs(request, env){
    unseen. Each item is listed with a digest of everything that would be
    delivered; approving a send must hand the same digest back, or nothing is
    sent and the person is asked to read it again. */
-async function _apvDigest(item){
+/* One that goes out from the person's own account (26a-send-as-you.js) is also WHERE
+   and FROM WHICH ACCOUNT: `way` is what the card said about both. */
+async function _apvDigest(item, way){
   const i = item || {};
-  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]);
+  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]
+    .concat(way && way.ready ? [['out', way.by, way.to, way.via, way.account || '']] : []));
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
@@ -47,9 +50,11 @@ async function crewApprovals(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
-  const items = await Promise.all((rec.items || []).map(async a => a && typeof a === 'object' ? Object.assign({}, a, { digest: await _apvDigest(a) }) : a));
-  return json({ ok:true, approvals: items });
+  const all = rec.items || [], ways = all.length ? await _sendWays(env, user.email) : [];
+  const items = await Promise.all(all.map(async a => a && typeof a === 'object' ? _apvShown(a, _apvWay(a, ways)) : a));
+  return json({ ok:true, approvals: items, ways });
 }
+async function _apvShown(a, way){ return Object.assign({}, a, way ? { way } : {}, { digest: await _apvDigest(a, way) }); }
 
 /* Editing a pending approval before you approve it.
 
@@ -61,7 +66,7 @@ async function crewApprovals(request, env){
    against somebody's real accounts, so a caller must not be able to reach in
    and set fields the UI never offers - most of all anything that could make it
    approve itself. */
-const APPROVAL_PATCH_KEYS = ['title', 'destination', 'recipients', 'scheduledAt', 'recurrence', 'from', 'result'];
+const APPROVAL_PATCH_KEYS = ['title', 'destination', 'recipients', 'scheduledAt', 'recurrence', 'from', 'result', 'sendTo'];
 const APPROVAL_ITEM_MAX = 64 * 1024;
 
 async function crewApprovalEdit(request, env){
@@ -88,7 +93,15 @@ async function crewApprovalEdit(request, env){
      back as the plan, and not followed: the screen said "Sent", and whoever it
      named had received nothing. */
   const sends = item.actionType === 'send', own = String(user.email).toLowerCase();
-  if(sends){
+  /* WHERE IT GOES, WHEN IT IS NOT TO THEM: a Slack channel, or somebody's address,
+     from their own account and at their press. Said apart from `destination`, which
+     is only ever the account's own address. */
+  let sendTo = item.sendTo || null;
+  if('sendTo' in patch){
+    sendTo = _sendToClean(patch.sendTo, own);
+    if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
+  }
+  if(sends && !sendTo){
     const to = [patch.destination, patch.result && typeof patch.result === 'object' ? patch.result.to : ''].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
     if(to.some(v => v !== own)) return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 400);
     if(patch.scheduledAt || patch.recurrence) return json({ error:'This is emailed the moment you approve it, so it cannot wait for a time. Approve it when you want it sent.', code:'no_send_time' }, 400);
@@ -98,12 +111,18 @@ async function crewApprovalEdit(request, env){
   for(const k of APPROVAL_PATCH_KEYS){
     if(!(k in patch)) continue;
     const v = patch[k];
+    if(k === 'sendTo'){ if(sendTo) next.sendTo = sendTo; else delete next.sendTo; continue; }
     if(k === 'recipients'){ next[k] = Math.max(0, Math.min(100000, Math.floor(+v) || 0)); continue; }
     if(k === 'scheduledAt'){ next[k] = v ? String(v).slice(0, 40) : null; continue; }
     if(typeof v === 'string'){ next[k] = v.slice(0, 4000); continue; }
     next[k] = v;
   }
   if(sends){ next.destination = user.email; next.recipients = 1; next.scheduledAt = null; }
+  delete next.unsure;
+  if('sendTo' in patch){
+    next.resultType = sendTo ? (sendTo.by === 'mail' ? 'email' : 'message') : 'doc';
+    next.result = Object.assign({}, next.result && typeof next.result === 'object' ? next.result : { body: String(next.preview || '') }, { type: next.resultType });
+  }
   /* A single approval must not be able to fill the record. Checked on the
      ASSEMBLED item, because the patch being small says nothing about the
      result of applying it. */
@@ -129,14 +148,24 @@ async function crewApprovalEdit(request, env){
     return next;
   }, { items: [] });
   if(!saved) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
-  return json({ ok:true, approval: Object.assign({}, saved, { digest: await _apvDigest(saved) }) });
+  /* The next one from the same job is for the same place - ready for it, and still
+     not sent until it is approved. Said once here rather than chosen every week. */
+  let forJob = false;
+  if('sendTo' in patch && saved.fromJob) await _withAuto(env, _autoKey(user.email), (fresh) => {
+    const it = ((fresh && fresh.items) || []).find(x => x && x.id === saved.fromJob);
+    if(!it || it.repeat === 'once' || JSON.stringify(it.sendTo || null) === JSON.stringify(sendTo)) return { commit: false };
+    if(sendTo) it.sendTo = sendTo; else delete it.sendTo;
+    it.sendToSet = true; forJob = true;
+  }, { items:[], results:[] });
+  return json({ ok:true, forJob, approval: await _apvShown(saved, await _apvWayOf(env, user.email, saved)) });
 }
 
+const APV_CHANGED = 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.';
 const APV_OWN_ADDRESS = 'AMV can only email this to your own address. To send it to somebody else, copy the text, or ask AMV in chat.';
 async function crewApprovalAct(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
-  const { id, action, digest } = await request.json().catch(()=>({}));
+  const { id, action, digest, via } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
   /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
      to take the item off it and answer ok - `restore` among them, which is how
@@ -162,10 +191,11 @@ async function crewApprovalAct(request, env){
       if(!fresh.gone.length) delete fresh.gone;
       fresh.items = fresh.items || [];
       fresh.items.splice(Math.min(g.i | 0, fresh.items.length), 0, g.item);
-      return { there: true, job: g.item.fromJob };
+      return { there: true, job: g.item.fromJob, item: g.item };
     }, { items: [] });
     if(!back || !back.there) return json({ error:'This can no longer be brought back.', code:'gone' }, 404);
     /* A "no" taken back is not a no: a run of them offers to pause the job. */
+    await _apvResultSays(env, user.email, back.item, { outcome: 'waiting' });
     if(back.job) await _withAuto(env, _autoKey(user.email), (fresh) => { const t = fresh && fresh.tally && fresh.tally[back.job]; if(t && t.no > 0) t.no--; }, { items:[], results:[] });
     audit(env, 'approval_act', { by:user.email, action });
     return json({ ok:true, action, found:true, delivered:null });
@@ -200,10 +230,11 @@ async function crewApprovalAct(request, env){
     }, 409);
   }
 
-  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item)){
+  /* Out from their own Slack or mailbox, because that is the button they pressed. */
+  if(action === 'approve' && via) return _apvSendApproved(env, user, item, String(via), digest);
+  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item, await _apvWayOf(env, user.email, item))){
     audit(env, 'approval_changed', { by: user.email, id, had: !!digest });
-    return json({ error: 'approval_changed', code: 'approval_changed',
-      message: 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.' }, 409);
+    return json({ error: 'approval_changed', code: 'approval_changed', message: APV_CHANGED }, 409);
   }
   /* One that names somebody else, from before an edit could be refused: they would
      not get it, so it does not go out as if they had. */
@@ -252,7 +283,7 @@ async function crewApprovalAct(request, env){
            person is told it is not confirmed yet. */
         if(!wentOut && (how.outcome === 'queued' || how.outcome === 'unknown')){
           audit(env, 'approval_send_unconfirmed', { by:user.email, id, outcome: how.outcome });
-          await _withKind(env, 'approvals', user.email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== id); }, { items: [] });
+          await _apvSettled(env, user.email, item, { outcome: 'emailed' });
           return json({ ok:true, action:'approve', found:true, delivered:null, outcome: how.outcome,
             message: how.outcome === 'queued'
               ? 'The email provider did not answer clearly, so AMV is sending it again by itself. It will not arrive twice.'
@@ -286,6 +317,7 @@ async function crewApprovalAct(request, env){
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
     _apvForget(fresh, now);
   }, { items: [] });
+  await _apvResultSays(env, user.email, item, { outcome: action === 'reject' ? 'discarded' : delivered === true ? 'emailed' : 'approved' });
   if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
      a one-off draft has no rule to offer and counting it would put somebody's

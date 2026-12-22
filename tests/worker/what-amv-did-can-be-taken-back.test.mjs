@@ -140,7 +140,7 @@ section('Every write answers "and how is this taken back?" - or does not load');
   const writes = Object.keys(W.CONN_ACTIONS).filter(n => W.CONN_ACTIONS[n].writes);
   ok(writes.length >= 9 && W._actContractProblems(W.CONN_ACTIONS).length === 0, 'the writes there are all answer it', [writes.length, W._actContractProblems(W.CONN_ACTIONS)]);
   const irr = writes.filter(n => W.CONN_ACTIONS[n].irreversible);
-  ok(irr.includes('gmail.send') && irr.includes('docs.edit') && irr.length === 2, 'only sending mail and a find-and-replace say they cannot be', irr);
+  ok(irr.includes('gmail.send') && irr.includes('outlook.send') && irr.includes('docs.edit') && irr.length === 3, 'only sending mail and a find-and-replace say they cannot be', irr);
   const bad = SRC.replace('const CONN_ACTIONS = {', "const CONN_ACTIONS = {\n  'test.forgot': { need: 'mail.send', writes: true, async run(){ return { verified: true }; } },");
   const p = join(__dir, '.build', 'takeback-bad.harness.mjs');
   writeFileSync(p, bad);
@@ -263,7 +263,7 @@ section('A Slack message is posted, found again, and can be deleted - or Slack\'
   stubborn = true; u = await undo(r.d.receipt.undo.token); stubborn = false;
   ok(u.status === 502 && u.d.error === 'not_confirmed', 'a delete Slack accepted and did not do is not "undone"', [u.status, u.d]);
   r = await act('slack.post', { channel: '#nope', text: 'Hello' });
-  ok(r.status === 502 && /channel_not_found/.test(r.d.message || '') && /Nothing was posted/.test(r.d.message || ''), 'a refusal names Slack\'s reason and says nothing went out', r.d);
+  ok(r.status === 502 && r.d.code === 'slack_channel_not_found' && /no channel called #nope/.test(r.d.message || '') && /Nothing was posted/.test(r.d.message || ''), 'a refusal says what Slack said, in words, and that nothing went out', r.d);
   r = await act('slack.post', { text: 'Hello' });
   ok(r.status === 400 && /which Slack channel/.test(r.d.message || ''), 'and no channel is never a guessed one', r.d);
 }

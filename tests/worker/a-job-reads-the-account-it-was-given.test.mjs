@@ -18,108 +18,11 @@
    theirs, as the real ones do, and keep a list of who was handed what. The
    connections are made through the real routes and the jobs run by the real
    schedule. */
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
-import { withAuthOps } from '../lib/auth-object.mjs';
-import { makeGraph } from '../lib/graph.mjs';
-import { allIds } from '../lib/offer.mjs';
+import { accounts } from '../lib/accounts.mjs';
 
-const VERIFIED = await allIds();
-const __dir = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(__dir, '..', '..');
-mkdirSync(join(__dir, '.build'), { recursive: true });
-const harness = join(__dir, '.build', 'givenacct.harness.mjs');
-writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { runDueAutomations, issueTokens, DB, connUse, CONN_PROVIDERS, CONN_ACTIONS, CONN_KV, _autoConnected, _autoNeedsFor };
-`);
-const W = await import(harness + '?t=' + Date.now());
-
+const { W, world } = await accounts('givenacct');
 const HOUR = 3600e3;
-const ctx = { waitUntil() {}, passThroughOnException() {} };
-const SECRETS = {};
-for (const k of Object.keys(W.CONN_PROVIDERS)) { const p = W.CONN_PROVIDERS[k]; SECRETS[p.idEnv] = k + '-id'; SECRETS[p.secretEnv] = k + '-secret'; }
-
-/* One person's AMV, with its own store, mailboxes and list of what was handed out. */
-async function world(email) {
-  const store = new Map(), vals = new Map(), claims = new Set();
-  const w = { email, store, graph: makeGraph({ tokens: ['MS-AT'] }), gmail: [], gcal: [], gsent: [], handed: [], prompts: [], dead: new Set(), said: 'Here is your summary.' };
-  w.env = Object.assign({ JWT_SECRET: 'a-long-random-secret-at-least-32-chars-xx', APP_URL: 'https://amv.test', ALLOWED_ORIGIN: 'https://amv.test',
-    AMV_MODEL_KEY: 'k', CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with', CONNECT_VERIFIED: VERIFIED,
-    AMV_KV: {
-      async get(k) { return store.has(k) ? store.get(k) : null; }, async put(k, v) { store.set(k, v); }, async delete(k) { store.delete(k); },
-      async list({ prefix } = {}) { return { keys: [...store.keys()].filter(k => !prefix || k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; } },
-    AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: (n) => ({ async fetch(_u, init) {
-      const b = JSON.parse(init.body), cur = vals.get(n) || 0, J = (o) => new Response(JSON.stringify(o));
-      if (b.op === 'claim') { if (claims.has(n)) return J({ claimed: false }); claims.add(n); return J({ claimed: true, owner: n }); }
-      if (b.op === 'release') { claims.delete(n); return J({ ok: true }); }
-      if (b.op === 'reserve') { vals.set(n, cur + b.amount); return J({ allowed: true, value: vals.get(n) }); }
-      if (b.op === 'incr') { vals.set(n, cur + (b.amount || 0)); return J({ value: vals.get(n) }); }
-      return J({ allowed: true, ok: true, value: cur });
-    } }) }),
-  }, SECRETS);
-  store.set('ent:' + email, JSON.stringify({ plan: 'ultra', renewedAt: Date.now() }));
-  w.token = (await W.issueTokens(w.env, email, 'Alex')).token;
-  let ip = 1;
-  w.post = async (path, body, headers) => {
-    now = w;
-    const r = await W.default.fetch(new Request('https://api.amv.test' + path, { method: 'POST',
-      headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + w.token, Origin: 'https://amv.test', 'CF-Connecting-IP': '9.8.4.' + (ip++ % 250) }, headers || {}),
-      body: JSON.stringify(body || {}) }), w.env, ctx);
-    return { status: r.status, d: await r.json().catch(() => ({})) };
-  };
-  w.connect = async (provider, scopes, grant) => {
-    w.grant = Object.assign({ access_token: provider === 'google' ? 'G-AT' : 'MS-AT', refresh_token: 'R-' + provider, expires_in: 3600 }, grant || {});
-    const s = await w.post('/v1/connect/start', { provider, scopes, redirect: 'https://amv.test/' });
-    const f = await w.post('/v1/connect/finish', { code: 'c', state: new URL(s.d.url).searchParams.get('state') });
-    if (!f.d.ok) throw new Error('could not connect ' + provider + ': ' + JSON.stringify(f.d));
-    return f.d.id;
-  };
-  w.job = async (detail, more) => {
-    const r = await w.post('/auto/create', Object.assign({ detail, repeat: '10min', approval: 'auto' }, more || {}));
-    if (r.status !== 200) throw new Error('job refused: ' + JSON.stringify(r.d));
-    return r.d.item;
-  };
-  w.rec = () => JSON.parse(store.get('auto:' + email) || '{"items":[],"results":[]}');
-  w.tick = async () => { now = w; w.prompts = []; const r = w.rec(); const due = Math.max(...r.items.filter(i => i.active).map(i => i.next || 0), Date.now()); await W.runDueAutomations(w.env, due + 1000); return w.rec(); };
-  /* Every sign-in that reached a company it does not belong to. */
-  w.astray = () => w.handed.filter(h => (h.token.startsWith('MS-') && h.host !== 'graph.microsoft.com') || (h.token.startsWith('G-') && !/(^|\.)googleapis\.com$/.test(h.host)));
-  return w;
-}
-
-let now = null;
-const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'Content-Type': 'application/json' } });
-globalThis.fetch = async (url, init) => {
-  const u = new URL(String(url && url.url ? url.url : url)), w = now;
-  const token = String(((init && init.headers) || {}).Authorization || '').replace(/^Bearer /, '');
-  if (/^(G|MS)-/.test(token)) w.handed.push({ host: u.hostname, path: u.pathname, token });
-  /* The providers' own sign-in addresses. */
-  for (const id of ['google', 'microsoft']) if (W.CONN_PROVIDERS[id].token === u.href) {
-    const f = new URLSearchParams(String(init.body || ''));
-    if (f.get('grant_type') === 'refresh_token') return w.dead.has(f.get('refresh_token')) ? J({ error: 'invalid_grant' }, 400) : J({ access_token: id === 'google' ? 'G-AT' : 'MS-AT', expires_in: 3600 });
-    return J(w.grant);
-  }
-  if (u.href.startsWith('https://oauth2.googleapis.com/revoke')) return J({});
-  if (u.href.startsWith('https://oauth2.googleapis.com/tokeninfo')) return J({ aud: 'google-id', email: w.gname || 'alex@gmail.example' });
-  if (u.hostname === 'graph.microsoft.com') return w.graph.handle(u.href, init);
-  if (/googleapis\.com$/.test(u.hostname)) {
-    if (!token.startsWith('G-')) return J({ error: { code: 401, message: 'Invalid Credentials' } }, 401);
-    if (u.pathname.includes('/calendar/')) return J({ items: w.gcal });
-    if (u.pathname.endsWith('/messages/send')) { w.gsent.push(JSON.parse(init.body).raw); return J({ id: 'sent1', labelIds: ['SENT'] }); }
-    if (u.pathname.endsWith('/messages')) {
-      const q = u.searchParams.get('q') || '', a = /after:(\d+)/.exec(q), b = /before:(\d+)/.exec(q);
-      const lo = a ? +a[1] * 1000 : 0, hi = b ? +b[1] * 1000 : Infinity;
-      return J({ messages: w.gmail.filter(x => x.at > lo && x.at < hi).sort((x, y) => y.at - x.at).slice(0, 25).map(x => ({ id: x.id })) });
-    }
-    const m = w.gmail.find(x => x.id === decodeURIComponent(u.pathname.split('/').pop()));
-    return m ? J({ id: m.id, internalDate: String(m.at), snippet: m.preview || '', labelIds: ['INBOX', 'UNREAD'], payload: { headers: [{ name: 'From', value: m.from }, { name: 'Subject', value: m.subject }, { name: 'Date', value: new Date(m.at).toUTCString() }] } }) : J({}, 404);
-  }
-  let b = {}; try { b = JSON.parse(String((init && init.body) || '{}')); } catch (e) { /* not a model call */ }
-  const m = (b.messages || [])[0];
-  if (m) { w.prompts.push(typeof m.content === 'string' ? m.content : JSON.stringify(m.content)); return J({ content: [{ text: w.said }], usage: { input_tokens: 900, output_tokens: 40 } }); }
-  return J({ ok: true });
-};
 const G = (n, from, subject, at) => ({ id: 'g' + n, from, subject, at });
 const rows = (text) => (String(text).match(/^- /gm) || []).length;
 
@@ -261,7 +164,7 @@ section('Reconnecting works');
   w.dead.add('R-old');
   await W.DB.put(w.env, W.CONN_KV, w.email, Object.fromEntries(Object.entries(JSON.parse(w.store.get('conn:' + w.email))).map(([k, v]) => [k, Object.assign({}, v, { broken: 'invalid_grant' })])));
   const fresh = await w.connect('google', ['mail.read', 'calendar.read'], { scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly' });
-  now = w;
+  w.here();
   const got = await W.connUse(w.env, w.email, 'mail.read', 't', { attended: true });
   ok(got.ok && got.id === fresh && got.token === 'G-AT', 'the new sign-in is the one used', got);
   const l = (await w.post('/v1/connect/list')).d.items;
@@ -294,7 +197,7 @@ section('Sending from Gmail uses Gmail, whatever else is connected');
   ok(!w.handed.some(h => /googleapis/.test(h.host)), 'and Google is asked nothing', w.handed);
   await w.connect('google', ['mail.read', 'mail.send'], { scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send' });
   const sent = await send(2);
-  ok(sent.status === 200 && sent.d.ok && w.gsent.length === 1, 'with both, it goes, though Outlook was connected first', sent.d);
+  ok(sent.status === 200 && sent.d.ok && w.letters.length === 1, 'with both, it goes, though Outlook was connected first', sent.d);
   ok(!w.astray().length, 'on Google’s own sign-in', w.astray());
 }
 {
