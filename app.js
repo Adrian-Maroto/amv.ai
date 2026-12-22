@@ -227,8 +227,8 @@ function _scopeKey(k){
 function amvAgo(ts, style){
   const t = +ts || 0; if(!t) return '';
   const d = (Date.now() - t) / 1000, a = Math.abs(d), sign = d >= 0 ? -1 : 1;
-  let lang = 'en'; try{ lang = (document.documentElement.lang && document.documentElement.lang !== 'auto') ? document.documentElement.lang : 'en'; }catch(e){}
-  if(a >= 7 * 86400){ try{ return new Date(t).toLocaleDateString(lang, { month:'short', day:'numeric' }); }catch(e){ return new Date(t).toLocaleDateString(); } }
+  const lang = _locOf(document.documentElement.lang) || 'en';
+  if(a >= 7 * 86400){ try{ return new Date(t).toLocaleDateString(lang, { month:'short', day:'numeric' }); }catch(e){ return new Date(t).toLocaleDateString(_loc()); } }
   try{
     const f = new Intl.RelativeTimeFormat(lang, { numeric:'auto', style: style || 'long' });
     if(a < 60) return f.format(0, 'second');
@@ -554,7 +554,7 @@ function _planQuote(plan, c){
 /* A quote as money, divided (a year as a month) or multiplied (seats). */
 function _quoteText(q, div, times){
   const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
   catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
 }
 /* What n Team seats cost a month: the processor's seat price when it gave
@@ -566,7 +566,7 @@ function _seatCost(n){
 /* A count grouped the way the reader's language groups it - 1,333,000, not
    1333000 (Build 24 audit A33). */
 function _num(v){
-  try { const l = _lang(); return new Intl.NumberFormat(l && l !== 'auto' ? l : undefined).format(v); }
+  try { return new Intl.NumberFormat(_loc()).format(v); }
   catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 }
 /* Server speech, as /v1/public-config describes it. Both false until it says
@@ -3070,7 +3070,7 @@ function _paginate(key, total, pageSize){
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
 function _showMoreBtn(key, remaining){
-  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString(_loc())+'</span></button>';
 }
 /* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
    ones with the new: three thousand rows in, a press took a second on a fast
@@ -3086,7 +3086,7 @@ function _moreRows(list, id, btn, html, left){
   const from = list.children.length, held = document.activeElement === btn;
   list.insertAdjacentHTML('beforeend', html);
   if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
-  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(_loc()); }
   else btn.parentElement.remove();
   return true;
 }
@@ -8354,7 +8354,7 @@ async function openSharedChatsManager(){
          minute (Build 26 audit A212). */
       const li=b.closest('.shr-item');
       if(li){ li.classList.add('shr-gone'); b.remove();
-        const at=new Date(d.at||Date.now()).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+        const at=new Date(d.at||Date.now()).toLocaleTimeString(_loc(), { hour:'numeric', minute:'2-digit' });
         const n=document.createElement('div'); n.className='shr-gone-s'; n.setAttribute('role','status');
         n.textContent=T('Revoked at {0}. Anyone opening it is told it is no longer shared - within a minute everywhere.').replace('{0}', at); li.appendChild(n); }
       toast(T('Link revoked. It stops working everywhere within a minute.'),'success',4000);
@@ -8454,7 +8454,7 @@ function openChatShelf(){
 }
 function _renderChatShelf(){
   const body = $('shelf-body'); if(!body) return;
-  const day = ts => { try{ return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
+  const day = ts => { try{ return new Date(ts).toLocaleDateString(_loc(), { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
   const row = (c, kind) => {
     const left = kind === 'trash' ? Math.max(0, Math.ceil((c.trashed + _SHELF_TRASH_MS - Date.now()) / 864e5)) : 0;
     return '<div class="shelf-row">'
@@ -8777,10 +8777,18 @@ function _seeAllLabel(open, n, topic){
 /* A date written the way the chosen language writes one. The browser's own
    format follows the BROWSER's language, so somebody who picked Spanish on an
    English laptop read 10/16/2026. English keeps the browser's format. */
-function _dateIn(ts){
-  const d = new Date(ts);
-  try{ const c=_lang(); if(c && c!=='en' && c!=='auto') return d.toLocaleDateString(c); }catch(e){}
-  return d.toLocaleDateString();
+function _dateIn(ts, how){ const d=new Date(ts); return how ? d.toLocaleString(_loc(), how) : d.toLocaleDateString(_loc()); }
+/* THE LANGUAGE A DATE OR A NUMBER IS WRITTEN IN (Dec 22). Left to itself the browser
+   uses its own: "Dec 26" on a Spanish screen, and "1,500" on a German one, which reads
+   as one and a half. Every date, time, amount and count on a screen asks this instead:
+   AMV's language, in the region the browser names for it (Mexico writes 1,500.50 and
+   Spain 1.500,50), always with the digits T() looks for. `undefined`, the browser's
+   own, only where AMV has nothing better: a language it does not speak. */
+function _loc(){ let c=''; try{ c=_lang(); }catch(e){} return _locOf(c); }
+function _locOf(c){
+  if(!c||c==='auto') return undefined;
+  const l=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language]).find(x=>String(x||'').toLowerCase().split('-')[0]===c)||c;
+  return /-u-/.test(l)?l:l+'-u-nu-latn';
 }
 function _lang(){
   let saved=loadStr('amv_lang');
@@ -8894,7 +8902,7 @@ function _i18nLow(lo){
   if(!_i18nLowIdx){ _i18nLowIdx=new Map(); for(const k in I18N){ const l=k.toLowerCase(); if(!_i18nLowIdx.has(l)) _i18nLowIdx.set(l,k); } }
   const k=_i18nLowIdx.get(lo); return k!=null ? I18N[k] : null;
 }
-const _I18N_NUM=/\d[\d.,]*\d|\d/g;
+const _I18N_NUM=/\d(?:[\d.,\u00A0\u202F\u2019]*\d)?/g;   // 1,500, 1.500, 1 500 and 1\u2019500 are each one number
 function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let e=I18N[s]; if(e&&e[code]) return e[code];
   const str=String(s);
   if(!e) e=_i18nLow(str.toLowerCase());
@@ -9395,11 +9403,16 @@ function renderChartSVG(spec){ return _guiLazy('chart', spec); }
    Substantial AI output (code files, full HTML pages, documents) is
    captured as an "artifact" and shown in the chat as a compact card.
    Clicking the card opens a rich side panel with Preview/Code tabs,
-   download, share, and "Open in Coding" (owner, Dec 19: there is no Dev,
-   and no Copy here). Small snippets stay inline.
+   download and share. Nothing here says "Open in ..." (owner, Dec 22: Coding is
+   better for coding work and Studio for design, and people know where they are;
+   chat does not send them there), and there is no Copy (Dec 19). Small snippets
+   stay inline.
    ============================================================ */
 window._artifacts = window._artifacts || {};
 let _artifactSeq = 0;
+/* The ending a file of each language is saved under. */
+const _CODE_EXT={ js:'js', javascript:'js', jsx:'jsx', ts:'ts', typescript:'ts', tsx:'tsx', py:'py', python:'py', html:'html', css:'css', json:'json', sh:'sh', bash:'sh', shell:'sh',
+  sql:'sql', md:'md', markdown:'md', java:'java', go:'go', rs:'rs', rust:'rs', c:'c', cpp:'cpp', cs:'cs', rb:'rb', ruby:'rb', php:'php', swift:'swift', kt:'kt', yaml:'yml', yml:'yml' };
 // Human title + friendly type label from the content. `made`: the title is one
 // AMV gave it, because nothing in the content names it - so it can be translated.
 function _artifactMeta(raw, lang, isHtml){
@@ -9421,7 +9434,92 @@ function _artifactMeta(raw, lang, isHtml){
 /* What the card and the panel call it. The record keeps the English, which its
    file name and its versions (art-versions.js) go by. */
 function _artName(a){ return !a.made||a.title!==a.made ? a.title : a.isHtml ? T('Web page') : _tf('{0} snippet', a.langName); }
-function _artSub(a){ return a.isHtml ? T('Web page') : (a.langName==='Code'?T('Code'):_tf('{0} file', a.langName))+' \u00b7 '+(a.lines===1?T('1 line'):_tf('{0} lines', a.lines)); }
+function _artSub(a){ return a.isHtml ? T('Web page')+(a.files?' \u00b7 '+_tf('{0} files',a.files.length+1):'') : (a.langName==='Code'?T('Code'):_tf('{0} file', a.langName))+' \u00b7 '+(a.lines===1?T('1 line'):_tf('{0} lines', a.lines)); }
+/* ONE THING MADE IS ONE CARD (owner, Dec 22: "it doesn't give out two files, like the
+   code and the preview. It just gives the preview, and then you could press on the code").
+   An engine sometimes writes a page with its styles or its script in blocks of their own.
+   Each became a card, and the page opened without either. They go inside the page here,
+   where it asks for them: one card, which opens it working and has all of it under Code.
+   What a browser cannot run - a server, some data - and anything the page does not ask
+   for comes along as a file of that card, never lost and never changing the page. A short
+   piece of code in the words stays in the words, and an answer with no page in it is left
+   as it is: two scripts are two files. */
+const _FENCED=/```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?\n?([\s\S]*?)```/g;
+const _isPage=c=>/^\s*(?:<!--[\s\S]*?-->\s*)?<(?:!doctype|html)[\s>]/i.test(c);
+const _bigCode=(c,lang)=>(c.split('\n').length>=14||c.length>600)&&!!lang&&lang!=='text';
+const _fileIn=s=>((s||'').match(/[\w@-][\w./@-]*\.(?:css|m?js|json|html?|py|tsx?|jsx|sql|php|rb|go|java|ya?ml|toml|txt|md)\b/i)||[''])[0];
+/* "And its script:" announces something that is inside the card now. What else the line says stays. */
+function _unsay(s, nameOnly){
+  const r=s.trimEnd(), i=r.lastIndexOf('\n')+1, line=r.slice(i).trim();
+  if(!line) return s;
+  if(/^[#>*_`\s\d.)-]*[\w./@-]+\.\w{1,5}[`*_\s:\uFF1A]*$/.test(line)) return r.slice(0,i)+'\n';
+  if(nameOnly) return s;
+  if(/^#{1,6}\s/.test(line)||/^\*\*[^*]+\*\*[:\uFF1A]?$/.test(line)) return r.slice(0,i)+'\n';
+  if(!/[:\uFF1A]\**$/.test(line)) return s;
+  const parts=/^(?:[-*]|\d+[.)])\s/.test(line)?[]:line.split(/(?<=[.!?\u061F\u0964])\s+|(?<=[\u3002\uFF01\uFF1F])/); parts.pop();
+  return r.slice(0,i)+parts.join(' ')+'\n\n';
+}
+function _onePage(t){
+  const none={ t, files:null };
+  if(!/```[\s\S]*<(?:!doctype|html)[\s>]/i.test(t)) return none;
+  const B=[];
+  for(const m of t.matchAll(_FENCED)){
+    const say=t.slice(B.length?B[B.length-1].end:0,m.index).trimEnd(), line=say.slice(say.lastIndexOf('\n')+1);
+    B.push({ at:m.index, end:m.index+m[0].length, lang:m[1].toLowerCase(), code:m[4], name:m[2]||_fileIn(m[3])||(line.length<160?_fileIn(line):'')||_fileIn((/^\s*(?:\/\*|\/\/|<!--|#)([^\n]*)/.exec(m[4])||[])[1]) });
+  }
+  const page=B.find(b=>_isPage(b.code)); if(!page||B.length<2) return none;
+  const base=u=>String(u).split(/[?#]/)[0].split('/').pop().toLowerCase();
+  const css=b=>b.lang==='css'||/\.css$/i.test(b.name), js=b=>/^(?:js|javascript|mjs)$/.test(b.lang)||/\.m?js$/i.test(b.name);
+  /* Runs on a server, or loads files of its own: not something to put inside a page. */
+  const apart=b=>js(b)&&(/\brequire\(|\bmodule\.exports\b|\bprocess\.|\.listen\(|\bfrom\s*['"](?:\.|node:|express\b)/.test(b.code));
+  let html=page.code; const files=[], gone=new Set();
+  const asks=re=>[...html.matchAll(re)].filter(x=>!/^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(x[1])).map(x=>({ tag:x[0], name:base(x[1]) }));
+  const last=(h,s)=>{ const i=h.toLowerCase().lastIndexOf('</body>'); return i<0?h+'\n'+s:h.slice(0,i)+s+'\n'+h.slice(i); };
+  for(const b of B){
+    if(b===page) continue;
+    const big=_bigCode(b.code,b.lang), st=css(b), sc=!st&&js(b);
+    if(_isPage(b.code)){   /* another page of the same site only when the first one links to it */
+      if(b.name&&asks(/<a\b[^>]*\bhref=["']([^"']+)["']/gi).some(x=>x.name===base(b.name))){ files.push(b); gone.add(b); } continue; }
+    if((st||sc)&&!apart(b)){
+      const open=asks(st?/<link\b[^>]*\bhref=["']([^"']+\.css[^"']*)["'][^>]*>/gi:/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi);
+      const slot=open.find(x=>b.name&&x.name===base(b.name))||(open.length===1&&!b.name&&B.filter(x=>x!==page&&(st?css(x):js(x))).length===1?open[0]:null);
+      const bare=st?!/<style\b|rel=["']?stylesheet/i.test(html):!/<script\b/i.test(html)&&/\b(?:document|window|localStorage|addEventListener)\b/.test(b.code);
+      if(slot||(big&&bare)){
+        const c=b.code.trimEnd();
+        if(st){ const md=slot&&(/\bmedia=["']([^"']+)/i.exec(slot.tag)||[])[1], tag='<style'+(md?' media="'+md+'"':'')+'>\n'+c+'\n</style>';
+          html=slot?html.replace(slot.tag,()=>tag):/<\/head>/i.test(html)?html.replace(/<\/head>/i,m=>tag+'\n'+m):last(html,tag); }
+        else { const own=slot?slot.tag.slice(0,slot.tag.indexOf('>')):'', mod=/\btype=["']?module/i.test(own), tag='<script'+(mod?' type="module"':'')+'>\n'+c.replace(/<\/script/gi,'<\\/script')+'\n</script>';
+          /* A script marked to run after the page has loaded does nothing of the kind once it is inside it, so it goes last. */
+          html=slot&&(mod||!/\b(?:defer|async)\b/i.test(own))?html.replace(slot.tag,()=>tag):last(slot?html.replace(slot.tag,()=>''):html,tag); }
+        gone.add(b); continue;
+      }
+    }
+    if(big){ files.push(b); gone.add(b); }
+  }
+  if(!gone.size) return none;
+  let out='', at=0; const named={};
+  for(const b of B){ const say=t.slice(at,b.at); at=b.end;
+    out+=gone.has(b)?_unsay(say):b===page?_unsay(say,true)+'```html\n'+html.trimEnd()+'\n```':say+t.slice(b.at,b.end); }
+  return { t:out+t.slice(at), files:files.length?files.map(b=>{ let n=(b.name||'main.'+(_CODE_EXT[b.lang]||'txt')).replace(/^[./]+/,''); named[n]=(named[n]||0)+1; if(named[n]>1) n=n.replace(/(\.\w+)$/,'-'+named[n]+'$1'); return { name:n, lang:b.lang, raw:b.code }; }):null };
+}
+/* A block with no end: an answer still being written, or one that stopped at its limit. */
+function _openFence(t){
+  if(t.split('```').length%2) return null;
+  const i=t.lastIndexOf('```'), m=/^```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?(?:\n([\s\S]*))?$/.exec(t.slice(i));
+  return m&&/(?:^|\n)[ \t]*$/.test(t.slice(0,i))?{ at:i, lang:m[1].toLowerCase(), name:m[2]||_fileIn(m[3]), code:m[4]||'' }:null;
+}
+/* WHAT IS BEING WRITTEN IS THAT ONE CARD, FROM ITS FIRST LINE. A page takes a minute to write
+   and its raw code used to run past in the chat the whole time; a chart did the same. */
+function _liveMd(text){
+  const o=_openFence(text), piece=o&&!!AMV_UI[o.lang]; if(!o) return md(text);
+  const page=_isPage(o.code), soon=/^html?$/.test(o.lang)&&o.code.trim().length<16, big=_bigCode(o.code,o.lang);
+  if(!page&&!piece&&!soon&&!big) return md(text);   // a short piece grows in its own box
+  const before=text.slice(0,o.at), had=/```[\s\S]*<(?:!doctype|html)[\s>]/i.test(before), n=o.code.split('\n').length;
+  const say=piece?T('Drawing it\u2026'):n<2?T('Writing\u2026'):_tf('Writing\u2026 {0} lines',n);
+  if(piece||had||soon&&!page) return md(had?_unsay(before):before)+'<p class="art-wait">'+escH(say)+'</p>';
+  const a=Object.assign(_artifactMeta(o.code,o.lang,page),{ isHtml:page }); if(o.name) a.title=o.name.split('/').pop();
+  return md(before)+'<div class="art-card art-card-w">'+_artIcon(page)+'<span class="art-card-txt"><span class="art-card-title">'+escH(_artName(a))+'</span><span class="art-card-sub">'+escH(say)+'</span></span></div>';
+}
 // Store an artifact, returning its record. Dedupes identical content within a
 // render pass so re-renders don't multiply artifacts.
 function _artifactStore(raw, lang, isHtml, file){
@@ -9438,13 +9536,12 @@ function _artifactStore(raw, lang, isHtml, file){
   window._artifacts[id]=rec;
   return rec;
 }
+const _artIcon=page=>'<span class="art-card-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(page
+    ? '<path d="M3 9h18M3 9l0 10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4"/><circle cx="6" cy="6.5" r=".6" fill="currentColor"/><circle cx="8.2" cy="6.5" r=".6" fill="currentColor"/>'
+    : '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>')+'</svg></span>';
 // The compact card shown inline in the chat.
 function _artifactCardHTML(art){
-  const icon = art.isHtml
-    ? '<path d="M3 9h18M3 9l0 10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4"/><circle cx="6" cy="6.5" r=".6" fill="currentColor"/><circle cx="8.2" cy="6.5" r=".6" fill="currentColor"/>'
-    : '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>';
-  return '<button class="art-card" data-artopen="'+art.id+'">'+
-      '<span class="art-card-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></span>'+
+  return '<button class="art-card" data-artopen="'+art.id+'">'+_artIcon(art.isHtml)+
       '<span class="art-card-txt"><span class="art-card-title">'+escH(_artName(art))+'</span><span class="art-card-sub">'+escH(_artSub(art))+'</span></span>'+
       '<span class="art-card-open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span>'+
     '</button>';
@@ -9452,7 +9549,7 @@ function _artifactCardHTML(art){
 
 // ── Artifact side panel ───────────────────────────────────────
 // Opens a slide-in panel on the right showing the artifact with Preview/Code
-// tabs (Preview only for HTML), plus download, share and Open in Coding.
+// tabs (Preview only for HTML), plus download and share.
 let _artifactPanelOpen=false, _artifactActiveTab='code';
 /* The blob URL currently behind the preview frame. Each render made a new one
    and none were ever released, so every tab switch and every reopen left
@@ -9471,7 +9568,7 @@ function _artReleaseFrameUrl(){
    was opened next: another chat, Crew, Settings. Now the chat keeps the room that is
    left (LAYER A583); where that is less than a column of text needs, the menu shows its
    icons until the page is closed; and a page belongs to the chat it was opened from. */
-let _artFor='', _artRail=false, _artFrom='';
+let _artFor='', _artRail=false, _artFrom='', _artFileAt=0;
 function _artStay(){ if(_artifactPanelOpen && (S.tab!=='chat' || S.cur!==_artFor)) closeArtifact(); }
 function _artMakeRoom(){
   const w=innerWidth, b=document.body, sb=$('sb');
@@ -9490,7 +9587,7 @@ function openArtifact(id){
     document.body.appendChild(panel);
   }
   _artifactActiveTab = art.isHtml ? 'preview' : 'code';
-  _artFor=S.cur; _artFrom=id;
+  _artFor=S.cur; _artFrom=id; _artFileAt=0;
   _renderArtifactPanel(art); _artMakeRoom();
   // allow layout to settle, then slide in + shift chat
   requestAnimationFrame(()=>{ if(!_artifactPanelOpen) return; panel.classList.add('on'); document.body.classList.add('art-open'); panel.focus({preventScroll:true}); });
@@ -9516,6 +9613,8 @@ function closeArtifact(){
     if(p) p.innerHTML='';
   }, 400);   // the .34s transform transition, plus a margin
 }
+/* The page itself, and what came with it that does not belong inside it. */
+function _artFiles(art){ return [{ name:'index.html', lang:art.lang, raw:art.raw }].concat(art.files||[]); }
 function _renderArtifactPanel(art){
   const panel=document.getElementById('art-panel'); if(!panel) return;
   const tabs = art.isHtml
@@ -9544,8 +9643,9 @@ function _renderArtifactPanel(art){
     body='<iframe class="art-frame" sandbox="allow-scripts"></iframe>';
   } else {
     _artReleaseFrameUrl();          // switching to the code tab drops the preview entirely
-    const cl = art.lang || (art.isHtml ? 'html' : '');
-    body='<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(art.raw)+'</code></pre>';
+    const all = _artFiles(art), f = all[Math.min(_artFileAt, all.length-1)], cl = f.lang || (art.isHtml ? 'html' : '');
+    body=(all.length>1?'<div class="art-files" role="group" aria-label="'+escH(T('Files'))+'">'+all.map((x,i)=>'<button type="button" class="art-file'+(x===f?' on':'')+'" aria-pressed="'+(x===f)+'" data-artfile="'+i+'">'+escH(x.name)+'</button>').join('')+'</div>':'')
+      +'<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(f.raw)+'</code></pre>';
   }
   panel.setAttribute('aria-label', _artName(art));
   panel.innerHTML=
@@ -9563,8 +9663,6 @@ function _renderArtifactPanel(art){
     '<div class="art-foot">'+
       '<button class="btn" id="art-download">'+escH(T('Download'))+'</button>'+
       '<button class="btn" id="art-share">'+escH(T('Share'))+'</button>'+
-      (art.isHtml?'<button class="btn" id="art-studio">'+escH(T('Open in Studio'))+'</button>':'')+
-      (art.isHtml||/^(js|javascript|jsx|ts|typescript|tsx|html|css|py|python|react)$/i.test(art.lang)?'<button class="btn bp" id="art-dev">'+escH(T('Open in Coding'))+'</button>':'')+
     '</div>';
   /* Filled after the markup is in the document, because the frame has to exist
      before it can be handed a page. */
@@ -9576,40 +9674,9 @@ function _renderArtifactPanel(art){
   // wire controls
   panel.querySelector('#art-x')?.addEventListener('click', closeArtifact);
   panel.querySelectorAll('[data-arttab]').forEach(b=>b.addEventListener('click',()=>{ _artifactActiveTab=b.dataset.arttab; _renderArtifactPanel(art); }));
+  panel.querySelectorAll('[data-artfile]').forEach(b=>b.addEventListener('click',()=>{ _artFileAt=+b.dataset.artfile; _renderArtifactPanel(art); panel.querySelector('[data-artfile="'+_artFileAt+'"]')?.focus(); }));
   panel.querySelector('#art-download')?.addEventListener('click',()=>_artifactDownload(art));
   panel.querySelector('#art-share')?.addEventListener('click',()=>_shareArtifact(art));
-  /* A PAGE FROM CHAT, CARRIED ON IN STUDIO (Dec 12, research F080): it is
-     version 1 of a new design, its first line names the chat it came from,
-     and every Studio check runs on it like any other design. */
-  panel.querySelector('#art-studio')?.addEventListener('click', async ()=>{
-    if(_STUDIO.generating){ toast(T('A design is still being made. Wait for it to finish, then start a new one.'),'info',4500); return; }
-    const c=getCurConv(), from=T('From the chat')+(c&&c.title?' \u201c'+String(c.title).slice(0,80)+'\u201d':'');
-    try{
-      _sessLeave('studio'); _resetToolState('studio');
-      const a=_studioNewArtifact(art.title||'Design','page',from);
-      a.fromChat=c?{ conv:c.id, title:String(c.title||'').slice(0,80) }:null;
-      _studioSetHTML(art.raw, from, a, T('This is the page from your chat. What would you like to change?'));
-      closeArtifact(); setTab('studio');
-      for(let i=0;i<80 && !window._wsStudioTx;i++) await new Promise(r=>setTimeout(r,50));
-      _studioShowCanvas('x'); _studioRenderPreview(art.raw); _studioRenderArtifacts();
-    }catch(e){ toast(T('Studio could not be opened. Check your connection and try again.'),'error',5000); }
-  });
-  panel.querySelector('#art-dev')?.addEventListener('click',()=>{
-    try{
-      /* A project of its own, started the way New starts one: the one that was
-         open is saved, then EVERYTHING of it goes - its name, its repository
-         and the address it publishes to (found Dec 21: they stayed, so
-         publishing this one wrote over the last one's site). */
-      _sessLeave('dev'); _resetToolState('dev');
-      const ext = art.isHtml?'html':({js:'js',javascript:'js',jsx:'jsx',ts:'ts',typescript:'ts',tsx:'tsx',py:'py',python:'py',css:'css',json:'json'}[art.lang.toLowerCase()]||'txt');
-      const fname=(art.title.replace(/[^\w.-]+/g,'_')||'file')+'.'+ext;
-      _devSetFile(fname, art.raw, art.lang);
-      _DEV.activePath=fname;
-      closeArtifact();
-      setTab('dev');
-      toast(T('Opened in Coding'),'info',2000);
-    }catch(e){}
-  });
 }
 // Share an artifact as a clean, branded page. The artifact is encoded into the
 // link itself (no server storage), and opens a read-only branded view.
@@ -9699,7 +9766,9 @@ function _renderSharedArtifact(data){
 try{ window._shareArtifact=_shareArtifact; }catch(e){}
 
 function _artifactDownload(art){  try{
-    const ext = art.isHtml?'html':({js:'js',javascript:'js',jsx:'jsx',ts:'ts',typescript:'ts',tsx:'tsx',py:'py',python:'py',css:'css',json:'json',sql:'sql'}[art.lang.toLowerCase()]||'txt');
+    if(art.files){ _lazyLoad('zip-export.js',()=>typeof window._amvZipExport==='function').then(ok=>{ if(!ok) throw 0; return window._amvZipExport({ name:art.title.replace(/[^\w.-]+/g,'_')||'page', kind:'project', files:_artFiles(art).map(f=>({ path:f.name, text:f.raw })) }); })
+      .then(r=>{ if(r&&r.ok) toast(_tf('Downloaded {0}',r.file),'success',2000); else if(!r||r.reason!=='cancelled') throw 0; }).catch(()=>toast(T('The download could not be prepared. Check your connection and try again.'),'error',5000)); return; }
+    const ext = art.isHtml?'html':(_CODE_EXT[art.lang.toLowerCase()]||'txt');
     const fname=(art.title.replace(/[^\w.-]+/g,'_')||'artifact')+'.'+ext;
     const blob=new Blob([art.raw],{type:'text/plain'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; a.click();
@@ -9761,6 +9830,8 @@ function _mdShowImg(id){
 }
 try{ window._mdShowImg = _mdShowImg; }catch(e){}
 function md(text) {  if(!text) return '';
+  if(text.includes('```')&&_openFence(text)) text+='\n```';   // it stopped inside a block: that much is code, not words
+  const _op=_onePage(text); text=_op.t;
   /* CODE IS KEPT EXACTLY AS WRITTEN (Build 21 audit AMV21-45). The house rule
      that turns long dashes into hyphens, and the bold/italic rules, ran over
      the whole answer - code included - so a string literal "A\u2014B" copied
@@ -9780,7 +9851,7 @@ function md(text) {  if(!text) return '';
   t = t.replace(/```(?:html)?\n?(&lt;!DOCTYPE html&gt;[\s\S]*?)```/gi, (match, code) => {
     const html=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     if(typeof _artifactStore==='function'){
-      const art=_artifactStore(html, 'html', true);
+      const art=_artifactStore(html, 'html', true); if(_op.files) art.files=_op.files;
       return _hold(_artifactCardHTML(art), true);
     }
     return match;
@@ -9803,13 +9874,12 @@ function md(text) {  if(!text) return '';
   t = t.replace(/```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?\n?([\s\S]*?)```/g, (_, lang, fp, info, code) => {
     const fm = fp || ((info || '').match(/(?:title|file(?:name)?)=(?:&quot;|")?([^"&\s]+)|^([\w./-]*[./][\w./-]+)$/) || []).slice(1).find(Boolean) || '';
     const raw=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-    const lines=raw.split('\n').length;
-    const isFullHtml=/^\s*<(!doctype|html)[\s>]/i.test(raw);
+    const isFullHtml=_isPage(raw);
     // Artifact-worthy: full HTML page, or a real code file (>=14 lines or >600
     // chars). Short snippets, one-liners, and shell commands stay inline.
-    const worthy = isFullHtml || ((lines>=14 || raw.length>600) && lang && lang!=='text' && lang!=='');
+    const worthy = isFullHtml || _bigCode(raw,lang);
     if(worthy && typeof _artifactStore==='function'){
-      const art=_artifactStore(raw, lang, isFullHtml, fm);
+      const art=_artifactStore(raw, lang, isFullHtml, fm); if(isFullHtml&&_op.files) art.files=_op.files;
       return _hold(_artifactCardHTML(art), true);
     }
     /* NOTHING KEPT ASIDE (Build 21 audit AMV21-122). Every render filed the
@@ -10186,9 +10256,9 @@ function _longParts(text){
 
 async function _readLongMessage(text){
   const parts = _longParts(text);
-  const n = parts.length, chars = text.length.toLocaleString();
+  const n = parts.length, chars = text.length.toLocaleString(_loc());
   if(n > LONG_MSG_MAX_PARTS){
-    toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString()
+    toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())
       + '). Send it in pieces, or attach it as files. Nothing was sent.', 'error', 9000);
     return null;
   }
@@ -10230,8 +10300,8 @@ async function _readLongMessage(text){
     try{
       let out = await ask(k);
       if(!usable(out) && !_userStopped){ toast('Part ' + (k + 1) + ' came back empty - reading it again…', 'info', 4000); out = await ask(k); }
-      if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n' + String(out).trim());
-      else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
+      if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n' + String(out).trim());
+      else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
     }catch(e){
       toast('Part ' + (k + 1) + ' could not be read (' + String((e && e.message) || 'error').slice(0, 120) + '). Nothing was sent.', 'error', 9000);
       return null;
@@ -10239,7 +10309,7 @@ async function _readLongMessage(text){
   }
   if(missed.length === n){ toast('No part of the message could be read, so nothing was sent.', 'error', 9000); return null; }
   const gap = missed.length
-    ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')').join(', ')
+    ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')').join(', ')
       + ' could not be read; the answer is based on the rest.'
     : '';
   if(gap) toast(gap, 'error', 10000);
@@ -10290,15 +10360,15 @@ function _longSourceTool(input, conv){
       hits.push('Characters ' + (a + 1) + '-' + b + ' (the phrase starts at ' + (i + 1) + '):\n' + Q + '\n' + t.slice(a, b) + '\n' + Q);
     }
     return { ok: true, text: hits.length
-      ? 'Found ' + hits.length + (hits.length === 5 ? ' or more' : '') + ' place(s) in the original (' + n.toLocaleString() + ' characters):\n\n' + hits.join('\n\n')
-      : 'Not found anywhere in the original (' + n.toLocaleString() + ' characters). Do not claim it is there.', render: null };
+      ? 'Found ' + hits.length + (hits.length === 5 ? ' or more' : '') + ' place(s) in the original (' + n.toLocaleString('en-US') + ' characters):\n\n' + hits.join('\n\n')
+      : 'Not found anywhere in the original (' + n.toLocaleString('en-US') + ' characters). Do not claim it is there.', render: null };
   }
   const from = Math.max(1, Math.floor(+inp.from || 1));
   let to = Math.floor(+inp.to || (from + LONG_SOURCE_MAX - 1));
   if(!(to >= from)) return { ok: false, text: '"to" must come after "from".', render: null };
-  if(from > n) return { ok: false, text: 'The original is ' + n.toLocaleString() + ' characters long; position ' + from + ' is past its end.', render: null };
+  if(from > n) return { ok: false, text: 'The original is ' + n.toLocaleString('en-US') + ' characters long; position ' + from + ' is past its end.', render: null };
   to = Math.min(n, to, from + LONG_SOURCE_MAX - 1);
-  return { ok: true, text: 'Characters ' + from + '-' + to + ' of ' + n.toLocaleString() + ', exactly as sent:\n' + Q + '\n' + t.slice(from - 1, to) + '\n' + Q
+  return { ok: true, text: 'Characters ' + from + '-' + to + ' of ' + n.toLocaleString('en-US') + ', exactly as sent:\n' + Q + '\n' + t.slice(from - 1, to) + '\n' + Q
     + (to < n ? '\n(Ask again from ' + (to + 1) + ' for more.)' : '\n(This is the end of the message.)'), render: null };
 }
 try{ window._longSourceTool = _longSourceTool; window._longKeep = _longKeep; window._LONG_KEEP = _LONG_KEEP; }catch(e){}
@@ -10563,7 +10633,7 @@ async function sendMsg(_opts) {
        megabytes: conversations are saved on this device, and one pasted book
        would fill the space every other chat is saved in. */
     if(!att && display.length>LONG_MSG_SHOWN)
-      display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString()+' more characters - read in '+read.parts+' parts]';
+      display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString(_loc())+' more characters - read in '+read.parts+' parts]';
   }
 
   if(_originGone()) return;
@@ -10852,7 +10922,7 @@ async function _callAITurn(msgs, _opts) {
   const _agenticSys = '\n\nYOU CAN ACTUALLY DO THINGS - you are not limited to describing them. You have real tools:\n'+
     '\u2022 run_code - when code should be executed, tested, or verified, RUN it and report the real output. Use it to check your own work too.\n'+
     '\u2022 fix_code - when their code is broken, actually run it, fix it, and re-run until it passes.\n'+
-    '\u2022 build_app - when they ask you to build/make/create something interactive (a page, a game, a dashboard, a tool), BUILD it and show them a live working version.\n'+
+    '\u2022 build_app - when they ask you to build/make/create something interactive (a page, a game, a dashboard, a tool), BUILD it and show them a live working version. Its card is shown for you: never write its code in your reply as well.\n'+
     /* The Crew is the one part of AMV that keeps working when the person is not
        here, so it is the part they most often want to change in passing -
        "actually make that weekly", "stop the news one". Without these the
@@ -10866,6 +10936,8 @@ async function _callAITurn(msgs, _opts) {
     '\u2022 account_status - their real plan, usage and what background work has cost. Never estimate any of that from memory; look.\n'+
     'Never claim a background job was created, changed or removed unless the tool said so - if it failed, tell them exactly what failed. These jobs run unattended and cost money on a timer, so they are worth being precise about.\n'+
     'Prefer doing over explaining. Don\u2019t say "here is code you could run" - run it. Don\u2019t say "you could draft that" - draft it. After a tool runs, briefly tell them what you did and what they got.';
+  /* One card for what was made (owner, Dec 22); _onePage above puts right an engine that forgets. */
+  const _oneCard='\n\nONE THING, ONE FILE. A page, an app, a game or anything else that opens in a browser is ONE complete HTML document with its styles and its script inside it, written once, in one ```html block. Never a second block for its CSS or its JavaScript, never the same code again, never "save these files side by side". They get one card that opens it working, with its code one press away. Around it write one to three short plain sentences: what you made, by name, and what is in it. Then ONE question about the thing itself that would make it better: for a bakery, what they sell, the prices, when they open and close.';
   /* "Keep this chat motivational" has to actually take, and has to say so.
      Set BEFORE the prompt is built, so it applies to the very turn that asked
      for it rather than only to the next one - which would look like it was
@@ -10884,7 +10956,7 @@ async function _callAITurn(msgs, _opts) {
   }catch(e){}
   const _projCtx=await _projectContextFor(msgs, _turnConv);
   const _wsp=await _sysWorkspace();
-  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat', _turnConv)+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
+  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_oneCard+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat', _turnConv)+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
   const _turnT0 = Date.now(); let _worked=false;
@@ -13121,7 +13193,7 @@ function _streamBubbleUpdate(streamIdx, text, activity){
     if(!el || !el.isConnected){ _streamBubbleEl=null; return; }
     if(!el.classList.contains('mb-streaming')) el.classList.add('mb-streaming');
     _setDir(el, _streamPending);
-    el.innerHTML = md(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
+    el.innerHTML = _liveMd(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
     // keep pinned to bottom only if the user is already near the bottom
     const nearBottom = cm.scrollHeight - cm.scrollTop - cm.clientHeight < 120;
     if(nearBottom) cm.scrollTop=cm.scrollHeight;
@@ -13439,7 +13511,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):(_rsWithCites(m)+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):md(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+(_rsFolds(m)?'':_citesHTML(m)))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):(_rsWithCites(m)+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):(m.streaming?_liveMd:md)(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+(_rsFolds(m)?'':_citesHTML(m)))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */
@@ -13562,10 +13634,7 @@ function renderChatMsgs() {
       const conv=getCurConv(); if(conv){ conv._nextShown=(conv._nextShown||[]).concat(kind); }
       const all=getMsgs();
       const lastUser=[...all].reverse().find(m=>m.r==='u');
-      /* The answer travels with it - "Open this in Dev" has to carry THIS code,
-         and the run function cannot reach it otherwise. */
-      const lastAns=[...all].reverse().find(m=>m.r==='a' && typeof m.c==='string');
-      _nextStepRun(kind, (lastUser&&(lastUser.d||lastUser.c))||'', (lastAns&&lastAns.c)||'');
+      _nextStepRun(kind, (lastUser&&(lastUser.d||lastUser.c))||'');
     }catch(e){}
   }));
   cm.querySelectorAll('[data-next-off]').forEach(b=>b.addEventListener('click',()=>{
@@ -14314,7 +14383,7 @@ const AMVCurrency = {
   region(){ try{ const langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en-US']); for(const l of langs){ const p=String(l).split('-'); if(p[1]) return p[1].toUpperCase(); } }catch(e){} return ''; },
   currency(){ try{ const o=loadStr('amv_currency'); if(o&&this.FX[o]) return o; }catch(e){} const c=this.CUR_BY_REGION[this.region()]; return (c&&this.FX[c])?c:'USD'; },
   isLocal(){ return this.currency()!=='USD'; },
-  fmt(usd){ const c=this.currency(); const amt=usd*(this.FX[c]||1); const zero=['JPY','INR','KRW','IDR','VND','CLP','COP','NGN','HUF','ARS'].includes(c)||amt>=1000; try{ return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:zero?0:2}).format(amt);}catch(e){ return c+' '+(zero?Math.round(amt):amt.toFixed(2)); } }
+  fmt(usd){ const c=this.currency(); const amt=usd*(this.FX[c]||1); const zero=['JPY','INR','KRW','IDR','VND','CLP','COP','NGN','HUF','ARS'].includes(c)||amt>=1000; try{ return new Intl.NumberFormat(_loc(),{style:'currency',currency:c,maximumFractionDigits:zero?0:2}).format(amt);}catch(e){ return c+' '+(zero?Math.round(amt):amt.toFixed(2)); } }
 };
 try{ window.AMVCurrency=AMVCurrency; }catch(e){}
 
@@ -14950,7 +15019,7 @@ function _planPitch(key){
          and the month is shown as what is left, in Usage. */
       [1,t('<b>A daily allowance</b> to try everything, no card'),1],
       /* Owner, Nov 25: after the standard messages, more on the lighter engine. */
-      [1,t('<b>{n} every {h} hours</b>, then <b>{l} more</b> on the lighter engine',{n:PLAN_MESSAGES_5H.free.toLocaleString(),l:PLAN_MESSAGES_5H_LIGHT.free.toLocaleString(),h:H}),1],
+      [1,t('<b>{n} every {h} hours</b>, then <b>{l} more</b> on the lighter engine',{n:PLAN_MESSAGES_5H.free.toLocaleString(_loc()),l:PLAN_MESSAGES_5H_LIGHT.free.toLocaleString(_loc()),h:H}),1],
       [1,t('Chat, code &amp; interactive 3D models'),1],
       [1,t('File analysis - PDF, images, code')],
       [0,t('AMV Forge and Apex, the top engines')],
@@ -15406,7 +15475,7 @@ async function _readDocx(z, main){
   await extra('comments', 'Comments in the margin', 'comment', true);
   const text = out.join('\n\n');
   const words = (text.match(/\S+/g) || []).length;
-  return { text, summary: words.toLocaleString() + ' ' + (words === 1 ? T('word') : T('words')) };
+  return { text, summary: words.toLocaleString(_loc()) + ' ' + (words === 1 ? T('word') : T('words')) };
 }
 
 /* ── Excel ──────────────────────────────────────────────────────────────── */
@@ -15506,7 +15575,7 @@ async function _readXlsx(z, main){
     let block = head + ' - ' + 'A1:' + _xlsxColName(maxC) + maxR + '\n```csv\n' + lines.join('\n') + '\n```';
     if(formulas.length){
       block += '\n' + T('Formulas') + ':\n' + formulas.join('\n');
-      if(formulaCount > formulas.length) block += '\n… ' + (formulaCount - formulas.length).toLocaleString() + ' ' + T('more formulas not listed');
+      if(formulaCount > formulas.length) block += '\n… ' + (formulaCount - formulas.length).toLocaleString(_loc()) + ' ' + T('more formulas not listed');
     }
     out.push(block);
     if(out.reduce((n, s) => n + s.length, 0) > _FR_TEXT_MAX) throw new _FrRefusal('too_long');
@@ -15514,7 +15583,7 @@ async function _readXlsx(z, main){
   if(!sheetCount) throw new _FrRefusal('damaged');
   return {
     text: T('Each sheet is below as CSV. Row 1 is spreadsheet row 1 and the first column is column A; formulas are listed after the values they produce.') + '\n\n' + out.join('\n\n'),
-    summary: sheetCount + ' ' + (sheetCount === 1 ? T('sheet') : T('sheets')) + ' · ' + cellCount.toLocaleString() + ' ' + T('cells'),
+    summary: sheetCount + ' ' + (sheetCount === 1 ? T('sheet') : T('sheets')) + ' · ' + cellCount.toLocaleString(_loc()) + ' ' + T('cells'),
   };
 }
 
@@ -15572,7 +15641,7 @@ async function _readPptx(z, main){
     out.push(block);
   }
   if(!n) throw new _FrRefusal('damaged');
-  return { text: out.join('\n\n'), summary: n + ' ' + (n === 1 ? T('slide') : T('slides')) + ' · ' + words.toLocaleString() + ' ' + T('words') };
+  return { text: out.join('\n\n'), summary: n + ' ' + (n === 1 ? T('slide') : T('slides')) + ' · ' + words.toLocaleString(_loc()) + ' ' + T('words') };
 }
 
 /* Which Office file a ZIP is, read from its own declaration of what its main
@@ -16146,7 +16215,7 @@ function _mtblSort(th){
   tr.querySelectorAll('th').forEach(h => h.setAttribute('aria-sort', 'none'));
   th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
   const body = [...table.querySelectorAll('tr')].slice(1);
-  const coll = (() => { try{ return new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
+  const coll = (() => { try{ return new Intl.Collator(_loc(), { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
   const key = r => (r.children[col] ? r.children[col].textContent.trim() : '');
   const dec = _mtblDec(body.map(key));
   /* Read once, so a comparison never re-reads a cell differently. */
@@ -16348,16 +16417,16 @@ function _calcFormat(v, o, cur){
      significant digits instead, so only a real zero reads as one. */
   const tiny = (d) => v !== 0 && Math.abs(v) < 0.5 * Math.pow(10, -d);
   try{
-    if(o.format === 'money' && tiny(2)) return (cur ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumSignificantDigits: 2 }) : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 })).format(v) + (!cur && o.unit ? ' ' + o.unit : '');
+    if(o.format === 'money' && tiny(2)) return (cur ? new Intl.NumberFormat(_loc(), { style: 'currency', currency: cur, maximumSignificantDigits: 2 }) : new Intl.NumberFormat(_loc(), { maximumSignificantDigits: 2 })).format(v) + (!cur && o.unit ? ' ' + o.unit : '');
     if(o.format !== 'money' && o.format !== 'integer' && tiny(o.format === 'percent' ? 2 : 4))
-      return new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 }).format(v) + (o.format === 'percent' ? '%' : (o.unit ? ' ' + o.unit : ''));
+      return new Intl.NumberFormat(_loc(), { maximumSignificantDigits: 2 }).format(v) + (o.format === 'percent' ? '%' : (o.unit ? ' ' + o.unit : ''));
     if(o.format === 'money'){
-      if(cur) return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(v);
-      return (o.unit && o.unit.length <= 3 && !/^[a-z]/i.test(o.unit) ? o.unit : '') + new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (o.unit && /^[a-z]/i.test(o.unit) ? ' ' + o.unit : '');
+      if(cur) return new Intl.NumberFormat(_loc(), { style: 'currency', currency: cur }).format(v);
+      return (o.unit && o.unit.length <= 3 && !/^[a-z]/i.test(o.unit) ? o.unit : '') + new Intl.NumberFormat(_loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (o.unit && /^[a-z]/i.test(o.unit) ? ' ' + o.unit : '');
     }
-    if(o.format === 'percent') return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(v) + '%';
-    if(o.format === 'integer') return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(v)) + (o.unit ? ' ' + o.unit : '');
-    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(v) + (o.unit ? ' ' + o.unit : '');
+    if(o.format === 'percent') return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 2 }).format(v) + '%';
+    if(o.format === 'integer') return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 0 }).format(Math.round(v)) + (o.unit ? ' ' + o.unit : '');
+    return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 4 }).format(v) + (o.unit ? ' ' + o.unit : '');
   }catch(e){ return String(Math.round(v * 100) / 100); }
 }
 /* Every output, from an environment of input values. A result that is not a
@@ -18707,7 +18776,7 @@ function renderMemList(){
   list.innerHTML=S.memory.slice(0, pg.shown).map(m=>
     '<div class="memc">'+
       '<div class="memic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div>'+
-      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString()+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
+      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString(_loc())+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'
@@ -19139,7 +19208,7 @@ function _renderProjectPanel(id){
     + '<p class="pj-note">' + escH(ws.team ? T('Shared with your team: every chat in this project, theirs and yours, can read them.') : T('Kept on this device. Chats here can read them; other devices see the project without them.'))
       + (!files.length ? '' : used > PROJ_CTX_CHARS
         ? ' ' + Math.round(used / 1000) + 'k ' + escH(T('characters, more than one message holds: each message is sent the passages that match it best.'))
-        : ' ' + (used < 1000 ? used.toLocaleString() : Math.round(used / 1000) + 'k') + ' / ' + Math.round(PROJ_CTX_CHARS / 1000) + 'k ' + escH(T('characters sent with each message.'))) + '</p>'
+        : ' ' + (used < 1000 ? used.toLocaleString(_loc()) : Math.round(used / 1000) + 'k') + ' / ' + Math.round(PROJ_CTX_CHARS / 1000) + 'k ' + escH(T('characters sent with each message.'))) + '</p>'
     + (files.length ? files.map(f => '<div class="shelf-row"><div class="shelf-t"><div class="shelf-name">' + escH(f.name) + '</div>'
         + '<div class="shelf-meta">' + escH(f.summary || (Math.round(String(f.text || '').length / 1000) + 'k ' + T('characters'))) + '</div></div>'
         + '<div class="shelf-acts"><button type="button" class="btn mc-mini ghost" data-pj-rm="' + escH(f.id) + '">' + escH(T('Remove')) + '</button></div></div>').join('')
@@ -20240,10 +20309,10 @@ function _planMsgNum(tbl,p){
 }
 /* Written out in full on a card. "100K messages" reads as a rounding; 100,000
    reads as a promise, and it is the promise that is true. */
-function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(); }
-function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString() : n; }
-function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(); }
-function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(); }
+function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(_loc()); }
+function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(_loc()); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString(_loc()) : n; }
+function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(_loc()); }
+function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(_loc()); }
 
 function _rpmForPlan(p){
   if(p==='team') return PLAN_RPM.elite;      // a seat carries Elite capability
@@ -24838,7 +24907,7 @@ const _cwPickedWhen = {};
 function _dayLabel(ts){
   const d = Number(ts) || 0;
   if(!d) return '';
-  try { return new Date(d).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }
+  try { return new Date(d).toLocaleDateString(_loc(), { month:'short', day:'numeric' }); }
   catch(e){ return new Date(d).toISOString().slice(0, 10); }
 }
 /* Run a typed command INLINE on Mission Control - never leaves Crew. Recognizes
@@ -27056,9 +27125,9 @@ function _devProgress(p){
   try{
     const el=$('dev-prev-s'); if(!el) return;
     if(p.round>1 || p.truncated){
-      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString()+' lines'+(p.round>1?' \u00b7 pass '+p.round:'')+'</span>';
+      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines'+(p.round>1?' \u00b7 pass '+p.round:'')+'</span>';
     } else {
-      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString()+' lines</span>';
+      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines</span>';
     }
   }catch(e){}
 }
@@ -27176,7 +27245,7 @@ function _devProjectContext(maxChars){
     else {
       const keep = Math.max(0, room - head.length - 140);
       out += head + body.slice(0, keep)
-          + '\n[...'+(body.length-keep).toLocaleString()+' more characters of this file not included...]\n';
+          + '\n[...'+(body.length-keep).toLocaleString('en-US')+' more characters of this file not included...]\n';
     }
     shown++;
   }
@@ -29161,7 +29230,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       let html = await aiCompleteLong(input.spec, sys, {
         max_tokens:16000,
         model:_sectionModel('code'),
-        onProgress:(p)=>onStatus && onStatus('Building\u2026 '+p.lines.toLocaleString()+' lines')
+        onProgress:(p)=>onStatus && onStatus('Building\u2026 '+p.lines.toLocaleString(_loc())+' lines')
       });
       html = String(html||'').replace(/^```[a-z]*\n?/i,'').replace(/```\s*$/,'').trim();
       if(!/<html|<!doctype/i.test(html)) html = '<!DOCTYPE html><html><body>'+html+'</body></html>';
@@ -29173,7 +29242,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       }catch(e){
         card='<iframe sandbox="allow-scripts" class="chat-live" data-amv-preview="'+escH(html)+'"></iframe>';
       }
-      return { text:'Built it. A live, working version is shown to the user - they can open, edit, and download it.', render:card };
+      return { text:'Built it. The user has one card that opens it working, with its code under Code, and can change and download it. Do not write its code in your reply. Say in one to three short sentences what you made and what is in it, then ask one question about the thing itself.', render:card };
     }
 
     if(name === 'connect_account'){
@@ -29344,7 +29413,7 @@ function _crewGoesTo(x){
 }
 /* How a job's schedule reads, on the person's clock when it has one. */
 function _crewWhen(x){
-  if(x && x.repeat === 'once') return 'once' + (x.next ? ', ' + new Date(Number(x.next)).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
+  if(x && x.repeat === 'once') return 'once' + (x.next ? ', ' + new Date(Number(x.next)).toLocaleString(_loc(), { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
   if(x && x.sched && typeof _schedHumanOf === 'function') return _schedHumanOf(x.sched).replace(/^Every/, 'every') + (x.sched.tz ? ' (' + x.sched.tz + ')' : '');
   return _CREW_EVERY[String((x && x.repeat) || '')] || 'on a schedule';
 }
@@ -29462,7 +29531,7 @@ async function _crewTool(name, input){
       try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }); }
       catch(e){ return { text: _crewErr(e), render:null }; }
       _crewSynced();
-      return { text:'Created. It runs once, ' + new Date(at).toLocaleString([], { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
+      return { text:'Created. It runs once, ' + new Date(at).toLocaleString(_loc(), { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
         + ' on their clock, on AMV\u2019s servers - with their computer off and AMV closed - and is then finished. It is in their Crew tab now.'
         + (_crewGoesTo(o.item) || ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
              require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || '')), render:null };
@@ -29484,7 +29553,7 @@ async function _crewTool(name, input){
     const made = d.item || {};
     const gotRepeat = String(made.repeat || repeat);
     const shaped = gotRepeat !== repeat || d.shaped;
-    const firstAt = Number(made.next) ? new Date(Number(made.next)).toLocaleString([], { weekday:'long', hour:'numeric', minute:'2-digit' }) : '';
+    const firstAt = Number(made.next) ? new Date(Number(made.next)).toLocaleString(_loc(), { weekday:'long', hour:'numeric', minute:'2-digit' }) : '';
     return { text:'Created. It is in their Crew tab now and runs ' + _crewWhen(made)
       + ' on AMV\u2019s servers - with their computer off and AMV closed.'
       + (firstAt ? ' First run: ' + firstAt + '.' : '')
@@ -30599,7 +30668,7 @@ function _usageShapeBand(){
            /* Worked out from the plan's own number - "one every nine seconds"
               was Pro's figure, printed for every plan. */
            escH(T('{0} messages a month is about {1} a minute, eight hours a day, every day. It exists as an anti-abuse ceiling - not as the thing you ration.')
-             .replace('{1}', perMin.toLocaleString()).replace('{0}', _msgMonthLabel(shown))))+
+             .replace('{1}', perMin.toLocaleString(_loc())).replace('{0}', _msgMonthLabel(shown))))+
     '</div>'+
     '<p class="ushape-f">Every one of these is checked on the server before a request runs, '+
       'and where you stand is always under Settings, Plan &amp; billing.</p>'+
@@ -32487,7 +32556,7 @@ function openWhatsNew(){
     '<div class="wn-modal">'+
       '<div class="wn-head"><div class="wn-title">What\u2019s New</div><button class="wn-close" id="wn-close" aria-label="close">\u00d7</button></div>'+
       '<div class="wn-list">'+CHANGELOG.map(r=>
-        '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
+        '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(_loc(),{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
         '<div class="wn-rel-title">'+escH(r.title)+'</div>'+
         '<ul class="wn-items">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
       ).join('')+'</div>'+
@@ -32523,7 +32592,7 @@ function renderCk(){
 
 /* WHEN THESE DOCUMENTS TOOK EFFECT.
 
-   Both said `Effective ' + new Date().toLocaleDateString()`, so the date was
+   Both said `Effective ' + new Date().toLocaleDateString(_loc())`, so the date was
    whatever day you happened to open them. That is not a formatting nicety: the
    Privacy Policy's own section 9 promises "material changes will be noted with
    a new effective date", and a date that moves every day makes that promise
@@ -32541,7 +32610,7 @@ const LEGAL_EFFECTIVE = '2026-11-29';
 const PRIVACY_EFFECTIVE = '2026-11-29';
 function _legalEffective(d){
   const at = d || LEGAL_EFFECTIVE;
-  try{ return new Date(at + 'T00:00:00').toLocaleDateString(undefined,
+  try{ return new Date(at + 'T00:00:00').toLocaleDateString(_loc(),
         { year:'numeric', month:'long', day:'numeric' }); }
   catch(e){ return at; }
 }
@@ -38336,7 +38405,7 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
   }[kind] || ['Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.',
               'You merge multiple code-analysis reports into a single precise, well-organized report.'];
   const mergeOnce = async (text) => aiComplete(MERGE[0] + '\n\n' + text, MERGE[1], { model: _sectionModel('debug'), max_tokens: 14000 });
-  let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString()+' characters.]' : p);
+  let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString('en-US')+' characters.]' : p);
   /* Bounded (Build 24 audit D31): a merge that cannot make the text smaller
      is not repeated, and nothing larger than the budget is ever sent. */
   let rounds = 0;
@@ -38594,7 +38663,7 @@ function renderLabView(){
     const existing=String(codeEl.value||'').trim();
     labLoad(existing ? existing+'\n\n'+combined : combined, readable.map(f=>f.name).join(', '));
     const lines=combined.split('\n').length;
-    toast('Loaded '+readable.length+' file'+(readable.length>1?'s':'')+' \u00b7 '+lines.toLocaleString()+' lines. Pick a tool and AMV gets to work.','success',4500);
+    toast('Loaded '+readable.length+' file'+(readable.length>1?'s':'')+' \u00b7 '+lines.toLocaleString(_loc())+' lines. Pick a tool and AMV gets to work.','success',4500);
   };
 
   // File pills above the editor
@@ -38784,21 +38853,21 @@ async function _labAnalyze(kind){
   if(_LAB.busy) return; _labBusy(true); _labStat('Analyzing\u2026');
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
-  _labOut('<div class="lab-running">Analyzing '+lines.toLocaleString()+' lines\u2026</div>');
+  _labOut('<div class="lab-running">Analyzing '+lines.toLocaleString(_loc())+' lines\u2026</div>');
   try{
     const out=await analyzeCodeLarge(code, _LAB.lang, kind, (i,total,merging)=>{
       if(total>1){
         _labStat(merging?'Merging\u2026':'Section '+i+' of '+total);
         _labOut('<div class="lab-running">'+(merging
           ? 'Merging findings across '+total+' sections\u2026'
-          : 'Analyzing '+lines.toLocaleString()+' lines - section '+i+' of '+total+'\u2026')+
+          : 'Analyzing '+lines.toLocaleString(_loc())+' lines - section '+i+' of '+total+'\u2026')+
           '<div class="lab-prog"><div class="lab-prog-b" style="width:'+Math.round((i/total)*100)+'%"></div></div></div>');
       }
     });
     const titles={bugs:'Bugs found',smells:'Code smells',refactor:'Refactored code',security:'Security scan',tests:'Tests written',stacktrace:'Error explained'};
     _labStat('\u2713 done','ok');
     _labOut('<div class="lab-sec"><div class="lab-sec-h">'+escH(titles[kind]||kind)+
-      ' <span class="lab-sec-sub">'+lines.toLocaleString()+' lines analyzed</span></div>'+
+      ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines analyzed</span></div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(out):'<pre class="lab-pre">'+_esc(out)+'</pre>')+'</div></div>');
   }catch(e){
     _labStat('\u2717 '+e.message,'err');
@@ -38834,7 +38903,7 @@ async function _labDebug(){
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
   _labStat('Auto-debugging\u2026');
-  _labOut('<div class="lab-running">Running '+lines.toLocaleString()+' lines, then fixing whatever breaks\u2026</div>');
+  _labOut('<div class="lab-running">Running '+lines.toLocaleString(_loc())+' lines, then fixing whatever breaks\u2026</div>');
   try{
     const res=await autoDebug(code, _LAB.lang, 3, (st)=>{
       _labOut('<div class="lab-running">'+escH((st&&(st.note||st.msg))||'Working\u2026')+
@@ -38858,7 +38927,7 @@ async function _labDebug(){
         + (out.unverified ? '\n\nThe code now in the editor is the LAST ATTEMPTED FIX, and it has NOT been run - treat it as a suggestion, not a result.' : '');
     _labOut('<div class="lab-sec'+(passed?'':' err')+'">'+
       '<div class="lab-sec-h">'+(passed?'Fixed':'Could not fully fix')+
-        ' <span class="lab-sec-sub">'+lines.toLocaleString()+' lines</span></div>'+
+        ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines</span></div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(explain):escH(explain))+'</div>'+
       (out.stdout?'<div class="lab-sec-h" style="margin-top:12px">Output</div><pre class="lab-pre">'+_esc(out.stdout)+'</pre>':'')+
       (out.lastError?'<div class="lab-sec-h" style="margin-top:12px">Last error</div><pre class="lab-pre">'+_esc(out.lastError.slice(0,4000))+'</pre>':'')+
@@ -39025,7 +39094,7 @@ async function _labAsk(){
     const shown = code.slice(0, LAB_PROMPT_CODE_MAX);
     const prompt =
       'LANGUAGE: '+_LAB.lang+'\n\n'+
-      'CURRENT CODE'+(shown.length < code.length ? ' (the first '+shown.length.toLocaleString()+' of '+code.length.toLocaleString()+' characters; change only what is shown)' : '')+':\n```'+_LAB.lang+'\n'+shown+'\n```\n\n'+
+      'CURRENT CODE'+(shown.length < code.length ? ' (the first '+shown.length.toLocaleString('en-US')+' of '+code.length.toLocaleString('en-US')+' characters; change only what is shown)' : '')+':\n```'+_LAB.lang+'\n'+shown+'\n```\n\n'+
       (lastOut.trim() ? 'LAST OUTPUT / RESULT:\n'+lastOut.slice(0,3000)+'\n\n' : '')+
       (_LAB.chat.slice(-6,-1).map(m=>(m.role==='user'?'User: ':'You: ')+String(m.text).slice(0,600)).join('\n')||'')+
       '\n\nUSER: '+q;
@@ -39315,7 +39384,7 @@ function _showNewWatch(item){
   try{
     S._focusAuto = item && item.id ? String(item.id) : '';
     setTab('crew');
-    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
+    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
     let n = 0;
     const iv = setInterval(() => {
       const el = S._focusAuto ? [...document.querySelectorAll('[data-auto-id]')].find(x => x.getAttribute('data-auto-id') === S._focusAuto && x.getClientRects().length) : null;
@@ -40196,7 +40265,7 @@ function _aaRefresh(){
   const runTxt=_AUTOAPP.run==='once' ? 'for the first run only'
              : _AUTOAPP.run==='capped' ? ('at most '+_aaCapOf(_AUTOAPP.cap)+' times a day')
              : 'for every run';
-  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString()):'';
+  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString(_loc())):'';
   /* One calm sentence about what will happen, and one about what will not.
      No warnings that change as the user types - a box that starts flashing at
      the word "buy" makes the product feel dangerous rather than careful. */
@@ -40864,7 +40933,7 @@ function _hourLabel(h, m){ return ((h%12)||12)+':'+String(m||0).padStart(2,'0')+
 const _DOWNAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function _schedHuman(){
   const t='at '+_hourLabel(_SCHED.hour);
-  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString([], { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
+  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString(_loc(), { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
   if(_SCHED.cad==='daily') return 'Every day '+t;
   if(_SCHED.cad==='weekly'){ const ds=_SCHED.days.slice().sort().map(d=>_DOWNAMES[d]); return (ds.length?ds.join(', '):'(pick days)')+' '+t; }
   if(_SCHED.cad==='monthly') return 'Day '+_SCHED.dom+' of each month '+t;
@@ -43108,8 +43177,8 @@ async function openCalendarFeeds() {
       try {
         const d = new Date(ms);
         return allDay
-          ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-          : d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short',
+          ? d.toLocaleDateString(_loc(), { weekday: 'short', day: 'numeric', month: 'short' })
+          : d.toLocaleString(_loc(), { weekday: 'short', day: 'numeric', month: 'short',
                                           hour: 'numeric', minute: '2-digit' });
       } catch (e) { return ''; }
     };
@@ -43690,11 +43759,11 @@ try{
 /* In the currency the limits are counted in (Spending; never converted). */
 function _mfMoney(n){
   let cur = 'USD'; try{ cur = (AMVSpend.cfg().currency) || 'USD'; }catch(e){ cur = 'USD'; }
-  try{ return new Intl.NumberFormat(undefined, { style:'currency', currency:cur }).format(+n || 0); }
+  try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:cur }).format(+n || 0); }
   catch(e){ return cur + ' ' + (+n || 0).toFixed(2); }
 }
 function _mfWhen(ts){
-  try{ return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
+  try{ return new Date(ts).toLocaleDateString(_loc(),{month:'short',day:'numeric',year:'numeric'}); }
   catch(e){ return ''; }
 }
 /* One place to say something happened, out loud for screen readers too. */
@@ -43819,7 +43888,8 @@ try{ window._renderFamilyPane = _renderFamilyPane; }catch(e){}
    The fix is not a tour or a checklist. It is one earned line after a good
    answer, offering the thing only AMV can do next - and it really does it. A
    research answer offers to have that ready every morning, and accepting
-   creates a genuine background automation. Code offers to open in Dev.
+   creates a genuine background automation. Code offers nothing: what was made has
+   its card, and nothing in chat says "Open this in ..." (owner, Dec 22).
 
    Rules that keep it a feature rather than nagging:
      - Only after a COMPLETE answer. Never on an error, a cut-off reply, or
@@ -43842,45 +43912,16 @@ function _nextStepFirstDone(){ try{ return loadStr(_NEXT_FIRST_KEY)==='1'; }catc
 function _nextStepFirstSeen(){ try{ saveStr(_NEXT_FIRST_KEY,'1'); }catch(e){} }
 try{ window._nextStepFirstDone=_nextStepFirstDone; window._nextStepFirstSeen=_nextStepFirstSeen; }catch(e){}
 
-/* The fenced blocks that render as interactive components are not code.
-   Counting them as code offered to "open this in Coding" on a comparison table,
-   and would then have written that table into a project as a source file.
-   Read from the registry (05h), not listed here: the hand-written list missed
-   cards, calc and form when those were added. */
-const _NEXT_NOT_CODE = ['text',''].concat(Object.keys(AMV_UI));
-const _NEXT_EXT = { js:'js', javascript:'js', jsx:'jsx', ts:'ts', typescript:'ts', tsx:'tsx',
-  py:'py', python:'py', html:'html', css:'css', json:'json', sh:'sh', bash:'sh', shell:'sh',
-  sql:'sql', md:'md', markdown:'md', java:'java', go:'go', rs:'rs', rust:'rs',
-  c:'c', cpp:'cpp', cs:'cs', rb:'rb', ruby:'rb', php:'php', swift:'swift', kt:'kt', yaml:'yml', yml:'yml' };
-
-/* The real code blocks in an answer, in order. */
-function _nextStepBlocks(answerText){
-  const out = [];
-  const re = /```([^\n`]*)\n([\s\S]*?)```/g;
-  let m;
-  while((m = re.exec(String(answerText||'')))){
-    const lang = (m[1]||'').trim().toLowerCase().split(/\s+/)[0];
-    const code = m[2];
-    if(_NEXT_NOT_CODE.indexOf(lang) >= 0) continue;
-    if(!code || !code.trim()) continue;
-    out.push({ lang, code });
-  }
-  return out;
-}
-try{ window._nextStepBlocks=_nextStepBlocks; }catch(e){}
-
 /* Which next step, if any, this exchange has earned. Returns null far more
    often than not, and that is the point. */
 function _nextStepFor(userText, answerText){
   const u = String(userText||'').toLowerCase();
   const a = String(answerText||'');
   if(a.length < 400) return null;                 // a one-liner has not earned a follow-up
+  /* What was made stands alone under its words: a page for a bakery "with prices" is not
+     something to have ready every morning. A chart or a table in an answer is not code. */
+  for(const m of a.matchAll(_FENCED)) if(!AMV_UI[m[1].toLowerCase()]) return null;
 
-  // Code that exists, rather than a conversation about code.
-  if(_nextStepBlocks(a).length >= 1 && a.length > 800){
-    return { kind:'dev', label:'Open this in Coding',
-      why:'Coding keeps the files, runs them, and lets you keep building on them.' };
-  }
   // Something the user will want again tomorrow.
   if(/\b(latest|news|today|this week|current|update me|what.s happening|market|prices?)\b/.test(u)
      && !/\bonce\b/.test(u)){
@@ -43920,45 +43961,10 @@ function _nextStepFor(userText, answerText){
   return null;
 }
 
-/* A name for a block that does not overwrite anything already in the project.
-   Adding files to somebody's open project must never silently replace a file
-   they are working on. */
-function _nextStepDevName(lang, i, taken){
-  const ext = _NEXT_EXT[String(lang||'').toLowerCase()] || 'txt';
-  const base = (ext === 'html') ? 'index' : 'main';
-  let name = (i === 0) ? base + '.' + ext : base + '-' + (i+1) + '.' + ext;
-  let n = 2;
-  while(taken.indexOf(name) >= 0){ name = base + '-' + (n++) + '.' + ext; }
-  return name;
-}
-
 /* Perform it. Each branch does real work - none of these open a modal that
    only describes the feature. */
-async function _nextStepRun(kind, userText, answerText){
+async function _nextStepRun(kind, userText){
   try{
-    if(kind==='dev'){
-      /* It used to switch tabs and nothing else, so somebody who accepted "Open
-         this in Coding - Coding keeps the files, runs them, and lets you keep
-         building on them" arrived at an empty project with none of their code in
-         it. The offer is only worth making if it carries the work across. */
-      const blocks = _nextStepBlocks(answerText);
-      if(!blocks.length || typeof _devSetFile !== 'function'){
-        setTab('dev');
-        if(!blocks.length) try{ toast(T('There was no code in that answer to open, so Coding is as you left it.'),'info',4000); }catch(e){}
-        return;
-      }
-      const taken = (typeof _devProjectFiles === 'function') ? _devProjectFiles().slice() : [];
-      const added = [];
-      blocks.forEach((b, i) => {
-        const name = _nextStepDevName(b.lang, i, taken);
-        try{ _devSetFile(name, b.code); taken.push(name); added.push(name); }catch(e){}
-      });
-      setTab('dev');
-      if(!added.length){ try{ toast(T('Could not open that in Coding.'),'error',4000); }catch(e){} return; }
-      try{ toast(added.length === 1 ? _tf('Opened in Coding as {0}', added[0])
-                                    : _tf('Opened in Coding as {0} files', added.length), 'success', 4000); }catch(e){}
-      return;
-    }
     if(kind==='jobs'){ if(typeof openJobHunt==='function') openJobHunt(); else setTab('crew'); return; }
     if(kind==='crew'){
       setTab('crew');
@@ -43999,9 +44005,8 @@ function _nextStepHTML(msgs){
     if(!Array.isArray(msgs) || msgs.length < 2) return '';
     const last = msgs[msgs.length-1];
     /* `_stopped` is the user pressing Stop, and it was missing from this list:
-       a half-written file is exactly the cut-off reply the rule above promises
-       to exclude, and "Open this in Coding" on it would carry the truncation into
-       a project. */
+       a half-written answer is exactly the cut-off reply the rule above promises
+       to exclude. */
     if(!last || last.r!=='a' || last.streaming || last._error || last._interrupted || last._stopped) return '';
     if(!last.c || typeof last.c!=='string') return '';
     const lastUser = [...msgs].reverse().find(m=>m.r==='u');
@@ -44124,7 +44129,7 @@ function _refTokens(n){
   return n >= 1000 ? Math.round(n/1000) + 'k' : String(n);
 }
 function _refWhen(ts){
-  try{ return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+  try{ return new Date(ts).toLocaleDateString(_loc(),{month:'short',day:'numeric'}); }
   catch(e){ return ''; }
 }
 
@@ -44318,7 +44323,7 @@ function _actWhen(ts){
   if(diff < 60000) return 'Just now';
   if(diff < 3600000) return Math.floor(diff/60000) + ' min ago';
   if(diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
-  try{ return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+  try{ return d.toLocaleString(_loc(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
   catch(e){ return d.toISOString().slice(0,16).replace('T',' '); }
 }
 /* The country code the edge saw, as a flag plus the code. Never invented: if
@@ -44534,7 +44539,7 @@ function _awayWhen(ts){
   const diff = Date.now() - (+ts || 0);
   if(diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + ' min ago';
   if(diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
-  try{ return new Date(ts).toLocaleString(undefined, { weekday:'short', hour:'numeric', minute:'2-digit' }); }
+  try{ return new Date(ts).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }); }
   catch(e){ return ''; }
 }
 
@@ -45319,7 +45324,7 @@ async function _schoolRender(){
   }
   _schoolWork = work;
   body.innerHTML = notice + '<div class="sch-list">' + work.map((a, i) => {
-    const due = a.dueAt ? new Date(a.dueAt).toLocaleDateString() : T('no due date');
+    const due = a.dueAt ? new Date(a.dueAt).toLocaleDateString(_loc()) : T('no due date');
     const docs = (a.docs || []).length;
     return '<div class="sch-item">'+
       '<div class="sch-item-main">'+
@@ -50702,7 +50707,7 @@ function _upnOffer(){
   return null;
 }
 function _upnPoints(to){
-  const n = (x) => Number(x).toLocaleString();
+  const n = (x) => Number(x).toLocaleString(_loc());
   if(to === 'pro') return [
     'AMV Forge - built for hard coding and long, careful work',
     n(PLAN_MESSAGES_5H.pro) + ' messages every 5 hours, up from ' + n(PLAN_MESSAGES_5H.free),

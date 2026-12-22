@@ -3222,7 +3222,7 @@ async function openSharedChatsManager(){
          minute (Build 26 audit A212). */
       const li=b.closest('.shr-item');
       if(li){ li.classList.add('shr-gone'); b.remove();
-        const at=new Date(d.at||Date.now()).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+        const at=new Date(d.at||Date.now()).toLocaleTimeString(_loc(), { hour:'numeric', minute:'2-digit' });
         const n=document.createElement('div'); n.className='shr-gone-s'; n.setAttribute('role','status');
         n.textContent=T('Revoked at {0}. Anyone opening it is told it is no longer shared - within a minute everywhere.').replace('{0}', at); li.appendChild(n); }
       toast(T('Link revoked. It stops working everywhere within a minute.'),'success',4000);

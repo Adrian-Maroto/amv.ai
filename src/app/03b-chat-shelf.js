@@ -88,7 +88,7 @@ function openChatShelf(){
 }
 function _renderChatShelf(){
   const body = $('shelf-body'); if(!body) return;
-  const day = ts => { try{ return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
+  const day = ts => { try{ return new Date(ts).toLocaleDateString(_loc(), { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
   const row = (c, kind) => {
     const left = kind === 'trash' ? Math.max(0, Math.ceil((c.trashed + _SHELF_TRASH_MS - Date.now()) / 864e5)) : 0;
     return '<div class="shelf-row">'

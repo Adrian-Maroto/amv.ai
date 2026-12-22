@@ -247,7 +247,7 @@ function _aaRefresh(){
   const runTxt=_AUTOAPP.run==='once' ? 'for the first run only'
              : _AUTOAPP.run==='capped' ? ('at most '+_aaCapOf(_AUTOAPP.cap)+' times a day')
              : 'for every run';
-  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString()):'';
+  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString(_loc())):'';
   /* One calm sentence about what will happen, and one about what will not.
      No warnings that change as the user types - a box that starts flashing at
      the word "buy" makes the product feel dangerous rather than careful. */
@@ -915,7 +915,7 @@ function _hourLabel(h, m){ return ((h%12)||12)+':'+String(m||0).padStart(2,'0')+
 const _DOWNAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function _schedHuman(){
   const t='at '+_hourLabel(_SCHED.hour);
-  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString([], { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
+  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString(_loc(), { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
   if(_SCHED.cad==='daily') return 'Every day '+t;
   if(_SCHED.cad==='weekly'){ const ds=_SCHED.days.slice().sort().map(d=>_DOWNAMES[d]); return (ds.length?ds.join(', '):'(pick days)')+' '+t; }
   if(_SCHED.cad==='monthly') return 'Day '+_SCHED.dom+' of each month '+t;

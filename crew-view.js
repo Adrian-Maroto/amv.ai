@@ -717,7 +717,7 @@ function _mcAgentSignIns(a){
   const rows = (b.sites || []).map(site => {
     const h = held.find(x => x.site === site);
     return '<li><span>' + escH(site) + '</span> <span class="mc-agent-si-st">'
-      + escH(h ? T('signed in until {0}').replace('{0}', new Date(h.expiresAt).toLocaleDateString()) : T('not signed in yet'))
+      + escH(h ? T('signed in until {0}').replace('{0}', new Date(h.expiresAt).toLocaleDateString(_loc())) : T('not signed in yet'))
       + '</span> ' + (h
         ? '<button class="mc-sec-link" data-dact="mcAgentForgetSite" data-darg="' + escH(a.id + '|' + site) + '">' + escH(T('Forget')) + '</button>'
         : '<button class="mc-sec-link" data-dact="mcAgentSignIn" data-darg="' + escH(a.id + '|' + site) + '">' + escH(T('Sign in for it')) + '</button>') + '</li>';
@@ -1660,7 +1660,7 @@ function _cjMeta(j, when, runs){
   if(needs.length) uses = _cwUsesLine(j).slice(T('Uses:').length).trim();
   else uses = j.site ? String(j.site).replace(/^www\./, '') : T('Nothing to connect');
   const bits = [uses, when];
-  if(runs){ try{ const sc = _cwJobWhen(j); if(sc && sc.hour != null && /^(daily|weekly|monthly)$/.test(sc.cad || '')) bits.push(T('Next: {0}').replace('{0}', new Date(_schedNext(sc, Date.now())).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' }))); }catch(e){} }
+  if(runs){ try{ const sc = _cwJobWhen(j); if(sc && sc.hour != null && /^(daily|weekly|monthly)$/.test(sc.cad || '')) bits.push(T('Next: {0}').replace('{0}', new Date(_schedNext(sc, Date.now())).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }))); }catch(e){} }
   return bits.filter(Boolean).join(' · ');
 }
 function _cjCard(j){
@@ -1930,7 +1930,7 @@ function _crewNowHTML(){
         ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span>${r.bg ? `<button type="button" class="btn mc-mini ghost crew-now-stop" data-dact="_bgStop" data-darg="${escH(String(r.bg))}" aria-label="${escH(T('Stop') + ' ' + r.t)}">${escH(T('Stop'))}</button>` : ''}</li>`;
   return `<div class="crew-now-head">
       <h2 id="crew-now-h">${busy ? '<span class="crew-now-live" aria-hidden="true"></span>' : ''}${escH(T('Running now'))}</h2>
-      ${on ? `<span class="crew-now-sum">${escH(T('{0} switched on').replace('{0}', on.toLocaleString()))}${nextJob ? ' \u00b7 ' + escH(T('next {0}').replace('{0}', _crewAgo(nextJob.next, true))) : ''}</span>` : ''}
+      ${on ? `<span class="crew-now-sum">${escH(T('{0} switched on').replace('{0}', on.toLocaleString(_loc())))}${nextJob ? ' \u00b7 ' + escH(T('next {0}').replace('{0}', _crewAgo(nextJob.next, true))) : ''}</span>` : ''}
       ${document.getElementById('mc-sched') || on ? `<button class="cj-link crew-now-all" type="button" data-dact="crewNowAll">${escH(T('See all'))}</button>` : ''}
     </div>
     ${rows.length ? `<ul class="crew-now-list">${rows.map(row).join('')}</ul>`
@@ -2003,7 +2003,7 @@ function crewOpenRun(id){
   const from = document.activeElement;
   const oc = _mcOutcomeOf(r), out = String(r.out || '');
   let when = '';
-  if(r.at){ let c; try{ c = _lang(); }catch(e){} try{ when = new Date(r.at).toLocaleString(c && c !== 'en' && c !== 'auto' ? c : undefined, { dateStyle: 'medium', timeStyle: 'short' }); }catch(e){ when = new Date(r.at).toLocaleString(); } }
+  if(r.at) when = _dateIn(r.at, { dateStyle: 'medium', timeStyle: 'short' });
   const o = $('ovr'); if(!o) return;
   o.innerHTML = '<div class="ov on" id="crew-run-bg"><div class="ob crew-run" role="dialog" aria-modal="true" aria-labelledby="crew-run-h" data-run="' + escH(id) + '">'
     + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
@@ -2338,10 +2338,10 @@ function _cjdPaint(){
   const box = document.getElementById('cxd-list'); if(!box) return;
   const { n: total, rows: shown } = _cjdRows();
   const n = document.getElementById('cxd-n');
-  if(n) n.textContent = total.toLocaleString() + ' ' + T('jobs') + (_cjdLoading ? ' · ' + T('loading more countries…') : '');
+  if(n) n.textContent = total.toLocaleString(_loc()) + ' ' + T('jobs') + (_cjdLoading ? ' · ' + T('loading more countries…') : '');
   box.innerHTML = shown.length
     ? '<div>' + shown.map(_cjdRow).join('') + '</div>'
-      + (total > shown.length ? `<div class="cj-more-w"><button class="btn bs" id="cxd-more">${escH(T('Show more'))} <span class="cj-n">${(total - shown.length).toLocaleString()}</span></button></div>` : '')
+      + (total > shown.length ? `<div class="cj-more-w"><button class="btn bs" id="cxd-more">${escH(T('Show more'))} <span class="cj-n">${(total - shown.length).toLocaleString(_loc())}</span></button></div>` : '')
     : `<div class="cj-empty">${_cjdLoading ? escH(T('Loading…')) : escH(T('No job matches that.'))}</div>`;
   on(document.getElementById('cxd-more'), 'click', function(){
     const from = _cjdN; _cjdN += 120;
@@ -2716,7 +2716,7 @@ function _apvFrame(a){
       <tbody>${/* EVERY CHANGE, NOT THE FIRST SIXTY (Build 21 audit AMV21-96): an
         approval covers all of them, so all of them can be read - in a box
         that scrolls rather than a page that grows without end. */ ''}${rows.map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">${escH(T('The changes are not listed.'))}</td></tr>`}</tbody></table></div>
-      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString()))}</div>`:''}</div>`;
+      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString(_loc())))}</div>`:''}</div>`;
   }
   // report / doc / generic
   return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;

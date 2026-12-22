@@ -50,7 +50,7 @@ async function _loadSignIns(){
     on($('sess-retry'),'click',_loadSignIns); return;
   }
   const ago=ts=>{ const s=(Date.now()-ts)/1000; return s<120?T('active now'):s<3600?Math.round(s/60)+' '+T('min ago'):s<86400?Math.round(s/3600)+' '+T('h ago'):Math.round(s/86400)+' '+T('days ago'); };
-  const day=ts=>{ try{ return new Date(ts).toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' }); }catch(e){ return ''; } };
+  const day=ts=>{ try{ return new Date(ts).toLocaleDateString(_loc(), { month:'short', day:'numeric', year:'numeric' }); }catch(e){ return ''; } };
   const where=c=>{ try{ return c ? new Intl.DisplayNames([document.documentElement.lang||'en'], { type:'region' }).of(c) : ''; }catch(e){ return c||''; } };
   const rows=list.sessions.map(x=>'<div class="sess-row'+(x.current?' sess-current':'')+'"><div class="sess-txt">'+
       '<div class="sess-name">'+escH(x.device||T('Unknown browser'))+(x.current?' <span class="sess-badge">'+escH(T('This device'))+'</span>':'')+'</div>'+
@@ -1167,7 +1167,7 @@ async function _fdSwitches(base, tok){
     if(!r.ok){ host.className='fd-sw-body fd-empty'; host.textContent = r.status===403 ? 'Invalid admin token.' : 'Could not load the switches ('+r.status+').'; return; }
   }catch(e){ host.className='fd-sw-body fd-empty'; host.textContent='Could not reach the backend.'; return; }
   const off = d.off || {};
-  const when = (t) => t ? new Date(t).toLocaleString() : '';
+  const when = (t) => t ? new Date(t).toLocaleString(_loc()) : '';
   const row = (name, label) => {
     const o = off[name];
     return '<div class="fd-sw-row'+(o?' off':'')+'"><div><b>'+escH(label)+'</b>'+(o?'<span class="fd-sw-why">Off since '+escH(when(o.at))+(o.why?' - '+escH(o.why):'')+'</span>':'')+'</div>'
@@ -1212,8 +1212,8 @@ async function _billRefundFill(targetEl){
     if(whose){ box.innerHTML = '<p class="bill-rf-w">' + escH(whose) + '</p>'; box.hidden = false; }
     return;
   }
-  const money = (n, c) => { try{ return new Intl.NumberFormat(undefined, { style:'currency', currency:c || 'USD' }).format(+n || 0); }catch(e){ return '$' + (+n || 0).toFixed(2); } };
-  const day = (ms) => { try{ return new Date(ms).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }catch(e){ return ''; } };
+  const money = (n, c) => { try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:c || 'USD' }).format(+n || 0); }catch(e){ return '$' + (+n || 0).toFixed(2); } };
+  const day = (ms) => { try{ return new Date(ms).toLocaleDateString(_loc(), { month:'short', day:'numeric' }); }catch(e){ return ''; } };
   const amt = money(s.charge && s.charge.amount, s.charge && s.charge.currency);
   const head = '<div class="bill-rf-t"><span class="bill-ar-n">' + escH(T('Refund')) + '</span></div>';
   /* The card is given what the card paid; what credit paid is credit again. */
@@ -1341,7 +1341,7 @@ function _billingTxnsHTML(){
     '<p class="bill-txns-sub">Kept in this browser, so a purchase made on another device will not be here. '+
     'The invoices above are the full record of what you pay for your plan. Only you can see this.</p>'+
     '<div class="bill-txn-list">'+txns.slice(0,60).map(t=>{
-      let d=''; try{ d=new Date(t.ts).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){}
+      let d=''; try{ d=new Date(t.ts).toLocaleDateString(_loc(),{year:'numeric',month:'short',day:'numeric'}); }catch(e){}
       const kind=t.type==='subscription'?'Subscription':t.type==='marketplace'?'Marketplace':'Payment';
       /* A checkout that was opened and never came back stayed "Pending" for
          ever, so an abandoned purchase looked like a charge in flight - on the
@@ -2841,8 +2841,8 @@ function _fdApp(slug){
 }
 /* Render the founder dashboard from the /v1/admin/stats payload. */
 function _founderDashHTML(d){
-  const fmt=n=>(n||0).toLocaleString();
-  const money=n=>'$'+(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmt=n=>(n||0).toLocaleString(_loc());
+  const money=n=>'$'+(n||0).toLocaleString(_loc(),{minimumFractionDigits:2,maximumFractionDigits:2});
   const sp=d.spend||{}, us=d.users||{}, rev=d.revenue||{}, mg=d.margin||{};
   const byPlan=us.byPlan||{};
   const spendPct=Math.min(100, sp.pctOfCap||0);
@@ -2923,7 +2923,7 @@ async function _loadReports(){
 }
 function _reportsPaint(host, d){
   const list=d.reports||[];
-  const when=(t)=>t?new Date(t).toLocaleDateString():'';
+  const when=(t)=>t?new Date(t).toLocaleDateString(_loc()):'';
   const rows=list.map(r=>
     '<div class="rp-row">'+
       '<div class="rp-main">'+
@@ -2946,7 +2946,7 @@ function _reportsPaint(host, d){
    touched by either. */
 function _shareReportsHTML(d){
   const list=d.shares||[];
-  const when=(t)=>t?new Date(t).toLocaleDateString():'';
+  const when=(t)=>t?new Date(t).toLocaleDateString(_loc()):'';
   return '<h3 style="margin-top:18px">Reported shared pages</h3>'+
     (list.length?list.map(r=>
       '<div class="rp-row" data-share="'+escH(r.shareId)+'">'+
@@ -3101,7 +3101,7 @@ function renderDashboard(){
           '<div style="display:flex;flex-direction:column">'+
                         recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
-              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
+              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString(_loc())+'</div></div>'+
             '</button>').join('')+
           '</div>'+
         '</div>'

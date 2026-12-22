@@ -889,3 +889,10 @@ the repository.
     cut. Not the middle option of a vaguer "use AMV responsibly": a rule that
     names nothing cannot be enforced, and the first suspension made under it
     is the one somebody wins an argument about.
+28. **Decided Dec 22 (owner) - what chat makes, and what it does not say.** In the main chat
+    a page is one card: it opens on its preview, and Code beside it holds all of its code.
+    Never a second card for its script or styles, and never its code running past while it
+    is written. Under it, one question about the thing itself. Nothing in chat says "Open
+    this in Coding", "Open in Coding" or "Open in Studio": Coding is better for coding work,
+    a website included, and Studio for design, and people know the difference. Studio and
+    Coding keep their own arrangement.

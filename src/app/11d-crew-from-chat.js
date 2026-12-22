@@ -153,7 +153,7 @@ function _crewGoesTo(x){
 }
 /* How a job's schedule reads, on the person's clock when it has one. */
 function _crewWhen(x){
-  if(x && x.repeat === 'once') return 'once' + (x.next ? ', ' + new Date(Number(x.next)).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
+  if(x && x.repeat === 'once') return 'once' + (x.next ? ', ' + new Date(Number(x.next)).toLocaleString(_loc(), { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
   if(x && x.sched && typeof _schedHumanOf === 'function') return _schedHumanOf(x.sched).replace(/^Every/, 'every') + (x.sched.tz ? ' (' + x.sched.tz + ')' : '');
   return _CREW_EVERY[String((x && x.repeat) || '')] || 'on a schedule';
 }
@@ -271,7 +271,7 @@ async function _crewTool(name, input){
       try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }); }
       catch(e){ return { text: _crewErr(e), render:null }; }
       _crewSynced();
-      return { text:'Created. It runs once, ' + new Date(at).toLocaleString([], { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
+      return { text:'Created. It runs once, ' + new Date(at).toLocaleString(_loc(), { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
         + ' on their clock, on AMV\u2019s servers - with their computer off and AMV closed - and is then finished. It is in their Crew tab now.'
         + (_crewGoesTo(o.item) || ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
              require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || '')), render:null };
@@ -293,7 +293,7 @@ async function _crewTool(name, input){
     const made = d.item || {};
     const gotRepeat = String(made.repeat || repeat);
     const shaped = gotRepeat !== repeat || d.shaped;
-    const firstAt = Number(made.next) ? new Date(Number(made.next)).toLocaleString([], { weekday:'long', hour:'numeric', minute:'2-digit' }) : '';
+    const firstAt = Number(made.next) ? new Date(Number(made.next)).toLocaleString(_loc(), { weekday:'long', hour:'numeric', minute:'2-digit' }) : '';
     return { text:'Created. It is in their Crew tab now and runs ' + _crewWhen(made)
       + ' on AMV\u2019s servers - with their computer off and AMV closed.'
       + (firstAt ? ' First run: ' + firstAt + '.' : '')

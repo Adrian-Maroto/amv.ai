@@ -105,7 +105,7 @@ function _actWhen(ts){
   if(diff < 60000) return 'Just now';
   if(diff < 3600000) return Math.floor(diff/60000) + ' min ago';
   if(diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
-  try{ return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+  try{ return d.toLocaleString(_loc(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
   catch(e){ return d.toISOString().slice(0,16).replace('T',' '); }
 }
 /* The country code the edge saw, as a flag plus the code. Never invented: if

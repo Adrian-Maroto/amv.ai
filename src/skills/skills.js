@@ -37,7 +37,7 @@ function _skillFromFile(txt){
   let o; try{ o=JSON.parse(txt); }catch(e){ return { error:T('That file is not a skill package.') }; }
   if(!o || o.format!=='amv-skill' || typeof o.name!=='string' || typeof o.instr!=='string' || !o.name.trim() || !o.instr.trim())
     return { error:T('That file is not a skill package.') };
-  if(o.instr.length > SKILL_INSTR_MAX) return { error:T('That skill is longer than AMV accepts')+' ('+SKILL_INSTR_MAX.toLocaleString()+' '+T('characters')+').' };
+  if(o.instr.length > SKILL_INSTR_MAX) return { error:T('That skill is longer than AMV accepts')+' ('+SKILL_INSTR_MAX.toLocaleString(_loc())+' '+T('characters')+').' };
   const sk=_skillNew({ name:o.name, when:typeof o.when==='string'?o.when:'', instr:o.instr, mode:o.mode });
   sk.v=Math.max(1, Math.min(9999, parseInt(o.v,10)||1));
   sk.history=(Array.isArray(o.history)?o.history:[]).filter(h=>h && typeof h.instr==='string' && h.instr.length<=SKILL_INSTR_MAX)
@@ -172,7 +172,7 @@ function _wireSkillForm(pane, id){
 }
 function _skillHistory(pane, id){
   const sk=_loadSkills().find(x=>x.id===id); const f=$('sk-form'); if(!sk||!f) return;
-  const day=ts=>{ try{ return ts?new Date(ts).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }):''; }catch(e){ return ''; } };
+  const day=ts=>{ try{ return ts?new Date(ts).toLocaleString(_loc(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }):''; }catch(e){ return ''; } };
   f.innerHTML='<div class="skill-form-h">'+escH(T('History of')+' “'+sk.name+'”')+' · '+escH(T('now'))+' v'+(sk.v||1)+'</div>'+
     (sk.history||[]).map((h,i)=>'<div class="skill-hist"><div class="skill-hist-h">v'+h.v+' · '+escH(day(h.at))+(h.name!==sk.name?' · '+escH(h.name):'')+
       ' <button type="button" class="skill-link" data-skrestore="'+i+'">'+escH(T('Restore'))+'</button></div><pre class="skill-hist-t">'+escH(h.instr)+'</pre></div>').join('')+
@@ -241,13 +241,13 @@ function _plNormalize(o){
     const s = rs[i];
     if(!s || typeof s.name !== 'string' || typeof s.instr !== 'string' || !s.name.trim() || !s.instr.trim()) return bad(T('One of its skills is missing its name or instructions.'));
     const mode = s.mode === 'auto' ? 'auto' : 'always', when = _plClean(s.when, 200), cap = mode === 'auto' ? PL_AUTO_TEXT_MAX : PL_TEXT_MAX;
-    if(s.instr.length > cap) return bad(T('One of its skills is longer than AMV accepts') + ' (' + cap.toLocaleString() + ' ' + T('characters') + ').');
+    if(s.instr.length > cap) return bad(T('One of its skills is longer than AMV accepts') + ' (' + cap.toLocaleString(_loc()) + ' ' + T('characters') + ').');
     if(mode === 'auto' && !when) return bad(T('A skill used only when relevant has to say what it is for.'));
     skills.push({ id: 'ps' + i, name: _plClean(s.name, 60), when, instr: _plClean(s.instr, cap), mode });
   }
   for(const p of rp){
     if(!p || typeof p.title !== 'string' || typeof p.text !== 'string' || !p.title.trim() || !p.text.trim()) return bad(T('One of its prompts is missing its title or text.'));
-    if(p.text.length > PL_TEXT_MAX) return bad(T('One of its prompts is longer than AMV accepts') + ' (' + PL_TEXT_MAX.toLocaleString() + ' ' + T('characters') + ').');
+    if(p.text.length > PL_TEXT_MAX) return bad(T('One of its prompts is longer than AMV accepts') + ' (' + PL_TEXT_MAX.toLocaleString(_loc()) + ' ' + T('characters') + ').');
     prompts.push({ title: _plClean(p.title, 100), text: _plClean(p.text, PL_TEXT_MAX) });
   }
   for(const a of ra){
@@ -258,7 +258,7 @@ function _plNormalize(o){
   const jobs = [];
   for(const j of rj){
     if(!j || typeof j.title !== 'string' || typeof j.detail !== 'string' || !j.title.trim() || !j.detail.trim()) return bad(T('One of its background jobs is missing its title or what it does.'));
-    if(j.detail.length > PL_JOB_TEXT) return bad(T('One of its background jobs is longer than AMV accepts') + ' (' + PL_JOB_TEXT.toLocaleString() + ' ' + T('characters') + ').');
+    if(j.detail.length > PL_JOB_TEXT) return bad(T('One of its background jobs is longer than AMV accepts') + ' (' + PL_JOB_TEXT.toLocaleString(_loc()) + ' ' + T('characters') + ').');
     if(PL_JOB_REPEATS.indexOf(j.repeat) < 0) return bad(T('A background job in a plugin runs daily, weekly or monthly.'));
     const time = /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(j.time || '').trim()) ? String(j.time).trim() : '';
     const days = (Array.isArray(j.days) ? j.days : []).map(d => String(d).slice(0, 3).toLowerCase()).filter(d => PL_DOW.indexOf(d) >= 0).slice(0, 7);

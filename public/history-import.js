@@ -294,18 +294,18 @@ function _hiReview(plan){
   s1.hidden = true; s2.hidden = false;
   const n = plan.take.length;
   const lines = [];
-  lines.push(T('Found {0} chats.').replace('{0}', plan.found.toLocaleString()));
-  if(plan.dup) lines.push(T('{0} are already here and are left as they are.').replace('{0}', plan.dup.toLocaleString()));
-  if(plan.unread) lines.push(T('{0} could not be read - empty, or in a shape AMV does not know - and are not brought in.').replace('{0}', plan.unread.toLocaleString()));
-  if(plan.left) lines.push(T('{0} older chats do not fit in what your account keeps and stay in your file.').replace('{0}', plan.left.toLocaleString()));
+  lines.push(T('Found {0} chats.').replace('{0}', plan.found.toLocaleString(_loc())));
+  if(plan.dup) lines.push(T('{0} are already here and are left as they are.').replace('{0}', plan.dup.toLocaleString(_loc())));
+  if(plan.unread) lines.push(T('{0} could not be read - empty, or in a shape AMV does not know - and are not brought in.').replace('{0}', plan.unread.toLocaleString(_loc())));
+  if(plan.left) lines.push(T('{0} older chats do not fit in what your account keeps and stay in your file.').replace('{0}', plan.left.toLocaleString(_loc())));
   if(n) lines.push(T('Long chats keep their last {0} messages.').replace('{0}', HI_KEEP_MSGS));
   const span = n ? [plan.take[n - 1].updated, plan.take[0].updated] : null;
   s2.innerHTML =
-    '<p class="hi-big">' + escH(n ? T('{0} chats ready to bring in').replace('{0}', n.toLocaleString()) : T('Nothing new to bring in')) + '</p>'
+    '<p class="hi-big">' + escH(n ? T('{0} chats ready to bring in').replace('{0}', n.toLocaleString(_loc())) : T('Nothing new to bring in')) + '</p>'
     + (span ? '<p class="ob-sub">' + escH(T('From {0} to {1}.').replace('{0}', _hiDate(span[0])).replace('{1}', _hiDate(span[1]))) + '</p>' : '')
     + '<ul class="hi-notes" id="hi-notes"></ul>'
     + (n ? '<ul class="hi-list" id="hi-list" aria-label="' + escH(T('The newest chats')) + '"></ul>' : '')
-    + (n ? '<button class="btn bp" id="hi-go" type="button">' + escH(T('Bring in {0} chats').replace('{0}', n.toLocaleString())) + '</button>' : '')
+    + (n ? '<button class="btn bp" id="hi-go" type="button">' + escH(T('Bring in {0} chats').replace('{0}', n.toLocaleString(_loc()))) + '</button>' : '')
     + '<button class="btn bs" id="hi-back" type="button">' + escH(n ? T('Back') : T('Close')) + '</button>';
   /* Titles and notes are somebody's text: set as text, never as markup. */
   const notes = $('hi-notes');
@@ -321,7 +321,7 @@ function _hiReview(plan){
     try{ if(typeof AMVSync !== 'undefined' && AMVSync.enabled && AMVSync.enabled() && AMVSync.push) AMVSync.push(); }catch(e){ _logErr('historyImport.sync', e); }
     try{ renderHist(); }catch(e){}
     closeOvr();
-    toast(T('{0} chats brought in. They are in Recents, newest first.').replace('{0}', add.length.toLocaleString()), 'success', 6000);
+    toast(T('{0} chats brought in. They are in Recents, newest first.').replace('{0}', add.length.toLocaleString(_loc())), 'success', 6000);
   });
   try{ ($('hi-go') || $('hi-back')).focus(); }catch(e){}
 }

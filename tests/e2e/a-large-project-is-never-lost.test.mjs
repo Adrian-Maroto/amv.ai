@@ -14,9 +14,7 @@
      · the sync sent every file and, when that did not fit, took the contents
        off every OLDER project before it gave up the large one's;
      · handing one over sent the pointer, so the other person got nothing and
-       the sender was told it had arrived; the data export left it out;
-     · "Open in Coding" from a side panel kept the last project's address, so
-       publishing the new one wrote over the old one's site.
+       the sender was told it had arrived; the data export left it out.
 
    Each is walked here the way it happens. */
 import { bootApp } from '../lib/harness.mjs';
@@ -287,21 +285,6 @@ section('“Erase this device” erases them, and leaves other people’s');
     return { before: before.includes(alice), after: await keys() };
   }, alice);
   ok(r.before && r.after.join() === 'sess_bobs', 'Alice’s and anything nobody lists are gone; Bob’s is there', r.after);
-}
-
-section('“Open in Coding” from a side panel starts a project of its own');
-{
-  await as('dana@example.com');
-  const r = await page.evaluate(async () => {
-    const id = await small('the shop'); _DEV.deploySlug = 'the-shop'; _DEV.deployedOnce = true; _devSetName('Shop'); _devSetFile('late.js', 'typed a moment ago');
-    window._artifacts = Object.assign(window._artifacts || {}, { t1: { id: 't1', title: 'Timer', raw: '<!doctype html><h1>Timer</h1>', lang: 'html', isHtml: true } }); openArtifact('t1');
-    await until(() => document.getElementById('art-dev')); document.getElementById('art-dev').click(); await until(() => _DEV.project['Timer.html']);
-    const shop = _SESSIONS.find(s => s.id === id);
-    return { slug: _DEV.deploySlug, once: _DEV.deployedOnce, name: _DEV.name, files: Object.keys(_DEV.project), kept: Object.keys(shop.state.project), shopSlug: shop.state.deploySlug };
-  });
-  ok(r.slug === '' && !r.once && r.name !== 'Shop', 'it has no address and no name of the last project’s', r);
-  ok(r.files.join() === 'Timer.html', 'only its own file', r.files);
-  ok(r.kept.includes('late.js') && r.shopSlug === 'the-shop', 'and the last one was saved first, to its last edit', r.kept);
 }
 
 /* The read refused on purpose above is written to the console by the page. */

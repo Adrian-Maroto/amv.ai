@@ -202,7 +202,7 @@ function _renderSpendingPaneNow(pane, redraw){
       const add = (rows) => { for(const x of rows){ const k = x && x.id ? String(x.id) : null; if(k && ids.has(k)) continue; if(k) ids.add(k); list.push(x); } };
       add(d.buys); let next = d.next || null;
       if(!list.length && !next){ box.innerHTML = '<p class="mf-empty">'+escH(T('Nothing has been bought in AMV’s browser yet.'))+'</p>'; return; }
-      const fmt=(n,c)=>{ try{ return new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(+n||0); }catch(e){ return c+' '+n; } };
+      const fmt=(n,c)=>{ try{ return new Intl.NumberFormat(_loc(),{style:'currency',currency:c}).format(+n||0); }catch(e){ return c+' '+n; } };
       let shown = 25;
       const draw = () => {
         if(!live()) return;

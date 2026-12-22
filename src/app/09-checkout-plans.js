@@ -149,10 +149,10 @@ function _planMsgNum(tbl,p){
 }
 /* Written out in full on a card. "100K messages" reads as a rounding; 100,000
    reads as a promise, and it is the promise that is true. */
-function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(); }
-function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString() : n; }
-function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(); }
-function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(); }
+function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(_loc()); }
+function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(_loc()); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString(_loc()) : n; }
+function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(_loc()); }
+function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(_loc()); }
 
 function _rpmForPlan(p){
   if(p==='team') return PLAN_RPM.elite;      // a seat carries Elite capability

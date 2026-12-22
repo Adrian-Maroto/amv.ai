@@ -29,7 +29,7 @@ function _upnOffer(){
   return null;
 }
 function _upnPoints(to){
-  const n = (x) => Number(x).toLocaleString();
+  const n = (x) => Number(x).toLocaleString(_loc());
   if(to === 'pro') return [
     'AMV Forge - built for hard coding and long, careful work',
     n(PLAN_MESSAGES_5H.pro) + ' messages every 5 hours, up from ' + n(PLAN_MESSAGES_5H.free),

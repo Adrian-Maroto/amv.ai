@@ -140,10 +140,18 @@ function _seeAllLabel(open, n, topic){
 /* A date written the way the chosen language writes one. The browser's own
    format follows the BROWSER's language, so somebody who picked Spanish on an
    English laptop read 10/16/2026. English keeps the browser's format. */
-function _dateIn(ts){
-  const d = new Date(ts);
-  try{ const c=_lang(); if(c && c!=='en' && c!=='auto') return d.toLocaleDateString(c); }catch(e){}
-  return d.toLocaleDateString();
+function _dateIn(ts, how){ const d=new Date(ts); return how ? d.toLocaleString(_loc(), how) : d.toLocaleDateString(_loc()); }
+/* THE LANGUAGE A DATE OR A NUMBER IS WRITTEN IN (Dec 22). Left to itself the browser
+   uses its own: "Dec 26" on a Spanish screen, and "1,500" on a German one, which reads
+   as one and a half. Every date, time, amount and count on a screen asks this instead:
+   AMV's language, in the region the browser names for it (Mexico writes 1,500.50 and
+   Spain 1.500,50), always with the digits T() looks for. `undefined`, the browser's
+   own, only where AMV has nothing better: a language it does not speak. */
+function _loc(){ let c=''; try{ c=_lang(); }catch(e){} return _locOf(c); }
+function _locOf(c){
+  if(!c||c==='auto') return undefined;
+  const l=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language]).find(x=>String(x||'').toLowerCase().split('-')[0]===c)||c;
+  return /-u-/.test(l)?l:l+'-u-nu-latn';
 }
 function _lang(){
   let saved=loadStr('amv_lang');
@@ -648,7 +656,7 @@ function _i18nLow(lo){
   if(!_i18nLowIdx){ _i18nLowIdx=new Map(); for(const k in I18N){ const l=k.toLowerCase(); if(!_i18nLowIdx.has(l)) _i18nLowIdx.set(l,k); } }
   const k=_i18nLowIdx.get(lo); return k!=null ? I18N[k] : null;
 }
-const _I18N_NUM=/\d[\d.,]*\d|\d/g;
+const _I18N_NUM=/\d(?:[\d.,\u00A0\u202F\u2019]*\d)?/g;   // 1,500, 1.500, 1 500 and 1\u2019500 are each one number
 function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let e=I18N[s]; if(e&&e[code]) return e[code];
   const str=String(s);
   if(!e) e=_i18nLow(str.toLowerCase());

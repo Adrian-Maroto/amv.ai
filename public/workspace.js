@@ -658,17 +658,21 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     });
     doc.querySelectorAll('style').forEach(st => { st.textContent = css(entry, st.textContent, new Set()); });
     doc.querySelectorAll('[style]').forEach(e => { e.setAttribute('style', css(entry, e.getAttribute('style'), new Set())); });
+    const late = [];
     doc.querySelectorAll('script').forEach(sc => {
       const src = sc.getAttribute('src'), isMod = (sc.getAttribute('type') || '').toLowerCase() === 'module';
       if (src && needsBuild(src)) { needs = needs || src; return; }
       if (src) {
         const f = find(entry, src, text); if (!f) return;
         const n = doc.createElement('script');
-        for (const at of [...sc.attributes]) if (at.name !== 'src' && at.name !== 'integrity' && at.name !== 'crossorigin') n.setAttribute(at.name, at.value);
+        for (const at of [...sc.attributes]) if (!/^(?:src|integrity|crossorigin|defer|async)$/.test(at.name)) n.setAttribute(at.name, at.value);
         n.textContent = safe(isMod ? mod(f, P[f].content) : P[f].content);
-        sc.replaceWith(n);
+        /* "defer" and "async" mean nothing on a script written inside the page: it ran before the page
+           was there and found nothing (found Dec 22). These go last, in the order the page names them. */
+        if (!isMod && (sc.hasAttribute('defer') || sc.hasAttribute('async'))) { late.push(n); sc.remove(); } else sc.replaceWith(n);
       } else if (isMod) sc.textContent = safe(mod(entry, sc.textContent));
     });
+    late.forEach(n => (doc.body || doc.documentElement).appendChild(n));
     doc.querySelectorAll('img[src],source[src],video[src],audio[src],video[poster],input[type="image"][src],image[href]').forEach(e => {
       for (const at of ['src', 'poster', 'href']) { const v = e.getAttribute(at); if (!v || /^data:/i.test(v)) continue; const f = find(entry, v, any); if (f) e.setAttribute(at, dataOf(f)); }
     });

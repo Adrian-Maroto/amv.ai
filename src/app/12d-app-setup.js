@@ -268,7 +268,7 @@ function openWhatsNew(){
     '<div class="wn-modal">'+
       '<div class="wn-head"><div class="wn-title">What\u2019s New</div><button class="wn-close" id="wn-close" aria-label="close">\u00d7</button></div>'+
       '<div class="wn-list">'+CHANGELOG.map(r=>
-        '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
+        '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(_loc(),{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
         '<div class="wn-rel-title">'+escH(r.title)+'</div>'+
         '<ul class="wn-items">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
       ).join('')+'</div>'+
@@ -304,7 +304,7 @@ function renderCk(){
 
 /* WHEN THESE DOCUMENTS TOOK EFFECT.
 
-   Both said `Effective ' + new Date().toLocaleDateString()`, so the date was
+   Both said `Effective ' + new Date().toLocaleDateString(_loc())`, so the date was
    whatever day you happened to open them. That is not a formatting nicety: the
    Privacy Policy's own section 9 promises "material changes will be noted with
    a new effective date", and a date that moves every day makes that promise
@@ -322,7 +322,7 @@ const LEGAL_EFFECTIVE = '2026-11-29';
 const PRIVACY_EFFECTIVE = '2026-11-29';
 function _legalEffective(d){
   const at = d || LEGAL_EFFECTIVE;
-  try{ return new Date(at + 'T00:00:00').toLocaleDateString(undefined,
+  try{ return new Date(at + 'T00:00:00').toLocaleDateString(_loc(),
         { year:'numeric', month:'long', day:'numeric' }); }
   catch(e){ return at; }
 }

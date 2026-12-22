@@ -50,7 +50,7 @@ function _hoFromServer(h, dir, prev){
   prev = prev || {};
   const at = +h.at || +prev.at || 0;
   const base = { id: h.id, title: h.title, context: h.context != null ? String(h.context) : (prev.context || ''), status: h.status || prev.status || '',
-    at, when: at ? new Date(at).toLocaleDateString() : (prev.when || ''), item: h.item || prev.item || null };
+    at, when: at ? new Date(at).toLocaleDateString(_loc()) : (prev.when || ''), item: h.item || prev.item || null };
   if(dir === 'in') base.from = h.from_email || prev.from || '';
   else base.to = h.to_email || prev.to || '';
   /* When it was opened and done, and how it was resolved (Dec 9). */
@@ -102,7 +102,7 @@ async function _hoSyncNow(){
    "see like approved or no"). An incoming card had no status at all, and
    kept offering Mark done after it was done. */
 const _hoAt = (h) => +(h && h.at) || 0;
-const _hoDay = (t) => t ? new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' }) : '';
+const _hoDay = (t) => t ? new Date(t).toLocaleDateString(_loc(), { month:'short', day:'numeric' }) : '';
 /* HANDOFF IN THREE GROUPS (owner, Dec 9): what was sent to you; what you
    sent that is not resolved; what you sent that is - each newest first, and
    the resolved ones saying who resolved it, when, and their own words on how.
@@ -132,7 +132,7 @@ function _hoCard(h, dir){
         <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
         <span class="ho-kind">${escH(kind)}</span>
-        <span class="ho-when" data-no-i18n${last?' title="'+escH(new Date(last).toLocaleString())+'"':''}>${escH(last?_hoDay(last):(h.when||''))}</span>
+        <span class="ho-when" data-no-i18n${last?' title="'+escH(new Date(last).toLocaleString(_loc()))+'"':''}>${escH(last?_hoDay(last):(h.when||''))}</span>
         ${_hoStatusOf(h,dir)}
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
@@ -599,7 +599,7 @@ async function hoSend(){
   const work=S._hoPulled||null;
   const _k='h'+Date.now().toString(36)+_rid(8);
   const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
-    from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), at:Date.now(), status:'sending',
+    from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(_loc()), at:Date.now(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
   if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
   const cleared=()=>{ try{ S._hoPulled=null; }catch(e){} saveStr(HO_DRAFT, ''); };

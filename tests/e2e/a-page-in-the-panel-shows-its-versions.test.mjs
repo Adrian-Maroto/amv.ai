@@ -67,11 +67,11 @@ section('The newest page says it is the third version, and steps back through ea
   ok(s.count === 'Version 1 of 3' && /Bakery v1/.test(s.code) && s.prevOff === true, 'and with Enter, the first', s);
 }
 
-section('The panel names Coding, never Dev, and has no Copy (owner, Dec 19)');
+section('The panel has Download and Share: no Copy (owner, Dec 19), and nothing says "Open in" (Dec 22)');
 {
   const r = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#art-panel .art-foot .btn')].map(b => b.textContent.trim()), text: document.getElementById('art-panel').textContent }));
-  ok(r.btns.includes('Open in Coding'), 'the button says Open in Coding', r.btns);
-  ok(!r.btns.includes('Copy'), 'there is no Copy button', r.btns);
+  ok(r.btns.join() === 'Download,Share', 'those two and nothing else', r.btns);
+  ok(!/open (in|this)/i.test(r.text), 'nowhere in it does it send anybody to Studio or Coding', r.text.slice(0, 200));
   ok(!/\bDev\b/.test(r.text), 'and the word Dev is nowhere in the panel', r.btns);
 }
 

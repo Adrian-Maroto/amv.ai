@@ -120,7 +120,7 @@ async function _schoolRender(){
   }
   _schoolWork = work;
   body.innerHTML = notice + '<div class="sch-list">' + work.map((a, i) => {
-    const due = a.dueAt ? new Date(a.dueAt).toLocaleDateString() : T('no due date');
+    const due = a.dueAt ? new Date(a.dueAt).toLocaleDateString(_loc()) : T('no due date');
     const docs = (a.docs || []).length;
     return '<div class="sch-item">'+
       '<div class="sch-item-main">'+

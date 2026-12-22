@@ -20,7 +20,8 @@ const JS = 'const menu = ["bread"];\n' + Array.from({ length: 13 }, (_, i) => 'c
 const PLAIN = Array.from({ length: 14 }, (_, i) => 'x' + i + ' += ' + i).join('\n');
 const start = () => page.evaluate(([js, plain]) => {
   closeOvr(); closeArtifact(); const c = newConvObj('Bakery'), d = newConvObj('Another'); d.msgs = [{ r: 'u', c: 'hi' }, { r: 'a', c: 'Hello.' }];
-  c.msgs = [{ r: 'u', c: 'Make a page for my bakery with a menu and the opening hours' }, { r: 'a', c: 'Here it is, with its script.\n\n```html\n<!DOCTYPE html>\n<html><head><title>Bakery</title></head><body><h1>Bakery</h1></body></html>\n```\n\n```js\n' + js + '\n```\n\n```python\n' + plain + '\n```\n\nDo you want the prices on it?' }];
+  c.msgs = [{ r: 'u', c: 'Make a page for my bakery with a menu and the opening hours' }, { r: 'a', c: 'Here it is.\n\n```html\n<!DOCTYPE html>\n<html><head><title>Bakery</title></head><body><h1>Bakery</h1></body></html>\n```\n\nDo you want the prices on it?' },
+    { r: 'u', c: 'And two scripts for the shop' }, { r: 'a', c: 'Here they are.\n\n```js\n' + js + '\n```\n\n```python\n' + plain + '\n```\n\nDo you want them to run each morning?' }];
   S.convs = [c, d]; S.cur = c.id; setTab('chat'); renderHist(); renderChatMsgs();
 }, [JS, PLAIN]);
 /* On a busy machine a chat still being drawn can take the card away under the press. */
@@ -78,10 +79,10 @@ section('In the person’s language');
   const words = () => page.evaluate(() => { const t = (s) => [...document.querySelectorAll(s)].map(e => e.textContent.trim()); return { cards: t('#cm .art-card-title'), subs: t('#cm .art-card-sub'), tabs: t('#art-panel .art-tab'), sub: t('#art-panel .art-head-sub')[0], foot: t('#art-panel .art-foot .btn'), x: document.getElementById('art-x').getAttribute('aria-label') }; });
   const share = () => page.evaluate(() => { document.getElementById('art-share').click(); const m = document.querySelector('.share-modal'); return [m.querySelector('.share-title').textContent, m.querySelector('.share-sub').textContent, ...[...m.querySelectorAll('button')].map(b => b.textContent)]; });
   await start(); await open(); const e = await words(), es = await share();
-  ok(e.cards.join('|') === 'Bakery|menu|Python snippet' && e.subs.join('|') === 'Web page|JavaScript file \u00b7 14 lines|Python file \u00b7 14 lines' && e.tabs.join() === 'Preview,Code' && e.foot.join() === 'Download,Share,Open in Studio,Open in Coding', 'in English it is what it was', e);
+  ok(e.cards.join('|') === 'Bakery|menu|Python snippet' && e.subs.join('|') === 'Web page|JavaScript file \u00b7 14 lines|Python file \u00b7 14 lines' && e.tabs.join() === 'Preview,Code' && e.foot.join() === 'Download,Share', 'in English it is what it was', e);
   ok(es[0] === 'Share this page' && /AMV keeps no copy\.$/.test(es[1]) && !/artifact|branded|encoded/i.test(es.join()), 'and the share window says it in plain words', es);
   await page.evaluate(async () => { closeOvr(); saveStr('amv_lang', 'ar'); await _i18nLoadPack('ar'); _applyDir(); _translateUI(); }); await start(); await open(); const a = await words(), as = await share();
-  const all = [...a.subs, ...a.tabs, a.sub, ...a.foot, a.x, a.cards[2], ...as].map(s => s.replace(/JavaScript|Python|Studio|AMV/g, '')), left = all.filter(s => /[A-Za-z]{2}/.test(s));
+  const all = [...a.subs, ...a.tabs, a.sub, ...a.foot, a.x, a.cards[2], ...as].map(s => s.replace(/JavaScript|Python|AMV/g, '')), left = all.filter(s => /[A-Za-z]{2}/.test(s));
   ok(left.length === 0 && all.every(s => /[\u0600-\u06ff]/.test(s)), 'in Arabic every word of both is Arabic', { left, a });
   ok(a.cards[0] === 'Bakery' && a.cards[1] === 'menu', 'and what they named themselves is left alone', a.cards);
 }

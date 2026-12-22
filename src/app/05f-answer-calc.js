@@ -161,16 +161,16 @@ function _calcFormat(v, o, cur){
      significant digits instead, so only a real zero reads as one. */
   const tiny = (d) => v !== 0 && Math.abs(v) < 0.5 * Math.pow(10, -d);
   try{
-    if(o.format === 'money' && tiny(2)) return (cur ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumSignificantDigits: 2 }) : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 })).format(v) + (!cur && o.unit ? ' ' + o.unit : '');
+    if(o.format === 'money' && tiny(2)) return (cur ? new Intl.NumberFormat(_loc(), { style: 'currency', currency: cur, maximumSignificantDigits: 2 }) : new Intl.NumberFormat(_loc(), { maximumSignificantDigits: 2 })).format(v) + (!cur && o.unit ? ' ' + o.unit : '');
     if(o.format !== 'money' && o.format !== 'integer' && tiny(o.format === 'percent' ? 2 : 4))
-      return new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 }).format(v) + (o.format === 'percent' ? '%' : (o.unit ? ' ' + o.unit : ''));
+      return new Intl.NumberFormat(_loc(), { maximumSignificantDigits: 2 }).format(v) + (o.format === 'percent' ? '%' : (o.unit ? ' ' + o.unit : ''));
     if(o.format === 'money'){
-      if(cur) return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(v);
-      return (o.unit && o.unit.length <= 3 && !/^[a-z]/i.test(o.unit) ? o.unit : '') + new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (o.unit && /^[a-z]/i.test(o.unit) ? ' ' + o.unit : '');
+      if(cur) return new Intl.NumberFormat(_loc(), { style: 'currency', currency: cur }).format(v);
+      return (o.unit && o.unit.length <= 3 && !/^[a-z]/i.test(o.unit) ? o.unit : '') + new Intl.NumberFormat(_loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (o.unit && /^[a-z]/i.test(o.unit) ? ' ' + o.unit : '');
     }
-    if(o.format === 'percent') return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(v) + '%';
-    if(o.format === 'integer') return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(v)) + (o.unit ? ' ' + o.unit : '');
-    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(v) + (o.unit ? ' ' + o.unit : '');
+    if(o.format === 'percent') return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 2 }).format(v) + '%';
+    if(o.format === 'integer') return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 0 }).format(Math.round(v)) + (o.unit ? ' ' + o.unit : '');
+    return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 4 }).format(v) + (o.unit ? ' ' + o.unit : '');
   }catch(e){ return String(Math.round(v * 100) / 100); }
 }
 /* Every output, from an environment of input values. A result that is not a

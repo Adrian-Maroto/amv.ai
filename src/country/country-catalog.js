@@ -1768,14 +1768,14 @@ function _ccFillDraw(root, by){
     if(btn){
       if(rest > 0){
         const svg = btn.querySelector('svg');
-        btn.textContent = T('See the remaining {0}').replace('{0}', rest.toLocaleString());
+        btn.textContent = T('See the remaining {0}').replace('{0}', rest.toLocaleString(_loc()));
         if(svg) btn.appendChild(svg);
-        btn.setAttribute('aria-label', T('See the remaining {0} in {1}').replace('{1}', topicName).replace('{0}', rest.toLocaleString()));
+        btn.setAttribute('aria-label', T('See the remaining {0} in {1}').replace('{1}', topicName).replace('{0}', rest.toLocaleString(_loc())));
       }
     } else if(rest > 0){
       const wrap = document.createElement('div'); wrap.className = 'int-more';
       wrap.innerHTML = `<button class="int-seemore" type="button" data-app-more="${escH(topic)}" aria-expanded="false"
-        aria-label="${escH(T('See the remaining {0} in {1}').replace('{1}', topicName).replace('{0}', rest.toLocaleString()))}">${escH(T('See the remaining {0}').replace('{0}', rest.toLocaleString()))}</button>`;
+        aria-label="${escH(T('See the remaining {0} in {1}').replace('{1}', topicName).replace('{0}', rest.toLocaleString(_loc())))}">${escH(T('See the remaining {0}').replace('{0}', rest.toLocaleString(_loc())))}</button>`;
       sec.appendChild(wrap);
       on(wrap.querySelector('button'), 'click', () => { try{ _appToggle(topic); }catch(e){} });
     }
@@ -1868,11 +1868,11 @@ async function ccSearchServices(q){
   /* Sixty drawn; See the remaining reads the next sixty's rows and adds them. */
   let n = 0, busy = false;
   const next = async () => { const rows = await _ccFindRows(ids.slice(n, n + 60)); n += 60; return rows.map(row).join(''); };
-  const rest = () => T('See the remaining {0}').replace('{0}', (ids.length - n).toLocaleString());
+  const rest = () => T('See the remaining {0}').replace('{0}', (ids.length - n).toLocaleString(_loc()));
   const first = await next();
   if(tok !== _ccSearchTok || !box.isConnected) return;
   box.innerHTML = head
-    + '<p class="int-sub" role="status">' + escH(T('{0} services').replace('{0}', ids.length.toLocaleString())) + '</p>'
+    + '<p class="int-sub" role="status">' + escH(T('{0} services').replace('{0}', ids.length.toLocaleString(_loc()))) + '</p>'
     + '<div class="int-list">' + first + '</div>'
     + (ids.length > n ? '<div class="int-more"><button class="int-seemore" type="button" id="cdir-cc-more">' + escH(rest()) + '</button></div>' : '')
     + '</div>';

@@ -227,8 +227,8 @@ function _scopeKey(k){
 function amvAgo(ts, style){
   const t = +ts || 0; if(!t) return '';
   const d = (Date.now() - t) / 1000, a = Math.abs(d), sign = d >= 0 ? -1 : 1;
-  let lang = 'en'; try{ lang = (document.documentElement.lang && document.documentElement.lang !== 'auto') ? document.documentElement.lang : 'en'; }catch(e){}
-  if(a >= 7 * 86400){ try{ return new Date(t).toLocaleDateString(lang, { month:'short', day:'numeric' }); }catch(e){ return new Date(t).toLocaleDateString(); } }
+  const lang = _locOf(document.documentElement.lang) || 'en';
+  if(a >= 7 * 86400){ try{ return new Date(t).toLocaleDateString(lang, { month:'short', day:'numeric' }); }catch(e){ return new Date(t).toLocaleDateString(_loc()); } }
   try{
     const f = new Intl.RelativeTimeFormat(lang, { numeric:'auto', style: style || 'long' });
     if(a < 60) return f.format(0, 'second');
@@ -554,7 +554,7 @@ function _planQuote(plan, c){
 /* A quote as money, divided (a year as a month) or multiplied (seats). */
 function _quoteText(q, div, times){
   const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
   catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
 }
 /* What n Team seats cost a month: the processor's seat price when it gave
@@ -566,7 +566,7 @@ function _seatCost(n){
 /* A count grouped the way the reader's language groups it - 1,333,000, not
    1333000 (Build 24 audit A33). */
 function _num(v){
-  try { const l = _lang(); return new Intl.NumberFormat(l && l !== 'auto' ? l : undefined).format(v); }
+  try { return new Intl.NumberFormat(_loc()).format(v); }
   catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 }
 /* Server speech, as /v1/public-config describes it. Both false until it says
@@ -3070,7 +3070,7 @@ function _paginate(key, total, pageSize){
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
 function _showMoreBtn(key, remaining){
-  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString(_loc())+'</span></button>';
 }
 /* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
    ones with the new: three thousand rows in, a press took a second on a fast
@@ -3086,7 +3086,7 @@ function _moreRows(list, id, btn, html, left){
   const from = list.children.length, held = document.activeElement === btn;
   list.insertAdjacentHTML('beforeend', html);
   if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
-  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(_loc()); }
   else btn.parentElement.remove();
   return true;
 }

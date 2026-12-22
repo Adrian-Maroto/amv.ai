@@ -252,7 +252,7 @@ async function amvHealthRead(file, onProgress){
     const r = await scan(file, ent, onProgress);
     if(!r.days.size) return { refuse: 'health_empty' };
     return { text: summarise(r), days: r.days.size, records: r.records,
-             summary: r.days.size.toLocaleString() + ' ' + (r.days.size === 1 ? T('day') : T('days')) + ' · ' + r.first + ' – ' + r.last };
+             summary: r.days.size.toLocaleString(_loc()) + ' ' + (r.days.size === 1 ? T('day') : T('days')) + ' · ' + r.first + ' – ' + r.last };
   }catch(e){
     if(e instanceof Stop && e.why === 'not_health') return null;
     return { refuse: e instanceof Stop ? e.why : 'damaged' };

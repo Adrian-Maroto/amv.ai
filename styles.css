@@ -19606,3 +19606,29 @@ html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
   body.art-open #app #cv{padding-inline-end:min(560px,46vw)!important;box-sizing:border-box}
 }
 .art-panel:focus{outline:none}
+
+/* ══ LAYER A584 - ONE CARD FOR WHAT WAS MADE ══ (Dec 22)
+   The card of something still being written, the quiet line while a piece is drawn, and
+   the files that came with a page, under its Code tab. */
+.art-card-w{cursor:default}
+.art-card-w:hover{border-color:var(--bd)}
+.art-wait{color:var(--mu);font-size:var(--t-base);margin:10px 0}
+.art-files{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--bd)}
+.art-file{min-height:32px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--bd);background:none;color:var(--mu);font-family:var(--mn);font-size:var(--t-sm);cursor:pointer}
+.art-file.on{background:var(--s2);color:var(--tx)}
+@media(max-width:760px){.art-file{min-height:44px}}
+/* The line that offers a next step stands in the answer's own column. It began to the
+   left of it on a wide screen and touched both edges of a phone. */
+#cm > .next-step{box-sizing:border-box;max-width:min(640px,calc(100% - 48px));margin-inline:calc(max(0px,(100% - 816px)/2) + 24px) 24px}
+@media(max-width:360px){#cm > .next-step{max-width:none;margin-inline:14px}}
+/* On a narrow screen, and beside an open page, a conversation passes under the temporary
+   chat and study icons. A patch of the page's colour behind them took a bite out of
+   whatever message was there; the words fade out under the strip instead. */
+@media(max-width:900px){
+  #cv:not(.cv-home) #cm{-webkit-mask-image:linear-gradient(to bottom,transparent 44px,#000 64px);mask-image:linear-gradient(to bottom,transparent 44px,#000 64px)}
+  .cv-modes{background:none}
+}
+@media(min-width:901px){
+  body.art-open #cv:not(.cv-home) #cm{-webkit-mask-image:linear-gradient(to bottom,transparent 44px,#000 64px);mask-image:linear-gradient(to bottom,transparent 44px,#000 64px)}
+  body.art-open .cv-modes{background:none;inset-inline-end:calc(min(560px,46vw) + var(--sp-4))}
+}

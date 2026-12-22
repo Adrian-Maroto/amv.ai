@@ -357,7 +357,7 @@ function _psTurnText(m){
 }
 function _psChatLabel(c){
   let day = '';
-  try{ day = new Date(c.updated || c.created || 0).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }); }catch(e){}
+  try{ day = new Date(c.updated || c.created || 0).toLocaleDateString(_loc(), { year: 'numeric', month: 'short', day: 'numeric' }); }catch(e){}
   return '"' + String(c.title || 'Untitled').slice(0, 80) + '"' + (day ? ' (' + day + ')' : '') + ' [id ' + c.id + ']';
 }
 

@@ -222,7 +222,7 @@ function renderCodeView(){
   /* The upload report is sentences with blanks, each translated (owner rule:
      every sentence on the screen in all 17 languages). */
   const tf=(s,...v)=>v.reduce((a,x,i)=>a.split('{'+i+'}').join(x),T(s));
-  const pl=(n,one,many,...v)=>n===1?tf(one,'1',...v):tf(many,Number(n).toLocaleString(),...v);
+  const pl=(n,one,many,...v)=>n===1?tf(one,'1',...v):tf(many,Number(n).toLocaleString(_loc()),...v);
   const ZIP_SKIP=/(^|\/)(node_modules|\.git|__MACOSX|\.next|\.venv|venv|__pycache__)\//;
   const unzip=async(file, said)=>{
     let z;
@@ -259,7 +259,7 @@ function renderCodeView(){
        (big-project.js), so a repository the size of AMV's own opens and stays. */
     const DEV_MAX_PROJECT_CHARS=120000000;
     const have=Object.keys(_DEV.project||{}).length, room=Math.max(0, CTX_MAX_FILES-have);
-    const num=(n)=>Number(n).toLocaleString();
+    const num=(n)=>Number(n).toLocaleString(_loc());
     if(!room){
       toast('This project already has '+num(have)+' files, the most one holds. Remove some, or start a new project.','error',6500);
       return;

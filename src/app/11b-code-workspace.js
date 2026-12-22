@@ -22,9 +22,9 @@ function _devProgress(p){
   try{
     const el=$('dev-prev-s'); if(!el) return;
     if(p.round>1 || p.truncated){
-      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString()+' lines'+(p.round>1?' \u00b7 pass '+p.round:'')+'</span>';
+      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines'+(p.round>1?' \u00b7 pass '+p.round:'')+'</span>';
     } else {
-      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString()+' lines</span>';
+      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines</span>';
     }
   }catch(e){}
 }
@@ -142,7 +142,7 @@ function _devProjectContext(maxChars){
     else {
       const keep = Math.max(0, room - head.length - 140);
       out += head + body.slice(0, keep)
-          + '\n[...'+(body.length-keep).toLocaleString()+' more characters of this file not included...]\n';
+          + '\n[...'+(body.length-keep).toLocaleString('en-US')+' more characters of this file not included...]\n';
     }
     shown++;
   }

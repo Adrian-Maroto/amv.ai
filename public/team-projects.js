@@ -43,7 +43,7 @@ function _tpDirty(ws){
   return String(ws.instructions || '') !== String(s.instructions || '') || _tpFilesSig(_projFiles(ws.id)) !== s.files;
 }
 function _tpWho(email){ const me = (S.user && S.user.email || '').toLowerCase(); return email && email.toLowerCase() === me ? T('you') : String(email || '').split('@')[0] || T('a teammate'); }
-function _tpWhen(ts){ try{ return ts ? new Date(ts).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){ return ''; } }
+function _tpWhen(ts){ try{ return ts ? new Date(ts).toLocaleString(_loc(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){ return ''; } }
 
 /* Make the mirror what the server says, and remember that as synced. */
 function _tpAdopt(ws, p){
@@ -541,7 +541,7 @@ const _TEAM_DID = {
   scim_token_created: 'Made a token for directory sync.', scim_off: 'Turned off directory sync.', scim_user_added: 'Added {who}.', scim_user_removed: 'Removed {who}.', scim_role_changed: 'Changed the role of {who} to {to}.',
   scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
 };
-const _teamWhen = (t) => { const c = _lang(), o = { dateStyle: 'medium', timeStyle: 'short' }; try{ return new Date(+t).toLocaleString(c && c !== 'auto' ? c : undefined, o); }catch(e){ return new Date(+t).toLocaleString(); } };
+const _teamWhen = (t) => { const c = _lang(), o = { dateStyle: 'medium', timeStyle: 'short' }; try{ return new Date(+t).toLocaleString(c && c !== 'auto' ? c : undefined, o); }catch(e){ return new Date(+t).toLocaleString(_loc()); } };
 const _teamDid = (e) => {
   const to = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to];
   const nobody = e.action === 'task_reassigned' && !/@/.test(e.target || ''), say = nobody ? 'Took the task “{title}” back. It is nobody’s now.' : _TEAM_DID[e.action];
@@ -563,7 +563,7 @@ function _teamLogDraw(el, log){
    list that could not be read at all is never shown as nobody using it. */
 function _teamUsageLoad(){
   const el = $('team-usage'); if(!el) return;
-  const n = v => (+v || 0).toLocaleString();
+  const n = v => (+v || 0).toLocaleString(_loc());
   AMVTeam.usage().then(d => {
     const host = $('team-usage'); if(!host) return;
     if(!(d.total > 0) && !d.unread){ host.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('Nobody on the team has used anything yet this month.'))+'</div>'; return; }

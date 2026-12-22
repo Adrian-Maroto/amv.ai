@@ -349,7 +349,7 @@ function _usageShapeBand(){
            /* Worked out from the plan's own number - "one every nine seconds"
               was Pro's figure, printed for every plan. */
            escH(T('{0} messages a month is about {1} a minute, eight hours a day, every day. It exists as an anti-abuse ceiling - not as the thing you ration.')
-             .replace('{1}', perMin.toLocaleString()).replace('{0}', _msgMonthLabel(shown))))+
+             .replace('{1}', perMin.toLocaleString(_loc())).replace('{0}', _msgMonthLabel(shown))))+
     '</div>'+
     '<p class="ushape-f">Every one of these is checked on the server before a request runs, '+
       'and where you stand is always under Settings, Plan &amp; billing.</p>'+

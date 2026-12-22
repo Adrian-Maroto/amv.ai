@@ -488,16 +488,16 @@ function _tkListHTML(){
   if(rows){
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
     return `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
-      + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
+      + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString(_loc())}</span></button></div>` : '');
   }
   /* Everything: under each category, the first few and See all - the
      universal tasks first, the ones that name the country after them
      (_tkUniversalFirst). */
   const by = {}; _tkUniversalFirst(_tkList).forEach(t => { const c = _tkCatOf(t); (by[c] = by[c] || []).push(t); });
   return _tkCats().filter(c => by[c]).map(c => `<section class="tk2-cat">
-      <div class="tk2-cat-h"><h2>${escH(T(c))}</h2><span>${escH(T('{0} examples').replace('{0}', by[c].length.toLocaleString()))}</span></div>
+      <div class="tk2-cat-h"><h2>${escH(T(c))}</h2><span>${escH(T('{0} examples').replace('{0}', by[c].length.toLocaleString(_loc())))}</span></div>
       <div class="tk2-list">${by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).map(_tkRow).join('')}</div>
-      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}" aria-label="${escH(_seeAllLabel(false, by[c].length.toLocaleString(), c))}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString()))}</button>` : ''}
+      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}" aria-label="${escH(_seeAllLabel(false, by[c].length.toLocaleString(_loc()), c))}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString(_loc())))}</button>` : ''}
     </section>`).join('');
 }
 /* TASKS ARE UNIVERSAL FIRST (owner, Dec 13): money, travel and the rest as
@@ -841,7 +841,7 @@ function renderAutomationView(){
       h+='<div style="font-size:var(--t-sm);color:var(--mu);background:rgba(0,0,0,.25);border-radius:var(--r-sm);padding:10px;margin-top:8px;max-height:180px;overflow-y:auto;white-space:pre-wrap;line-height:1.65">'+escH(t.result.slice(0,500))+(t.result.length>500?' ...(truncated)':'')+'</div>';
       h+='<div style="display:flex;gap:6px;margin-top:8px"><button class="btn bs" data-dact="_toastResultCopied">Copy result</button></div>';
     }
-    h+='<div style="font-size:var(--t-2xs);color:var(--dim);margin-top:6px">'+new Date(t.created).toLocaleString()+'</div>';
+    h+='<div style="font-size:var(--t-2xs);color:var(--dim);margin-top:6px">'+new Date(t.created).toLocaleString(_loc())+'</div>';
     h+='</div>';
     return h;
   }).join('') : emptyState({svg:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',title:'No automations yet',sub:'Set AMV to run on a schedule - a daily news brief, a weekly report - and it works while you don\u2019t. Pick a quick automation above to start.'});
@@ -875,7 +875,7 @@ function _autoWhenLabel(it){
   const every = { hourly:'every hour', daily:'every day', weekly:'every week', once:'once',
                   '10min':'every 10 minutes' }[it.repeat] || ('every ' + (it.repeat || 'day'));
   let next = '';
-  try{ if(it.next) next = new Date(it.next).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
+  try{ if(it.next) next = new Date(it.next).toLocaleString(_loc(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
   return every + (next ? ' · next ' + next : '');
 }
 
@@ -944,7 +944,7 @@ function _autoServerHTML(){
 
   const unread = results.filter(r=>!r.read).length;
   const resRows = results.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20).map(r=>{
-    let when=''; try{ when=new Date(r.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
+    let when=''; try{ when=new Date(r.at).toLocaleString(_loc(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
     const body = String(r.out||'');
     return '<div class="asrv-res'+(r.read?'':' unread')+'">'
       +'<div class="asrv-top">'

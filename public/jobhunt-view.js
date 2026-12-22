@@ -15,7 +15,7 @@ function _jhStand(c){
     row('Saved search',escH(look||T('Nothing saved yet')))+
     row('Drafts to review',String(drafts)+(drafts?' <button type="button" class="pl2-link" id="jh-drafts">'+escH(T('Open them in Crew'))+'</button>':''),'Written for you, not sent')+
     row('Applications you sent',String(sent.length),'AMV never submits one by itself. Add each one you send, so it stays counted.')+
-    '</dl>'+(sent.length?'<ul class="jh-sent">'+sent.slice(0,5).map(a=>'<li data-no-i18n>'+escH(a.title)+' · '+escH(new Date(a.at).toLocaleDateString())+'</li>').join('')+'</ul>':'')+
+    '</dl>'+(sent.length?'<ul class="jh-sent">'+sent.slice(0,5).map(a=>'<li data-no-i18n>'+escH(a.title)+' · '+escH(new Date(a.at).toLocaleDateString(_loc()))+'</li>').join('')+'</ul>':'')+
     '<div class="jh-add"><input id="jh-sent-t" class="inp" maxlength="120" aria-label="'+escH(T('Role and company you applied to'))+'" placeholder="'+escH(T('Role and company you applied to'))+'"><button type="button" class="btn bs" id="jh-sent-go">'+escH(T('Add'))+'</button></div>';
 }
 function _jhStandWire(){

@@ -36,7 +36,7 @@
     const a = d && d.apexWeek; if (!a || !(a.limit > 0)) return [];
     const left = Math.max(0, a.limit - (a.used || 0));
     return [{ label: 'AMV Apex', pct: Math.min(100, Math.round(((a.used || 0) / a.limit) * 100)), at: a.resetAt,
-              note: tr('{0} of {1} left this week').split('{0}').join(left.toLocaleString()).split('{1}').join(a.limit.toLocaleString()) }];
+              note: tr('{0} of {1} left this week').split('{0}').join(left.toLocaleString(_loc())).split('{1}').join(a.limit.toLocaleString(_loc())) }];
   };
   window._apexLeftWords = () => { const r = apexRow(last()); return r.length ? r[0].note : ''; };
   /* _srvUsage is the page's top-level `let`: a script binding, never a window

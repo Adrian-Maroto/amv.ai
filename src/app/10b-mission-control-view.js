@@ -513,7 +513,7 @@ const _cwPickedWhen = {};
 function _dayLabel(ts){
   const d = Number(ts) || 0;
   if(!d) return '';
-  try { return new Date(d).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }
+  try { return new Date(d).toLocaleDateString(_loc(), { month:'short', day:'numeric' }); }
   catch(e){ return new Date(d).toISOString().slice(0, 10); }
 }
 /* Run a typed command INLINE on Mission Control - never leaves Crew. Recognizes

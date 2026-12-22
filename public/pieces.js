@@ -485,13 +485,13 @@
      the K/M/B when that would make two ticks alike; a value's own label
      and what the keys read are the number in full. */
   const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(1) + 'K' : a > 0 && a < 0.01 ? String(+(+v).toPrecision(2)) : String(+(+v).toFixed(2)); };
-  const full = (v) => { const a = Math.abs(v); if (a > 0 && a < 1e-4) return (+v).toExponential(2); try { return new Intl.NumberFormat(undefined, { maximumSignificantDigits: 12 }).format(v); } catch (e) { return String(v); } };
+  const full = (v) => { const a = Math.abs(v); if (a > 0 && a < 1e-4) return (+v).toExponential(2); try { return new Intl.NumberFormat(_loc(), { maximumSignificantDigits: 12 }).format(v); } catch (e) { return String(v); } };
   const tickFmt = (v, st) => {
     const a = Math.abs(v), unit = a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : a >= 1e4 ? 1e3 : 0;
     if (a < st * 1e-9) return '0';
     if (unit && st >= unit / 10) return fmt(v);
     const dec = st < 1 ? Math.min(12, Math.ceil(-Math.log10(st) - 1e-9)) : 0;
-    try { return new Intl.NumberFormat(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (e) { return (+v).toFixed(dec); }
+    try { return new Intl.NumberFormat(_loc(), { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (e) { return (+v).toFixed(dec); }
   };
   const AX = { fill: C.mu, 'font-size': '12', 'font-family': 'Inter, system-ui, sans-serif' };
   /* A CHART IS A CLAIM ABOUT DATA (Build 23 audit B23-10 to B23-14).

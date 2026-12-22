@@ -281,8 +281,8 @@
 
   /* ── the chart ────────────────────────────────────────────────────────── */
   const PAL = ['#5b9cf5', '#f2a93b', '#b38cf0', '#3fc1c9', '#e86fa6'];
-  const num = (x, d) => { if(x == null || !Number.isFinite(x)) return '-'; const a = Math.abs(x); const dp = d != null ? d : a >= 1000 ? 2 : a >= 1 ? 2 : 6; return x.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp }); };
-  function when(t, tf){ const d = new Date(t * 1000); return tf === '1d' ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' }) : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  const num = (x, d) => { if(x == null || !Number.isFinite(x)) return '-'; const a = Math.abs(x); const dp = d != null ? d : a >= 1000 ? 2 : a >= 1 ? 2 : 6; return x.toLocaleString(_loc(), { minimumFractionDigits: dp, maximumFractionDigits: dp }); };
+  function when(t, tf){ const d = new Date(t * 1000); return tf === '1d' ? d.toLocaleDateString(_loc(), { month: 'short', day: 'numeric', year: '2-digit' }) : d.toLocaleString(_loc(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   /* The geometry, shared by the drawing and the crosshair. */
   function layout(m){
     const narrow = m.narrow != null ? m.narrow : (typeof innerWidth === 'number' && innerWidth < 600);

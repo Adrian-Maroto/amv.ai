@@ -102,7 +102,7 @@ function _refTokens(n){
   return n >= 1000 ? Math.round(n/1000) + 'k' : String(n);
 }
 function _refWhen(ts){
-  try{ return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+  try{ return new Date(ts).toLocaleDateString(_loc(),{month:'short',day:'numeric'}); }
   catch(e){ return ''; }
 }
 

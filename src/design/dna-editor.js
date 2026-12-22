@@ -572,7 +572,7 @@ function _dnaTokSection(c){
   const changed=cur ? _dnaTokDiff(cur.t, now) : [];
   const next=(list.length ? list[list.length-1].v : 0)+1;
   const sw=v=>/^#[0-9a-f]{6}$/.test(v||'')?'<span class="dna-tok-sw" style="background:'+v+'"></span>':'';
-  const when=t=>{ try{ return new Date(t).toLocaleDateString(); }catch(e){ return ''; } };
+  const when=t=>{ try{ return new Date(t).toLocaleDateString(_loc()); }catch(e){ return ''; } };
   c.innerHTML=`<div class="dna-sec-t">${escH(T('Tokens & versions'))}</div><div class="dna-sec-d">${escH(T('Your colours, fonts and corners as named tokens. Publish them as a version; each design remembers the version it was made with and only changes when you update it.'))}</div>
     <div class="dna-field"><label>${escH(T('In use'))}</label>
       <p class="dna-tok-now" id="dna-tok-now">${cur ? escH(T('Version {0}').replace('{0}', cur.v))+(changed.length ? ' · '+escH(T('{0} changed since it was published').replace('{0}', changed.length)) : '') : escH(T('No version published yet.'))}</p>

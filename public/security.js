@@ -66,7 +66,7 @@ function _secProof(){
   });
 }
 
-function _secWhen(ts){ try{ return ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }catch(e){ return ''; } }
+function _secWhen(ts){ try{ return ts ? new Date(ts).toLocaleDateString(_loc(), { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }catch(e){ return ''; } }
 
 function _secPaint(){
   const host = $('sec-mfa'); if(!host || !_secState) return;
