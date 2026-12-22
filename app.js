@@ -8290,12 +8290,12 @@ function _renderSharedView(data){
      language (_translateUI knows this page, Dec 22); what was said in the chat does not. */
   const home=safeUrl(location.origin+location.pathname), name=data.t||'Shared conversation';
   const msgs=(data.m||[]).map(m=>
-    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n>'+md(String(m.c||''))+'</div></div>'
+    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n'+_dirAttr(m.c)+'>'+md(String(m.c||''))+'</div></div>'
   ).join('');
   document.body.innerHTML=
     '<div class="shared-view">'+
       '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+escH(home)+'">Try AMV free</a></div>'+
-      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n':'')+'>'+escH(name)+'</h1>'+
+      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n'+_dirAttr(data.t):'')+'>'+escH(name)+'</h1>'+
       '<div class="shared-msgs">'+(msgs||'<p>This conversation is empty.</p>')+'</div>'+
       '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+escH(home)+'">Try AMV free</a></div>'+
       '</div>'+
@@ -9843,7 +9843,7 @@ function md(text) {  if(!text) return '';
       const cells=row.split('|').filter((_,ci,a)=>ci>0&&ci<a.length-1);
       const tag=i===0?'th':'td';
       return '<tr>'+cells.map((c,ci)=>'<'+tag+(num[ci]?' class="num"':'')+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
-    }).join('')+'</table></div></div>';
+    }).join('')+'</table></div></div>'+(/\n$/.test(match)?'\n':'');   /* what follows the blank line is a paragraph */
   })());
 
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
@@ -26595,7 +26595,7 @@ function _studioIsShown(a){ return !!a && a === _studioActive(); }
    one composition per first screen, a type and spacing system; plan bigger
    changes, verify, never weaken a test, review your own diff - stated as
    rules every Design, Build and Code instruction carries (docs/RESEARCH.md). */
-const _QUALITY_UI = ' DESIGN RULES: the first screen reads as one composition with one clear focal point; a real type scale (at most two families, tight headings, body at least 16px, lines of 60-75 characters); one spacing scale used everywhere; a small deliberate palette with WCAG AA contrast; no card inside a card, no decorative gradients or glows, no lorem ipsum or placeholder images - write real content; every control has hover, focus and disabled states; it works at phone width with no sideways scroll.';
+const _QUALITY_UI = ' DESIGN RULES: the first screen reads as one composition with one clear focal point; a real type scale (at most two families, tight headings, body at least 16px, lines of 60-75 characters); one spacing scale used everywhere; a small deliberate palette with WCAG AA contrast; no card inside a card, no decorative gradients or glows, no lorem ipsum or placeholder images - write real content; every control has hover, focus and disabled states; it works at phone width with no sideways scroll; a page in Arabic, Hebrew, Persian or Urdu has its lang and dir="rtl" on <html> and a layout that mirrors (margin-inline-start, inset-inline-end, text-align:start).';
 const _QUALITY_CODE = ' ENGINEERING RULES: read the code you change before changing it; for anything bigger than a small fix, decide which files change, what must not change and how you will check it; fix the cause, not the symptom - never weaken, skip or delete a test or an assertion, and never silence an error, to make something pass; handle the empty, loading and error cases; before you finish, re-read what you changed as a reviewer would and fix what you find.';
 /* HOW AMV ANSWERS WHEN IT HAS MADE SOMETHING (owner, Dec 21: "it can't say
    done, this page now has what you asked for. It should say, okay, added a

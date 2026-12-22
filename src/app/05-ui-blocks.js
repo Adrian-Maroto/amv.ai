@@ -539,7 +539,7 @@ function md(text) {  if(!text) return '';
       const cells=row.split('|').filter((_,ci,a)=>ci>0&&ci<a.length-1);
       const tag=i===0?'th':'td';
       return '<tr>'+cells.map((c,ci)=>'<'+tag+(num[ci]?' class="num"':'')+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
-    }).join('')+'</table></div></div>';
+    }).join('')+'</table></div></div>'+(/\n$/.test(match)?'\n':'');   /* what follows the blank line is a paragraph */
   })());
 
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');

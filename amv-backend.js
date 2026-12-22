@@ -14660,12 +14660,16 @@ function _autoCostUSD(usage, ek){
    (see below) and a second copy of it is a second place for that history to
    repeat quietly. */
 const _autoMailEsc = (t)=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+/* Each paragraph reads its own way (_rtlAttr): an Arabic result had its full stops at
+   the wrong end of every line. */
 function _autoMailHtml(out){
-  return _autoMailEsc(out)
+  return String(out).split('\n\n').map(p => '<p' + _rtlAttr(p) + ' style="margin:0 0 12px;line-height:1.6;color:#333">' + _autoMailLines(p) + '</p>').join('');
+}
+function _autoMailLines(p){
+  return _autoMailEsc(p)
     .replace(/^### (.*)$/gm,'<h3 style="margin:18px 0 6px;font-size:15px">$1</h3>')
     .replace(/^## (.*)$/gm,'<h2 style="margin:20px 0 8px;font-size:17px">$1</h2>')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
-    .replace(/\n\n/g,'</p><p style="margin:0 0 12px;line-height:1.6;color:#333">')
     .replace(/\n/g,'<br>');
 }
 
@@ -14696,9 +14700,8 @@ async function _autoEmailBatch(env, email, entries){
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
     return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
-      + '<h2 style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
-      + '<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">'
-      + _autoMailHtml(e.out) + '</p></div>';
+      + '<h2' + _rtlAttr(label) + ' style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
+      + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
   }).join('');
   const html = _emailShell(
     list.length + ' updates from your background jobs',
@@ -14741,8 +14744,8 @@ async function _autoEmailResult(env, email, item, out, say){
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
     isResearch ? 'Your research watch' : 'Your scheduled update',
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b>'+esc(label)+'</b></p>'+
-    '<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">'+htmlBody+'</p></div>',
+    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
+    '<div style="font-size:14px">'+htmlBody+'</div>',
     appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
     '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set up this recurring check in AMV. Manage or stop it anytime in the Tasks tab.</p>',
     'Automated update from AMV.'
@@ -32909,7 +32912,7 @@ async function sharePage(request, env, id){
   const turns = rec.msgs.map(m =>
     '<div class="m ' + (m.r === 'u' ? 'u' : 'a') + '">' +
       '<div class="who">' + (m.r === 'u' ? 'Asked' : 'AMV') + '</div>' +
-      (m.r === 'u' ? '<div class="t">' + _shareEsc(m.c) + '</div>' : '<div class="t md">' + _shareMd(m.c) + '</div>') + '</div>').join('');
+      (m.r === 'u' ? '<div class="t"' + _rtlAttr(m.c) + '>' + _shareEsc(m.c) + '</div>' : '<div class="t md"' + _rtlAttr(m.c) + '>' + _shareMd(m.c) + '</div>') + '</div>').join('');
 
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -32939,11 +32942,11 @@ async function sharePage(request, env, id){
     '.who{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a92;margin-bottom:6px}' +
     '.t{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}' +
     '.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
-    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-left:22px}.md li{margin:3px 0}' +
+    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-inline-start:22px}.md li{margin:3px 0}' +
     '.md a{color:#5784da}.md code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}' +
-    '.md pre{overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
-    '.md blockquote{border-left:3px solid rgba(127,127,140,.4);padding-left:12px;color:inherit;opacity:.85}' +
-    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:left}.md .pc{font-style:italic;opacity:.8}' +
+    '.md pre{direction:ltr;text-align:left;overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
+    '.md blockquote{border-inline-start:3px solid rgba(127,127,140,.4);padding-inline-start:12px;color:inherit;opacity:.85}' +
+    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:start}.md .pc{font-style:italic;opacity:.8}' +
     '.foot{margin-top:34px;padding-top:20px;border-top:1px solid #26262b;font-size:13.5px;color:#8a8a92}' +
     '.foot a{color:#5784da}' +
     '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
@@ -32952,7 +32955,7 @@ async function sharePage(request, env, id){
     '</style></head><body><div class="wrap">' +
     '<div class="top"><span class="brand">AMV.AI</span>' +
     '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
-    '<h1>' + title + '</h1>' + turns +
+    '<h1' + _rtlAttr(rec.title || first) + '>' + title + '</h1>' + turns +
     /* Two things this footer has to do. Sell AMV - and be straight about what
        the page is. The transcript was uploaded by whoever made the link; AMV
        cannot verify that it is unedited, so the page must not present it as
@@ -54939,6 +54942,15 @@ async function sourcePreview(request, env) {
    ══════════════════════════════════════════════════════════════════════════ */
 const EMAIL_LANGS = new Set(['en', 'es', 'zh', 'hi', 'ar', 'pt', 'fr', 'de', 'ja', 'ru', 'id', 'bn', 'ur', 'tr', 'vi', 'it', 'ko', 'ta']);
 const EMAIL_RTL = new Set(['ar', 'ur']);
+/* The attribute for a piece of an email or a shared page that reads right to left, by the rule the page
+   uses (_dirOf, 04-i18n.js): most of its words decide, and the first one when they are
+   nearly even. Nothing for any other text. */
+const _RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+function _rtlAttr(text) {
+  const w = String(text || '').slice(0, 6000).replace(/https?:\/\/\S+|\S+@\S+|`[^`\n]*`/g, ' ').match(/[\p{L}\p{M}]+/gu) || [];
+  const r = w.filter(x => _RTL_LETTER.test(x)).length / (w.length || 1);
+  return r >= .5 || (r > .15 && _RTL_LETTER.test(w[0])) ? ' dir="rtl"' : '';
+}
 function _emailLang(request, said) {
   try {
     const s = String(said || '').toLowerCase().trim();

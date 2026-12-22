@@ -1185,12 +1185,16 @@ function _autoCostUSD(usage, ek){
    (see below) and a second copy of it is a second place for that history to
    repeat quietly. */
 const _autoMailEsc = (t)=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+/* Each paragraph reads its own way (_rtlAttr): an Arabic result had its full stops at
+   the wrong end of every line. */
 function _autoMailHtml(out){
-  return _autoMailEsc(out)
+  return String(out).split('\n\n').map(p => '<p' + _rtlAttr(p) + ' style="margin:0 0 12px;line-height:1.6;color:#333">' + _autoMailLines(p) + '</p>').join('');
+}
+function _autoMailLines(p){
+  return _autoMailEsc(p)
     .replace(/^### (.*)$/gm,'<h3 style="margin:18px 0 6px;font-size:15px">$1</h3>')
     .replace(/^## (.*)$/gm,'<h2 style="margin:20px 0 8px;font-size:17px">$1</h2>')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
-    .replace(/\n\n/g,'</p><p style="margin:0 0 12px;line-height:1.6;color:#333">')
     .replace(/\n/g,'<br>');
 }
 
@@ -1221,9 +1225,8 @@ async function _autoEmailBatch(env, email, entries){
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
     return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
-      + '<h2 style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
-      + '<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">'
-      + _autoMailHtml(e.out) + '</p></div>';
+      + '<h2' + _rtlAttr(label) + ' style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
+      + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
   }).join('');
   const html = _emailShell(
     list.length + ' updates from your background jobs',
@@ -1266,8 +1269,8 @@ async function _autoEmailResult(env, email, item, out, say){
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
     isResearch ? 'Your research watch' : 'Your scheduled update',
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b>'+esc(label)+'</b></p>'+
-    '<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">'+htmlBody+'</p></div>',
+    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
+    '<div style="font-size:14px">'+htmlBody+'</div>',
     appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
     '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set up this recurring check in AMV. Manage or stop it anytime in the Tasks tab.</p>',
     'Automated update from AMV.'

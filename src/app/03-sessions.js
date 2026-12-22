@@ -3158,12 +3158,12 @@ function _renderSharedView(data){
      language (_translateUI knows this page, Dec 22); what was said in the chat does not. */
   const home=safeUrl(location.origin+location.pathname), name=data.t||'Shared conversation';
   const msgs=(data.m||[]).map(m=>
-    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n>'+md(String(m.c||''))+'</div></div>'
+    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n'+_dirAttr(m.c)+'>'+md(String(m.c||''))+'</div></div>'
   ).join('');
   document.body.innerHTML=
     '<div class="shared-view">'+
       '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+escH(home)+'">Try AMV free</a></div>'+
-      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n':'')+'>'+escH(name)+'</h1>'+
+      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n'+_dirAttr(data.t):'')+'>'+escH(name)+'</h1>'+
       '<div class="shared-msgs">'+(msgs||'<p>This conversation is empty.</p>')+'</div>'+
       '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+escH(home)+'">Try AMV free</a></div>'+
       '</div>'+
