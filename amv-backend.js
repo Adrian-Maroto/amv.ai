@@ -44568,7 +44568,7 @@ function _readinessReport(env, seen) {
 
     { id: 'paypal', name: 'PayPal', blocking: false,
       on: _has(env, 'PAYPAL_CLIENT_ID') && _has(env, 'PAYPAL_SECRET'),
-      turnsOn: 'A second way to pay, for people who will not hand over a card. Needs an app in the PayPal developer dashboard; both halves, or the checkout says PayPal is not set up rather than opening a flow that fails.',
+      turnsOn: 'A second way to pay, for people who will not hand over a card: \u201cPay with PayPal\u201d on the plan page, by the month. Needs an app in the PayPal developer dashboard. The button is there only when it would work from end to end: both of these, the plan ids and the webhook below, PayPal plans that charge exactly what the page shows, and STRIPE_TAX off, because PayPal cannot work out each buyer\u2019s tax.',
       how: put('PAYPAL_CLIENT_ID') + ' and ' + put('PAYPAL_SECRET') },
 
     { id: 'paypalPlans', name: 'PayPal plan ids', blocking: false,

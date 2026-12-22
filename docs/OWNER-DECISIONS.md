@@ -127,6 +127,10 @@ Stripe account (GO-LIVE.md has the twenty-minute test).
 - **The refund button gives back everything that paid for the plan**: a team's seats
   added since as well. What was credit comes back as credit, never as cash.
 - **PayPal starts a plan when it has taken the payment**, not when somebody agrees.
+- **"Pay with PayPal" is on a plan's page only when it is right from end to end**: its
+  webhook is in, and PayPal charges exactly the price the page shows. Not while AMV adds
+  tax: PayPal cannot work out each buyer's, and the owner would owe it. Taken off the
+  table: showing it whenever the keys are there.
 - **With test keys only the owner can buy** (signed in at `OWNER_EMAIL`, confirmed).
   Everybody else reads that payments are not open yet.
 

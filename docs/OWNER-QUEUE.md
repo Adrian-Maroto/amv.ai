@@ -587,9 +587,9 @@ payments are off on the live site.
 18. **Extra usage packs are not in Billing's list of invoices.** The balance is right and the
     bank shows the charge, but there is no receipt inside AMV. Stripe can make an invoice for
     each and charges for it; showing AMV's own record costs nothing and is the better way.
-19. **PayPal cannot be pressed.** Since the checkout became a page (Nov 23) no button leads to
-    it, though the readiness screen says its keys turn on a second way to pay. Next: a button on
-    the plan page, there only when PayPal is fully set up and charges the price the page shows.
+19. **(Done Dec 22.) PayPal can be pressed.** Since the checkout became a page (Nov 23) no button
+    led to it, though the readiness screen said its keys turn on a second way to pay. It is on
+    the plan page now, only when PayPal is fully set up and charges the price the page shows.
 20. **A PayPal refund in one press.** Today the person asks here, the owner sends it back in
     PayPal, and AMV ends the plan and closes the request when PayPal says so. PayPal has moved
     its refund call; which one takes a subscription's payment has to be seen in their sandbox.

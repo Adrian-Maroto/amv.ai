@@ -194,6 +194,13 @@ these events ticked:
 - *Payment sale* completed, denied, refunded and reversed. Without *completed*, the
   second month is not heard and paying customers are put on Free.
 
+Make one PayPal plan for each of Pro, Elite and Ultra: by the month, no end, no trial,
+no setup fee, no tax, and exactly the price the plan page shows. "Pay with PayPal"
+appears on a plan's page by itself once all of this is in place, and not before; when
+PayPal's price differs from the page's, the button stays away and your alert says what
+to make. It is not offered while `STRIPE_TAX` is on: PayPal has one rate for everybody,
+so every sale through it would leave you owing the tax.
+
 ```bash
 npx wrangler secret put PAYPAL_MODE           # value: live
 ```

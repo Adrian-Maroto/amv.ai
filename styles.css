@@ -19550,3 +19550,7 @@ body .vi .sf input[type="text"]{border:1px solid var(--ds-hair2)!important;borde
 .cj-blank .cj-card-ic{background:transparent}
 .cj-more-wait{visibility:hidden}
 @media (prefers-reduced-motion:no-preference){ .cj-blank{animation:cjw 1.2s ease-in-out infinite alternate} }
+
+/* ── LAYER A578 - The second way to pay stands apart from the first (Dec 22) ── */
+.upg2-cta + .upg2-cta{margin-top:var(--sp-3)}
+.upg2-cta + .upg2-left-say{margin-top:var(--sp-3)}

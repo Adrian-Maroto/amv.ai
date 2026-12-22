@@ -17269,3 +17269,13 @@ phone it is somebody's finger on a card that has just become another one.
 **Rule:** before a timing failure is called flaky, ask who has a computer that slow. A
 list that is about to change is not drawn: blanks of the same size hold its place, for
 a time that has an end.
+
+## 742 (Dec 22) - a key that turns on nothing
+
+The readiness screen promised that PayPal's keys turn on "a second way to pay". The
+checkout had been rebuilt a month earlier, and the only button that led to PayPal was
+left in a box that opened for a plan nobody can buy. Every part worked and was tested:
+the route, the messages, the box. Nobody had started where a customer starts.
+**Rule:** what a key promises is tested from the screen a customer opens: with the key
+the button is there and leads there, without it there is none. When a flow is rebuilt,
+list what the old one led to, and find each of them in the new one.
