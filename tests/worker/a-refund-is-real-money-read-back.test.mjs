@@ -66,7 +66,7 @@ async function seed(over = {}){
   store.clear(); calls = []; refundReply = null; refundRead = null; subRead = null; delReply = null;
   USER = Object.assign({ email: EMAIL, plan: 'pro', billingRenewedAt: Date.now() - 2 * DAY }, over.user || {});
   store.set('stripecust:' + EMAIL, 'cus_me');
-  await W.DB.put(env, 'ent', EMAIL, { plan: 'pro', subId: 'sub_1', updatedAt: Date.now() });
+  await W.DB.put(env, 'ent', EMAIL, Object.assign({ plan: 'pro', subId: 'sub_1', updatedAt: Date.now(), periodAt: USER.billingRenewedAt, renewedAt: USER.billingRenewedAt }, over.ent || {}));
   invoice = Object.assign({ id: 'in_1', customer: 'cus_me', amount_paid: 1500, currency: 'usd', charge: 'ch_1',
     status_transitions: { paid_at: Math.floor((Date.now() - 2 * DAY) / 1000) } }, over.invoice || {});
   if (over.usedShare) {
@@ -113,9 +113,12 @@ section('Each limit is the server’s, whatever the page shows');
   s = await get();
   ok(!s.auto && s.why.includes('refunded_this_year'), 'one automatic refund in twelve months', s.why);
 
-  await seed({ user: { billingSubject: 'teamowner@x.com' } });
+  await seed({ user: { billingSubject: 'team:t1', teamRole: 'member', plan: 'team' }, ent: { plan: 'free', subId: '' } });
   s = await get();
   ok(s.ok === false && s.code === 'team_member', 'a team member cannot refund the team’s plan', s);
+  await seed({ user: { billingSubject: 'family:mum@x.com', plan: 'family' }, ent: { plan: 'free', subId: '' } });
+  s = await get();
+  ok(s.ok === false && s.code === 'family_member' && /family/.test(s.error) && !/team/.test(s.error), 'nor somebody in a family the family’s, and they are not told about a team', s);
 
   await seed();
   const r2 = await W.billingRefundState(new Request('https://x/v1/billing/refund', { method: 'GET' }), Object.assign({}, env, { STRIPE_SECRET_KEY: '' }));

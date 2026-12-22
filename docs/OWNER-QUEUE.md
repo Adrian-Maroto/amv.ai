@@ -576,11 +576,38 @@ payments are off on the live site.
     switches it on, and PayPal's customers had no way at all.
 16. **(Done Dec 22.) The out-of-usage card in every language.** It is where somebody decides
     to pay, and half of it was English in the other seventeen.
-17. **PayPal money sent back is not noticed** (`PAYMENT.SALE.REFUNDED`, `REVERSED`): the plan
-    stays. To do before PayPal is switched on; cards are done.
-18. **Extra usage packs are not in Billing's list of invoices.** The balance is right and the
-    bank shows the charge, but there is no receipt inside AMV. Stripe can make an invoice for
-    each and charges for it; showing AMV's own record costs nothing and is the better way.
+17. **(Done Dec 22.) Money sent back, by card and by PayPal.** It was worse than written here.
+    By PayPal: the second month was never heard, so somebody paying every month would have been
+    on Free in the seventh week; a refund changed nothing; and a plan was given for agreeing to
+    pay. By card: after a refund or a chargeback Stripe went on charging, one press of "renewal
+    off" brought a refunded plan back, and refunding an old month or one added seat ended the
+    whole plan. The refund button would have given a team back one seat's money and ended its
+    plan, and told a team's owner to ask the team's owner. An account stopped for a chargeback
+    could subscribe again through the card form.
+18. **(Done Dec 22.) Billing lists every payment, with its receipt.** Extra usage was in no list:
+    it was sold to an email address, which Stripe files under nobody. It is bought as the same
+    customer as the plan now, and Billing reads it back with Stripe's own receipt, which costs
+    nothing. What was refunded says so. Somebody back on Free still finds last year's invoices,
+    and "No invoices yet" is no longer what Billing says when the server is down.
+19. **(Done Dec 22.) PayPal can be pressed.** Since the checkout became a page (Nov 23) no button
+    led to it, though the readiness screen said its keys turn on a second way to pay. It is on
+    the plan page now, only when PayPal is fully set up and charges the price the page shows.
+20. **A PayPal refund in one press.** Today the person asks here, the owner sends it back in
+    PayPal, and AMV ends the plan and closes the request when PayPal says so. PayPal has moved
+    its refund call; which one takes a subscription's payment has to be seen in their sandbox.
+21. **(Done Dec 22.) With test keys, only the owner can buy.** Anybody who typed the well-known
+    test card would have been given a real plan during the guide's own test run, and kept it.
+22. **(Done Dec 22.) Crew no longer shows one list and then another** on a slow phone: the cards
+    hold their place until the country's jobs are in.
+23. **(Done Dec 22, asked for by the owner.) The plan page is a page of its own**: "it should be a
+    whole new tab, no sidebar or anything". The plans, one plan, a team's order and the payment
+    have nothing of the app around them at any size, only the way back and AMV's name. On a phone
+    the bar, the menu button and the four tabs were all still there. Found on the way: on a phone,
+    Elite and Ultra opened with what the smaller plans include, above the plan and its price.
+24. **(Done Dec 22.) "Show more" adds** to Crew's jobs, All jobs, Tasks and the search of every
+    country. It drew every row again each time, a second a press by the three thousandth, and
+    sent a keyboard back to the top of the page. In Tasks, "Ask in chat" under an empty search did
+    nothing if the screen was opened on it.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

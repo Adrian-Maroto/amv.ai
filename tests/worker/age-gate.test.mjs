@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { strictPaypal } from '../lib/paypal.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -145,8 +146,11 @@ section('A subscription asks too, and asks rather than refuses');
   const payEnv = Object.assign({}, env, {
     STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_PRO: 'price_pro',
     APP_URL: 'https://amv.test',
-    PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 'sec', PAYPAL_PLAN_PRO: 'P-1',
+    PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 'sec', PAYPAL_PLAN_PRO: 'P-1', PAYPAL_WEBHOOK_ID: 'wh', PAYPAL_MODE: 'live',
   });
+  /* PayPal's own plan is read before anything is asked: it has to charge what the page says. */
+  const P = strictPaypal(), realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o) => /paypal/.test(new URL(String(u)).host) ? P.fetch(new URL(String(u)), o) : realFetch(u, o);
   const post = (path, body) => new Request('https://x' + path, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.9' },
     body: JSON.stringify(body || {}),
@@ -166,6 +170,8 @@ section('A subscription asks too, and asks rather than refuses');
     ok(d.code === 'age_required',
        'and says which question it is, so the client knows to ask it', d.code);
   }
+
+  globalThis.fetch = realFetch;
 
   /* Answer it once, the way the app does. */
   W.__setRequireUser(async () => ({ email: 'newpayer@x.com', plan: 'free' }));

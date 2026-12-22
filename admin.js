@@ -962,7 +962,7 @@ async function _admRefundsLoad(){
       +' <span class="adm-rf-s '+escH(x.status)+'">'+escH(x.status)+'</span></div>'
     +'<div class="adm-rf-r">'+escH(x.reason||'')+'</div>'
     +(x.status==='open'
-      ? '<div class="adm-rf-a"><button class="btn bp" type="button" data-rf-approve="'+escH(x.id)+'">Approve and refund</button>'
+      ? (x.byHand?'<p class="adm-rf-r">'+escH(x.byHand)+'</p>':'')+'<div class="adm-rf-a">'+(x.byHand?'':'<button class="btn bp" type="button" data-rf-approve="'+escH(x.id)+'">Approve and refund</button>')
         +'<button class="btn bs" type="button" data-rf-decline="'+escH(x.id)+'">Decline</button><span class="adm-rf-say" role="status"></span></div>'
       : '')
   +'</div>').join('');

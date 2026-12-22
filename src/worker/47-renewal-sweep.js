@@ -289,14 +289,6 @@ async function stripeCheckout(request, env) {
                   code: 'needs_service' }, 503);
 
 
-  /* An account flagged for chargeback/refund abuse cannot start a new paid plan.
-     This is what stops the loop: charge back, then just subscribe again and do
-     it once more. They keep a working free account; a human can clear the flag. */
-  if (!(await _abuseCheckoutAllowed(env, user.email))) {
-    audit(env, 'abuse_checkout_blocked', { email: user.email });
-    return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
-  }
-
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
   { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if (no) return no; }
@@ -339,11 +331,11 @@ async function stripeCheckout(request, env) {
      nobody has ever asked, which is true of every account that existed before
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
-     renewing. 428 says "answer this first"; 403 is the actual no. */
-  {
-    const ageBad = await _moneyAgeGate(env, user.email);
-    if (ageBad) return json(ageBad, ageBad.code === 'age_required' ? 428 : 403);
-  }
+     renewing. 428 says "answer this first"; 403 is the actual no.
+
+     And an account that charged back cannot start again: charge back, then
+     subscribe and do it once more, is what that stops. */
+  { const no = await _buyerRefused(env, user); if (no) return no; }
   const form = new URLSearchParams();
   /* HOW THE REST OF THE WORLD PAYS.
 
@@ -400,10 +392,11 @@ async function stripeCheckout(request, env) {
   }
 
   _payTax(env, form);
+  const had = (await DB.get(env, 'ent', user.email)) || {};
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
+               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || '', had.subId || '', (had.retiredSubs || []).slice(-1)[0] || ''].concat(embedded ? ['embedded'] : [])),
                ..._payHeaders(embedded) },
     body: form.toString(),
   });
@@ -466,7 +459,11 @@ function _payAnswer(env, d, embedded, extra){
    someone who comes back tomorrow is not handed yesterday's expired page.
    Stripe keeps a key's answer for 24 hours, and it refuses a key reused with
    different parameters, which a changed quote never does because the quote
-   is in the key. Hashed, so no address is sent to Stripe as a key. */
+   is in the key. Hashed, so no address is sent to Stripe as a key.
+   WHAT CAME OF THE LAST ONE IS IN IT TOO (Dec 22): the subscription they have or
+   had, or how much extra usage they have ever bought. Without it, somebody who
+   used up a pack and wanted the same one again within the half hour was handed
+   the checkout they had already finished, and could not pay. */
 async function _checkoutAttemptKey(parts){
   const bucket = Math.floor(Date.now() / (30 * 60 * 1000));
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.map(String).concat(String(bucket)).join('\u0001')));

@@ -467,10 +467,28 @@ async function _checkoutPage(plan, cycle){
     if(e && (e.code === 'needs_service' || e.code === 'not_configured')){
       _upgNote(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'), 'err');
     } else {
-      _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
+      /* A refusal with a reason is said; anything else is "it did not open". */
+      _upgNote(e && e.code && e.message ? T(e.message) : T('Checkout could not open. Nothing was charged - please try again.'), 'err');
     }
   }
 }
+/* PAYPAL, FROM THE PLAN'S OWN PAGE (Dec 22). It takes a plan by the month, agreed to
+   on PayPal's page in this tab; it comes back to ?paypal_sub (_awaitPaypal). */
+async function _paypalPage(plan){
+  if(_checkoutBusy) return;
+  if(_needsAccountToPay(plan)) return openCheckout(plan);
+  const btn = $('upg-pp'), label = (b) => { if(!btn || !btn.isConnected) return; btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false'); btn.textContent = T(b ? 'Opening PayPal…' : 'Pay with PayPal'); };
+  _checkoutBusy = true; label(true); _upgNote('');
+  try{
+    const url = _payUrl(await AMV_API.paypalSubscribe(plan, (S.user && S.user.email) || ''));
+    if(!url) throw new Error('no address');
+    _payGo(url); setTimeout(() => label(false), 4000);
+  }catch(e){
+    label(false);
+    _upgNote(e && e.code && e.message ? T(e.message) : T('PayPal could not open. Nothing was charged - please try again.'), 'err');
+  }finally{ _checkoutBusy = false; }
+}
+try{ window._paypalPage = _paypalPage; }catch(e){}
 try{ window._checkoutPage = _checkoutPage; window._payGo = _payGo; }catch(e){}
 
 /* THE CHARGE IS IN DOLLARS AND NOBODY WAS TOLD.
@@ -1012,6 +1030,28 @@ function _creditOpen(){
 }
 try{ window._creditOpen = _creditOpen; }catch(e){}
 
+/* Whether the plan PayPal was agreed for is there yet: by its own subscription where
+   PayPal named it, else any plan that was not there before. */
+async function _awaitPaypal(sub){
+  const had=loadStr('amv_plan')||'free';
+  toast(T('Thank you. Your plan starts when PayPal takes the first payment, usually within a minute.'),'info',9000);
+  for(let i=0;i<24;i++){
+    await new Promise(r=>setTimeout(r,i<12?2500:7500));
+    if(!(window.AMV_API&&AMV_API.live&&S.user&&S.user.email)) return false;
+    try{
+      const d=await AMV_API.entitlement(S.user.email), ent=(d&&d.entitlement)||{};
+      if(!(ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'&&(sub?ent.subId===sub:ent.plan!==had))) continue;
+      _setPlan(ent.plan,ent.via);
+      toast(T('Your {0} plan has started.').replace('{0}',_planName(ent.plan)),'success',6000);
+      if(S.tab==='billing') renderBillingView();
+      return true;
+    }catch(e){ /* asked again below; the last message covers giving up */ }
+  }
+  toast(T('PayPal has not taken the payment yet. Your plan starts as soon as it does, and Billing shows it.'),'warn',12000);
+  return false;
+}
+try{ window._awaitPaypal=_awaitPaypal; }catch(e){}
+
 function _checkPayReturn(){
   try{
     const q=new URLSearchParams(window.location.search);
@@ -1021,6 +1061,17 @@ function _checkPayReturn(){
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
       toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
+      return;
+    }
+    /* BACK FROM PAYPAL (Dec 22). Nothing here listened, so somebody who had just
+       agreed to pay came back to a page that said Free, and said nothing about it.
+       The address is not a receipt: the server is asked, for as long as PayPal may
+       take over the first payment. */
+    const pps=q.get('paypal_sub');
+    if(pps){
+      history.replaceState(null,'',window.location.pathname+window.location.hash);
+      if(pps==='success') _awaitPaypal(q.get('subscription_id')||'');
+      else toast(T('Nothing was paid. Your plan has not changed.'),'info',6000);
       return;
     }
     // --- marketplace purchase return ---
@@ -1154,8 +1205,10 @@ function _mountStripe(pk,plan){
           // The SERVER decides whether the plan is granted. Never assume the
           // charge worked: an unchecked response here would hand out paid
           // plans for free whenever the request failed or needed 3-D Secure.
-          const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
-          const d=await r.json().catch(()=>({}));
+          const d=await AMV_API._withAge(async()=>{
+            const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
+            const j=await r.json().catch(()=>({})); j._ok=r.ok; return j;
+          });
           const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; };
           /* THE BANK ASKS THE PERSON TO CONFIRM (3-D Secure). The server has
              started the subscription and handed back the payment to confirm.
@@ -1179,9 +1232,9 @@ function _mountStripe(pk,plan){
             toast('Your bank confirmed the payment. Your plan starts as soon as the payment clears - usually within a minute.','info',9000);
             return;
           }
-          if(!r.ok || !d.ok){ fail(d.need || d.error || 'Payment was not completed.'); return; }   // no plan, no payment method saved
+          if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
           _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
-        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent='Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
+        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }
   };
@@ -1398,7 +1451,32 @@ try{ window.openUpgrade = openUpgrade; }catch(e){}
    the file's own renderUpgradeView replaces it as it loads. */
 function renderUpgradeView(){
   _lazyScreen('settings-panes.js', renderUpgradeView, 'renderUpgradeView', 'Configure your plan');
+  _payTop('upg-back');
 }
+/* CHOOSING AND PAYING IS A PAGE OF ITS OWN (Dec 22, the owner: "a whole new tab, no
+   sidebar or anything"). Nothing of AMV's frame is left around the plans, one plan, a
+   team's order or the payment (LAYER A579), so this row is theirs: the one way back
+   (Build 26 A122) and whose page it is. Made here rather than in the file that draws
+   those screens, because there is no other way out while that file is on its way, or
+   when it never arrives. With no label, back is to the job that asked for a plan, else
+   to Main Chat. */
+function _payTop(id, label, go){
+  const vc = $('vc'); if(!vc) return;
+  const job = S.plansFrom && S.plansFrom.job, mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
+  const top = mk('header', 'pay-top'), b = mk('button', 'upg-back'), say = mk('span', 'pay-back-t'), mark = mk('span', 'pay-mark');
+  /* The app's own arrow and name, so both are drawn as they are everywhere else. */
+  const copy = (from, to) => { const n = $(from); if(n) [...n.children].forEach(k => to.append(k.cloneNode(true))); };
+  b.type = 'button'; b.id = id; say.textContent = label || T(job ? 'Back to the job' : 'Back to chat');
+  copy('nav-back', b); b.append(say); copy('app-brand', mark);
+  mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', 'AMV.AI');
+  on(b, 'click', go || (() => {
+    S.plansFrom = null; _upgradeFor = '';
+    if(!job){ setTab('chat'); return; }
+    setTab('crew'); setTimeout(() => { try{ cwPeek(job); }catch(e){} }, 0);
+  }));
+  top.append(b, mark); vc.prepend(top);
+}
+try{ window._payTop = _payTop; }catch(e){}
 /* The line under the checkout button. Empty clears it. */
 function _upgNote(text, kind){
   const n = $('upg-note'); if(!n) return;

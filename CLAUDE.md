@@ -178,11 +178,18 @@ Companion docs (do not duplicate them here - read them):
   team end in `_teamAddMember`, which counts inside the team's lock - never add a
   member anywhere else (LESSONS 726-727). Cancelling is
   `50c-cancelling.js`: one press for a card or PayPal, read back, and the plan
-  stays to the day it is paid to. Which plan somebody is ON comes from
+  stays to the day it is paid to. Money sent back is `50e-money-sent-back.js`, one rule
+  for cards and PayPal: a plan ends when the payment that pays for it NOW goes back, and
+  its subscription ends with it. What PayPal says is `50d-paypal-events.js`: a payment is
+  followed to its subscription, and a plan starts with a payment, never with "active".
+  Choosing and paying is a page of its own: while its top row (`_payTop`, 09-checkout-plans.js)
+  is drawn, nothing of the app's frame is (LAYER A579), at any size.
+  Every way to start paying calls `_buyerRefused` (flagged, age, and test money only for
+  the owner). LESSONS 735-739. Which plan somebody is ON comes from
   `_billingSubjectOf`, for the screen as well (`via` and `own` in
   `/v1/entitlement`, `_planVia`/`_planPaid`/`_planRank` on the page), and every
-  plan sold needs a row in the page's `PLAN_TIERS` (LESSONS 731-734). Test payments with `tests/lib/stripe.mjs`, which
-  refuses what Stripe refuses. Nothing here has met a live Stripe account yet.
+  plan sold needs a row in the page's `PLAN_TIERS` (LESSONS 731-734). Test payments with `tests/lib/stripe.mjs` and `tests/lib/paypal.mjs`, which
+  refuse what the real ones refuse. Nothing here has met a live account at either yet.
   **Batches** (`/v1/messages/batches*`) run every item through `aiProxy` itself,
   as the batch's owner (`aiProxy(req, env, ctx, principal)`), so they are metered
   by the one money path there is - never give batches a pricing path of their
@@ -360,12 +367,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,258
-  suites (509 Worker, 749 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,265
+  suites (511 Worker, 754 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1258]` counter on stderr is for (it counts whatever was
+  is what the `[n/1265]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

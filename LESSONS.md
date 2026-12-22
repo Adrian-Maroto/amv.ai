@@ -17196,3 +17196,129 @@ had been true, or nearly, when it was written.
 **Rule:** when a screen or a feature goes, search for every sentence that sends
 somebody to it. A sentence about what AMV stores is checked against the store. A
 date is shown only when whoever knows it said it.
+
+## 735 (Dec 22) - a test that writes another company's messages writes them wrong
+
+Every PayPal message in the tests was typed by hand, and each payment had the
+customer's name on it. PayPal puts that name on a subscription; a payment names the
+subscription it was taken under, and a refund names only the payment. So the tests
+passed and the second month of every PayPal plan went unheard: somebody paying
+every month would have been on Free by the seventh week, still being charged.
+**Rule:** another company's messages come from a stand-in that keeps books and sends
+only what their documentation promises, in one file that every suite uses
+(`tests/lib/paypal.mjs`, `tests/lib/stripe.mjs`). What a message is about is followed
+back to a record of theirs, never read off a field that would have been convenient.
+
+## 736 (Dec 22) - "active" is not "paid"
+
+PayPal calls a subscription active when it is agreed to. The first payment comes
+after, and can fail. AMV gave the plan on the word, with a week of grace after the
+failure, to anybody who agreed with nothing in their account; and a suspended one
+switched on again counted as paid. The same mistake had been fixed for cards.
+**Rule:** a plan starts with a payment that pays for today, and a message about an old
+payment does not. When a rule is fixed for one way of paying, the others are read
+for it the same day.
+
+## 737 (Dec 22) - what is taken away is not charged for
+
+After a refund or a chargeback AMV ended the plan and left the subscription alive at
+the payment company. So the person was charged again a month later for nothing. And
+because it was alive there, turning renewal off made the company report a live
+subscription, which gave the plan back: a year refunded, and then free.
+**Rule:** ask what is charged AFTER the plan ends, not only whether it ended. One
+function ends both (`_planPaidBack`), and a step that could not be confirmed is an
+error, so the message comes again. An account on hold is not charged for a plan it
+cannot use.
+
+## 738 (Dec 22) - the newest is not the one
+
+The refund button took the newest payment for the plan's. That was right until a team
+could add a seat: then the newest is one seat's, and one press sent back $18 and ended
+a $60 plan. In the other direction, any charge refunded in full ended the plan, last
+month's included.
+**Rule:** a payment is asked what it paid for - the month that is running, one that is
+over, or a part added to it (`_refundSpares`). When a feature adds a second kind of
+something, search for every place that takes the latest one.
+
+## 739 (Dec 22) - three doors and one lock
+
+"An account that charged back cannot subscribe again" was asked by one of the three
+ways to start a plan, and "how old are you" by two. The card form asked neither. And
+nothing asked whether the money was real: with test keys in place, which is what the
+guide says to try first, the test card everybody knows bought a real plan from
+anybody, for a year if they liked.
+**Rule:** every way to start paying calls one function, and a check reads that each of
+them does. What a deployment is set to (test keys, a sandbox) decides who may use it,
+on the server.
+
+## 740 (Dec 22) - a detail must not rename the line it is on
+
+An audit line was `{ event, ...details }`, and a payment's details had an `event` of
+their own. The owner was told to look for payment_review; it was filed under the
+payment company's id. Nothing failed, and it was found only because a test looked for
+the line instead of the alert.
+**Rule:** what identifies a record is written after what describes it. When a message
+tells somebody where to look, a test looks there.
+
+## 741 (Dec 22) - a suite that fails only on a busy machine is telling you about a slow phone
+
+"The first five jobs are Spain's" passed on a quiet machine and failed on a busy one.
+Crew named the country in its heading, drew the jobs for everywhere, and swapped them
+when the country's own arrived. On a quiet machine that is too quick to see. On a slow
+phone it is somebody's finger on a card that has just become another one.
+**Rule:** before a timing failure is called flaky, ask who has a computer that slow. A
+list that is about to change is not drawn: blanks of the same size hold its place, for
+a time that has an end.
+
+## 742 (Dec 22) - a key that turns on nothing
+
+The readiness screen promised that PayPal's keys turn on "a second way to pay". The
+checkout had been rebuilt a month earlier, and the only button that led to PayPal was
+left in a box that opened for a plan nobody can buy. Every part worked and was tested:
+the route, the messages, the box. Nobody had started where a customer starts.
+**Rule:** what a key promises is tested from the screen a customer opens: with the key
+the button is there and leads there, without it there is none. When a flow is rebuilt,
+list what the old one led to, and find each of them in the new one.
+
+## 743 (Dec 22) - asked for a page of its own, and the one thing named was taken away
+
+In November the plans sat beside the side menu, off the middle of the screen. The menu
+was hidden and the middle was measured, at three laptop widths, with "a phone is
+unchanged" held as a good thing. The bar with the bell and the account stayed over the
+page, and on a phone so did the menu button and the four tabs along the bottom. A month
+later the owner said it plainly: no sidebar **or anything**.
+**Rule:** when something is to stand alone, a test walks the screen for whatever is
+left around it, at every size, and does not look for the thing that was named. And what
+hides the way out is tied to the way back being drawn, never to the name of the screen:
+then there is no state with neither.
+
+## 744 (Dec 22) - the slow test was timing the product
+
+One suite pressed "Show more" until a section was whole and ran out of time, on some
+days and not on others. It had been called slow, given longer, and run again by itself.
+What was slow was the button: each press drew every row again, the old ones with the
+new, so the work grew with the square of the list. Four lists did it. The button that
+was pressed went too, and a keyboard with it.
+**Rule:** before a suite is given more time, find what it is waiting for. What grows by
+a press adds to what is there, and a test checks that the rows from before are the same
+ones, which holds on a machine of any speed.
+
+## 745 (Dec 22) - the one block without a place came first
+
+On a phone the plan page puts its blocks in the order somebody decides in, each with a
+number. The block that lists what the smaller plans carry had none, and no number sorts
+before one. So Elite and Ultra opened on "Included too", above the plan and its price.
+The suite that holds the order looked at Pro, which has nothing below it to list.
+**Rule:** where a layout is put in order by number, everything in it has one. Test an
+order on the fullest case, not the plainest.
+
+## 746 (Dec 22) - a payment that belonged to nobody, and an empty list that was not one
+
+Extra usage was sold to an email address. The plan beside it was sold to a customer.
+The money arrived, the balance was right, and every test of it passed, because each
+asked whether the credit was added. Nobody had asked what somebody asks a week later:
+where is my receipt? Stripe had it, under no customer, so there was nothing to list.
+And the list itself read any answer without invoices as "No invoices yet" - a server
+that was down, a question too many - and was never asked for by somebody back on Free.
+**Rule:** a purchase is tested to the place its buyer looks for it afterwards, not to
+the counter it changes. And a list says "none" only when it was answered with none.

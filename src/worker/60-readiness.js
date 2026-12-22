@@ -107,7 +107,9 @@ function _readinessReport(env, seen) {
       turnsOn: 'Correct links in every email, invite links, and shared conversation URLs.',
       how: put('APP_URL') },
     { id: 'payments', name: 'Payments', blocking: false, on: _has(env, 'STRIPE_SECRET_KEY'),
-      turnsOn: 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
+      turnsOn: _has(env, 'STRIPE_SECRET_KEY') && _payTesting(env, 'stripe')
+        ? 'These are TEST keys. No real money is taken, so only the owner can buy: signed in at OWNER_EMAIL, with that address confirmed. Everybody else is told payments are not open yet. Put in the live keys when you are ready to sell.'
+        : 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
       how: put('STRIPE_SECRET_KEY') },
     { id: 'paymentsInPage', name: 'Payment step inside AMV', blocking: false, on: _has(env, 'STRIPE_PUBLISHABLE_KEY'),
       turnsOn: 'Continue to payment shows Stripe’s secure checkout inside AMV’s own page - card details go into Stripe’s frame, never to AMV - with every method your Stripe account has switched on. Without it, payment opens Stripe’s own page instead.',
@@ -313,7 +315,7 @@ function _readinessReport(env, seen) {
 
     { id: 'paypal', name: 'PayPal', blocking: false,
       on: _has(env, 'PAYPAL_CLIENT_ID') && _has(env, 'PAYPAL_SECRET'),
-      turnsOn: 'A second way to pay, for people who will not hand over a card. Needs an app in the PayPal developer dashboard; both halves, or the checkout says PayPal is not set up rather than opening a flow that fails.',
+      turnsOn: 'A second way to pay, for people who will not hand over a card: \u201cPay with PayPal\u201d on the plan page, by the month. Needs an app in the PayPal developer dashboard. The button is there only when it would work from end to end: both of these, the plan ids and the webhook below, PayPal plans that charge exactly what the page shows, and STRIPE_TAX off, because PayPal cannot work out each buyer\u2019s tax.',
       how: put('PAYPAL_CLIENT_ID') + ' and ' + put('PAYPAL_SECRET') },
 
     { id: 'paypalPlans', name: 'PayPal plan ids', blocking: false,
@@ -342,7 +344,7 @@ function _readinessReport(env, seen) {
       on: String((env && env.PAYPAL_MODE) || '') === 'live',
       turnsOn: String((env && env.PAYPAL_MODE) || '') === 'live'
         ? 'PayPal is pointed at the live API. Real money moves.'
-        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives. Set it to live when you are ready to be paid - only after the webhook above is verified.',
+        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives, so only the owner can start one. Set it to live when you are ready to be paid - only after the webhook above is verified.',
       how: put('PAYPAL_MODE', 'live') },
 
     { id: 'speech', name: 'Voice: hearing audio and speaking answers', blocking: false,
@@ -567,7 +569,7 @@ function _readinessReport(env, seen) {
     stripePriceFamily: 'Taking money',
     stripeTax: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
-    paypalHook: 'Taking money', paypalLive: 'Taking money',
+    paypalHook: 'Taking money', paypalLive: 'Taking money', payTestOpen: 'Taking money',
     email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
@@ -601,6 +603,8 @@ function _readinessReport(env, seen) {
        price id has been replaced; until then there is nothing to keep. */
     { id: 'legacyPrices', name: 'Prices people already pay (Stripe)', env: 'STRIPE_PRICE_LEGACY', set: _has(env, 'STRIPE_PRICE_LEGACY'),
       effect: 'A price in Stripe cannot change its amount, so a new price is a new id. When you replace a plan\u2019s price id, put the old one here as plan=price_id (several separated by commas, e.g. pro=price_123,elite=price_456): those subscriptions go on renewing at the price they signed up at, with the plan they pay for. Unset, nothing is kept - and a subscription on a replaced price would renew without its plan.' },
+    { id: 'payTestOpen', name: 'Anybody may pay with test money', env: 'PAY_TEST_OPEN', set: String((env && env.PAY_TEST_OPEN) || '') === '1',
+      effect: 'For a staging copy only. With test payment keys only the owner can start a payment, because the test card is one everybody knows; this lets everybody. Never set it on the real site.' },
     { id: 'legacyPaypal', name: 'Prices people already pay (PayPal)', env: 'PAYPAL_PLAN_LEGACY', set: _has(env, 'PAYPAL_PLAN_LEGACY'),
       effect: 'The same for PayPal billing plans: tier=P-... pairs, commas between, for plans you have replaced with new ones.' },
     { id: 'publicApiUrl', name: 'Unsubscribe links: this Worker\u2019s public address', env: 'PUBLIC_API_URL', set: _has(env, 'PUBLIC_API_URL'),

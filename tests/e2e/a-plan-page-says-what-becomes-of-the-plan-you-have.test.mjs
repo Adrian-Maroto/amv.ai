@@ -93,9 +93,9 @@ section('In somebody’s own language, and on a phone');
 section('Billing shows the credit while there is some, and what the plan costs');
 {
   const bill = async (answer, plan = 'pro') => page.evaluate(async ([answer, plan]) => {
-    saveStr('amv_plan', plan); S.plan = plan; const was = window.fetch; AMV_API.base = 'https://api.stub.test'; 
+    saveStr('amv_plan', plan); S.plan = plan; const was = window.fetch; AMV_API.base = 'https://api.stub.test'; AMV_API.token = 't'; _invAsked = null;
     window.fetch = async (u, o) => /\/v1\/stripe\/invoices/.test(String(u)) ? new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } }) : new Response('{}', { status: 503 });
-    try { const el = document.getElementById('vc'); renderBillingView(el); await new Promise(r => setTimeout(r, 400)); await _loadInvoices(); await new Promise(r => setTimeout(r, 60)); } finally { window.fetch = was; AMV_API.base = ''; }
+    try { const el = document.getElementById('vc'); renderBillingView(el); await new Promise(r => setTimeout(r, 400)); await _loadInvoices(); await new Promise(r => setTimeout(r, 60)); } finally { window.fetch = was; AMV_API.base = ''; AMV_API.token = ''; }
     const t = (s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; };
     return { credit: t('#bill-given'), lines: document.querySelectorAll('#bill-given').length, price: t('.bill-sum-p'), rows: [...document.querySelectorAll('.bill-inv-amt')].map(e => e.textContent) };
   }, [answer, plan]);

@@ -189,7 +189,9 @@ section('Every webhook write carries the event’s own time');
     const nexts = [src.indexOf('\nasync function ', m.index + 10), src.indexOf('\nfunction ', m.index + 10)].filter(i => i > 0);
     return src.slice(m.index, Math.min(...nexts));
   };
-  for (const fn of ['stripeWebhook', 'paypalWebhook']) {
+  /* PayPal's handler is the envelope; what a message means is acted on in the
+     functions it hands it to (50d-paypal-events.js, 50c-cancelling.js). */
+  for (const fn of ['stripeWebhook', '_paypalSays', '_paypalPaid', '_paypalStopped', '_planPaidBack', '_disputeKept']) {
     const body = bodyOf(fn);
     ok(!!body, fn + ' was found', !!body);
     const calls = [...body.matchAll(/setEntitlement\([^;]*?\);/gs)].map(m => m[0]);

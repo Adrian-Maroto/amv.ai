@@ -27,7 +27,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
     await page.evaluate(({ t, invoices }) => {
       localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove();
       _themeApply(t); saveStr('amv_plan', 'pro');
-      apiBase = () => 'https://api.example';
+      apiBase = () => 'https://api.example'; AMV_API.token = 't';
       const real = fetchDeadline;
       fetchDeadline = (u, o, ms) => /\/v1\/stripe\/invoices$/.test(String(u))
         ? Promise.resolve(new Response(JSON.stringify({ ok: true, invoices }), { status: 200, headers: { 'Content-Type': 'application/json' } }))

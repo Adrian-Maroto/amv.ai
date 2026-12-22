@@ -474,16 +474,20 @@ function _tkRow(t){
    says Loading only while it is - in the list's own place, where the rows
    will land, not as a header line that vanishes and moves the page up. */
 let _tkAnswered = '';
+/* What a search or a category holds; null for everything, which is drawn in sections. */
+function _tkRows(){
+  const words = _tkQ.toLowerCase().split(/\s+/).filter(Boolean);
+  if(!words.length && _tkC === 'all') return null;
+  const hit = (t) => words.every(w => (t._h || (t._h = (t.title + ' ' + T(_tkCatOf(t))).toLowerCase())).indexOf(w) >= 0);
+  return (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkUniversalFirst(_tkList)).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
+}
 function _tkListHTML(){
   if(!_tkList.length) return (_tkCc && _tkAnswered !== _tkCc) ? `<p class="tk2-wait" role="status" aria-busy="true">${escH(T('Loading…'))}</p>` : '';
-  const words = _tkQ.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (t) => !words.length || words.every(w => (t._h || (t._h = (t.title + ' ' + T(_tkCatOf(t))).toLowerCase())).indexOf(w) >= 0);
   /* A search or a category: one list, the first rows and Show more. */
-  if(words.length || _tkC !== 'all'){
-    const rows = (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkUniversalFirst(_tkList)).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
+  const rows = _tkRows();
+  if(rows){
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
-    const note = '';
-    return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
+    return `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
       + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
   }
   /* Everything: under each category, the first few and See all - the
@@ -527,7 +531,14 @@ function _tkCats(){
 function _tkPaint(){
   const l = $('tk2-body'); if(l) l.innerHTML = _tkListHTML();
   const c = $('tk2-cats'); if(c) c.innerHTML = _tkChipsHTML();
-  on($('tk-more'), 'click', () => { _tkN += 120; _tkPaint(); });
+  _tkWire();
+}
+/* The list's own two buttons, the same whether the screen was opened on it or drew it again. */
+function _tkWire(){
+  on($('tk-more'), 'click', function(){
+    const rows = _tkRows() || [], from = _tkN; _tkN += 120;
+    if(!_moreRows(document.querySelector('#tk2-body .tk2-list'), (rows[from - 1] || {}).id, this, rows.slice(from, _tkN).map(_tkRow).join(''), rows.length - _tkN)) _tkPaint();
+  });
   on($('tk-none-go'), 'click', () => { const v = _tkQ; setTab('chat'); setTimeout(() => { const ta = $('mta'); if(ta){ ta.value = v; fitChatComposer(ta); ta.focus(); } }, 150); });
 }
 function renderTasksView(){
@@ -563,7 +574,7 @@ function renderTasksView(){
   on($('tk-find'), 'input', function(){ const v = this.value; clearTimeout(t); t = setTimeout(() => { _tkQ = v.trim(); _tkN = 60; _tkPaint(); }, 120); });
   on($('tk2-cats'), 'click', (e) => { const b = e.target.closest && e.target.closest('[data-tkcat]'); if(b){ _tkC = b.dataset.tkcat; _tkN = 60; _tkPaint(); } });
   on($('tk2-body'), 'click', (e) => { const b = e.target.closest && e.target.closest('.tk2-all[data-tkcat]'); if(b){ _tkC = b.dataset.tkcat; _tkN = 60; _tkPaint(); try{ $('tk2-cats').scrollIntoView({ block:'nearest' }); }catch(_){} } });
-  on($('tk-more'), 'click', () => { _tkN += 120; _tkPaint(); });
+  _tkWire();
   if(!_tkList.length) _tkLoad(key);
 }
 /* The tasks, once the catalogue's code is here (country-catalog.js). */

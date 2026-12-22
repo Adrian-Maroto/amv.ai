@@ -45,7 +45,7 @@ let USER = { email: 'buyer@x.com', plan: 'free', customCfg: null };
 W.__setRequireUser(async () => USER);
 store.set('consent:buyer@x.com', JSON.stringify({ birthYear: 1990, at: Date.now() }));
 
-const TAKES = new Set(['mode', 'line_items', 'customer', 'customer_email', 'client_reference_id', 'success_url', 'cancel_url', 'return_url', 'ui_mode',
+const TAKES = new Set(['mode', 'line_items', 'customer', 'customer_creation', 'customer_email', 'client_reference_id', 'success_url', 'cancel_url', 'return_url', 'ui_mode',
   'metadata', 'subscription_data', 'payment_intent_data', 'payment_method_types', 'allow_promotion_codes', 'locale', 'expires_at', 'automatic_tax']);
 const sent = []; let made = 0;
 globalThis.fetch = async (url, opts) => {

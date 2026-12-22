@@ -3958,7 +3958,11 @@ function _bg(p) {
 
 function audit(env, event, detail) {
   try {
-    const rec = { t: new Date().toISOString(), event, ...detail };
+    /* A detail called `event` renamed the line (Dec 22): the owner was told to look
+       for payment_review, and it was filed under the payment company's own id. It
+       is kept as `about`; the name is always the one it was written under. */
+    const { event: about, ...rest } = detail || {};
+    const rec = { t: new Date().toISOString(), event, ...rest, ...(about === undefined ? {} : { about }) };
     /* NO ADDRESS IN THE LOG LINE EITHER (Nov 3 audit SEC-007). The line went
        to Workers Logs with every address as it was. Now every address -
        in any field, or inside a sentence - becomes a keyed pseudonym
@@ -17781,6 +17785,7 @@ async function stripeSubscribe(request, env){
   const priceId = _stripePriceId(env, plan);
   if(!priceId) return _planUnsellable(plan);
   if(!/^pm_/.test(pm)) return json({ error:'a valid payment method is required' }, 400);
+  { const no = await _buyerRefused(env, user); if(no) return no; }
 
   const sk = { 'Authorization':'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type':'application/x-www-form-urlencoded' };
   const form = o => new URLSearchParams(o).toString();
@@ -24891,9 +24896,7 @@ async function adminUsers(request, env) {
      the setting was moved to an address nobody had proved - read every
      account. Operator access needs the account's address confirmed by a code
      from its inbox, for the owner and for an account flagged admin alike. */
-  /* Proved by a code from the inbox, or by a provider that verified the
-     address itself (Google, the company's own sign-in). */
-  const proved = !!(acct && (acct.emailVerifiedAt || ((acct.provider || 'email') !== 'email' && !acct.pwHash)));
+  const proved = _addressProved(acct);
   const isOwner = !!ownerEmail && String(claims.email).toLowerCase() === ownerEmail && proved;
   if(!isOwner && !(acct && acct.admin && proved)) {
     if (ownerEmail && String(claims.email).toLowerCase() === ownerEmail && !proved)
@@ -29431,27 +29434,21 @@ async function reconcilePayments(env) {
 
     try {
       if (p.provider === 'paypal') {
-        const token = await _paypalToken(env);
-        if (!token) continue;                       // cannot ask right now; try next sweep
-        const r = await fetchDeadline(`${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(row.id)}`, {
-          headers: { 'Authorization': `Bearer ${token}` } });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) continue;
-        if (d.status === 'ACTIVE') {
-          const tier = _paypalTierOf(env, d.plan_id, p.plan);
-          if (tier) {
-            /* The row is named by the subscription, so the plan is too. */
-            await setEntitlement(env, p.email, tier, Object.assign({ source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() }, _paypalRenews(d, Date.now())));
-            rescued++;
-            audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: tier });
-            await alertOnce(env, 'pay_reconciled',
-              'A PayPal subscription was ACTIVE but had never been granted - AMV has just granted it from the reconciliation sweep. '
-              + 'The webhook for it did not arrive or did not process. Check the PayPal webhook endpoint.', 60);
-          }
-          await _pendDone(env, row.id);
-        } else if (d.status === 'CANCELLED' || d.status === 'EXPIRED' || d.status === 'SUSPENDED') {
-          await _pendDone(env, row.id); dropped++;
-        }
+        let d;
+        try { d = await _paypalSub(env, row.id); } catch (e) { continue; }      // cannot ask right now; try next sweep
+        const paidAt = d && /^(ACTIVE|CANCELLED)$/.test(d.status) ? _paypalPaidAt(d) : 0;
+        /* The row is named by the subscription, so the plan is too. One whose plan AMV
+           cannot tell stays here, and is given the day its id is set. */
+        if (paidAt && await _paypalPaid(env, { id: row.id, sub: d, email: p.email, claimed: p.plan }, Date.parse(d.create_time || '') || Date.now(), paidAt, 'sweep')) {
+          /* Paid for and cancelled before anybody heard: the month is theirs. */
+          if (d.status === 'CANCELLED') await _paypalStopped(env, p.email, row.id, _paypalPaidTo(d, { renewedAt: paidAt }), Date.now());
+          rescued++;
+          audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: p.plan });
+          await alertOnce(env, 'pay_reconciled',
+            'A PayPal subscription was paid for but had never been granted - AMV has just granted it from the reconciliation sweep. '
+            + 'The webhook for it did not arrive or did not process. Check the PayPal webhook endpoint.', 60);
+        } else if (d && /^(CANCELLED|EXPIRED|SUSPENDED)$/.test(d.status)) { await _pendDone(env, row.id); dropped++; }
+        /* Agreed to and not paid yet, or not agreed to yet: asked again next time. */
         continue;
       }
 
@@ -29476,7 +29473,7 @@ async function reconcilePayments(env) {
                                    amountCents: d.amount_total, currency: d.currency, ref: d.payment_intent || row.id });
         } else if (p.kind === 'credit') {
           await _creditGrant(env, { subject: p.subject || p.email, email: p.email,
-                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id });
+                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id, customer: _stripeId(d.customer) });
         } else if (p.plan) {
           /* What was asked for is AMV's own note of it; the rest is Stripe's
              session. Dated when it was opened, so anything heard since stands. */
@@ -34863,6 +34860,36 @@ function _seatCovers(user, plan) {
       : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family group first.',
     code: 'covered' }, 409);
 }
+/* WHO MAY START PAYING, asked by every way there is to (Dec 22): is this account
+   stopped for taking its money back, and is the buyer an adult. The hosted
+   checkout asked both, PayPal one and the card form neither - so "charge back,
+   then subscribe again" was stopped at one door of three. Asked after everything
+   that is about this deployment, because a checkout that cannot open has no
+   business asking for a birth year, and before anything is charged.
+
+   TEST MONEY BUYS NOTHING FROM ANYBODY BUT THE OWNER. The go-live guide says to
+   try payments with test keys first, and with those in place whoever typed the
+   test card everybody knows was given a real plan - a year of it if they chose a
+   year - that went on after the real keys were put in. `via` is who would take
+   the payment. A staging copy, where strangers are the point, says so itself
+   (PAY_TEST_OPEN, wrangler.staging.toml). */
+const _payTesting = (env, via) => env.PAY_TEST_OPEN !== '1' && (via === 'paypal' ? env.PAYPAL_MODE !== 'live' : /^[sr]k_test_[A-Za-z0-9]{16}/.test(String(env.STRIPE_SECRET_KEY || '')));
+async function _buyerRefused(env, user, via) {
+  if (_payTesting(env, via)) {
+    const owner = String(env.OWNER_EMAIL || '').trim().toLowerCase() === user.email;
+    if (owner && !_addressProved(await DB.get(env, 'acct', user.email))) return json({ error: 'Confirm this address first: sign out, sign in with the code AMV emails you, and try again. Nothing has been charged.', code: 'owner_unproved' }, 403);
+    if (!owner) {
+      audit(env, 'test_payment_refused', { email: user.email, via: via || 'stripe' });
+      return json({ error: 'Payments are still being tried out here, so nothing can be bought yet. Nothing has been charged.', code: 'payments_testing' }, 503);
+    }
+  }
+  if (!(await _abuseCheckoutAllowed(env, user.email))) {
+    audit(env, 'abuse_checkout_blocked', { email: user.email });
+    return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
+  }
+  const age = await _moneyAgeGate(env, user.email);
+  return age ? json(age, age.code === 'age_required' ? 428 : 403) : null;
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own
@@ -34969,6 +34996,11 @@ function _invoiceSub(inv) {
   const p = inv && inv.parent && inv.parent.subscription_details;
   return _stripeId(inv && inv.subscription) || _stripeId(p && p.subscription);
 }
+/* The payment behind an invoice: its own payment intent, or the first of its payments. */
+function _invoicePI(inv) {
+  const pay = ((inv && inv.payments && inv.payments.data) || [])[0];
+  return _stripeId(inv && inv.payment_intent) || _stripeId(pay && pay.payment && pay.payment.payment_intent);
+}
 function _linePrice(line) {
   const d = line && line.pricing && line.pricing.price_details;
   return _stripeId(line && line.price) || _stripeId(d && d.price);
@@ -34988,8 +35020,8 @@ function _lineEvery(line) {
   const p = line && line.period, days = p ? (+p.end - +p.start) / 86400 : 0;
   return days > 300 ? 'year' : days > 26 && days < 33 ? 'month' : '';
 }
-/* Which subscription a charge was for, '' when it was for none. */
-async function _chargeSub(env, charge) {
+/* The invoice a charge paid, null when it paid none. */
+async function _chargeInvoice(env, charge) {
   let inv = _stripeId(charge && charge.invoice);
   const pi = _stripeId(charge && charge.payment_intent);
   if (!inv && pi) {
@@ -34997,7 +35029,7 @@ async function _chargeSub(env, charge) {
     const list = await _stripeRead(env, 'invoice_payments?' + q.toString());
     inv = _stripeId(list && list.data && list.data[0] && list.data[0].invoice);
   }
-  return inv ? _invoiceSub(await _stripeRead(env, 'invoices/' + encodeURIComponent(inv))) : '';
+  return inv ? await _stripeRead(env, 'invoices/' + encodeURIComponent(inv)) : null;
 }
 /* ══════════════════════════════════════════════════════════════════════
    ABUSE / REFUND-FRAUD PROTECTION  (auditor #3)
@@ -35147,13 +35179,13 @@ async function _abuseRecord(env, email, kind, detail = {}) {
      block decision made against the totals as they are inside it. */
   let blockedNow = null;
   const rec = await _withKind(env, 'abuse', email, (r) => {
-    if (kind === 'dispute') r.disputes = (r.disputes || 0) + 1;
+    if (kind === 'dispute') { r.disputes = (r.disputes || 0) + 1; if (detail.dispute) r.open = (r.open || []).filter(x => x !== detail.dispute).concat(detail.dispute).slice(-50); }
     if (kind === 'refund')  r.refunds  = (r.refunds  || 0) + 1;
     r.events = (r.events || []).concat({ kind, at: Date.now(), ...detail }).slice(-50);
 
     // Decide whether this account is now blocked from new paid purchases.
     const shouldBlock = (r.disputes >= ABUSE_DISPUTE_BLOCK) || (r.refunds >= ABUSE_REFUND_BLOCK);
-    if (shouldBlock && !r.blocked) {
+    if (shouldBlock && (!r.blocked || kind === 'dispute')) {
       r.blocked = true;
       r.blockedAt = Date.now();
       r.blockedReason = r.disputes >= ABUSE_DISPUTE_BLOCK ? 'chargeback' : 'refund_pattern';
@@ -36091,7 +36123,7 @@ function _renewalState(ent) {
        there is nothing to write to, and a control that cannot act is one that
        fails at the moment somebody presses it. PayPal has no such switch: a
        subscription cancelled there is over for good. */
-    manageable: !!ent.subId && ent.lastEventSrc !== 'paypal',
+    manageable: !!ent.subId && ent.lastEventSrc !== 'paypal' && !ent.endsThen,
   };
 }
 
@@ -36463,14 +36495,6 @@ async function stripeCheckout(request, env) {
                   code: 'needs_service' }, 503);
 
 
-  /* An account flagged for chargeback/refund abuse cannot start a new paid plan.
-     This is what stops the loop: charge back, then just subscribe again and do
-     it once more. They keep a working free account; a human can clear the flag. */
-  if (!(await _abuseCheckoutAllowed(env, user.email))) {
-    audit(env, 'abuse_checkout_blocked', { email: user.email });
-    return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
-  }
-
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
   { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if (no) return no; }
@@ -36513,11 +36537,11 @@ async function stripeCheckout(request, env) {
      nobody has ever asked, which is true of every account that existed before
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
-     renewing. 428 says "answer this first"; 403 is the actual no. */
-  {
-    const ageBad = await _moneyAgeGate(env, user.email);
-    if (ageBad) return json(ageBad, ageBad.code === 'age_required' ? 428 : 403);
-  }
+     renewing. 428 says "answer this first"; 403 is the actual no.
+
+     And an account that charged back cannot start again: charge back, then
+     subscribe and do it once more, is what that stops. */
+  { const no = await _buyerRefused(env, user); if (no) return no; }
   const form = new URLSearchParams();
   /* HOW THE REST OF THE WORLD PAYS.
 
@@ -36574,10 +36598,11 @@ async function stripeCheckout(request, env) {
   }
 
   _payTax(env, form);
+  const had = (await DB.get(env, 'ent', user.email)) || {};
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
+               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || '', had.subId || '', (had.retiredSubs || []).slice(-1)[0] || ''].concat(embedded ? ['embedded'] : [])),
                ..._payHeaders(embedded) },
     body: form.toString(),
   });
@@ -36640,7 +36665,11 @@ function _payAnswer(env, d, embedded, extra){
    someone who comes back tomorrow is not handed yesterday's expired page.
    Stripe keeps a key's answer for 24 hours, and it refuses a key reused with
    different parameters, which a changed quote never does because the quote
-   is in the key. Hashed, so no address is sent to Stripe as a key. */
+   is in the key. Hashed, so no address is sent to Stripe as a key.
+   WHAT CAME OF THE LAST ONE IS IN IT TOO (Dec 22): the subscription they have or
+   had, or how much extra usage they have ever bought. Without it, somebody who
+   used up a pack and wanted the same one again within the half hour was handed
+   the checkout they had already finished, and could not pay. */
 async function _checkoutAttemptKey(parts){
   const bucket = Math.floor(Date.now() / (30 * 60 * 1000));
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.map(String).concat(String(bucket)).join('\u0001')));
@@ -36960,7 +36989,9 @@ async function stripeAutoRenew(request, env) {
 
   const ent = (await DB.get(env, 'ent', user.email)) || {};
   const subId = String(ent.subId || '');
-  if (!subId || ent.lastEventSrc === 'paypal') return json({ error: 'No subscription to change.', code: 'no_subscription' }, 404);
+  /* A plan that has ended has no renewal to change. Asked of Stripe, it would come
+     back as a live subscription - and that gave a refunded plan back. */
+  if (!subId || ent.lastEventSrc === 'paypal' || ent.endsThen || (!(_planPriceUSD(_planOf(ent), ent.custom) > 0) && !ent.pastDueSince)) return json({ error: 'No subscription to change.', code: 'no_subscription' }, 404);
 
   /* How it is asked, and what is believed: 50c-cancelling.js. */
   const out = await _stripeRenews(env, user.email, subId, on);
@@ -37161,8 +37192,10 @@ async function adminFinance(request, env) {
      R09) - is shown once and named, so it is counted once and looked at. */
   const seenTx = new Set(), duplicateIds = [];
   const ledgerTx = ledger.filter(t => { if (!t || !t.id) return true; if (seenTx.has(t.id)) { if (duplicateIds.length < 50 && !duplicateIds.includes(t.id)) duplicateIds.push(t.id); return false; } seenTx.add(t.id); return true; }).map(t => ({
-    id: t.id, date: t.ts, email: t.email || '-', amount: t.amount, refunded: t.status === 'refunded' ? t.amount : 0,
-    currency: t.currency, status: t.status, description: t.kind || '', provider: t.provider, last4: null, receipt: null,
+    /* 'returned' is money going back, a line of its own beside the payment: nothing
+       came in on it. 'refunded' is a payment whose own line says it went back. */
+    id: t.id, date: t.ts, email: t.email || '-', amount: t.status === 'returned' ? 0 : t.amount, refunded: /^(refunded|returned)$/.test(t.status) ? t.amount : 0,
+    currency: t.currency, status: t.status === 'returned' ? 'refunded' : t.status, description: t.kind || '', provider: t.provider, last4: null, receipt: null,
   }));
   if (duplicateIds.length) audit(env, 'ledger_duplicate_lines', { n: duplicateIds.length });
 
@@ -37227,21 +37260,34 @@ async function stripeInvoices(request, env) {
      people who lose when that runs out are everybody else trying to check out.
      Reading your own billing history a hundred times a day is generous; the
      hundred-and-first is somebody testing what happens. */
-  const ib = await guardAction(env, `stripeinv:${user.email}`, 10, 100, 'billing history requests');
-  if (ib) return ib;
   if (!env.STRIPE_SECRET_KEY) return json({ ok: true, invoices: [] });
   const custId = await env.AMV_KV.get(`stripecust:${user.email}`);
-  if (!custId) return json({ ok: true, invoices: [] });
+  if (!custId) return json({ ok: true, invoices: [] });      // never paid here: Stripe is not asked, so nothing is counted
+  const ib = await guardAction(env, `stripeinv:${user.email}`, 10, 100, 'billing history requests');
+  if (ib) return ib;
   /* With them, any credit this customer holds - what a change of plan gave
-     back (50a-plan-change.js). Not read is not zero: it is simply not shown. */
-  const [r, cus] = await Promise.all([
-    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
+     back (50a-plan-change.js) - and every payment they made (Dec 22). Extra
+     usage has no invoice, so it was in no list here; its receipt is Stripe's
+     own. And an invoice goes on being called paid after its money went back,
+     which only the payment behind it says. Not read is not zero: the credit is
+     not shown, and `partial` says that the list is not all of it. */
+  const [r, cus, pis] = await Promise.all([
+    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24&expand[]=data.payments`, {
       headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
     }),
     _stripeRead(env, 'customers/' + encodeURIComponent(custId)).catch(() => null),
+    _stripeRead(env, 'payment_intents?customer=' + encodeURIComponent(custId) + '&limit=50&expand[]=data.latest_charge').catch(() => null),
   ]);
   const d = await r.json();
   if (!r.ok) return json({ error: d.error?.message || 'stripe error' }, 502);
+  const paidBy = new Map(((pis && pis.data) || []).map(p => [p.id, p]));
+  const charge = (p) => (p && p.latest_charge && typeof p.latest_charge === 'object') ? p.latest_charge : {};
+  const kept = (status, amount, p) => { const back = +charge(p).amount_refunded || 0; return status !== 'paid' || !(back > 0) ? status : back >= amount ? 'returned' : 'part_returned'; };
+  const packs = [...paidBy.values()].filter(p => p.metadata && p.metadata.kind === 'usage_credit' && p.status === 'succeeded').map(p => {
+    const got = p.amount_received != null ? p.amount_received : p.amount, sum = _fromMinor(got, p.currency);
+    return { id: p.id, kind: 'credit', number: '', date: p.created * 1000, amount: sum, total: sum, currency: String(p.currency || 'usd').toUpperCase(), exp: _minorDigits(p.currency),
+      status: kept('paid', got, p), pdf: charge(p).receipt_url || null, reason: '', interval: '' };
+  });
   const invoices = (d.data || []).map(inv => ({
     id: inv.id,
     number: inv.number || inv.id,
@@ -37250,7 +37296,7 @@ async function stripeInvoices(request, env) {
     /* What it was for, before any credit paid part of it. */
     total: _fromMinor(inv.total != null ? inv.total : inv.amount_paid, inv.currency),
     currency: (inv.currency || 'usd').toUpperCase(), exp: _minorDigits(inv.currency),
-    status: inv.status,
+    status: kept(inv.status, inv.amount_paid, paidBy.get(_invoicePI(inv))),
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
     /* Why it was billed and for how long, so Billing can state the price
        somebody really pays - an older price they kept (Dec 15) - from
@@ -37259,7 +37305,8 @@ async function stripeInvoices(request, env) {
     interval: _lineEvery(_invoiceLine(inv)),
   }));
   const cur = String((cus && cus.currency) || 'usd').toLowerCase(), held = -(+(cus && cus.balance) || 0);
-  return json({ ok: true, invoices, credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
+  return json({ ok: true, invoices: invoices.concat(packs).sort((a, b) => b.date - a.date), partial: !pis,
+    credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
 }
 /* ── Atomic exactly-once guard ─────────────────────────────────────────────
    Money must never be credited, captured or withdrawn twice. Payment providers
@@ -37546,8 +37593,10 @@ function _creditEligible(user){
    written to a key the balance is never read from - lost without an error,
    so nothing would ever have retried it. Money is counted where it is read,
    or the attempt fails and says so. */
-async function _creditGrant(env, { subject, email, usd, ref }){
+async function _creditGrant(env, { subject, email, usd, ref, customer }){
   if(!subject || !(usd > 0) || !ref) return false;
+  /* First, because it is safe to do twice: when it fails the whole of this is asked again. */
+  await _creditCustomer(env, email, customer);
   const once = await _onceOrRetry(env, 'creditref', ref, CLAIM_ONCE_TTL_S, async () => {
     await env.AMV_KV.put('creditpay:' + ref, JSON.stringify({ subject, email, usd, at: Date.now() }));
     await counter(env, _creditBuyName(subject), { op: 'incr', amount: usd, keep: true, strict: true, once: 'buy:' + ref });
@@ -37687,6 +37736,7 @@ async function creditCheckout(request, env){
     return json({ error: 'That would take the balance over $' + CREDIT_MAX_USD + '. Use some first.', code: 'credit_max' }, 400);
   const origin = String(env.APP_URL || '').replace(/\/$/, '');
   if(!origin) return json({ error: 'APP_URL is not set, so there is nowhere to come back to after paying.', code: 'needs_service' }, 503);
+  { const no = await _buyerRefused(env, user); if(no) return no; }
   const form = new URLSearchParams();
   form.set('mode', 'payment');
   form.set('line_items[0][quantity]', '1');
@@ -37695,7 +37745,12 @@ async function creditCheckout(request, env){
   form.set('line_items[0][price_data][unit_amount]', String(usd * 100));
   const embedded = _payEmbedded(env, body);
   _payReturnTo(form, embedded, origin + '/?credit=1', origin + '/');
-  form.set('customer_email', user.email);
+  /* THE SAME CUSTOMER THE PLAN IS ON (Dec 22). It was sold to an email address, which
+     Stripe files under nobody, so a pack was in no list its buyer could open. Somebody
+     with no customer yet - they pay by PayPal, or sit in a team - gets one. */
+  const cust = await env.AMV_KV.get(`stripecust:${user.email}`);
+  if(cust) form.set('customer', cust);
+  else { form.set('customer_email', user.email); form.set('customer_creation', 'always'); }
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
   form.set('metadata[email]', user.email);
@@ -37705,7 +37760,7 @@ async function creditCheckout(request, env){
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd, cust || '', st.bought].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
   if(!r.ok || !(embedded ? d.client_secret : d.url)) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
@@ -37715,7 +37770,7 @@ async function creditCheckout(request, env){
 }
 
 /* A PLAN PAID FOR AT CHECKOUT, whoever hears of it first: the webhook, or the
-   sweep when the webhook never came (runPendingSweep). One function, because the
+   sweep when the webhook never came (reconcilePayments). One function, because the
    sweep had a shorter copy of its own. It granted the plan and did not say which
    subscription pays for it - so auto-renew could not be changed, the plan it
    replaced went on being billed, and a team of twenty had three seats. */
@@ -37825,7 +37880,7 @@ async function stripeWebhook(request, env, ctx) {
         if (!(pack > 0)) await _paymentReview(env, evt, 'pack_size_unknown', { session: obj.id || '', amount: obj.amount_total || 0, currency: obj.currency || '' });
         else await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
           email: String(obj.metadata.email || obj.customer_email || '').toLowerCase(),
-          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id });
+          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id, customer: _stripeId(obj.customer) });
         await _pendDone(env, obj.id);
         return new Response('ok', { status: 200 });
       }
@@ -37951,12 +38006,9 @@ async function stripeWebhook(request, env, ctx) {
       const reversed = (await _creditReverse(env, mkRef, 'dispute', 0)) || await _reverseSale(env, mkRef, 'dispute');
       if (!reversed) {
         const who = await _stripeChargeOwner(env, obj, chargeId);
-        if (who.email) {
-          await setEntitlement(env, who.email, 'free', { source: 'stripe', disputed: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
-          await _planLeftMove(env, who.email, who.sub, 'back');
-          await _abuseRecord(env, who.email, 'dispute', { chargeId: chargeId || obj.id, amount: obj.amount });
-          audit(env, 'chargeback', { email: who.email, amount: obj.amount, dispute: obj.id || '', charge: chargeId });
-        } else await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId });
+        if (who.email) await _planPaidBack(env, { email: who.email, src: 'stripe', sub: who.sub, payment: chargeId || obj.id, kind: 'dispute', amount: obj.amount, currency: obj.currency,
+          note: { dispute: obj.id || '', by: 'stripe', answerBy: 1000 * (+(obj.evidence_details && obj.evidence_details.due_by) || 0) } });
+        else await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId });
       }
     } else if (type === 'charge.dispute.closed') {
       /* HOW A DISPUTE ENDED (Build 23 audit B23-26). Nothing handled this, so
@@ -37971,15 +38023,11 @@ async function stripeWebhook(request, env, ctx) {
       const who = await _stripeChargeOwner(env, obj, chargeId);
       audit(env, 'dispute_closed', { email: who.email || '', dispute: obj.id || '', charge: chargeId, outcome });
       if (!who.email) await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId, outcome });
-      else if ((outcome === 'won' || outcome === 'warning_closed') && who.sub) {
-        await _planLeftMove(env, who.email, who.sub, 'credited');
-        const truth = await _stripeSubTruth(env, who.sub);
-        if (truth.plan !== 'free') {
-          await setEntitlement(env, who.email, truth.plan, { source: 'stripe', sub: who.sub, eventAt: evtAt, periodAt: truth.periodAt, custom: truth.custom, reinstated: 'dispute_' + outcome });
-          audit(env, 'dispute_won_reinstated', { email: who.email, plan: truth.plan, sub: who.sub });
-        } else audit(env, 'dispute_won_nothing_live', { email: who.email, sub: who.sub, status: truth.status });
-      } else if (outcome === 'lost') {
-        await setEntitlement(env, who.email, 'free', { source: 'stripe', disputed: true, disputeLost: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
+      else {
+        if ((outcome === 'won' || outcome === 'warning_closed') && who.sub) await _disputeKept(env, { email: who.email, sub: who.sub, outcome });
+        /* The same as when it was opened, in case nobody heard of that. */
+        else if (outcome === 'lost') await _planPaidBack(env, { email: who.email, src: 'stripe', sub: who.sub, payment: chargeId || obj.id, kind: 'dispute', amount: obj.amount, currency: obj.currency, closed: true });
+        await _disputeSettled(env, who.email, String(obj.id || ''), outcome);
       }
     } else if (type === 'charge.refunded' || type === 'refund.created') {
       /* REFUND - revoke the entitlement that was paid for, and only that.
@@ -38009,15 +38057,13 @@ async function stripeWebhook(request, env, ctx) {
                      || await _reverseSale(env, ref, 'refund');
       if (!reversedR) {
         const full = charge.refunded === true || (+charge.amount_refunded || 0) >= (+charge.amount || 0);
-        const who = await _stripeChargeOwner(env, charge, charge.id);
+        const who = await _stripeChargeOwner(env, charge, charge.id), kept = full ? _refundSpares(who.inv) : '';
+        const what = { email: who.email, charge: charge.id || '', refunded: charge.amount_refunded || 0, of: charge.amount || 0, currency: charge.currency || '' };
         if (!who.email) await _paymentReview(env, evt, 'refund_owner_unknown', { charge: charge.id || '' });
-        else if (!full) audit(env, 'refund_partial', { email: who.email, charge: charge.id || '', refunded: charge.amount_refunded || 0, of: charge.amount || 0, currency: charge.currency || '' });
-        else if (await _claimOnce(env, 'planrefund', charge.id, CLAIM_ONCE_TTL_S)) {
-          await setEntitlement(env, who.email, 'free', { source: 'stripe', refunded: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
-          await _planLeftMove(env, who.email, who.sub, 'back');
-          await _abuseRecord(env, who.email, 'refund', { chargeId: charge.id, amount: charge.amount_refunded || charge.amount });
-          audit(env, 'refund', { email: who.email, amount: charge.amount_refunded || charge.amount });
-        }
+        else if (!full) audit(env, 'refund_partial', what);
+        /* Not what pays for the plan today (50e-money-sent-back.js). */
+        else if (kept) audit(env, 'refund_plan_kept', Object.assign(what, { why: kept }));
+        else await _planPaidBack(env, { email: who.email, src: 'stripe', sub: who.sub, payment: charge.id, kind: 'refund', amount: charge.amount_refunded || charge.amount, currency: charge.currency });
       }
     }
   } catch (e) {
@@ -38101,6 +38147,15 @@ async function _linkCustomer(env, email, customerId) {
   } catch (e) { /* KV write failure is logged by the caller's audit trail */ }
 }
 
+/* The customer a pack was bought as becomes this account's, when it has none. Never in
+   place of one a plan is paid through: turning renewal off and cancelling look for the
+   plan on the customer kept here, and would refuse the person who is paying for it. */
+async function _creditCustomer(env, email, customer) {
+  if (!email || !customer || await env.AMV_KV.get(`stripecust:${email}`)) return;
+  const ent = (await DB.get(env, 'ent', email)) || {};
+  if (ent.subId && ent.lastEventSrc !== 'paypal') return;
+  await _linkCustomer(env, email, customer);
+}
 // resolve email from a Stripe customer id (we store the reverse map at checkout)
 /* STRIPE'S OWN RECORDS, READ WHEN AN EVENT DOES NOT CARRY THEM (Build 23
    audit B23-25, -26, -27, -29). Each throws when Stripe cannot be asked, so
@@ -38120,8 +38175,9 @@ async function _stripeSubTruth(env, subId){
   const s = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(subId));
   const status = String((s && s.status) || 'missing');
   const price = s && s.items && s.items.data && s.items.data[0] && s.items.data[0].price && s.items.data[0].price.id;
-  const plan = (status === 'active' || status === 'trialing') && price ? (PLAN_FROM_PRICE(env)[String(price)] || 'free') : 'free';
-  return { plan, status, periodAt: _stripePeriod(s).anchor, custom: plan === 'team' ? { seats: _teamSeatCount({ seats: s.items.data[0].quantity }) } : undefined };
+  /* `was`: the plan its price stands for, whatever its state; `end`: the day it is paid to. */
+  const was = (price && PLAN_FROM_PRICE(env)[String(price)]) || 'free', plan = status === 'active' || status === 'trialing' ? was : 'free', period = _stripePeriod(s);
+  return { plan, status, was, end: period.end, periodAt: period.anchor, custom: was === 'team' ? { seats: _teamSeatCount({ seats: s.items.data[0].quantity }) } : undefined };
 }
 /* WHO A DISPUTE OR A REFUND IS ABOUT. A Dispute names a charge and a
    PaymentIntent, never a customer, and its metadata is not AMV's - so the
@@ -38143,13 +38199,15 @@ async function _stripeChargeOwner(env, obj, chargeId){
   }
   const customer = (charge && (typeof charge.customer === 'string' ? charge.customer : charge.customer && charge.customer.id)) || (obj && obj.customer) || '';
   const email = (customer && await _emailFromCustomer(env, customer)) || String((charge && charge.metadata && charge.metadata.email) || '').toLowerCase();
-  return { email, sub: await _chargeSub(env, charge), customer };
+  const inv = await _chargeInvoice(env, charge);
+  return { email, sub: inv ? _invoiceSub(inv) : '', customer, inv };
 }
 /* An event about money that could not be matched to anybody: recorded where
    support reads the audit log, and the operator alerted - never dropped. */
 async function _paymentReview(env, evt, why, detail){
-  audit(env, 'payment_review', Object.assign({ why, event: (evt && evt.id) || '', type: (evt && evt.type) || '' }, detail || {}));
-  await alertOnce(env, 'stripe_review_' + why, 'A Stripe ' + ((evt && evt.type) || 'event') + ' could not be matched to an AMV account (' + why + '). It is in the audit log as payment_review; a person needs to look.', 60);
+  const type = String((evt && (evt.type || evt.event_type)) || 'event');
+  audit(env, 'payment_review', Object.assign({ why, event: (evt && evt.id) || '', type }, detail || {}));
+  await alertOnce(env, 'payment_review_' + why, 'A ' + (evt && evt.event_type ? 'PayPal ' : 'Stripe ') + type + ' could not be matched to an AMV account (' + why + '). It is in the audit log as payment_review; a person needs to look.', 60);
 }
 async function _emailFromCustomer(env, customerId) {
   if (!customerId) return '';
@@ -38627,10 +38685,11 @@ function _paypalPaidTo(sub, ent) {
 }
 /* What a PayPal payment says about the next one. */
 const _paypalRenews = (sub, paidAt) => ({ autoRenew: true, renewsAt: _paypalPaidTo(sub, { renewedAt: paidAt }), cycle: 'month' });
-/* Cancelled at PayPal, and the day it was paid to has come. _planOf asks this on
+/* Cancelled at PayPal, or given back only to its paid day (`endsThen`, 50e), and
+   that day has come. _planOf asks this on
    every read, so the plan ends on its day whether or not anything runs that day;
    the daily sweep tidies the record. */
-const _paidOut = (ent) => !!ent && ent.autoRenew === false && ent.lastEventSrc === 'paypal' && +ent.renewsAt > 0 && Date.now() >= +ent.renewsAt;
+const _paidOut = (ent) => !!ent && ent.autoRenew === false && (ent.lastEventSrc === 'paypal' || ent.endsThen === true) && +ent.renewsAt > 0 && Date.now() >= +ent.renewsAt;
 
 /* PayPal takes nothing more for `subId`: the plan goes on to `paidTo`, or ends now
    when that is not ahead, or when the last payment failed. */
@@ -38648,16 +38707,17 @@ async function _paypalStopped(env, email, subId, paidTo, eventAt) {
   return keeps;
 }
 
-/* One subscription as PayPal has it now: the record, null when there is none,
-   and it throws when PayPal could not be asked. */
-async function _paypalSub(env, subId) {
+/* One of PayPal's own records as it is now, null when there is none; it throws
+   when PayPal could not be asked. */
+async function _paypalGet(env, path) {
   const token = env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET ? await _paypalToken(env) : null;
   if (!token) throw new Error('PayPal could not be asked');
-  const r = await fetchDeadline(`${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(subId)}`, { headers: { 'Authorization': `Bearer ${token}` } });
-  if (r.status === 404) return null;
+  const r = await fetchDeadline(_paypalBase(env) + '/' + path, { headers: { 'Authorization': `Bearer ${token}` } });
+  if (r.status === 404 || r.status === 410) return null;
   if (!r.ok) throw new Error('PayPal answered ' + r.status);
   return await r.json();
 }
+const _paypalSub = (env, id) => _paypalGet(env, 'v1/billing/subscriptions/' + encodeURIComponent(id));
 const _PAYPAL_OVER = new Set(['CANCELLED', 'EXPIRED']);
 
 /* The same four things can go wrong with either of them, said the same way. */
@@ -38730,22 +38790,30 @@ async function billingCancel(request, env) {
     return await _stripeRenewsNoted(env, user.email, subId, false, out, told);
   }
 
+  const out = await _paypalCancels(env, user.email, ent, 'Cancelled in AMV');
+  if (out.code) return no(out.code, out.error, out.status);
+  await told(out.keeps ? { until: out.keeps } : { ended: true });
+  return json({ ok: true, ended: !out.keeps, renewal: out.keeps ? { autoRenew: false, renewsAt: out.keeps, cycle: 'month', manageable: false } : null });
+}
+
+/* PayPal told to take nothing more: { keeps }, the day the plan goes on to and 0
+   when it ended now, or a refusal like the one above. */
+async function _paypalCancels(env, email, ent, reason) {
+  const no = (code, error, status) => ({ code, error, status }), subId = String(ent.subId || '');
   let sub;
   try { sub = await _paypalSub(env, subId); }
   catch (e) { return no('unreachable', _PAY_SAY.away, 502); }
-  const owner = String((sub && sub.custom_id) || '').split('|')[0].toLowerCase();
-  if (owner && owner !== user.email) { audit(env, 'paypal_cancel_mismatch', { email: user.email, sub: subId }); return no('forbidden', 'That subscription does not belong to this account.', 403); }
+  const owner = _paypalNamed(sub && sub.custom_id).email;
+  if (owner && owner !== email) { audit(env, 'paypal_cancel_mismatch', { email, sub: subId }); return no('forbidden', 'That subscription does not belong to this account.', 403); }
   /* Read first: PayPal drops the next payment's date with the subscription. */
   const paidTo = _paypalPaidTo(sub, ent);
   if (sub && !_PAYPAL_OVER.has(sub.status)) {
-    const how = await _endPaypalSub(env, subId, 'Cancelled in AMV');
+    const how = await _endPaypalSub(env, subId, reason);
     let after; try { after = await _paypalSub(env, subId); } catch (e) { after = undefined; }
     if (after === undefined && how === 'failed') return no('unknown', _PAY_SAY.unknown, 504);
     if (after && !_PAYPAL_OVER.has(after.status)) return no('not_cancelled', _PAY_SAY.refused, 502);
   }
-  const keeps = await _paypalStopped(env, user.email, subId, paidTo, Date.now());
-  await told(keeps ? { until: keeps } : { ended: true });
-  return json({ ok: true, ended: !keeps, renewal: keeps ? { autoRenew: false, renewsAt: keeps, cycle: 'month', manageable: false } : null });
+  return { keeps: await _paypalStopped(env, email, subId, paidTo, Date.now()) };
 }
 
 /* What Stripe answered, written down as it is - never as it was asked for. */
@@ -38764,6 +38832,301 @@ async function _stripeRenewsNoted(env, email, subId, on, out, told) {
   });
   await told({ on: renews, until: rn ? rn.renewsAt : 0 });
   return json({ ok: true, ended: false, renewal: Object.assign({ autoRenew: renews, renewsAt: 0, cycle: '' }, rn, { manageable: true }) });
+}
+/* ============================================================
+   WHAT PAYPAL SAYS, AND WHAT IT MEANS FOR A PLAN (Dec 22)
+
+   Every message was read for the customer in one place: `custom_id`, the name
+   AMV writes on a SUBSCRIPTION. A payment does not promise to carry it. It names
+   the subscription it was taken under, and a refund names only the payment. So
+   the first month worked, because an activation is a message about the
+   subscription, and from the second nobody was listening: somebody paying every
+   month was told on day 43 that the renewal could not be confirmed, was on Free a
+   week later, and was still being charged. A refund, or money PayPal took back,
+   changed nothing at all.
+
+   So each message is followed back to its subscription, as PayPal has it now:
+   that says whose it is, which plan, and what has been paid. And two rules:
+
+     A PLAN STARTS WITH A PAYMENT, NOT WITH A STATUS. PayPal calls a subscription
+     active as soon as it is agreed to; the first payment is taken after that, and
+     can fail. The plan was given on the word "active", with a week of grace after
+     the failure, to anybody who agreed with nothing in their account.
+
+     MONEY SENT BACK is one rule for cards and PayPal (50e-money-sent-back.js).
+
+   What cannot be matched is written down and the owner is told: never dropped.
+   Not yet run against a live PayPal account.
+   ============================================================ */
+
+/* AMV's name for whoever a subscription is for: "email|plan". */
+function _paypalNamed(custom) {
+  const s = String(custom || ''), cut = s.lastIndexOf('|');
+  return { email: (cut < 0 ? s : s.slice(0, cut)).trim().toLowerCase(), claimed: cut < 0 ? '' : s.slice(cut + 1) };
+}
+/* An amount, and a payment, in either of the two shapes PayPal keeps them in. */
+const _paypalSum = (a) => ({ amount: Math.abs(+((a && (a.total || a.value)) || 0)), currency: String((a && (a.currency || a.currency_code)) || 'USD') });
+const _paypalPayment = (p) => p && Object.assign({ id: String(p.id || ''), sub: String(p.billing_agreement_id || ''), custom: p.custom_id || p.custom || '',
+  allBack: /^refunded$/i.test(p.state || p.status || ''), at: Date.parse(p.create_time || '') || 0 }, _paypalSum(p.amount));
+
+/* The payment for one month of a subscription, by a name both sides can work out. */
+const _paypalChargeId = (sub, at) => 'paypal:' + sub + ':' + new Date(at).toISOString().slice(0, 7);
+/* Whether a payment taken `at` still pays for today, and when the last one that
+   does was taken; 0 when none does. */
+const _paypalCovers = (at) => at > 0 && _paypalPaidTo(null, { renewedAt: at }) > Date.now();
+function _paypalPaidAt(sub) {
+  const at = Date.parse((((sub && sub.billing_info) || {}).last_payment || {}).time || '') || 0;
+  return _paypalCovers(at) ? at : 0;
+}
+
+/* What a message is about: { id, sub, of, email, claimed }. `of` is the payment a
+   refund was for. Throws when PayPal cannot be asked, so it is sent again. */
+async function _paypalAbout(env, type, r) {
+  if (/^BILLING\.SUBSCRIPTION\./.test(type)) {
+    const sub = r.custom_id ? r : (r.id && await _paypalSub(env, r.id)) || r;
+    return Object.assign({ id: String(r.id || ''), sub, of: null }, _paypalNamed(sub.custom_id));
+  }
+  const link = (rel) => String(((r.links || []).find(l => l && l.rel === rel) || {}).href || ''), last = (href) => href.split('?')[0].split('/').pop();
+  let of = null;
+  if (!/COMPLETED|DENIED/.test(type)) {
+    const up = link('up'), sale = r.sale_id || last(link('sale')) || (type === 'PAYMENT.SALE.REVERSED' && !r.billing_agreement_id ? r.id : '');
+    const path = sale ? 'v1/payments/sale/' + encodeURIComponent(sale) : /\/v2\/payments\/captures\//.test(up) ? 'v2/payments/captures/' + encodeURIComponent(last(up)) : '';
+    /* The first is being retired by PayPal, and the second does not name the
+       subscription: it still names the customer. */
+    of = path ? _paypalPayment((await _paypalGet(env, path)) || (sale && await _paypalGet(env, 'v2/payments/captures/' + encodeURIComponent(sale)))) : null;
+  }
+  const id = String(r.billing_agreement_id || (of && of.sub) || ''), sub = id ? await _paypalSub(env, id) : null;
+  return Object.assign({ id, sub, of }, _paypalNamed((sub && sub.custom_id) || r.custom_id || r.custom || (of && of.custom)));
+}
+
+/* A payment that pays for today: the plan it was for starts, or goes on; false when
+   AMV cannot tell which. `at` is when the message was written, `paidAt` when the
+   money was taken. */
+async function _paypalPaid(env, { id, sub, email, claimed }, at, paidAt, what) {
+  const planId = String((sub && sub.plan_id) || ''), tier = _paypalTierOf(env, planId, claimed);
+  if (!tier) {
+    /* Paid, and AMV cannot tell what for. Never guess a tier - guessing high
+       gives away product and guessing low shortchanges somebody who paid. It is
+       a real failure and it needs a human. */
+    audit(env, 'paypal_unmapped_plan', { email, planId, claimed });
+    await alertOnce(env, 'paypal_unmapped', 'A PayPal payment arrived for a plan AMV cannot map to a tier (plan_id: ' + (planId || 'none')
+      + '). The customer has PAID and has NOT been granted anything. Check PAYPAL_PLAN_PRO / _ELITE / _ULTRA match the billing plans in PayPal.', 60);
+    return false;
+  }
+  const next = _paypalRenews(sub, paidAt), cur = await DB.get(env, 'ent', email);
+  /* One whose plan has ended for good. Mostly an old message; if PayPal is still
+     taking money for it, that is stopped again and what it took is the owner's to
+     send back. */
+  if (id && ((cur && cur.retiredSubs) || []).includes(id)) {
+    audit(env, 'payment_for_an_ended_plan', { email, sub: id, event: what });
+    await _pendDone(env, id);
+    if (sub && sub.status === 'ACTIVE') {
+      await alertOnce(env, 'paypal_ended_' + id, 'PayPal took a payment from ' + email + ' for a plan that had ended (' + id + '). AMV is telling it to stop. Send that payment back in PayPal.', 1440);
+      await _stopCharging(env, { email, src: 'paypal', sub: id, why: 'ended' });
+    }
+    return true;
+  }
+  /* Paid by something else until now: this subscription takes the plan over, or
+     the end of the old one would end what this one pays for. */
+  if (!cur || cur.plan !== tier || cur.pastDueSince || (id && cur.subId !== id)) await setEntitlement(env, email, tier, Object.assign({ source: 'paypal', eventAt: at, sub: id }, next));
+  /* AMV-202: a renewal touch-up is still an entitlement write, and a webhook is
+     exactly when another one is likely to be in flight. */
+  else await _withEnt(env, email, (rec) => {
+    if (!rec) return null;
+    rec.renewedAt = Date.now();
+    delete rec.pastDueSince;
+    if (rec.autoRenew !== false) Object.assign(rec, next);      // a late message never revives a cancelled one
+  });
+  audit(env, 'paypal_grant', { email, plan: tier, event: what });
+  await _clearPastDue(env, email, id);
+  await _pendDone(env, id);          // finished the normal way: the sweep has nothing to chase
+  return true;
+}
+
+/* A payment sent back, by the owner (`refund`) or by PayPal (`dispute`). A card's
+   rule: only all of the payment that pays for today ends the plan. */
+async function _paypalBack(env, { id, of, email }, r, kind, plan) {
+  const back = _paypalSum(r.amount), what = Object.assign({ provider: 'paypal', email, sub: id }, back);
+  await _recordTxn(env, Object.assign({ id: 'pp_' + r.id, provider: 'paypal', email, kind: plan, status: 'returned', ref: String(r.id || '') }, back));
+  if (kind === 'refund') await _refundAnswered(env, email, Object.assign({ id: String(r.id || ''), status: 'succeeded' }, back));
+  if (kind === 'refund' && of && !of.allBack && back.amount < of.amount) return audit(env, 'refund_partial', Object.assign(what, { of: of.amount }));
+  if (kind === 'refund' && of && of.at && !_paypalCovers(of.at)) return audit(env, 'refund_plan_kept', Object.assign(what, { why: 'over' }));
+  await DB.put(env, 'refunddone', _paypalChargeId(id, (of && of.at) || Date.now()), { at: Date.now(), email, refund: String(r.id || ''), why: 'paypal' });
+  await _pendDone(env, id);
+  await _planPaidBack(env, { email, src: 'paypal', sub: id, payment: (of && of.id) || String(r.id || ''), kind, amount: Math.round(back.amount * Math.pow(10, _minorDigits(back.currency))), currency: back.currency, note: { by: 'paypal' } });
+}
+
+/* One message, acted on. `at` is when PayPal wrote it. */
+const _PAYPAL_HEARD = /^(BILLING\.SUBSCRIPTION\.(ACTIVATED|RE-ACTIVATED|CANCELLED|EXPIRED|SUSPENDED|PAYMENT\.FAILED)|PAYMENT\.SALE\.(COMPLETED|DENIED|REFUNDED|REVERSED)|PAYMENT\.CAPTURE\.REFUNDED)$/;
+async function _paypalSays(env, evt, at) {
+  const what = String(evt.event_type || ''), r = evt.resource || {};
+  if (!_PAYPAL_HEARD.test(what)) return;
+  const a = await _paypalAbout(env, what, r), { id, email } = a;
+  if (!email) {
+    /* AMV sells nothing at PayPal outside a subscription, so a payment that names
+       none is somebody else's business. Anything more is a person's to look at. */
+    if (!id && /COMPLETED|DENIED/.test(what)) return audit(env, 'paypal_not_a_plan', { payment: String(r.id || '') });
+    return await _paymentReview(env, evt, 'paypal_owner_unknown', { sub: id, payment: String(r.sale_id || r.id || '') });
+  }
+  const plan = _paypalTierOf(env, a.sub && a.sub.plan_id, a.claimed) || 'plan';
+
+  if (what === 'PAYMENT.SALE.COMPLETED') {
+    const paid = _paypalPayment(r);
+    if (paid.amount) await _recordTxn(env, { id: 'pp_' + paid.id, provider: 'paypal', email, amount: paid.amount, currency: paid.currency, kind: plan, status: 'succeeded', ref: paid.id });
+    /* An old message about an old payment does not pay for today. */
+    const now = _paypalCovers(paid.at || at) ? paid.at || at : _paypalPaidAt(a.sub);
+    return now ? await _paypalPaid(env, a, at, now, what) : audit(env, 'paypal_payment_over', { email, sub: id, payment: paid.id });
+  }
+  if (/ACTIVATED$/.test(what)) {
+    if (!_paypalPaidAt(a.sub)) a.sub = (await _paypalSub(env, id)) || a.sub;      // it may have been taken since this was written
+    const now = _paypalPaidAt(a.sub);
+    return now ? await _paypalPaid(env, a, at, now, what) : audit(env, 'paypal_awaiting_payment', { email, sub: id });
+  }
+  if (/REFUNDED$/.test(what)) return await _paypalBack(env, a, r, 'refund', plan);
+  if (/REVERSED$/.test(what)) return await _paypalBack(env, a, r, 'dispute', plan);
+  if (/CANCELLED$/.test(what) && id) {
+    const ent = await DB.get(env, 'ent', email), now = _paypalPaidAt(a.sub);
+    if (now && !(ent && ent.subId === id)) await _paypalPaid(env, a, at, now, what);      // cancelled before AMV had heard it was paid for
+    /* Nothing more is taken, and what was paid for is kept to its day. */
+    return await _paypalStopped(env, email, id, _paypalPaidTo(a.sub, await DB.get(env, 'ent', email)), at);
+  }
+  if (/CANCELLED$|EXPIRED$/.test(what)) return await setEntitlement(env, email, 'free', { source: 'paypal', canceled: true, eventAt: at, sub: id });
+  /* A payment that failed, or did not clear, does not buy another month: the same
+     rule as a card's. */
+  await _markPastDue(env, email, { provider: 'paypal', event: what, sub: id });
+}
+/* ============================================================
+   MONEY SENT BACK (Dec 22)
+
+   A refund in full and a chargeback both end the plan the money was for. That
+   much was there for cards. Four things around it were wrong:
+
+     THE SUBSCRIPTION WENT ON. AMV took the plan away and left the payment
+     company charging for it, so whoever had been given their money back was
+     charged again a month later. And because it was still alive there, turning
+     renewal off made Stripe report a live subscription, which gave the plan
+     back: a year, refunded and then free.
+
+     ANY CHARGE SENT BACK IN FULL ENDED THE PLAN - an old month's, or the one
+     for a seat added by mistake - while the plan itself was paid for.
+
+     A CHARGEBACK PUTS THE ACCOUNT ON HOLD, and a newer plan on it went on
+     charging somebody who could use none of it.
+
+     A DISPUTE THAT AMV WON gave nothing back once the subscription had ended,
+     though the money for those days had been kept.
+
+   One rule, whoever takes the payment: a plan ends when the payment that pays
+   for it NOW is sent back, and what is not given is not charged for.
+   ============================================================ */
+
+/* What a card payment that was sent back had paid for: '' for the plan as it is
+   now, 'over' for a month or a year that has ended, 'part' for seats added in
+   the middle of one. An invoice nobody can read is taken for the plan's. */
+function _refundSpares(inv) {
+  if (!inv) return '';
+  if (inv.billing_reason === 'subscription_update') return 'part';
+  const end = 1000 * (+((_invoiceLine(inv) || {}).period || {}).end || 0);
+  return end && end <= Date.now() ? 'over' : '';
+}
+
+/* Stop `sub` being charged for, now. Throws when that is not certain: whoever
+   told AMV about the payment then delivers it again, and this runs again. */
+async function _stopCharging(env, { email, src, sub, why }) {
+  let over = false;
+  try {
+    if (src === 'paypal') over = (await _endPaypalSub(env, sub, 'The payment was returned')) !== 'failed';
+    else {
+      const s = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(sub));
+      over = !s || _SUB_STILL_BILLS.indexOf(String(s.status || '')) < 0;
+      if (!over) over = (await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY } })).ok;
+    }
+  } catch (e) { audit(env, 'charging_not_stopped', { email, sub, error: String((e && e.message) || e).slice(0, 160) }); }
+  if (over) { audit(env, 'charging_stopped', { email, sub, by: src, why }); return; }
+  await alertOnce(env, 'not_stopped_' + sub, 'The money for ' + sub + ' of ' + email + ' was sent back and their plan has ended, but ' + (src === 'paypal' ? 'PayPal' : 'Stripe')
+    + ' has not confirmed that it stopped charging them. AMV tries again; end it there now if you can.', 360);
+  throw new Error('the subscription could not be ended');
+}
+
+/* Nothing more is taken for the plan this account has; it goes on to the day it
+   is paid to. */
+async function _planNotRenewed(env, email) {
+  const ent = (await DB.get(env, 'ent', email)) || {}, sub = String(ent.subId || ''), paypal = ent.lastEventSrc === 'paypal';
+  if (!sub || ent.autoRenew === false || !(_planPriceUSD(_planOf(ent), ent.custom) > 0)) return;
+  const out = paypal ? await _paypalCancels(env, email, ent, 'The account is on hold') : await _stripeRenews(env, email, sub, false);
+  if (out.code && out.code !== 'no_subscription') throw new Error('renewal could not be turned off (' + out.code + ')');
+  if (!paypal && !out.code) await _stripeRenewsNoted(env, email, sub, false, out, async () => {});
+  audit(env, 'renewal_stopped_on_hold', { email, sub });
+}
+
+/* The payment that pays for a plan was sent back: `kind` is 'refund' or
+   'dispute', `payment` what it is counted under, once. It is timed now and not
+   when the message was written: what the payment had paid for was just asked, so
+   a message in between cannot outrank it. Every step can be done twice, because a
+   step that fails has the message delivered again. */
+async function _planPaidBack(env, { email, src, sub, payment, kind, amount, currency, note, closed }) {
+  const had = (await DB.get(env, 'ent', email)) || {};
+  const now = await setEntitlement(env, email, 'free', { source: src, [kind === 'dispute' ? 'disputed' : 'refunded']: true, eventAt: Date.now(), ...(sub ? { sub } : {}) });
+  /* It may not speak again: a message from before the money went back, delivered
+     late, gave the plan back - or took over one bought somewhere else since. */
+  if (sub) await _withEnt(env, email, (e) => {
+    const was = (e && e.retiredSubs) || [];
+    if (!e || was.includes(sub)) return null;
+    e.retiredSubs = was.concat(sub).slice(-ENT_MAX_RETIRED);
+    return e;
+  });
+  await _planLeftMove(env, email, sub, 'back');
+  await _onceOrRetry(env, 'plan' + kind, payment, CLAIM_ONCE_TTL_S, async () => {
+    await _abuseRecord(env, email, kind, Object.assign({ chargeId: payment, amount }, note));
+    audit(env, kind === 'dispute' ? 'chargeback' : 'refund', Object.assign({ email, amount, charge: payment }, note));
+    /* Nobody answers a dispute for the owner, and one left alone is lost. */
+    const by = +(note && note.answerBy) || 0;
+    if (kind === 'dispute' && !closed) await alertOnce(env, 'disputed_' + payment, email + ' disputed a payment of ' + _fromMinor(amount, currency) + ' ' + String(currency || 'usd').toUpperCase() + ' at ' + (src === 'paypal' ? 'PayPal' : 'Stripe')
+      + '. Their plan has ended, nothing more is charged and the account is on hold. Answer it there' + (by ? ' by ' + new Date(by).toISOString().slice(0, 10) : '') + ', or the money is lost.', 1440);
+  });
+  /* A charge that does not name its subscription ends the plan the account has. */
+  const stop = sub || (now && now.plan === 'free' && had.lastEventSrc === src ? had.subId : '');
+  if (stop) await _stopCharging(env, { email, src, sub: stop, why: kind });
+  if (((await DB.get(env, 'ent', email)) || {}).blocked) await _planNotRenewed(env, email);
+}
+
+/* A DISPUTE THAT AMV WON, or a question from the bank that never became one: the
+   money was kept, so the days it paid for are given back - to their end and no
+   further, because the subscription ended with the dispute. */
+async function _disputeKept(env, { email, sub, outcome }) {
+  await _planLeftMove(env, email, sub, 'credited');
+  const truth = await _stripeSubTruth(env, sub);
+  const live = truth.plan !== 'free', left = !live && truth.was !== 'free' && truth.end > Date.now();
+  if (!live && !left) return audit(env, 'dispute_won_nothing_live', { email, sub, status: truth.status });
+  await _withEnt(env, email, (e) => { if (!e || !(e.retiredSubs || []).includes(sub)) return null; e.retiredSubs = e.retiredSubs.filter(x => x !== sub); return e; });
+  await setEntitlement(env, email, live ? truth.plan : truth.was, Object.assign({ source: 'stripe', sub, eventAt: Date.now(), periodAt: truth.periodAt, custom: truth.custom, reinstated: 'dispute_' + outcome },
+    left ? { autoRenew: false, renewsAt: truth.end, endsThen: true } : {}));
+  audit(env, 'dispute_won_reinstated', { email, plan: live ? truth.plan : truth.was, sub, until: left ? truth.end : 0 });
+}
+/* The hold a dispute put on the account, once it is settled. Lifted when AMV kept
+   the money and nothing else is open or lost, so that what was paid for can be
+   used. Buying again still waits for a person - unless the bank only asked, which
+   was never a chargeback. */
+async function _disputeSettled(env, email, id, outcome) {
+  const kept = outcome === 'won' || outcome === 'warning_closed';
+  let lift = false;
+  await _withKind(env, 'abuse', email, (r) => {
+    if (!r) return null;
+    r.open = (r.open || []).filter(x => x !== id);
+    if (outcome === 'lost') r.lost = (+r.lost || 0) + 1;
+    if (outcome === 'warning_closed') r.disputes = Math.max(0, (+r.disputes || 0) - 1);
+    r.events = (r.events || []).concat({ kind: 'dispute_' + outcome, at: Date.now(), dispute: id }).slice(-50);
+    lift = kept && !r.open.length && !r.lost;
+    if (lift && r.blockedReason === 'chargeback' && r.disputes < ABUSE_DISPUTE_BLOCK) { r.blocked = false; r.clearedAt = Date.now(); }
+    return r;
+  });
+  if (!lift) return;
+  await _withEnt(env, email, (e) => {
+    if (!e || e.blockedReason !== 'chargeback') return null;
+    delete e.blocked; delete e.blockedReason; delete e.blockedAt;
+    return e;
+  });
+  audit(env, 'hold_lifted', { email, dispute: id, outcome });
 }
 /* =====================================================================
    MARKETPLACE (auditor #12) - community template store.
@@ -43690,6 +44053,47 @@ async function _planPricesCached(env) {
   _planPricesFlight = { key, p };
   try { return await p; } finally { if (_planPricesFlight && _planPricesFlight.p === p) _planPricesFlight = null; }
 }
+/* THE PLANS PAYPAL SELLS HERE (Dec 22), { pro: { amount, currency, exp } } or null.
+   Its keys were enough to call it ready, and nothing on the page led to it. Now it is
+   offered, and only where it is right from end to end:
+     - its keys, a plan of its own for the tier, and the webhook: without that one a
+       payment is taken and no plan ever starts;
+     - it charges by the month, with nothing before it and no end, exactly the price
+       the page shows. That number lives in PayPal, so it is read from there: somebody
+       agrees to one amount and is charged that one. Where they differ it is not
+       offered and the owner is told;
+     - AMV is not adding tax. PayPal has one rate for everybody and cannot work out a
+       buyer's, so with tax on, every sale through it would leave the owner owing it.
+   Kept for an hour, under the ids it was read for. */
+const PAYPAL_PLANS_TTL_S = 3600;
+function _paypalPrice(p) {
+  const cycles = (p && p.billing_cycles) || [], c = cycles[0] || {}, f = c.frequency || {}, m = (c.pricing_scheme || {}).fixed_price || {}, tax = p && p.taxes;
+  if (!p || p.status !== 'ACTIVE' || cycles.length !== 1 || c.tenure_type !== 'REGULAR' || f.interval_unit !== 'MONTH' || (+f.interval_count || 1) !== 1 || +c.total_cycles) return null;
+  if (+(((p.payment_preferences || {}).setup_fee || {}).value) > 0 || (tax && +tax.percentage > 0 && tax.inclusive !== true)) return null;
+  const currency = String(m.currency_code || '').toLowerCase(), exp = _curExp(currency), amount = Math.round(+m.value * Math.pow(10, exp || 0));
+  return exp !== null && amount > 0 ? { amount, currency, exp } : null;
+}
+async function _paypalPlans(env) {
+  const ids = [['pro', env.PAYPAL_PLAN_PRO], ['elite', env.PAYPAL_PLAN_ELITE], ['ultra', env.PAYPAL_PLAN_ULTRA]].filter(x => x[1]);
+  if (!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET && env.PAYPAL_WEBHOOK_ID) || !ids.length || _taxOn(env)) return null;
+  const key = 'cfg:paypalplans:' + (env.PAYPAL_MODE === 'live' ? 'live' : 'test') + ':' + ids.map(x => x.join('=')).join(',');
+  let have = null;
+  try { have = JSON.parse((await env.AMV_KV.get(key)) || 'null'); } catch (e) { /* an unreadable copy is read again from PayPal below */ }
+  if (!have) {
+    have = {};
+    for (const [plan, id] of ids) { const price = _paypalPrice(await _paypalGet(env, 'v1/billing/plans/' + encodeURIComponent(id))); if (price) have[plan] = price; }
+    await env.AMV_KV.put(key, JSON.stringify(have), { expirationTtl: PAYPAL_PLANS_TTL_S });
+  }
+  const shown = (await _planPricesCached(env)) || {}, out = {};
+  for (const [plan] of ids) {
+    const pays = have[plan], says = (shown[plan] || {}).month || { amount: Math.round(_planPriceUSD(plan) * 100), currency: 'usd', exp: 2 };
+    if (pays && pays.amount === says.amount && pays.currency === says.currency) { out[plan] = pays; continue; }
+    const say = (p) => (p.amount / Math.pow(10, p.exp)).toFixed(p.exp) + ' ' + p.currency.toUpperCase();
+    await alertOnce(env, 'paypal_price_' + plan, 'PayPal is not offered for ' + plan + ': ' + (pays ? 'its plan there charges ' + say(pays) + ' a month and the page says ' + say(says) : 'its plan there is missing, switched off, or is not a plain monthly price')
+      + '. Make one in PayPal for ' + say(says) + ' a month, with no trial, no setup fee and no tax, and put its id in PAYPAL_PLAN_' + plan.toUpperCase() + '.', 1440);
+  }
+  return Object.keys(out).length ? out : null;
+}
 async function publicConfig(request, env) {
   /* Unauthenticated by necessity - it is read before anybody has an account -
      so it is bounded per IP like the other open endpoints. */
@@ -43716,6 +44120,12 @@ async function publicConfig(request, env) {
     const prices = await _planPricesCached(env);
     if (prices) out.planPrices = prices;
   }catch(e){}
+  /* Which plans can be paid for with PayPal. In its sandbox only the owner may
+     (_buyerRefused), so the page is told and shows it to nobody else. */
+  try{
+    const pp = await _paypalPlans(env);
+    if (pp) out.paypal = { plans: Object.keys(pp), test: env.PAYPAL_MODE !== 'live' };
+  }catch(e){ /* PayPal could not be asked: not offered now, asked again on the next read */ }
   for (const [field, secret] of PUBLIC_CONFIG_KEYS) {
     const v = String((env && env[secret]) || '').trim();
     if (v) out[field] = v;
@@ -44022,7 +44432,9 @@ function _readinessReport(env, seen) {
       turnsOn: 'Correct links in every email, invite links, and shared conversation URLs.',
       how: put('APP_URL') },
     { id: 'payments', name: 'Payments', blocking: false, on: _has(env, 'STRIPE_SECRET_KEY'),
-      turnsOn: 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
+      turnsOn: _has(env, 'STRIPE_SECRET_KEY') && _payTesting(env, 'stripe')
+        ? 'These are TEST keys. No real money is taken, so only the owner can buy: signed in at OWNER_EMAIL, with that address confirmed. Everybody else is told payments are not open yet. Put in the live keys when you are ready to sell.'
+        : 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
       how: put('STRIPE_SECRET_KEY') },
     { id: 'paymentsInPage', name: 'Payment step inside AMV', blocking: false, on: _has(env, 'STRIPE_PUBLISHABLE_KEY'),
       turnsOn: 'Continue to payment shows Stripe’s secure checkout inside AMV’s own page - card details go into Stripe’s frame, never to AMV - with every method your Stripe account has switched on. Without it, payment opens Stripe’s own page instead.',
@@ -44228,7 +44640,7 @@ function _readinessReport(env, seen) {
 
     { id: 'paypal', name: 'PayPal', blocking: false,
       on: _has(env, 'PAYPAL_CLIENT_ID') && _has(env, 'PAYPAL_SECRET'),
-      turnsOn: 'A second way to pay, for people who will not hand over a card. Needs an app in the PayPal developer dashboard; both halves, or the checkout says PayPal is not set up rather than opening a flow that fails.',
+      turnsOn: 'A second way to pay, for people who will not hand over a card: \u201cPay with PayPal\u201d on the plan page, by the month. Needs an app in the PayPal developer dashboard. The button is there only when it would work from end to end: both of these, the plan ids and the webhook below, PayPal plans that charge exactly what the page shows, and STRIPE_TAX off, because PayPal cannot work out each buyer\u2019s tax.',
       how: put('PAYPAL_CLIENT_ID') + ' and ' + put('PAYPAL_SECRET') },
 
     { id: 'paypalPlans', name: 'PayPal plan ids', blocking: false,
@@ -44257,7 +44669,7 @@ function _readinessReport(env, seen) {
       on: String((env && env.PAYPAL_MODE) || '') === 'live',
       turnsOn: String((env && env.PAYPAL_MODE) || '') === 'live'
         ? 'PayPal is pointed at the live API. Real money moves.'
-        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives. Set it to live when you are ready to be paid - only after the webhook above is verified.',
+        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives, so only the owner can start one. Set it to live when you are ready to be paid - only after the webhook above is verified.',
       how: put('PAYPAL_MODE', 'live') },
 
     { id: 'speech', name: 'Voice: hearing audio and speaking answers', blocking: false,
@@ -44482,7 +44894,7 @@ function _readinessReport(env, seen) {
     stripePriceFamily: 'Taking money',
     stripeTax: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
-    paypalHook: 'Taking money', paypalLive: 'Taking money',
+    paypalHook: 'Taking money', paypalLive: 'Taking money', payTestOpen: 'Taking money',
     email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
@@ -44516,6 +44928,8 @@ function _readinessReport(env, seen) {
        price id has been replaced; until then there is nothing to keep. */
     { id: 'legacyPrices', name: 'Prices people already pay (Stripe)', env: 'STRIPE_PRICE_LEGACY', set: _has(env, 'STRIPE_PRICE_LEGACY'),
       effect: 'A price in Stripe cannot change its amount, so a new price is a new id. When you replace a plan\u2019s price id, put the old one here as plan=price_id (several separated by commas, e.g. pro=price_123,elite=price_456): those subscriptions go on renewing at the price they signed up at, with the plan they pay for. Unset, nothing is kept - and a subscription on a replaced price would renew without its plan.' },
+    { id: 'payTestOpen', name: 'Anybody may pay with test money', env: 'PAY_TEST_OPEN', set: String((env && env.PAY_TEST_OPEN) || '') === '1',
+      effect: 'For a staging copy only. With test payment keys only the owner can start a payment, because the test card is one everybody knows; this lets everybody. Never set it on the real site.' },
     { id: 'legacyPaypal', name: 'Prices people already pay (PayPal)', env: 'PAYPAL_PLAN_LEGACY', set: _has(env, 'PAYPAL_PLAN_LEGACY'),
       effect: 'The same for PayPal billing plans: tier=P-... pairs, commas between, for plans you have replaced with new ones.' },
     { id: 'publicApiUrl', name: 'Unsubscribe links: this Worker\u2019s public address', env: 'PUBLIC_API_URL', set: _has(env, 'PUBLIC_API_URL'),
@@ -45288,7 +45702,11 @@ async function paypalSubscribe(request, env) {
   const planId = PLAN_IDS[plan];
   if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
   { const no = _seatCovers(user, plan); if (no) return no; }
-  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
+  /* The same answer the page was given (_paypalPlans): set up from end to end, and
+     charging what the page says. */
+  let sells = null;
+  try { sells = await _paypalPlans(env); } catch (e) { return json({ error: 'PayPal could not be reached, so nothing was started and nothing has been charged. Try again in a moment.', code: 'unreachable' }, 502); }
+  if (!planId || !sells || !sells[plan]) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
   /* AFTER everything above that can only end in no, on purpose. If this deployment cannot take a
      payment at all, "confirm your age" asks somebody for their birth year
      under false pretences - they answer, and only then find out there is no
@@ -45302,10 +45720,7 @@ async function paypalSubscribe(request, env) {
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
      renewing. 428 says "answer this first"; 403 is the actual no. */
-  {
-    const ageBad = await _moneyAgeGate(env, user.email);
-    if (ageBad) return json(ageBad, ageBad.code === 'age_required' ? 428 : 403);
-  }
+  { const no = await _buyerRefused(env, user, 'paypal'); if (no) return no; }
   /* The same bound the card path has had all along, for the same reason: one
      account hammering this burns AMV's rate limit at PayPal, and the people
      who then cannot check out are everybody else. It was missing here because
@@ -45364,88 +45779,7 @@ async function paypalWebhook(request, env, ctx) {
      plan, free. */
   const evtAt = Date.parse(evt.create_time || evt.resource?.create_time || '') || Date.now();
   try {
-    const custom = evt.resource?.custom_id || '';
-    const [email, claimedPlan] = custom.split('|');
-    /* AMV-007: which PayPal subscription this event is about. A subscription
-       event IS the subscription; a sale names the agreement it was taken under.
-       A refund of a one-off capture names neither, and correctly makes no
-       ownership claim. */
-    const ppSub = evt.resource?.billing_agreement_id
-               || (/^BILLING\.SUBSCRIPTION\./.test(evt.event_type || '') ? (evt.resource?.id || '') : '')
-               || '';
-    if (evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' && ppSub) {
-      /* Nothing more is taken, and what was paid for is kept to its day. */
-      if (email) await _paypalStopped(env, email.toLowerCase(), ppSub, _paypalPaidTo(evt.resource, await DB.get(env, 'ent', email.toLowerCase())), evtAt);
-    } else if (evt.event_type === 'PAYMENT.CAPTURE.REFUNDED' || evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED'
-        || evt.event_type === 'BILLING.SUBSCRIPTION.EXPIRED') {
-      if (email) await setEntitlement(env, email.toLowerCase(), 'free', { source: 'paypal', canceled: true, eventAt: evtAt, sub: ppSub });
-    } else if (evt.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED'
-            || evt.event_type === 'BILLING.SUBSCRIPTION.SUSPENDED') {
-      // Same rule as Stripe: a failed payment does not buy another month.
-      if (email) await _markPastDue(env, email.toLowerCase(), { provider: 'paypal', event: evt.event_type, sub: ppSub });
-    } else if (evt.event_type === 'BILLING.SUBSCRIPTION.ACTIVATED'
-            || evt.event_type === 'BILLING.SUBSCRIPTION.RE-ACTIVATED'
-            || evt.event_type === 'PAYMENT.SALE.COMPLETED') {
-      /* THE PLAN THEY PAID FOR, WHICH NOTHING HERE USED TO GRANT.
-
-         This branch called _clearPastDue and stopped. _clearPastDue returns
-         immediately when there is no pastDueSince - which is the state every
-         NEW subscriber is in - so activation did nothing at all. The only
-         setEntitlement on this whole path set the plan to 'free', on
-         cancellation. custom_id has carried the tier since the day it was
-         written and the line above discarded it.
-
-         So PayPal took a recurring payment, every month, and the customer
-         stayed on the free plan. Nothing errored, nothing was logged, and the
-         one thing that would have caught it - somebody paying by PayPal - is
-         not something the tests did. It is the worst shape a defect can have
-         in this product: money in, nothing out, silently.
-
-         The tier is taken from the plan PayPal is ACTUALLY billing wherever
-         that is knowable, and only falls back to the echoed custom_id. Both
-         arrive inside a signature-verified webhook, but one of them is what
-         the customer is being charged for and the other is what a client
-         claimed at checkout time - and if they ever disagree, the charge is
-         the truth. */
-      const em = String(email || '').toLowerCase();
-      if (em) {
-        const tier = _paypalTierOf(env, evt.resource?.plan_id, claimedPlan);
-        if (tier) {
-          const cur = await DB.get(env, 'ent', em);
-          /* renewedAt moves on every successful payment, so the renewal sweep
-             sees a live subscription rather than revoking one that is being
-             paid for. */
-          /* Paid by something else until now: this subscription takes the plan
-             over, or the end of the old one would end what this one pays for. */
-          if (!cur || cur.plan !== tier || cur.pastDueSince || (ppSub && cur.subId !== ppSub)) {
-            await setEntitlement(env, em, tier, Object.assign({ source: 'paypal', eventAt: evtAt, sub: ppSub }, _paypalRenews(evt.resource, evtAt)));
-          } else {
-            /* AMV-202: a renewal touch-up is still an entitlement write, and a
-               webhook is exactly when another one is likely to be in flight. */
-            await _withEnt(env, em, (rec) => {
-              if (!rec) return null;
-              rec.renewedAt = Date.now();
-              delete rec.pastDueSince;
-              if (rec.autoRenew !== false) Object.assign(rec, _paypalRenews(evt.resource, evtAt));      // a late message never revives a cancelled one
-            });
-          }
-          audit(env, 'paypal_grant', { email: em, plan: tier, event: evt.event_type });
-        } else {
-          /* Paid, and AMV cannot tell what for. Never guess a tier - guessing
-             high gives away product and guessing low shortchanges somebody who
-             paid. It is a real failure and it needs a human. */
-          audit(env, 'paypal_unmapped_plan', { email: em, planId: evt.resource?.plan_id || '', claimed: claimedPlan || '' });
-          try { await alertOnce(env, 'paypal_unmapped',
-            'A PayPal payment arrived for a plan AMV cannot map to a tier (plan_id: '
-            + (evt.resource?.plan_id || 'none') + '). The customer has PAID and has NOT been granted anything. '
-            + 'Check PAYPAL_PLAN_PRO / _ELITE / _ULTRA match the billing plans in PayPal.', 5); } catch (_) {}
-        }
-        await _clearPastDue(env, em, ppSub);
-        /* Finished the normal way, so the sweep has nothing to chase. The id is
-           the subscription's, which is what _pendStart recorded. */
-        await _pendDone(env, evt.resource?.id || '');
-      }
-    }
+    await _paypalSays(env, evt, evtAt);          // 50d-paypal-events.js
   } catch (e) {
     audit(env, 'webhook_error', { kind: 'paypal', msg: String(e.message).slice(0, 120) });
     /* AMV-008: RELEASING THE CLAIM IS HALF OF A RETRY. THE STATUS IS THE OTHER.
@@ -50797,7 +51131,14 @@ async function _libEraseAll(env, email){
 
    Double presses, two tabs, a retry after a timeout: every refund of an
    invoice carries the idempotency key amv-refund-<invoice>, so Stripe returns
-   the same refund rather than a second one. */
+   the same refund rather than a second one.
+
+   WHOEVER PAYS, AND ALL OF WHAT THEY PAID (Dec 22). Three things were wrong the
+   moment a team could change its seats: the newest payment was taken for the
+   plan's, so a team that added one seat and pressed Refund got that seat's money
+   back and lost the whole plan; a team's owner and a family's payer were told
+   that whoever pays could ask, which is themselves; and credit that had paid part
+   of a charge was not given back with the rest. */
 const REFUND_DAYS = 14;
 const REFUND_LIGHT_USE = 0.20;
 const REFUND_AUTO_EVERY_MS = 365 * 86400000;
@@ -50805,46 +51146,60 @@ const REFUND_REASON_MAX = 1000;
 
 function _stripeAuth(env){ return { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` }; }
 
-/* The latest PAID charge of this account's own plan subscription, from
-   Stripe - with everything needed to refund it. { inv } or { code, error }. */
+/* What paid for this account's plan as it is now, from Stripe: the payment for its
+   month or year, and any for seats added since. { inv } with everything needed to
+   send it back - `pays`, newest first, so the plan's own is last - or { code, error }. */
 async function _refundLatestCharge(env, email){
   const ent = (await DB.get(env, 'ent', email)) || {};
   const subId = String(ent.subId || '');
   if (!subId) return { code: 'no_subscription', error: 'There is no plan charge on this account to refund.' };
+  if (ent.lastEventSrc === 'paypal') return await _refundPaypalCharge(env, email, subId);
   const custId = await env.AMV_KV.get(`stripecust:${email}`);
   const q = 'https://api.stripe.com/v1/invoices?subscription=' + encodeURIComponent(subId)
-          + '&status=paid&limit=1&expand[]=data.payments';
+          + '&status=paid&limit=30&expand[]=data.payments';
   const r = await fetchDeadline(q, { headers: _stripeAuth(env) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) return { code: 'stripe_error', error: (d.error && d.error.message) || 'Stripe could not be reached.' };
-  const inv = (d.data || [])[0];
-  if (!inv) return { code: 'no_charge', error: 'There is no paid plan charge on this account to refund.' };
-  const owner = typeof inv.customer === 'string' ? inv.customer : (inv.customer && inv.customer.id) || '';
+  const all = (d.data || []).filter(Boolean), at = all.findIndex(i => i.billing_reason !== 'subscription_update');
+  const set = at < 0 ? all.slice(-1) : all.slice(0, at + 1), main = set[set.length - 1];
+  if (!main) return { code: 'no_charge', error: 'There is no paid plan charge on this account to refund.' };
+  const owner = _stripeId(main.customer);
   if (custId && owner && owner !== custId) {
     audit(env, 'refund_customer_mismatch', { email, sub: subId, expected: custId, got: owner });
     return { code: 'forbidden', error: 'That charge does not belong to this account.' };
   }
-  /* The payment behind the invoice, in whichever shape this Stripe account's
-     API version gives it: the invoice's own charge or payment intent, or its
-     payments list. */
-  const pay = ((inv.payments && inv.payments.data) || [])[0];
-  const payPi = pay && pay.payment && (pay.payment.payment_intent || '');
-  const charge = typeof inv.charge === 'string' ? inv.charge : '';
-  const pi = typeof inv.payment_intent === 'string' ? inv.payment_intent : (typeof payPi === 'string' ? payPi : '');
-  if (!charge && !pi) return { code: 'stripe_error', error: 'Stripe did not say which payment this charge was.' };
-  const paidAt = 1000 * (+(inv.status_transitions && inv.status_transitions.paid_at) || +inv.created || 0);
-  return { inv: { id: String(inv.id || ''), subId, charge, pi, paidAt,
-    amount: +inv.amount_paid || 0, currency: String(inv.currency || 'usd').toLowerCase() } };
+  const pays = [];
+  for (const inv of set) {
+    /* The payment behind the invoice, in whichever shape this Stripe account's
+       API version gives it: the invoice's own charge or payment intent, or its
+       payments list. */
+    const amount = +inv.amount_paid || 0, charge = typeof inv.charge === 'string' ? inv.charge : '', pi = _invoicePI(inv);
+    if (amount > 0 && !charge && !pi) return { code: 'stripe_error', error: 'Stripe did not say which payment this charge was.' };
+    /* A balance below zero is credit, and what an invoice used of it is how far it came up. */
+    const credit = Math.max(0, Math.min(0, +inv.ending_balance || 0) - Math.min(0, +inv.starting_balance || 0));
+    if (amount > 0 || credit > 0 || inv === main) pays.push({ id: String(inv.id || ''), charge, pi, amount, credit });
+  }
+  const last = pays[pays.length - 1], sum = (k) => pays.reduce((n, p) => n + p[k], 0);
+  return { inv: { id: last.id, subId, cust: owner || custId || '', charge: last.charge, pi: last.pi, pays,
+    paidAt: 1000 * (+(main.status_transitions && main.status_transitions.paid_at) || +main.created || 0),
+    amount: sum('amount'), credit: sum('credit'), currency: String(main.currency || 'usd').toLowerCase() } };
+}
+/* The same from PayPal, which AMV reads and does not send back: a refund there is
+   made by the owner in PayPal, and the plan ends when PayPal says it was. */
+async function _refundPaypalCharge(env, email, subId){
+  let sub;
+  try { sub = await _paypalSub(env, subId); } catch (e) { return { code: 'paypal_error', error: 'PayPal could not be reached.' }; }
+  const paid = ((sub && sub.billing_info) || {}).last_payment, owner = _paypalNamed(sub && sub.custom_id).email, back = _paypalSum(paid && paid.amount), paidAt = Date.parse((paid && paid.time) || '') || 0;
+  if (!paidAt || !(back.amount > 0) || (owner && owner !== email)) return { code: 'no_charge', error: 'There is no paid plan charge on this account to refund.' };
+  const currency = back.currency.toLowerCase(), amount = Math.round(back.amount * Math.pow(10, _minorDigits(currency)));
+  return { inv: { id: _paypalChargeId(subId, paidAt), src: 'paypal', subId, charge: '', pi: '', pays: [], paidAt, amount, credit: 0, currency } };
 }
 
 /* How much of what the plan includes has been used this period, 0..1+, from
    the server's own cost counter - the same one the plan's ceiling reads. */
-async function _refundUsedShare(env, user){
-  const ceiling = _monthlyCeilingUSD(user);
-  if (!(ceiling > 0)) return 0;
-  const name = `cost:${user.billingSubject || user.email}:${_periodKeyOf(user)}`;
-  const used = +((await counter(env, name, { op: 'get' })).value || 0);
-  return used / ceiling;
+async function _refundUsedShare(env, email, ent){
+  const m = await _planMeter(env, email, ent, Date.now());
+  return m.cap > 0 ? (+((await counter(env, m.key, { op: 'get' })).value) || 0) / m.cap : 0;
 }
 
 /* THE ONCE-A-YEAR LIMIT OUTLIVES THE ACCOUNT (owner, Nov 24: "do anything
@@ -50907,11 +51262,16 @@ async function _refundMarks(env, email, inv){
 
 /* Everything the screen needs to say, and the server needs to decide. */
 async function _refundState(env, user){
-  if (!env.STRIPE_SECRET_KEY)
+  const ent = (await DB.get(env, 'ent', user.email)) || {};
+  if (!(ent.lastEventSrc === 'paypal' ? env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET : env.STRIPE_SECRET_KEY))
     return { code: 'needs_service', error: 'Payments are not connected on this deployment, so there is nothing to refund here.' };
-  /* A team member's plan is the team's; only whoever pays can ask for it back. */
-  if (user.billingSubject && user.billingSubject !== user.email)
-    return { code: 'team_member', error: 'Your plan is paid for by your team. The team owner can ask for a refund.' };
+  /* A seat is the team's and a place in a family is the family's: only whoever pays
+     can ask for it back. Paying is a plan of one's own, which a team's owner, a
+     family's payer and a member who also bought one all have. */
+  const from = String(user.billingSubject || ''), own = _planPriceUSD(_planOf(ent), ent.custom) > 0 || !!ent.pastDueSince;
+  if (!own && from && from !== user.email)
+    return from.startsWith('family:') ? { code: 'family_member', error: 'Your plan is paid for by your family. Whoever pays for it can ask for a refund.' }
+      : { code: 'team_member', error: 'Your plan is paid for by your team. The team owner can ask for a refund.' };
   const c = await _refundLatestCharge(env, user.email);
   if (c.code) return c;
   const inv = c.inv;
@@ -50919,9 +51279,10 @@ async function _refundState(env, user){
   const done = await DB.get(env, 'refunddone', inv.id);
   const last = await DB.get(env, 'refundauto', user.email);
   const answered = await DB.get(env, 'refundlast', user.email);
-  const share = await _refundUsedShare(env, user);
+  const share = await _refundUsedShare(env, user.email, ent);
   const age = Date.now() - inv.paidAt;
   const why = [];
+  if (inv.src === 'paypal') why.push('paypal');
   if (done) why.push('already_refunded');
   if (!(inv.amount > 0)) why.push('nothing_paid');
   if (age > REFUND_DAYS * 86400000) why.push('over_14_days');
@@ -50941,6 +51302,10 @@ async function _refundState(env, user){
       auto: why.length === 0,
       why,
       charge: { amount: _fromMinor(inv.amount, inv.currency), currency: inv.currency.toUpperCase(), paidAt: inv.paidAt },
+      /* Credit that paid part of it goes back as credit, not to the card; and how
+         many people lose the plan with it. */
+      credit: inv.credit ? { amount: _fromMinor(inv.credit, inv.currency), currency: inv.currency.toUpperCase() } : null,
+      people: ent.plan === 'team' || ent.plan === 'family' ? await _refundPeople(env, user.email, ent) : 1,
       daysLeft: Math.max(0, Math.ceil((REFUND_DAYS * 86400000 - age) / 86400000)),
       usedPercent: Math.round(Math.min(1, share) * 100),
       refunded: !!done,
@@ -50952,9 +51317,48 @@ async function _refundState(env, user){
   };
 }
 
+/* How many people are on the plan that would end. */
+async function _refundPeople(env, email, ent){
+  const g = ent.plan === 'team' ? await DB.get(env, 'team', String(ent.teamId || '')) : await DB.get(env, 'fam', email);
+  return Math.max(1, ((g && g.members) || []).length);
+}
+
+/* Send back everything that paid for the plan: seats first and the plan's own
+   payment last, so that whatever stops halfway has ended nothing, and pressing
+   again finishes it. Returns { refund } for all of it, or { code, error }. */
+async function _refundAtStripe(env, inv, email, why){
+  let all = null, had = 0;
+  const pays = (inv.pays || []).filter(p => p.amount > 0);
+  /* All of it was paid with credit: there is none to send to a card. */
+  if (!pays.length && inv.credit > 0) return { refund: { id: '', status: 'succeeded', amount: 0, currency: inv.currency.toUpperCase() } };
+  for (const p of pays.length ? pays : [inv]) {
+    const r = await _refundOneAtStripe(env, Object.assign({ currency: inv.currency }, p), email, why);
+    if (r.code === 'already_refunded') { had++; continue; }
+    if (r.code) return all || had ? Object.assign(r, { why: r.error, error: 'Part of the money was sent back and the rest was not. Your plan has not changed. Try again to finish it.' }) : r;
+    all = all ? Object.assign(r.refund, { amount: _moneyRound(all.amount + r.refund.amount, inv.currency), status: all.status === 'pending' ? 'pending' : r.refund.status }) : r.refund;
+  }
+  return all ? { refund: all } : { code: 'already_refunded', error: 'This charge has already been refunded.' };
+}
+/* Credit that had paid part of it, back on the account's balance at Stripe: the
+   card is only ever given what the card paid. Returns what went back, in the
+   smallest unit; what could not is the owner's to put right, and they are told. */
+async function _refundCredit(env, email, inv){
+  let back = 0;
+  for (const p of inv.pays || []) {
+    if (!(p.credit > 0)) continue;
+    try { await _balanceMove(env, inv.cust, -p.credit, inv.currency, 'refund-' + p.id, 'Credit used on a payment that was sent back'); back += p.credit; }
+    catch (e) {
+      audit(env, 'refund_credit_failed', { email, invoice: p.id, minor: p.credit, currency: inv.currency, error: String((e && e.message) || e).slice(0, 160) });
+      await alertOnce(env, 'refund_credit_' + p.id, 'The refund for ' + email + ' went through, but the ' + _fromMinor(p.credit, inv.currency) + ' ' + inv.currency.toUpperCase()
+        + ' of credit used on ' + p.id + ' could not be put back. Add it to their balance in Stripe.', 1440);
+    }
+  }
+  if (back) audit(env, 'refund_credit_back', { email, invoice: inv.id, minor: back, currency: inv.currency });
+  return back;
+}
 /* Refund one invoice's payment at Stripe and read the refund back. Returns
    { refund } with Stripe's own status, or { code, error }. */
-async function _refundAtStripe(env, inv, email, why){
+async function _refundOneAtStripe(env, inv, email, why){
   const body = new URLSearchParams({ reason: 'requested_by_customer',
     'metadata[email]': email, 'metadata[invoice]': inv.id, 'metadata[why]': why });
   if (inv.charge) body.set('charge', inv.charge); else body.set('payment_intent', inv.pi);
@@ -51043,10 +51447,11 @@ async function billingRefund(request, env){
         error: 'This charge cannot be refunded automatically. You can ask for a refund instead, and it will be looked at.' }, 400);
     const r = await _refundAtStripe(env, s.inv, user.email, 'auto');
     if (r.code) {
-      audit(env, 'refund_failed', { email: user.email, invoice: s.inv.id, code: r.code });
+      audit(env, 'refund_failed', { email: user.email, invoice: s.inv.id, code: r.code, why: String(r.why || r.error || '').slice(0, 160) });
       return json({ ok: false, code: r.code, error: r.error }, r.code === 'already_refunded' ? 409 : 502);
     }
     await DB.put(env, 'refunddone', s.inv.id, { at: Date.now(), email: user.email, refund: r.refund.id, why: 'auto' });
+    const credit = await _refundCredit(env, user.email, s.inv);
     await DB.put(env, 'refundauto', user.email, { at: Date.now(), invoice: s.inv.id });
     /* The marks that survive the account (above). A failure to write one is
        loud, not silent: the refund has happened and the limit is weaker. */
@@ -51057,7 +51462,7 @@ async function billingRefund(request, env){
     const atStripe = await _refundEndPlan(env, user.email, s.inv.subId, 'auto');
     audit(env, 'refund_auto', { email: user.email, invoice: s.inv.id, refund: r.refund.id, amount: r.refund.amount, currency: r.refund.currency, status: r.refund.status });
     await _userEvent(env, request, user.email, 'refund_auto', { amount: r.refund.amount, currency: r.refund.currency });
-    return json({ ok: true, refund: r.refund, planEnded: true, endedAtStripe: atStripe });
+    return json({ ok: true, refund: r.refund, credit: credit ? { amount: _fromMinor(credit, s.inv.currency), currency: s.inv.currency.toUpperCase() } : null, planEnded: true, endedAtStripe: atStripe });
   }
 
   /* A request. One open at a time; asking again returns the one already open. */
@@ -51068,6 +51473,7 @@ async function billingRefund(request, env){
   const id = 'rr_' + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
   const rec = { id, email: user.email, at: Date.now(), status: 'open', reason,
     invoice: s.inv.id, subId: s.inv.subId, charge: s.inv.charge, pi: s.inv.pi, amount: s.inv.amount, currency: s.inv.currency,
+    src: s.inv.src || 'stripe', cust: s.inv.cust || '', pays: s.inv.pays, credit: s.inv.credit,
     paidAt: s.inv.paidAt, usedPercent: s.state.usedPercent, why: s.state.why };
   await DB.put(env, 'refundreq', id, rec);
   await DB.put(env, 'refundopen', user.email, { id, at: rec.at });
@@ -51087,7 +51493,7 @@ async function adminRefunds(request, env){
     .sort((a, b) => ((a.status === 'open') === (b.status === 'open') ? (b.at || 0) - (a.at || 0) : (a.status === 'open' ? -1 : 1)))
     .map(r => ({ id: r.id, email: r.email, at: r.at, status: r.status, reason: r.reason, usedPercent: r.usedPercent,
       amount: _fromMinor(r.amount, r.currency), currency: String(r.currency || 'usd').toUpperCase(), paidAt: r.paidAt,
-      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.invoice || '' }));
+      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.src === 'paypal' ? '' : r.invoice || '', byHand: r.src === 'paypal' && r.status === 'open' ? _refundByHand(r) : '' }));
   /* WHAT THE OWNER SEES BEFORE SAYING YES (Build 26 audit A220): for an open
      request, the earlier refunds on the same account - the automatic one and
      every decided request - so a second refund to one person is never
@@ -51107,10 +51513,12 @@ async function adminRefunds(request, env){
   return json({ ok: true, requests: rows, truncated: !!truncated, unreadable: unreadable || 0 });
 }
 
+/* How the owner answers one that was paid through PayPal. */
+const _refundByHand = (rec) => 'This was paid through PayPal, so send it back there: open the payment of ' + _fromMinor(rec.amount, rec.currency) + ' ' + String(rec.currency || 'usd').toUpperCase()
+  + ' made on ' + new Date(rec.paidAt).toISOString().slice(0, 10) + ' for ' + rec.email + ' (subscription ' + rec.subId + ') and press Refund. The plan ends and this request closes by themselves.';
 /* POST /v1/admin/refunds/decide { id, approve } */
 async function adminRefundDecide(request, env){
   { const g = await _adminGate(request, env, 'write', 20, 200); if (g) return g; }
-  if (!env.STRIPE_SECRET_KEY) return json({ error: 'Payments are not connected on this deployment.', code: 'needs_service' }, 503);
   let body = {};
   try { body = await request.json(); } catch (e) { /* refused below */ }
   const id = String((body && body.id) || '');
@@ -51128,24 +51536,42 @@ async function adminRefundDecide(request, env){
     audit(env, 'refund_declined', { id, email: rec.email });
     return json({ ok: true, status: 'declined' });
   }
-  const inv = { id: rec.invoice, subId: rec.subId, charge: rec.charge, pi: rec.pi, amount: rec.amount, currency: rec.currency };
+  /* PayPal's is made there. This closes, and the plan ends, when PayPal says it was
+     (_refundAnswered, from 50d-paypal-events.js). */
+  if (rec.src === 'paypal') return json({ error: _refundByHand(rec), code: 'by_hand' }, 409);
+  if (!env.STRIPE_SECRET_KEY) return json({ error: 'Payments are not connected on this deployment.', code: 'needs_service' }, 503);
+  const inv = { id: rec.invoice, subId: rec.subId, charge: rec.charge, pi: rec.pi, amount: rec.amount, currency: rec.currency, cust: rec.cust || (await env.AMV_KV.get(`stripecust:${rec.email}`)) || '', pays: rec.pays || [], credit: +rec.credit || 0 };
   const r = await _refundAtStripe(env, inv, rec.email, 'approved');
   if (r.code && r.code !== 'already_refunded') {
     audit(env, 'refund_failed', { id, email: rec.email, invoice: rec.invoice, code: r.code });
     return json({ ok: false, code: r.code, error: r.error }, 502);
   }
-  rec.status = 'approved'; rec.decidedAt = Date.now(); rec.refund = r.refund || null;
-  await DB.put(env, 'refundreq', id, rec);
-  await DB.put(env, 'refunddone', rec.invoice, { at: Date.now(), email: rec.email, refund: r.refund ? r.refund.id : '', why: 'approved' });
-  await DB.del(env, 'refundopen', rec.email);
-  await DB.put(env, 'refundlast', rec.email, { id, status: 'approved', at: rec.decidedAt });
-  /* The plan the money paid for ends - if that charge still pays for the
-     plan the account has now. A refund of an older charge leaves today's plan. */
+  await _refundClose(env, rec, r.refund || null);
+  const credit = await _refundCredit(env, rec.email, inv);
+  /* The plan the money paid for ends - if that payment still pays for the plan the
+     account has now. One for a month that is over leaves today's plan, which a
+     later payment pays for: only the subscription was compared, and a request
+     answered after a renewal took a paid month away. */
   const ent = (await DB.get(env, 'ent', rec.email)) || {};
   let ended = false;
-  if (ent.subId && ent.subId === rec.subId) { await _refundEndPlan(env, rec.email, rec.subId, 'approved'); ended = true; }
-  audit(env, 'refund_approved', { id, email: rec.email, invoice: rec.invoice, refund: r.refund ? r.refund.id : '', planEnded: ended });
+  if (ent.subId && ent.subId === rec.subId && !_refundSpares(await _stripeRead(env, 'invoices/' + encodeURIComponent(rec.invoice)).catch(() => null))) { await _refundEndPlan(env, rec.email, rec.subId, 'approved'); ended = true; }
+  audit(env, 'refund_approved', { id, email: rec.email, invoice: rec.invoice, refund: r.refund ? r.refund.id : '', credit, planEnded: ended });
   return json({ ok: true, status: 'approved', refund: r.refund || null, planEnded: ended });
+}
+
+/* A request answered with money: written on the request, on the charge, and where
+   the person reads the answer. */
+async function _refundClose(env, rec, refund){
+  rec.status = 'approved'; rec.decidedAt = Date.now(); rec.refund = refund;
+  await DB.put(env, 'refundreq', rec.id, rec);
+  await DB.put(env, 'refunddone', rec.invoice, { at: Date.now(), email: rec.email, refund: refund ? refund.id : '', why: 'approved' });
+  await DB.del(env, 'refundopen', rec.email);
+  await DB.put(env, 'refundlast', rec.email, { id: rec.id, status: 'approved', at: rec.decidedAt });
+}
+/* PayPal says the owner sent a payment back: that answers whoever had asked. */
+async function _refundAnswered(env, email, refund){
+  const open = await DB.get(env, 'refundopen', email), rec = open && open.id ? await DB.get(env, 'refundreq', open.id) : null;
+  if (rec && rec.status === 'open' && rec.src === 'paypal') await _refundClose(env, rec, refund);
 }
 /* ══════════════════════════════════════════════════════════════════════════
    BUYING, PHASE 1 (Nov 16, the owner's decision; design in docs/BUYING.md).

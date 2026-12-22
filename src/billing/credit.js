@@ -71,10 +71,12 @@ async function _creditPicker(){
     });
     if(typeof window._payStepOpen === 'function' || await _lazyLoad('settings-panes.js', () => typeof window._payStepOpen === 'function').catch(() => false)) return step();
     try{
-      const res = await AMV_API._fetch('/v1/credit/checkout', { method: 'POST', body: JSON.stringify({ usd: +b.dataset.crUsd }) });
-      const out = await res.json().catch(() => ({}));
+      const out = await AMV_API._withAge(async () => {
+        const res = await AMV_API._fetch('/v1/credit/checkout', { method: 'POST', body: JSON.stringify({ usd: +b.dataset.crUsd }) });
+        const j = await res.json().catch(() => ({})); j._ok = res.ok; return j;
+      });
       let u = null; try{ u = new URL(out.url); }catch(e){}
-      if(!res.ok || !u || !_payUrl(u.toString())) throw new Error(_refusalText(out, 'The payment page could not be opened.'));
+      if(!out._ok || !u || !_payUrl(u.toString())) throw new Error(_refusalText(out, 'The payment page could not be opened.'));
       location.assign(_payUrl(u.toString()));
     }catch(e){
       say(e.message || 'The payment page could not be opened.');

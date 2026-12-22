@@ -114,6 +114,14 @@ section('How the limit works names the engines the plan really has');
   ok(!/nine seconds/.test(Object.values(band).join(' ')), 'with no fixed figure left over');
 }
 
+/* The card was headed with the plan's name in the reader's language and its button
+   said the English one: "Élite" over "Obtener Elite" (Dec 22). */
+const oneName = async () => {
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('plans'); renderPlansView(); }); await page.waitForTimeout(400);
+  const pairs = await page.evaluate(() => [...document.querySelectorAll('.pl2-card')].filter(c => !c.classList.contains('cur')).map(c => [c.querySelector('.pl2-name').firstChild.textContent.trim(), c.querySelector('.pl2-cta').textContent.trim()]));
+  ok(pairs.length >= 3 && pairs.every(([name, btn]) => btn.includes(name)), 'and each button calls its plan what its card calls it', pairs);
+};
+
 section('In Spanish, the money screens are Spanish');
 {
   await switchTo('es');
@@ -122,7 +130,8 @@ section('In Spanish, the money screens are Spanish');
   ok(r.plans.ctas.includes('Obtener Pro'), 'the button, with the plan in its slot', r.plans.ctas);
   ok(r.plans.per === '/ mes' && /dólares/.test(r.plans.fine), 'the price unit and the fine print', [r.plans.per, r.plans.fine]);
   ok(/^Mejora tu plan para usar AMV Apex$/.test(r.modal && r.modal.title), 'the upgrade window', r.modal);
-  ok(r.modal.btns.includes('Obtener Elite'), 'and its buttons', r.modal.btns);
+  ok(r.modal.btns.includes('Obtener Élite'), 'and its buttons', r.modal.btns);
+  await oneName();
   ok(['Lo que obtienes', 'Pago', 'Facturas'].every(h => r.bill.heads.includes(h)), 'Billing’s sections (usage moved to its own tab)', r.bill.heads);
   ok(r.bill.change === 'Ver planes', 'and its See plans button', r.bill.change);
   ok(!/\{plan\}|\{model\}/.test(JSON.stringify(r)), 'no {placeholder} reaches the screen');
@@ -141,7 +150,8 @@ section('In Japanese, the plan name goes where Japanese puts it');
 {
   await switchTo('ja');
   const r = await read();
-  ok(r.plans.ctas.includes('Proにする'), 'the plan comes first, not "Get" first', r.plans.ctas);
+  ok(r.plans.ctas.includes('プロにする'), 'the plan comes first, not "Get" first', r.plans.ctas);
+  await oneName();
   ok(/AMV Apex/.test(r.modal.title) && /アップグレード/.test(r.modal.title), 'the window title', r.modal.title);
 }
 

@@ -722,9 +722,10 @@ function renderMemList(){
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'
-  ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining, 30) : '');
+  ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining) : '');
   const mb=list.querySelector('[data-pagemore="memory"]');
-  if(mb) mb.addEventListener('click',()=>{ _pageMore('memory',30); renderMemList(); });
+  /* The button is drawn again below the new ones, so the keyboard goes to the first of them. */
+  if(mb) mb.addEventListener('click',()=>{ _pageMore('memory',30); renderMemList(); const f=list.querySelectorAll('.memdel')[pg.shown]; if(f) f.focus({preventScroll:true}); });
 }
 function delMemory(id){
   _memForget([id]);

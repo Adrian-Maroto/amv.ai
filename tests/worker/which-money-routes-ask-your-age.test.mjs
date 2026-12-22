@@ -42,8 +42,11 @@ function bodyOf(name) {
 
 section('Every route that moves money asks');
 {
-  for (const fn of ['browserRun', 'marketBuy', 'marketWithdraw',
-                    'stripeCheckout', 'paypalSubscribe', 'marketPublish']) {
+  /* The ways to start paying ask through one function, so none can be the door
+     left open: the card form asked nothing until Dec 22. */
+  for (const fn of ['stripeCheckout', 'stripeSubscribe', 'paypalSubscribe', 'creditCheckout'])
+    ok(/await _buyerRefused\(env, user(, 'paypal')?\)/.test(bodyOf(fn) || ''), fn + ' asks who is buying', fn);
+  for (const fn of ['browserRun', 'marketBuy', 'marketWithdraw', '_buyerRefused', 'marketPublish']) {
     const b = bodyOf(fn);
     ok(b !== null, fn + ' exists to be checked', fn);
     ok((b || '').indexOf('_moneyAgeGate') >= 0,
@@ -61,7 +64,7 @@ section('And a missing answer is a question, not a wall');
      says "answer this first", and the client is what asks. A gate with no
      asker is a wall, so both halves are checked here - the route returning 428
      and the caller retrying after it has an answer. */
-  for (const fn of ['stripeCheckout', 'paypalSubscribe', 'marketPublish', 'marketBuy']) {
+  for (const fn of ['_buyerRefused', 'marketPublish', 'marketBuy']) {
     const b = bodyOf(fn) || '';
     ok(/age_required'\s*\?\s*428/.test(b.replace(/\s+/g, ' ')),
        fn + ' answers 428 when the question has simply never been asked', fn);

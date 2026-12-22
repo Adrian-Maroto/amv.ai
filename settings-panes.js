@@ -1233,14 +1233,19 @@ async function _billRefundFill(targetEl){
   try{ s = await AMV_API.refundState(); }catch(e){ return; }
   if(!box.isConnected || !s) return;
   if(s.ok === false){
-    if(s.code === 'team_member'){ box.innerHTML = '<p class="bill-rf-w">' + escH(T('Your plan is paid for by your team. The team owner can ask for a refund.')) + '</p>'; box.hidden = false; }
+    const whose = { team_member: T('Your plan is paid for by your team. The team owner can ask for a refund.'), family_member: T('Your plan is paid for by your family. Whoever pays for it can ask for a refund.') }[s.code];
+    if(whose){ box.innerHTML = '<p class="bill-rf-w">' + escH(whose) + '</p>'; box.hidden = false; }
     return;
   }
   const money = (n, c) => { try{ return new Intl.NumberFormat(undefined, { style:'currency', currency:c || 'USD' }).format(+n || 0); }catch(e){ return '$' + (+n || 0).toFixed(2); } };
   const day = (ms) => { try{ return new Date(ms).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }catch(e){ return ''; } };
   const amt = money(s.charge && s.charge.amount, s.charge && s.charge.currency);
   const head = '<div class="bill-rf-t"><span class="bill-ar-n">' + escH(T('Refund')) + '</span></div>';
+  /* The card is given what the card paid; what credit paid is credit again. */
+  const creditSay = (c) => c && c.amount > 0 ? ' ' + T('The {0} of credit you used on it goes back on your balance.').replace('{0}', money(c.amount, c.currency)) : '';
+  const others = +s.people > 1 ? ' ' + T(loadStr('amv_plan') === 'family' ? 'Everybody in your family goes back to their own plan that day.' : 'Everybody in your team goes back to their own plan that day.') : '';
   const WHY = {
+    paypal: T('You pay through PayPal, so a person sends the money back.'),
     over_14_days: T('The last charge was more than 14 days ago.'),
     used_20_percent: T('More than 20% of this period has been used.'),
     refunded_this_year: T('You already had an automatic refund in the last 12 months.'),
@@ -1253,7 +1258,7 @@ async function _billRefundFill(targetEl){
     body = '<p class="bill-rf-w">' + escH(T('Your refund request was sent on {0}. It will be answered here.').replace('{0}', day(s.request.at))) + '</p>';
   } else if(s.auto){
     body = '<p class="bill-rf-w">' + escH(T('You can get a full refund of {0} for your charge on {1}. Your plan ends as soon as it is refunded.')
-              .replace('{0}', amt).replace('{1}', day(s.charge.paidAt))) + ' '
+              .replace('{0}', amt).replace('{1}', day(s.charge.paidAt)) + creditSay(s.credit)) + ' '
          + escH(T('{0} days left to ask.').replace('{0}', String(s.daysLeft))) + '</p>'
          + '<button class="btn bs bill-rf-b" type="button" id="bill-rf-go">' + escH(T('Refund {0}').replace('{0}', amt)) + '</button>';
   } else {
@@ -1274,12 +1279,13 @@ async function _billRefundFill(targetEl){
     const b = $('bill-rf-go'); if(!b) return;
     const asked = (typeof confirmModal === 'function') && confirmModal(
       T('Refund {0}?').replace('{0}', amt),
-      T('The whole charge goes back to your card, and your plan ends now and moves to Free. This cannot be undone.'),
+      T('The whole charge goes back to your card, and your plan ends now and moves to Free. This cannot be undone.') + creditSay(s.credit) + others,
       async () => {
         b.disabled = true; b.textContent = T('Refunding\u2026');
         try{
           const d = await AMV_API.refund({ mode:'auto' });
-          toast(T('Refunded {0}. It reaches your card in 5-10 days.').replace('{0}', money(d.refund && d.refund.amount, d.refund && d.refund.currency)), 'success', 7000);
+          _invAsked = null;      // the list says Paid until it is asked again
+          toast(T('Refunded {0}. It reaches your card in 5-10 days.').replace('{0}', money(d.refund && d.refund.amount, d.refund && d.refund.currency)) + creditSay(d.credit), 'success', 7000);
           try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){ try{ console.error('AMV: could not refresh the plan after a refund', e); }catch(_){} }
           renderBillingView(targetEl);
         }catch(e){
@@ -1663,7 +1669,7 @@ function renderBillingView(targetEl){
       '<div class="ss2 bill-pm"><h3>'+escH(T('Payment'))+'</h3>'+
         '<div id="bill-pm-body">'+
           '<p class="bill-pm-none">'+escH(T(!own
-            ? (via?'There is nothing for you to pay, so there is no card here.':'No card on file. You are on Free, so there is nothing to pay and nothing stored.')
+            ? (via?'There is nothing for you to pay, so there is no card here.':'You are on Free, so there is nothing to pay.')
             : byPaypal?'You pay through PayPal. How you pay, and your receipts, are in your PayPal account.'
             : 'Your card is held by our payment processor. Open billing to see it, change it, or download a receipt.'))+'</p>'+
         '</div>'+
@@ -1679,9 +1685,7 @@ function renderBillingView(targetEl){
          your usage, your payment") - inside the Payment card, not two more
          sections of their own. */
         '<div class="bill-tx"'+(via&&!own||byPaypal?' hidden':'')+'><h4 class="bill-sub">'+escH(T('Invoices'))+'</h4>'+
-        '<div id="bill-invoices">'+(plan==='free'
-          ? _invoiceTableHTML(plan)
-          : (liveBackend?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan)))+'</div>'+
+        '<div id="bill-invoices">'+(liveBackend&&AMV_API.token?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan))+'</div>'+
         '</div>'+
       /* REFUNDS: filled from the server's answer (_billRefundFill), which
          decides whether this charge can come back in one press. Hidden until
@@ -1880,26 +1884,38 @@ function renderBillingView(targetEl){
   /* The `.inv-view` buttons this used to wire were part of the invented
      invoice table and are gone with it. A real invoice carries its own PDF
      link from the processor, rendered by `_loadInvoices`. */
-  // load real invoice history when the backend is connected
-  if((plan!=='free'||own) && liveBackend && !byPaypal){ _loadInvoices(); }
+  /* Whatever plan they are on now: somebody back on Free needs last year's receipts, and
+     somebody who pays by PayPal may have bought extra usage with a card (Dec 22). */
+  if(liveBackend) _loadInvoices();
 }
-/* Fetch and render the user's invoice history into the billing view. */
+/* Fetch and render the user's invoice history into the billing view.
+   Billing is drawn again when the account's plan arrives, a moment after it opens:
+   the same question is not asked twice for that, nor "Loading" shown twice. */
+let _invAsked=null;
+function _invoicesAsk(base,tok){
+  if(_invAsked && _invAsked.tok===tok && Date.now()-_invAsked.at<10000) return _invAsked.p;
+  const p=fetchDeadline(base.replace(/\/$/,'')+'/v1/stripe/invoices',{headers:{'Authorization':'Bearer '+tok}},15000).then(r=>{
+    /* An answer that is not one was read as an empty list: "No invoices yet" while the
+       server was down, to somebody who had paid. */
+    if(!r.ok) throw new Error('invoices '+r.status);
+    return r.json();
+  });
+  _invAsked={ tok, at:Date.now(), p }; p.catch(()=>{ _invAsked=null; });
+  return p;
+}
 async function _loadInvoices(){
   const el=$('bill-invoices'); if(!el) return;
   const base=apiBase()||''; const tok=(window.AMV_API&&AMV_API.token)||'';
-  if(!base){ return; }
+  if(!base||!tok){ return; }
   try{
-    const r=await fetchDeadline(base.replace(/\/$/,'')+'/v1/stripe/invoices',{headers:{'Authorization':'Bearer '+tok}},15000);
-    const d=await r.json();
-    if(!el) return;
-    const inv=(d&&d.invoices)||[];
+    const d=await _invoicesAsk(base,tok), inv=(d&&d.invoices)||[], some=d&&d.partial?'<div class="bill-inv-empty">'+escH(T('Payments for extra usage could not be loaded just now.'))+'</div>':'';
     /* What a change of plan gave back, for as long as it is there to be spent. */
     const cr=d&&d.credit, had=$('bill-given'); if(had) had.remove();
     if(cr && Number.isInteger(cr.amount) && cr.amount>0){
       const p=document.createElement('p'); p.id='bill-given'; p.className='bill-given'; p.setAttribute('role','status');
       p.textContent=T('Credit on your account: {0}. It comes off your next payment.').replace('{0}',()=>_quoteText(cr)); el.before(p);
     }
-    if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>'; return; }
+    if(!inv.length){ el.innerHTML=some||'<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>'; return; }
     /* Paid for once, and covered by somebody else's plan now: the receipts stay. */
     if(el.parentNode) el.parentNode.hidden=false;
     /* THE PRICE YOU PAY, NOT THE LIST PRICE (Dec 15: Pro $20, Elite $100, and
@@ -1916,14 +1932,14 @@ async function _loadInvoices(){
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(_pageLang(),{year:'numeric',month:'short',day:'numeric'});
-      const paid=v.status==='paid';
+      const paid=v.status==='paid', pack=v.kind==='credit';
       return '<div class="bill-inv-row">'+
-        '<div class="bill-inv-main"><span class="bill-inv-num">'+escH(v.number)+'</span><span class="bill-inv-date">'+dt+'</span></div>'+
+        '<div class="bill-inv-main"><span class="bill-inv-num">'+escH(pack?T('Extra usage'):v.number)+'</span><span class="bill-inv-date">'+dt+'</span></div>'+
         '<div class="bill-inv-right"><span class="bill-inv-amt">'+v.currency+' '+v.amount.toFixed(Number.isInteger(v.exp)?v.exp:2)+'</span>'+
-        '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(T({ paid:'Paid', open:'Not paid yet', uncollectible:'Not paid', void:'Not charged' }[v.status]||v.status))+'</span>'+
-        (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">'+escH(T('Download'))+'</a>':'')+
+        '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(T({ paid:'Paid', open:'Not paid yet', uncollectible:'Not paid', void:'Not charged', returned:'Refunded', part_returned:'Partly refunded' }[v.status]||v.status))+'</span>'+
+        (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">'+escH(T(pack?'Receipt':'Download'))+'</a>':'')+
         '</div></div>';
-    }).join('')+'</div>';
+    }).join('')+'</div>'+some;
   }catch(e){ if(el) el.innerHTML='<div class="bill-inv-empty">'+escH(T('Your invoices could not be loaded just now.'))+'</div>'; _logErr('loadInvoices',e); }
 }
 /* A real definition list rather than rows of spans, because that is what these
@@ -2137,7 +2153,6 @@ function _teamSetupPage(vc){
   const role = (name, what) => '<div class="tsu-role"><b>' + escH(T(name)) + '</b><span>' + escH(T(what)) + '</span></div>';
   const gets = ['AMV’s top models for every person', 'Each seat brings its own full allowance', 'A shared project and prompt library', 'Invite by email - no keys to hand out', 'One bill for the whole team', 'Teammates never see your chats'];
   vc.innerHTML = '<div class="sv fi"><div class="vi tsu">'
-    + '<button class="tsu-back" type="button" id="tsu-back"><span aria-hidden="true">←</span> ' + escH(T('Team')) + '</button>'
     + '<p class="tsu-step">' + escH(T('Step 1 of 2 · Your workspace')) + '</p>'
     + '<h2>' + escH(T('Set up your Team workspace')) + '</h2>'
     + '<p class="vsub">' + escH(T('This is what you are creating. Payment is the next step, on a secure checkout page, and nothing is charged before you confirm there.')) + '</p>'
@@ -2177,6 +2192,7 @@ function _teamSetupPage(vc){
         + '<p class="tsu-fine">' + escH(T('Minimum {0} people. Somebody added mid-month costs only the part of the month they are there for.').replace('{0}', String(min))) + '</p>'
       + '</aside>'
     + '</div></div></div>';
+  _payTop('tsu-back', T('Team'), () => { try{ sessionStorage.removeItem('amv_team_setup'); }catch(e){} try{ renderTeamView(); }catch(e){} });
   const $i = id => document.getElementById(id);
   const say = (t, kind) => { const s = $i('tsu-say'); if(s){ s.textContent = t || ''; s.className = 'tsu-say' + (kind ? ' ' + kind : ''); } };
   const paint = () => {
@@ -2200,7 +2216,6 @@ function _teamSetupPage(vc){
   inp.addEventListener('change', () => { n = clamp(inp.value); paint(); });
   document.querySelectorAll('[data-tsu-step]').forEach(b => b.addEventListener('click', () => { n = clamp(n + (+b.dataset.tsuStep || 0)); paint(); }));
   document.querySelectorAll('[data-tsu-cycle]').forEach(b => b.addEventListener('click', () => { yearly = b.dataset.tsuCycle === 'year'; say(''); paint(); }));
-  $i('tsu-back').addEventListener('click', () => { try{ sessionStorage.removeItem('amv_team_setup'); }catch(e){} try{ renderTeamView(); }catch(e){} });
   const go = $i('tsu-go');
   let busy = false;
   const label = b => { if(!go.isConnected) return; go.disabled = b; go.setAttribute('aria-busy', b ? 'true' : 'false'); go.textContent = T(b ? 'Opening secure checkout…' : 'Continue to secure checkout'); };
@@ -2377,6 +2392,8 @@ function renderUpgradeView(){
      with a seat is not theirs to end (Dec 22). */
   const paid = _planPaid(), nowPaid = !!(PLANS[paid] && PLANS[paid].price) && paid !== key;
   const covered = _planCovered(key);
+  /* PayPal takes a plan by the month (_paypalPlans on the server says which). */
+  const paypal = !yearly && _paypalOffered(key);
   /* THE RENEWAL DATE (Build 24 audit A31). Somebody already on this plan is
      told the processor's own date (S.renewal), or that it ends there when
      auto-renew is off - never one projected from this device's clock. For a
@@ -2435,9 +2452,6 @@ function renderUpgradeView(){
 
   vc.innerHTML =
     '<div class="sv fi upg-sv"><div class="upg upg2">'
-      + '<button class="upg-back" id="upg-back">'
-        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-        + escH(T('Back to chat')) + '</button>'
       + '<h1 class="upg2-title" id="upg-t">' + escH(T('Configure your plan')) + '</h1>'
       + '<div class="upg2-grid">'
         + '<div class="upg2-main">'
@@ -2485,7 +2499,9 @@ function renderUpgradeView(){
             : '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
           + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
           + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'
-            + escH(T('Continue to payment')) + '</button>')
+            + escH(T('Continue to payment')) + '</button>'
+          + (paypal ? '<button class="btn bs upg-cta upg2-cta" id="upg-pp" type="button" aria-disabled="true">' + escH(T('Pay with PayPal')) + '</button>'
+            + '<p class="upg2-left-say" id="upg-pp-left" hidden>' + escH(T('PayPal cannot take off what you have not used of your current plan. It stays on your account for your next payment by card.')) + '</p>' : ''))
           + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
           + (covered ? '' : '<p class="upg2-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
             + escH(T('Card details go into our payment processor’s secure form - AMV never sees them.')) + '</p>')
@@ -2493,9 +2509,8 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
+  _payTop('upg-back');
   if (nowPaid) _planLeftSay(paid, key);
-  /* Back to Main Chat, wherever the upgrade began (A122). */
-  on($('upg-back'), 'click', () => { _upgradeFor = ''; setTab('chat'); });
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
     const k = b.dataset.upgPick;
     if (k === 'free') { try { setTab('spend'); } catch (e) {} return; }
@@ -2512,19 +2527,22 @@ function renderUpgradeView(){
     _upgradeCycle = c; renderUpgradeView();
     try { const n = vc.querySelector('[data-cyc="' + c + '"]'); if (n) n.focus(); } catch (e) {}
   }));
-  const agree = $('upg-agree'), pay = $('upg-pay');
-  const sync = () => { if (pay) pay.setAttribute('aria-disabled', agree && agree.checked ? 'false' : 'true'); if (agree && agree.checked) _upgNote(''); };
+  const agree = $('upg-agree'), pay = $('upg-pay'), viaPaypal = $('upg-pp');
+  const sync = () => { [pay, viaPaypal].forEach(b => { if (b) b.setAttribute('aria-disabled', agree && agree.checked ? 'false' : 'true'); }); if (agree && agree.checked) _upgNote(''); };
   on(agree, 'change', sync); sync();
   const cannotOpen = () => _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
   /* aria-disabled, not disabled: a disabled button cannot be pressed, so it
      cannot say WHY nothing happens. Pressed without the tick, it says what is
      missing and puts the focus on the box. */
+  const agreed = () => {
+    if (agree && agree.checked) return true;
+    _upgNote(T('Tick the box above to agree to the recurring charge first.'), 'err');
+    try { agree.focus(); } catch (e) {}
+    return false;
+  };
+  on(viaPaypal, 'click', () => { if (agreed()) _paypalPage(key); });
   on(pay, 'click', () => {
-    if (!(agree && agree.checked)) {
-      _upgNote(T('Tick the box above to agree to the recurring charge first.'), 'err');
-      try { agree.focus(); } catch (e) {}
-      return;
-    }
+    if (!agreed()) return;
     if(typeof openCheckout !== 'function'){ try{ setTab('plans'); }catch(e){} return; }
     /* The payment step inside AMV when the deployment can show it (Dec 11);
        otherwise the processor's own page, as before. */
@@ -2567,7 +2585,11 @@ async function _planLeftSay(now, key){
   const team = _planLeftTeam(+d.people || 1, key);
   if (team && !words.textContent.includes(team.trim())) words.textContent += team;
   const c = d.credit, some = c && Number.isInteger(c.amount) && c.amount > 0;
-  if (some) { row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c)); return; }
+  if (some) {
+    row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c));
+    const pp = $('upg-pp-left'); if (pp) pp.hidden = false;      // credit is spent where cards are
+    return;
+  }
   /* An amount that cannot be read is not "nothing left". */
   if (c || d.why === 'unreadable' || d.why === 'needs_service') return;
   row.remove();
@@ -2708,13 +2730,10 @@ function _payDraw(o, me){
   try{ if(typeof closeOvr === 'function') closeOvr(); }catch(e){}
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
   const sv = mk('div', 'sv fi upg-sv upg-paystep'), wrap = mk('div', 'upg-pay-wrap');
-  const back = mk('button', 'upg-back upg-pay-back'); back.type = 'button'; back.id = 'upg-pay-back';
-  { const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg'); ic.setAttribute('width', '15'); ic.setAttribute('height', '15'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round'); ic.setAttribute('aria-hidden', 'true');
-    const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7'); ic.appendChild(pth); back.append(ic, mk('span', '', o.backLabel || T('Back'))); }
   /* Back ends this attempt, once: a second press, or a late failure, does
      not go back again (D42). */
   let backed = false;
-  back.addEventListener('click', () => { if(backed) return; backed = true; _payCancel(); try{ o.onBack && o.onBack(); }catch(e){} });
+  const back = () => { if(backed) return; backed = true; _payCancel(); try{ o.onBack && o.onBack(); }catch(e){} };
   const h = mk('h1', 'upg-pay-h', o.title || T('Payment'));
   const line = mk('p', 'upg-pay-plan', o.line || '');
   const acc = mk('p', 'upg-pay-acc', T('We accept cards, and any other way to pay that our payment processor offers where you are - wallets like Apple Pay and Google Pay, bank transfers and local methods appear below when they are available to you.'));
@@ -2722,8 +2741,8 @@ function _payDraw(o, me){
   if(o.secure) sec.textContent = o.secure;
   const host = mk('div', 'upg-pay-host'); host.id = 'upg-pay-host'; host.dataset.attempt = String(me || '');
   const wait = mk('p', 'upg-pay-wait', T('Loading secure checkout…')); wait.id = 'upg-pay-wait'; wait.setAttribute('role', 'status');
-  wrap.append(back, h, line, acc, wait, host, sec); sv.appendChild(wrap);
-  vc.replaceChildren(sv);
+  wrap.append(h, line, acc, wait, host, sec); sv.appendChild(wrap);
+  vc.replaceChildren(sv); _payTop('upg-pay-back', o.backLabel || T('Back'), back);
   try{ window.scrollTo(0, 0); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }catch(e){}
 }
 
@@ -2802,10 +2821,6 @@ function renderPlansView() {
   vc.innerHTML =
     '<div class="sv fi"><div class="vi pl2">'
       + '<div class="pl2-head">'
-        /* ONE WAY BACK, ALWAYS (Build 26 audit A122): the menu steps aside on
-           this page, and nothing led back out of it. A job that sent you here
-           is gone back to; otherwise Main Chat. Configure has the same row. */
-        + '<button type="button" class="upg-back pl2-back" id="pl2-back">' + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' + escH(T(S.plansFrom && S.plansFrom.job ? 'Back to the job' : 'Back to chat')) + '</button>'
         + '<h1 class="pl2-t">' + escH(now === 'free' ? T('Upgrade your plan') : T('Change your plan')) + '</h1>'
         /* What each step buys, as PLAN_TIERS and the server have it: every paid
            plan has Forge and Apex since Dec 15; what grows is how much. */
@@ -2837,12 +2852,7 @@ function renderPlansView() {
   on($('pln-compare'), 'click', () => {
     try { openPlanCompare(loadStr('amv_plan') || 'pro'); } catch (e) {}
   });
-  on($('pl2-back'), 'click', () => {
-    const from = S.plansFrom; S.plansFrom = null;
-    if (!(from && from.job)) { setTab('chat'); return; }
-    setTab('crew');
-    if (from && from.job) setTimeout(() => { try { cwPeek(from.job); } catch (e) {} }, 0);
-  });
+  _payTop('pl2-back');
   try { _localizePrices(document); } catch (e) {}
 }
 try{ window.renderPlansView = renderPlansView; }catch(e){}

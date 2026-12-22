@@ -75,6 +75,25 @@ await page.click('#set-close');
 await page.waitForTimeout(200);
 ok((await where()).tab === 'memory', 'the X goes back to Memory in one step', await where());
 
+section('An address typed or pasted over the one in the bar is followed');
+{
+  /* It is not a step back, and it was read as one: a link to Plans pasted into a tab
+     already on AMV opened chat, or changed nothing at all under the new address. */
+  const go = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(250); return page.evaluate(() => S.tab + ' ' + location.hash); };
+  await page.evaluate(() => { setTab('chat'); setTab('tasks'); setTab('help'); }); await page.waitForTimeout(200);
+  ok(await go('#/plans') === 'plans #/plans', 'to the screen it names', await where());
+  await page.goBack(); await page.waitForTimeout(250);
+  ok((await where()).tab === 'help', 'Back from it is the screen it was typed over', await where());
+  await page.goBack(); await page.waitForTimeout(250);
+  ok((await where()).tab === 'tasks', 'and before that the one before', await where());
+  await page.goForward(); await page.waitForTimeout(250); await page.goForward(); await page.waitForTimeout(250);
+  ok((await where()).tab === 'plans', 'Forward goes there again', await where());
+  ok((await go('#a-note-in-an-answer')).startsWith('plans'), 'an address that names no screen leaves you where you are', await where());
+  await go('#/family');
+  ok(JSON.stringify(await where()) === '{"tab":"settings","pane":"family"}', 'a family invitation’s address opens Family', await where());
+  await page.evaluate(() => setTab('chat'));
+}
+
 section('Signing out forgets the path');
 await page.evaluate(() => { setTab('team'); _wipeAccountState(); });
 ok(await page.evaluate(() => _NAV.stack.length === 0), 'the next person cannot step back into these screens', await page.evaluate(() => _NAV.stack.length));

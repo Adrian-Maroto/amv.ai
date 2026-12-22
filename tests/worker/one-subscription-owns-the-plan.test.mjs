@@ -234,9 +234,9 @@ section('Every processor call site says which subscription it means');
      checked rather than assumed. */
   const code = codeOnly(src);
   const sw = codeOnly(functionBody(src, 'stripeWebhook'));
-  const pp = codeOnly(functionBody(src, 'paypalWebhook'));
+  const pp = ['_paypalAbout', '_paypalPaid', '_paypalSays', '_paypalStopped', '_planPaidBack'].map(f => codeOnly(functionBody(src, f))).join('\n');
   ok(/const subId = /.test(sw), 'the Stripe handler resolves a subscription id', true);
-  ok(/const ppSub = /.test(pp), 'and so does the PayPal one', true);
+  ok(/billing_agreement_id \|\| \(of && of\.sub\)/.test(pp), 'and so does the PayPal one, from the payment when it is not on the message', true);
 
   /* Every setEntitlement in either handler that is about a SUBSCRIPTION carries
      it. Disputes and refunds legitimately do not, and are named.

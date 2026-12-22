@@ -119,10 +119,11 @@ section('One that never came back is not left claiming to be in flight');
      'a checkout from hours ago is reported as unconfirmed, not pending', r.oldText.slice(0, 90));
   ok(/never confirmed here/i.test(r.oldText),
      'saying AMV cannot tell from here', r.oldText.slice(0, 160));
-  ok(/Purchases/.test(r.oldText),
-     'and pointing at the list that does know', r.oldText.slice(0, 200));
-  ok(/nothing is charged twice/i.test(r.oldText),
-     'while making clear it is not a second charge', r.oldText.slice(0, 220));
+  /* It sent people to Purchases, a screen that went with the marketplace. */
+  ok(/Your bank has the last word on whether it went through/.test(r.oldText),
+     'and who does know', r.oldText.slice(0, 200));
+  ok(!/Purchases/.test(r.oldText),
+     'without sending anybody to a screen that has gone', r.oldText.slice(0, 220));
   ok(/Pending/i.test(r.newText) && !/Not confirmed/i.test(r.newText),
      'one that genuinely just started still says Pending', r.newText.slice(0, 90));
 }

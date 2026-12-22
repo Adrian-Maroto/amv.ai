@@ -96,6 +96,36 @@ function _seatCovers(user, plan) {
       : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family group first.',
     code: 'covered' }, 409);
 }
+/* WHO MAY START PAYING, asked by every way there is to (Dec 22): is this account
+   stopped for taking its money back, and is the buyer an adult. The hosted
+   checkout asked both, PayPal one and the card form neither - so "charge back,
+   then subscribe again" was stopped at one door of three. Asked after everything
+   that is about this deployment, because a checkout that cannot open has no
+   business asking for a birth year, and before anything is charged.
+
+   TEST MONEY BUYS NOTHING FROM ANYBODY BUT THE OWNER. The go-live guide says to
+   try payments with test keys first, and with those in place whoever typed the
+   test card everybody knows was given a real plan - a year of it if they chose a
+   year - that went on after the real keys were put in. `via` is who would take
+   the payment. A staging copy, where strangers are the point, says so itself
+   (PAY_TEST_OPEN, wrangler.staging.toml). */
+const _payTesting = (env, via) => env.PAY_TEST_OPEN !== '1' && (via === 'paypal' ? env.PAYPAL_MODE !== 'live' : /^[sr]k_test_[A-Za-z0-9]{16}/.test(String(env.STRIPE_SECRET_KEY || '')));
+async function _buyerRefused(env, user, via) {
+  if (_payTesting(env, via)) {
+    const owner = String(env.OWNER_EMAIL || '').trim().toLowerCase() === user.email;
+    if (owner && !_addressProved(await DB.get(env, 'acct', user.email))) return json({ error: 'Confirm this address first: sign out, sign in with the code AMV emails you, and try again. Nothing has been charged.', code: 'owner_unproved' }, 403);
+    if (!owner) {
+      audit(env, 'test_payment_refused', { email: user.email, via: via || 'stripe' });
+      return json({ error: 'Payments are still being tried out here, so nothing can be bought yet. Nothing has been charged.', code: 'payments_testing' }, 503);
+    }
+  }
+  if (!(await _abuseCheckoutAllowed(env, user.email))) {
+    audit(env, 'abuse_checkout_blocked', { email: user.email });
+    return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
+  }
+  const age = await _moneyAgeGate(env, user.email);
+  return age ? json(age, age.code === 'age_required' ? 428 : 403) : null;
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own

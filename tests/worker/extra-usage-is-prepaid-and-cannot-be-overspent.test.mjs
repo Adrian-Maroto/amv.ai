@@ -142,6 +142,11 @@ section('A pack’s checkout is a one-time payment for exactly its price');
 {
   const bad = await j(await call(env, '/v1/credit/checkout', { usd: 7 }, tok));
   ok(bad.status === 400 && bad.d.code === 'bad_pack', 'a made-up amount is refused', bad.d);
+  /* The same question every way of paying asks, once. */
+  const born = env.AMV_KV._map.get('consent:' + EMAIL); await W.DB.put(env, 'consent', EMAIL, {});
+  const age = await j(await call(env, '/v1/credit/checkout', { usd: 25 }, tok));
+  ok(age.status === 428 && age.d.code === 'age_required', 'somebody nobody has asked their age is asked first', age.d);
+  await W.DB.put(env, 'consent', EMAIL, Object.assign(born ? JSON.parse(born) : {}, { birthYear: 1990 }));
   stripeForms = [];
   const r = await j(await call(env, '/v1/credit/checkout', { usd: 25 }, tok));
   const f = stripeForms[0] || {};

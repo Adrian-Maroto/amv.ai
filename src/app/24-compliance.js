@@ -156,9 +156,14 @@ try{ window.AMVCompliance = AMVCompliance; }catch(e){}
    broken. Returns true once the answer is recorded. */
 async function _askBirthYear(){
   try{
-    if(AMVCompliance.ageKnown()) return true;
-    if(typeof _showModalAsync !== 'function') return false;
-    const v = await _showModalAsync({
+    /* ASKED BY THE SERVER, SO THE SERVER DOES NOT KNOW (Dec 22). A year this
+       browser already had - given before there was an account, or while the server
+       could not be reached - was taken for one the server had too. Nothing was
+       sent, and every payment was refused for a question nobody was shown. It is
+       sent again. */
+    let v = AMVCompliance._rec().birthYear;
+    if(!v && typeof _showModalAsync !== 'function') return false;
+    if(!v) v = await _showModalAsync({
       title:'What year were you born?',
       body:'Anything involving money is for over-18s only, so AMV has to ask once. Only the year is stored.',
       okText:'Confirm', cancelText:'Not now', placeholder:'e.g. 1994'

@@ -1864,21 +1864,27 @@ async function ccSearchServices(q){
       <div class="int-body"><div class="int-top"><span class="int-name" data-no-i18n>${escH(x.e.n)}</span></div>
         <div class="int-desc" data-no-i18n>${escH(x.e.s)}${x.cc.length ? ` <span class="cc-where" aria-label="${escH(x.cc.join(', '))}">${where(x)}</span>` : ''}</div></div>
       <div class="int-act">${_ccAct(x)}</div></div>`;
-  /* Sixty drawn; See the remaining reads the next sixty's rows. */
-  let n = 60, read = 0, shown = [];
-  const paint = async () => {
-    if(!ids.length){ note(T('No country’s services match that.')); return; }
-    const next = ids.slice(read, n); read = Math.max(read, Math.min(n, ids.length));
-    if(next.length) shown = shown.concat(await _ccFindRows(next));
-    if(tok !== _ccSearchTok || !box.isConnected) return;
-    box.innerHTML = head
-      + '<p class="int-sub" role="status">' + escH(T('{0} services').replace('{0}', ids.length.toLocaleString())) + '</p>'
-      + '<div class="int-list">' + shown.map(row).join('') + '</div>'
-      + (ids.length > n ? '<div class="int-more"><button class="int-seemore" type="button" id="cdir-cc-more">' + escH(T('See the remaining {0}').replace('{0}', (ids.length - n).toLocaleString())) + '</button></div>' : '')
-      + '</div>';
-    const m = document.getElementById('cdir-cc-more'); if(m) on(m, 'click', () => { n += 60; paint(); });
-  };
-  await paint();
+  if(!ids.length){ note(T('No country’s services match that.')); return; }
+  /* Sixty drawn; See the remaining reads the next sixty's rows and adds them. */
+  let n = 0, busy = false;
+  const next = async () => { const rows = await _ccFindRows(ids.slice(n, n + 60)); n += 60; return rows.map(row).join(''); };
+  const rest = () => T('See the remaining {0}').replace('{0}', (ids.length - n).toLocaleString());
+  const first = await next();
+  if(tok !== _ccSearchTok || !box.isConnected) return;
+  box.innerHTML = head
+    + '<p class="int-sub" role="status">' + escH(T('{0} services').replace('{0}', ids.length.toLocaleString())) + '</p>'
+    + '<div class="int-list">' + first + '</div>'
+    + (ids.length > n ? '<div class="int-more"><button class="int-seemore" type="button" id="cdir-cc-more">' + escH(rest()) + '</button></div>' : '')
+    + '</div>';
+  on(document.getElementById('cdir-cc-more'), 'click', async function(){
+    if(busy) return; busy = true;
+    try{
+      const more = await next();
+      if(tok !== _ccSearchTok || !box.isConnected) return;
+      _moreRows(box.querySelector('.int-list'), null, this, more, ids.length - n);
+      this.textContent = rest();
+    } finally { busy = false; }
+  });
 }
 try{ window._ccFindIds = _ccFindIds; window._ccFindRows = _ccFindRows; window._ccFindToks = _ccFindToks; }catch(e){}
 /* A SERVICE NAMED ANYWHERE, FOUND IN EVERY COUNTRY (owner, Nov 25).

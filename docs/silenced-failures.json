@@ -1,7 +1,7 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
  "read": "2026-12-22",
- "total": 304,
+ "total": 303,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
@@ -126,7 +126,7 @@
   "50-extra-usage.js:_emailFromCustomer": 1,
   "50a-plan-change.js:_endPaypalSub": 1,
   "50c-cancelling.js:_stripeRenews": 2,
-  "50c-cancelling.js:billingCancel": 1,
+  "50c-cancelling.js:_paypalCancels": 1,
   "51-marketplace.js:_marketCacheBust": 1,
   "51-marketplace.js:_marketSnapshot": 1,
   "52-marketplace-trust.js:_mktNormalize": 1,
@@ -153,7 +153,7 @@
   "60-readiness.js:_dohTxt": 1,
   "61-owner-digest.js:adminDigest": 1,
   "61-owner-digest.js:adminWaitlistNotify": 2,
-  "61-owner-digest.js:paypalWebhook": 3,
+  "61-owner-digest.js:paypalWebhook": 2,
   "61-owner-digest.js:_emailPost": 2,
   "61-owner-digest.js:_outboxSendOne": 4,
   "61-owner-digest.js:_outboxConsume": 1,

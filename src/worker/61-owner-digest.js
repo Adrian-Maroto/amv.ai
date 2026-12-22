@@ -465,7 +465,11 @@ async function paypalSubscribe(request, env) {
   const planId = PLAN_IDS[plan];
   if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
   { const no = _seatCovers(user, plan); if (no) return no; }
-  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
+  /* The same answer the page was given (_paypalPlans): set up from end to end, and
+     charging what the page says. */
+  let sells = null;
+  try { sells = await _paypalPlans(env); } catch (e) { return json({ error: 'PayPal could not be reached, so nothing was started and nothing has been charged. Try again in a moment.', code: 'unreachable' }, 502); }
+  if (!planId || !sells || !sells[plan]) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
   /* AFTER everything above that can only end in no, on purpose. If this deployment cannot take a
      payment at all, "confirm your age" asks somebody for their birth year
      under false pretences - they answer, and only then find out there is no
@@ -479,10 +483,7 @@ async function paypalSubscribe(request, env) {
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
      renewing. 428 says "answer this first"; 403 is the actual no. */
-  {
-    const ageBad = await _moneyAgeGate(env, user.email);
-    if (ageBad) return json(ageBad, ageBad.code === 'age_required' ? 428 : 403);
-  }
+  { const no = await _buyerRefused(env, user, 'paypal'); if (no) return no; }
   /* The same bound the card path has had all along, for the same reason: one
      account hammering this burns AMV's rate limit at PayPal, and the people
      who then cannot check out are everybody else. It was missing here because
@@ -541,88 +542,7 @@ async function paypalWebhook(request, env, ctx) {
      plan, free. */
   const evtAt = Date.parse(evt.create_time || evt.resource?.create_time || '') || Date.now();
   try {
-    const custom = evt.resource?.custom_id || '';
-    const [email, claimedPlan] = custom.split('|');
-    /* AMV-007: which PayPal subscription this event is about. A subscription
-       event IS the subscription; a sale names the agreement it was taken under.
-       A refund of a one-off capture names neither, and correctly makes no
-       ownership claim. */
-    const ppSub = evt.resource?.billing_agreement_id
-               || (/^BILLING\.SUBSCRIPTION\./.test(evt.event_type || '') ? (evt.resource?.id || '') : '')
-               || '';
-    if (evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' && ppSub) {
-      /* Nothing more is taken, and what was paid for is kept to its day. */
-      if (email) await _paypalStopped(env, email.toLowerCase(), ppSub, _paypalPaidTo(evt.resource, await DB.get(env, 'ent', email.toLowerCase())), evtAt);
-    } else if (evt.event_type === 'PAYMENT.CAPTURE.REFUNDED' || evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED'
-        || evt.event_type === 'BILLING.SUBSCRIPTION.EXPIRED') {
-      if (email) await setEntitlement(env, email.toLowerCase(), 'free', { source: 'paypal', canceled: true, eventAt: evtAt, sub: ppSub });
-    } else if (evt.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED'
-            || evt.event_type === 'BILLING.SUBSCRIPTION.SUSPENDED') {
-      // Same rule as Stripe: a failed payment does not buy another month.
-      if (email) await _markPastDue(env, email.toLowerCase(), { provider: 'paypal', event: evt.event_type, sub: ppSub });
-    } else if (evt.event_type === 'BILLING.SUBSCRIPTION.ACTIVATED'
-            || evt.event_type === 'BILLING.SUBSCRIPTION.RE-ACTIVATED'
-            || evt.event_type === 'PAYMENT.SALE.COMPLETED') {
-      /* THE PLAN THEY PAID FOR, WHICH NOTHING HERE USED TO GRANT.
-
-         This branch called _clearPastDue and stopped. _clearPastDue returns
-         immediately when there is no pastDueSince - which is the state every
-         NEW subscriber is in - so activation did nothing at all. The only
-         setEntitlement on this whole path set the plan to 'free', on
-         cancellation. custom_id has carried the tier since the day it was
-         written and the line above discarded it.
-
-         So PayPal took a recurring payment, every month, and the customer
-         stayed on the free plan. Nothing errored, nothing was logged, and the
-         one thing that would have caught it - somebody paying by PayPal - is
-         not something the tests did. It is the worst shape a defect can have
-         in this product: money in, nothing out, silently.
-
-         The tier is taken from the plan PayPal is ACTUALLY billing wherever
-         that is knowable, and only falls back to the echoed custom_id. Both
-         arrive inside a signature-verified webhook, but one of them is what
-         the customer is being charged for and the other is what a client
-         claimed at checkout time - and if they ever disagree, the charge is
-         the truth. */
-      const em = String(email || '').toLowerCase();
-      if (em) {
-        const tier = _paypalTierOf(env, evt.resource?.plan_id, claimedPlan);
-        if (tier) {
-          const cur = await DB.get(env, 'ent', em);
-          /* renewedAt moves on every successful payment, so the renewal sweep
-             sees a live subscription rather than revoking one that is being
-             paid for. */
-          /* Paid by something else until now: this subscription takes the plan
-             over, or the end of the old one would end what this one pays for. */
-          if (!cur || cur.plan !== tier || cur.pastDueSince || (ppSub && cur.subId !== ppSub)) {
-            await setEntitlement(env, em, tier, Object.assign({ source: 'paypal', eventAt: evtAt, sub: ppSub }, _paypalRenews(evt.resource, evtAt)));
-          } else {
-            /* AMV-202: a renewal touch-up is still an entitlement write, and a
-               webhook is exactly when another one is likely to be in flight. */
-            await _withEnt(env, em, (rec) => {
-              if (!rec) return null;
-              rec.renewedAt = Date.now();
-              delete rec.pastDueSince;
-              if (rec.autoRenew !== false) Object.assign(rec, _paypalRenews(evt.resource, evtAt));      // a late message never revives a cancelled one
-            });
-          }
-          audit(env, 'paypal_grant', { email: em, plan: tier, event: evt.event_type });
-        } else {
-          /* Paid, and AMV cannot tell what for. Never guess a tier - guessing
-             high gives away product and guessing low shortchanges somebody who
-             paid. It is a real failure and it needs a human. */
-          audit(env, 'paypal_unmapped_plan', { email: em, planId: evt.resource?.plan_id || '', claimed: claimedPlan || '' });
-          try { await alertOnce(env, 'paypal_unmapped',
-            'A PayPal payment arrived for a plan AMV cannot map to a tier (plan_id: '
-            + (evt.resource?.plan_id || 'none') + '). The customer has PAID and has NOT been granted anything. '
-            + 'Check PAYPAL_PLAN_PRO / _ELITE / _ULTRA match the billing plans in PayPal.', 5); } catch (_) {}
-        }
-        await _clearPastDue(env, em, ppSub);
-        /* Finished the normal way, so the sweep has nothing to chase. The id is
-           the subscription's, which is what _pendStart recorded. */
-        await _pendDone(env, evt.resource?.id || '');
-      }
-    }
+    await _paypalSays(env, evt, evtAt);          // 50d-paypal-events.js
   } catch (e) {
     audit(env, 'webhook_error', { kind: 'paypal', msg: String(e.message).slice(0, 120) });
     /* AMV-008: RELEASING THE CLAIM IS HALF OF A RETRY. THE STATUS IS THE OTHER.

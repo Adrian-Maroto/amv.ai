@@ -193,6 +193,47 @@ async function _planPricesCached(env) {
   _planPricesFlight = { key, p };
   try { return await p; } finally { if (_planPricesFlight && _planPricesFlight.p === p) _planPricesFlight = null; }
 }
+/* THE PLANS PAYPAL SELLS HERE (Dec 22), { pro: { amount, currency, exp } } or null.
+   Its keys were enough to call it ready, and nothing on the page led to it. Now it is
+   offered, and only where it is right from end to end:
+     - its keys, a plan of its own for the tier, and the webhook: without that one a
+       payment is taken and no plan ever starts;
+     - it charges by the month, with nothing before it and no end, exactly the price
+       the page shows. That number lives in PayPal, so it is read from there: somebody
+       agrees to one amount and is charged that one. Where they differ it is not
+       offered and the owner is told;
+     - AMV is not adding tax. PayPal has one rate for everybody and cannot work out a
+       buyer's, so with tax on, every sale through it would leave the owner owing it.
+   Kept for an hour, under the ids it was read for. */
+const PAYPAL_PLANS_TTL_S = 3600;
+function _paypalPrice(p) {
+  const cycles = (p && p.billing_cycles) || [], c = cycles[0] || {}, f = c.frequency || {}, m = (c.pricing_scheme || {}).fixed_price || {}, tax = p && p.taxes;
+  if (!p || p.status !== 'ACTIVE' || cycles.length !== 1 || c.tenure_type !== 'REGULAR' || f.interval_unit !== 'MONTH' || (+f.interval_count || 1) !== 1 || +c.total_cycles) return null;
+  if (+(((p.payment_preferences || {}).setup_fee || {}).value) > 0 || (tax && +tax.percentage > 0 && tax.inclusive !== true)) return null;
+  const currency = String(m.currency_code || '').toLowerCase(), exp = _curExp(currency), amount = Math.round(+m.value * Math.pow(10, exp || 0));
+  return exp !== null && amount > 0 ? { amount, currency, exp } : null;
+}
+async function _paypalPlans(env) {
+  const ids = [['pro', env.PAYPAL_PLAN_PRO], ['elite', env.PAYPAL_PLAN_ELITE], ['ultra', env.PAYPAL_PLAN_ULTRA]].filter(x => x[1]);
+  if (!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET && env.PAYPAL_WEBHOOK_ID) || !ids.length || _taxOn(env)) return null;
+  const key = 'cfg:paypalplans:' + (env.PAYPAL_MODE === 'live' ? 'live' : 'test') + ':' + ids.map(x => x.join('=')).join(',');
+  let have = null;
+  try { have = JSON.parse((await env.AMV_KV.get(key)) || 'null'); } catch (e) { /* an unreadable copy is read again from PayPal below */ }
+  if (!have) {
+    have = {};
+    for (const [plan, id] of ids) { const price = _paypalPrice(await _paypalGet(env, 'v1/billing/plans/' + encodeURIComponent(id))); if (price) have[plan] = price; }
+    await env.AMV_KV.put(key, JSON.stringify(have), { expirationTtl: PAYPAL_PLANS_TTL_S });
+  }
+  const shown = (await _planPricesCached(env)) || {}, out = {};
+  for (const [plan] of ids) {
+    const pays = have[plan], says = (shown[plan] || {}).month || { amount: Math.round(_planPriceUSD(plan) * 100), currency: 'usd', exp: 2 };
+    if (pays && pays.amount === says.amount && pays.currency === says.currency) { out[plan] = pays; continue; }
+    const say = (p) => (p.amount / Math.pow(10, p.exp)).toFixed(p.exp) + ' ' + p.currency.toUpperCase();
+    await alertOnce(env, 'paypal_price_' + plan, 'PayPal is not offered for ' + plan + ': ' + (pays ? 'its plan there charges ' + say(pays) + ' a month and the page says ' + say(says) : 'its plan there is missing, switched off, or is not a plain monthly price')
+      + '. Make one in PayPal for ' + say(says) + ' a month, with no trial, no setup fee and no tax, and put its id in PAYPAL_PLAN_' + plan.toUpperCase() + '.', 1440);
+  }
+  return Object.keys(out).length ? out : null;
+}
 async function publicConfig(request, env) {
   /* Unauthenticated by necessity - it is read before anybody has an account -
      so it is bounded per IP like the other open endpoints. */
@@ -219,6 +260,12 @@ async function publicConfig(request, env) {
     const prices = await _planPricesCached(env);
     if (prices) out.planPrices = prices;
   }catch(e){}
+  /* Which plans can be paid for with PayPal. In its sandbox only the owner may
+     (_buyerRefused), so the page is told and shows it to nobody else. */
+  try{
+    const pp = await _paypalPlans(env);
+    if (pp) out.paypal = { plans: Object.keys(pp), test: env.PAYPAL_MODE !== 'live' };
+  }catch(e){ /* PayPal could not be asked: not offered now, asked again on the next read */ }
   for (const [field, secret] of PUBLIC_CONFIG_KEYS) {
     const v = String((env && env[secret]) || '').trim();
     if (v) out[field] = v;

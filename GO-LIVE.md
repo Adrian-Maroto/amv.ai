@@ -156,7 +156,9 @@ customer or a tax office notices later.
 Nothing here has been run against a real Stripe account yet: it is checked
 against a stand-in that refuses what Stripe's own definitions refuse. With
 `sk_test_`, `pk_test_` and a test webhook secret, and Stripe's test card
-4242 4242 4242 4242:
+4242 4242 4242 4242. While test keys are in, only you can buy: set `OWNER_EMAIL`,
+sign in with that address and confirm it with the emailed code. Everybody else is
+told payments are not open yet, because that card number is one everybody knows.
 
 1. Buy Pro. Billing shows the plan, the renewal date and the invoice.
 2. Turn auto-renew off and on. The date stays, and so does what you have used.
@@ -169,16 +171,38 @@ against a stand-in that refuses what Stripe's own definitions refuse. With
    shows the day it starts, and nothing is charged or credited.
 6. Press Cancel subscription in Billing. It says the day the plan ends, Stripe shows
    the same day, and auto-renew can be turned back on until then.
-7. Refund from Billing. The money goes back and the plan ends.
+7. Buy $10 of extra usage. Billing lists it beside the plan's invoice, and Receipt
+   opens Stripe's page for it. Refund it in Stripe: the balance goes back down, and
+   the list says Refunded.
+8. Refund from Billing. The money goes back, the plan ends, and in Stripe the
+   subscription is cancelled. Do it once more with a team that added a seat: both
+   payments go back.
+9. In Stripe, open a payment made with the card 4000 0000 0000 0259 (it is disputed
+   by itself). The plan ends, the subscription is cancelled, the account is on hold,
+   and your alert says by which day to answer.
 
 The webhook secret is the one that is BLOCKING once payments are on: nothing
 else grants a plan when somebody pays, and nothing else revokes one when they
 cancel, are refunded, or charge back.
 
 **Before PayPal takes real money** - it defaults to SANDBOX, which means
-checkouts complete against PayPal's test servers and no money arrives. Only do
-this once `PAYPAL_WEBHOOK_ID` is set, or a subscription can start that nothing
-can ever cancel:
+checkouts complete against PayPal's test servers and no money arrives, so only you
+can start one. Only do this once `PAYPAL_WEBHOOK_ID` is set, or a subscription can
+start that nothing can ever cancel. The webhook is made in PayPal's developer
+dashboard, on the same app: address `https://<your-worker>/v1/paypal/webhook`, with
+these events ticked:
+
+- every *Billing subscription* event (activated, re-activated, cancelled, expired,
+  suspended, payment failed);
+- *Payment sale* completed, denied, refunded and reversed. Without *completed*, the
+  second month is not heard and paying customers are put on Free.
+
+Make one PayPal plan for each of Pro, Elite and Ultra: by the month, no end, no trial,
+no setup fee, no tax, and exactly the price the plan page shows. "Pay with PayPal"
+appears on a plan's page by itself once all of this is in place, and not before; when
+PayPal's price differs from the page's, the button stays away and your alert says what
+to make. It is not offered while `STRIPE_TAX` is on: PayPal has one rate for everybody,
+so every sale through it would leave you owing the tax.
 
 ```bash
 npx wrangler secret put PAYPAL_MODE           # value: live
@@ -503,6 +527,7 @@ moving in a direction somebody has to know about:
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS / phone verification |
 | `TURNSTILE_SITE_KEY` **and** `TURNSTILE_SECRET` | Cloudflare Turnstile bot protection on sign-up and sign-in. Set **both** or neither. The site key renders the widget (served to browsers via `/v1/public-config`); the secret checks its answer. With only the secret set, no browser can produce a token, so AMV skips the captcha rather than refusing every sign-up, and readiness reports it as **HALF SET UP**. |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_MODE`, `PAYPAL_WEBHOOK_ID` | PayPal as an alternative to Stripe |
+| `PAY_TEST_OPEN` | Leave it unset here. With test payment keys only the owner can buy; `1` lets everybody, which is right on a staging copy (it sets it by itself) and never on the real site. |
 | `PAYPAL_PLAN_PRO`, `PAYPAL_PLAN_ELITE`, `PAYPAL_PLAN_ULTRA` | The PayPal plan id for each tier. Spelled out because this table used to say `PAYPAL_PLAN_*`, and a wildcard is not something you can type into `wrangler secret put`. Without them a PayPal subscriber's tier cannot be resolved. |
 | `APP_URL` | Your live domain - used for secure payment redirects |
 | `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` (optional `ALPACA_FEED`) | US stock prices (AAPL, NVDA, BRK.B) in chat's market charts, from Alpaca's market data. A free Alpaca account gives the IEX exchange's prices; set `ALPACA_FEED` to `sip` on a paid plan for every US exchange. Without them AMV says it has no stock prices and shows none. Indices and futures still need another provider. |

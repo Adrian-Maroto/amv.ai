@@ -25,6 +25,7 @@ async function stripeSubscribe(request, env){
   const priceId = _stripePriceId(env, plan);
   if(!priceId) return _planUnsellable(plan);
   if(!/^pm_/.test(pm)) return json({ error:'a valid payment method is required' }, 400);
+  { const no = await _buyerRefused(env, user); if(no) return no; }
 
   const sk = { 'Authorization':'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type':'application/x-www-form-urlencoded' };
   const form = o => new URLSearchParams(o).toString();

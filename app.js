@@ -532,6 +532,14 @@ let _publicConfigFail = '';
    read, and empty forever on a deployment that sells monthly only - which is
    the state every deployment starts in. */
 let _YEARLY_PLANS = [];
+/* Plans PayPal can be paid for here ({plans, test}), as the server says; null until
+   it does, and on a deployment where PayPal is not set up from end to end. In
+   PayPal's sandbox only the owner may pay, so nobody else is shown it. */
+let _PAYPAL_PLANS = null;
+function _paypalOffered(plan){
+  const p = _PAYPAL_PLANS;
+  return !!p && p.plans.indexOf(String(plan)) >= 0 && (!p.test || (typeof isOwnerMode === 'function' && isOwnerMode()));
+}
 /* Each plan's price as the processor holds it, {plan:{month|year:{amount
    (minor units), currency}}}, from public config (B23-31). Empty when the
    server could not read them; the plans page then says so. */
@@ -643,6 +651,7 @@ async function _loadPublicConfigOnce(){
        option that cannot be bought is the worst version of that. */
     try{ _YEARLY_PLANS = Array.isArray(d.yearlyPlans) ? d.yearlyPlans.slice(0,8).map(String) : []; }catch(e){}
     try{ _PLAN_PRICES = (d.planPrices && typeof d.planPrices === 'object') ? d.planPrices : {}; }catch(e){}
+    try{ _PAYPAL_PLANS = (d.paypal && Array.isArray(d.paypal.plans)) ? { plans: d.paypal.plans.slice(0,8).map(String), test: d.paypal.test === true } : null; }catch(e){}
     /* Which halves of server speech this deployment has. In memory, like the
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
@@ -1693,7 +1702,7 @@ const AMV_API = {
       const r=await this._fetch('/v1/paypal/subscribe',{method:'POST',body:JSON.stringify({plan,email})});
       const j=await r.json(); j._ok=r.ok; return j;
     });
-    if(!d._ok||!d.url) throw new Error(_refusalText(d, 'subscribe failed'));
+    if(!d._ok||!d.url){ const e=new Error(_refusalText(d, 'subscribe failed')); e.code=d.code; throw e; }
     return d.url;
   },
   /* A bug report that reaches a person. Returns what really happened - `ok`
@@ -3039,9 +3048,26 @@ function _paginate(key, total, pageSize){
   return { shown, hasMore: shown < total, remaining: total - shown, pageSize };
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
-function _showMoreBtn(key, remaining, pageSize){
-  const n = Math.min(remaining, pageSize||30);
-  return '<button class="show-more-btn" data-pagemore="'+key+'">Show '+n+' more <span class="show-more-count">'+remaining+' remaining</span></button>';
+function _showMoreBtn(key, remaining){
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+}
+/* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
+   ones with the new: three thousand rows in, a press took a second on a fast
+   machine and longer on a phone, and the button just pressed was thrown away, which
+   sent a keyboard back to the top of the page. The new rows go in after the last
+   one; the button stays while there is `left`, and a keyboard moves on to the first
+   new row. False when the last row is not the one the list now has there (`id`: a job
+   switched on since moves to the front), and the caller draws the list afresh. `id`
+   null is a list that cannot have changed. */
+function _moreRows(list, id, btn, html, left){
+  const last = list && list.lastElementChild, at = last && (last.matches('[data-darg]') ? last : last.querySelector('[data-darg]'));
+  if(!list || !btn || (id !== null && (!at || at.dataset.darg !== String(id)))) return false;
+  const from = list.children.length, held = document.activeElement === btn;
+  list.insertAdjacentHTML('beforeend', html);
+  if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  else btn.parentElement.remove();
+  return true;
 }
 try{ window._paginate=_paginate; window._pageMore=_pageMore; }catch(e){}
 
@@ -7266,9 +7292,21 @@ try{
      Crew, Handoff, Back, Forward went to Chat. Each entry AMV writes carries
      its place in the walk (amvNav, kept by setTab's address rewrites), so the
      entry the browser lands on says which way it moved, and how far. */
+  if(!(history.state && 'amvNav' in history.state)) history.replaceState({ ...history.state, amvNav: 0 }, '');
   window.addEventListener('popstate', () => {
     let at = 0;
     try{ at = (history.state && +history.state.amvNav) || 0; }catch(e){}
+    /* AN ADDRESS TYPED OR PASTED OVER THIS ONE (Dec 22) has none of AMV's marks. It was
+       read as the first entry of all, so a link to Plans pasted into a tab already on
+       AMV opened chat, or changed nothing under an address that said Plans. It is one
+       more step of the walk; one that names no screen leaves you where you are. */
+    if(location.hash && !(history.state && 'amvNav' in history.state)){
+      const from = _navHere(), to = _tabFromURL(), go = !!(to && from && to !== from.tab);
+      if(go){ _NAV.fwd.length = 0; _NAV.stack.push(from); }
+      history.replaceState({ amvNav: _NAV.stack.length }, '');
+      if(go) _navGo({ tab: to, pane: _navPane(to) });
+      return;
+    }
     const was = _navHere();
     let cur = was;
     while(at < _NAV.stack.length){ const t = _NAV.stack.pop(); if(cur) _NAV.fwd.push(cur); cur = t; }
@@ -7373,6 +7411,9 @@ function setTab(t){
      screen's. They now take the whole window, as a checkout does - the menu
      steps aside while they are open and is back the moment you leave. */
   try{ document.body.classList.toggle('pay-full', t==='plans' || t==='upgrade'); }catch(e){}
+  /* The job that sent somebody to the plans is gone back to from there, not from a
+     visit to the plans made later from somewhere else. */
+  if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
   try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
@@ -18585,9 +18626,10 @@ function renderMemList(){
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'
-  ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining, 30) : '');
+  ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining) : '');
   const mb=list.querySelector('[data-pagemore="memory"]');
-  if(mb) mb.addEventListener('click',()=>{ _pageMore('memory',30); renderMemList(); });
+  /* The button is drawn again below the new ones, so the keyboard goes to the first of them. */
+  if(mb) mb.addEventListener('click',()=>{ _pageMore('memory',30); renderMemList(); const f=list.querySelectorAll('.memdel')[pg.shown]; if(f) f.focus({preventScroll:true}); });
 }
 function delMemory(id){
   _memForget([id]);
@@ -20431,10 +20473,28 @@ async function _checkoutPage(plan, cycle){
     if(e && (e.code === 'needs_service' || e.code === 'not_configured')){
       _upgNote(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'), 'err');
     } else {
-      _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
+      /* A refusal with a reason is said; anything else is "it did not open". */
+      _upgNote(e && e.code && e.message ? T(e.message) : T('Checkout could not open. Nothing was charged - please try again.'), 'err');
     }
   }
 }
+/* PAYPAL, FROM THE PLAN'S OWN PAGE (Dec 22). It takes a plan by the month, agreed to
+   on PayPal's page in this tab; it comes back to ?paypal_sub (_awaitPaypal). */
+async function _paypalPage(plan){
+  if(_checkoutBusy) return;
+  if(_needsAccountToPay(plan)) return openCheckout(plan);
+  const btn = $('upg-pp'), label = (b) => { if(!btn || !btn.isConnected) return; btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false'); btn.textContent = T(b ? 'Opening PayPal…' : 'Pay with PayPal'); };
+  _checkoutBusy = true; label(true); _upgNote('');
+  try{
+    const url = _payUrl(await AMV_API.paypalSubscribe(plan, (S.user && S.user.email) || ''));
+    if(!url) throw new Error('no address');
+    _payGo(url); setTimeout(() => label(false), 4000);
+  }catch(e){
+    label(false);
+    _upgNote(e && e.code && e.message ? T(e.message) : T('PayPal could not open. Nothing was charged - please try again.'), 'err');
+  }finally{ _checkoutBusy = false; }
+}
+try{ window._paypalPage = _paypalPage; }catch(e){}
 try{ window._checkoutPage = _checkoutPage; window._payGo = _payGo; }catch(e){}
 
 /* THE CHARGE IS IN DOLLARS AND NOBODY WAS TOLD.
@@ -20976,6 +21036,28 @@ function _creditOpen(){
 }
 try{ window._creditOpen = _creditOpen; }catch(e){}
 
+/* Whether the plan PayPal was agreed for is there yet: by its own subscription where
+   PayPal named it, else any plan that was not there before. */
+async function _awaitPaypal(sub){
+  const had=loadStr('amv_plan')||'free';
+  toast(T('Thank you. Your plan starts when PayPal takes the first payment, usually within a minute.'),'info',9000);
+  for(let i=0;i<24;i++){
+    await new Promise(r=>setTimeout(r,i<12?2500:7500));
+    if(!(window.AMV_API&&AMV_API.live&&S.user&&S.user.email)) return false;
+    try{
+      const d=await AMV_API.entitlement(S.user.email), ent=(d&&d.entitlement)||{};
+      if(!(ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'&&(sub?ent.subId===sub:ent.plan!==had))) continue;
+      _setPlan(ent.plan,ent.via);
+      toast(T('Your {0} plan has started.').replace('{0}',_planName(ent.plan)),'success',6000);
+      if(S.tab==='billing') renderBillingView();
+      return true;
+    }catch(e){ /* asked again below; the last message covers giving up */ }
+  }
+  toast(T('PayPal has not taken the payment yet. Your plan starts as soon as it does, and Billing shows it.'),'warn',12000);
+  return false;
+}
+try{ window._awaitPaypal=_awaitPaypal; }catch(e){}
+
 function _checkPayReturn(){
   try{
     const q=new URLSearchParams(window.location.search);
@@ -20985,6 +21067,17 @@ function _checkPayReturn(){
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
       toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
+      return;
+    }
+    /* BACK FROM PAYPAL (Dec 22). Nothing here listened, so somebody who had just
+       agreed to pay came back to a page that said Free, and said nothing about it.
+       The address is not a receipt: the server is asked, for as long as PayPal may
+       take over the first payment. */
+    const pps=q.get('paypal_sub');
+    if(pps){
+      history.replaceState(null,'',window.location.pathname+window.location.hash);
+      if(pps==='success') _awaitPaypal(q.get('subscription_id')||'');
+      else toast(T('Nothing was paid. Your plan has not changed.'),'info',6000);
       return;
     }
     // --- marketplace purchase return ---
@@ -21118,8 +21211,10 @@ function _mountStripe(pk,plan){
           // The SERVER decides whether the plan is granted. Never assume the
           // charge worked: an unchecked response here would hand out paid
           // plans for free whenever the request failed or needed 3-D Secure.
-          const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
-          const d=await r.json().catch(()=>({}));
+          const d=await AMV_API._withAge(async()=>{
+            const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
+            const j=await r.json().catch(()=>({})); j._ok=r.ok; return j;
+          });
           const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; };
           /* THE BANK ASKS THE PERSON TO CONFIRM (3-D Secure). The server has
              started the subscription and handed back the payment to confirm.
@@ -21143,9 +21238,9 @@ function _mountStripe(pk,plan){
             toast('Your bank confirmed the payment. Your plan starts as soon as the payment clears - usually within a minute.','info',9000);
             return;
           }
-          if(!r.ok || !d.ok){ fail(d.need || d.error || 'Payment was not completed.'); return; }   // no plan, no payment method saved
+          if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
           _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
-        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent='Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
+        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }
   };
@@ -21362,7 +21457,32 @@ try{ window.openUpgrade = openUpgrade; }catch(e){}
    the file's own renderUpgradeView replaces it as it loads. */
 function renderUpgradeView(){
   _lazyScreen('settings-panes.js', renderUpgradeView, 'renderUpgradeView', 'Configure your plan');
+  _payTop('upg-back');
 }
+/* CHOOSING AND PAYING IS A PAGE OF ITS OWN (Dec 22, the owner: "a whole new tab, no
+   sidebar or anything"). Nothing of AMV's frame is left around the plans, one plan, a
+   team's order or the payment (LAYER A579), so this row is theirs: the one way back
+   (Build 26 A122) and whose page it is. Made here rather than in the file that draws
+   those screens, because there is no other way out while that file is on its way, or
+   when it never arrives. With no label, back is to the job that asked for a plan, else
+   to Main Chat. */
+function _payTop(id, label, go){
+  const vc = $('vc'); if(!vc) return;
+  const job = S.plansFrom && S.plansFrom.job, mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
+  const top = mk('header', 'pay-top'), b = mk('button', 'upg-back'), say = mk('span', 'pay-back-t'), mark = mk('span', 'pay-mark');
+  /* The app's own arrow and name, so both are drawn as they are everywhere else. */
+  const copy = (from, to) => { const n = $(from); if(n) [...n.children].forEach(k => to.append(k.cloneNode(true))); };
+  b.type = 'button'; b.id = id; say.textContent = label || T(job ? 'Back to the job' : 'Back to chat');
+  copy('nav-back', b); b.append(say); copy('app-brand', mark);
+  mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', 'AMV.AI');
+  on(b, 'click', go || (() => {
+    S.plansFrom = null; _upgradeFor = '';
+    if(!job){ setTab('chat'); return; }
+    setTab('crew'); setTimeout(() => { try{ cwPeek(job); }catch(e){} }, 0);
+  }));
+  top.append(b, mark); vc.prepend(top);
+}
+try{ window._payTop = _payTop; }catch(e){}
 /* The line under the checkout button. Empty clears it. */
 function _upgNote(text, kind){
   const n = $('upg-note'); if(!n) return;
@@ -30625,13 +30745,11 @@ function _vcSettleObserve(){
        returning early and leaving `_vcTab` naming the tab before last. */
     const same = _vcTab === S.tab;
     if(!same){ _vcTab = S.tab; _vcScroll = null; }
-    const root = vc.firstElementChild;
-    if(!root) return;
     if(!same) return;
-    root.classList.add('vc-repaint');
+    /* Every part of the screen: the plan pages have a row of their own above what scrolls. */
+    for(const part of vc.children) part.classList.add('vc-repaint');
     if(_vcScroll){
-      const el = root.classList.contains(_vcScroll.cls)
-        ? root : root.querySelector('.' + _vcScroll.cls);
+      const el = vc.querySelector('.' + _vcScroll.cls);
       if(el) el.scrollTop = _vcScroll.top;
     }
   });
@@ -43571,6 +43689,7 @@ function renderSpendView() {
    it as it loads. */
 function renderPlansView() {
   _lazyScreen('settings-panes.js', renderPlansView, 'renderPlansView', 'Plans');
+  _payTop('pl2-back');
 }
 try { window.renderPlansView = renderPlansView; } catch (e) {}
 try { window.renderSpendView = renderSpendView; } catch (e) {}
@@ -43732,9 +43851,14 @@ try{ window.AMVCompliance = AMVCompliance; }catch(e){}
    broken. Returns true once the answer is recorded. */
 async function _askBirthYear(){
   try{
-    if(AMVCompliance.ageKnown()) return true;
-    if(typeof _showModalAsync !== 'function') return false;
-    const v = await _showModalAsync({
+    /* ASKED BY THE SERVER, SO THE SERVER DOES NOT KNOW (Dec 22). A year this
+       browser already had - given before there was an account, or while the server
+       could not be reached - was taken for one the server had too. Nothing was
+       sent, and every payment was refused for a question nobody was shown. It is
+       sent again. */
+    let v = AMVCompliance._rec().birthYear;
+    if(!v && typeof _showModalAsync !== 'function') return false;
+    if(!v) v = await _showModalAsync({
       title:'What year were you born?',
       body:'Anything involving money is for over-18s only, so AMV has to ask once. Only the year is stored.',
       okText:'Confirm', cancelText:'Not now', placeholder:'e.g. 1994'
@@ -45517,14 +45641,21 @@ async function schoolPrepare(index){
       copy = await _schoolCopyDoc(doc.id, (a.name || 'Assignment'));
     }catch(e){
       btn.disabled = false; btn.textContent = T('Try again');
-      const box = document.querySelector('.sch-ask');
-      if(box) box.insertAdjacentHTML('beforeend', '<div class="sch-err">' + escH(e.message) + '</div>');
+      _schoolSay(e.message);
       return;
     }
     await _schoolAfterCopy(a, copy);
   });
 }
 
+/* Why a step did not work, under the question it belongs to: once, not one line
+   more for every try. */
+function _schoolSay(msg){
+  const box = document.querySelector('.sch-ask'); if(!box) return;
+  const line = box.querySelector('.sch-err') || document.createElement('div');
+  line.className = 'sch-err'; line.setAttribute('role', 'alert'); line.textContent = msg;
+  box.appendChild(line);
+}
 /* The copy exists. Now the part that involves somebody else, so it is asked
    with the address visible rather than done and reported. */
 async function _schoolAfterCopy(a, copy){
@@ -45574,8 +45705,7 @@ async function _schoolAfterCopy(a, copy){
       await _schoolShareDoc(copy.id, who, ($('sch-edit') || {}).checked ? 'writer' : 'reader');
     }catch(e){
       btn.disabled = false; btn.textContent = T('Try again');
-      const box = document.querySelector('.sch-ask');
-      if(box) box.insertAdjacentHTML('beforeend', '<div class="sch-err">' + escH(e.message) + '</div>');
+      _schoolSay(e.message);
       return;
     }
     body.innerHTML =

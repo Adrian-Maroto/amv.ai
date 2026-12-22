@@ -194,14 +194,21 @@ async function schoolPrepare(index){
       copy = await _schoolCopyDoc(doc.id, (a.name || 'Assignment'));
     }catch(e){
       btn.disabled = false; btn.textContent = T('Try again');
-      const box = document.querySelector('.sch-ask');
-      if(box) box.insertAdjacentHTML('beforeend', '<div class="sch-err">' + escH(e.message) + '</div>');
+      _schoolSay(e.message);
       return;
     }
     await _schoolAfterCopy(a, copy);
   });
 }
 
+/* Why a step did not work, under the question it belongs to: once, not one line
+   more for every try. */
+function _schoolSay(msg){
+  const box = document.querySelector('.sch-ask'); if(!box) return;
+  const line = box.querySelector('.sch-err') || document.createElement('div');
+  line.className = 'sch-err'; line.setAttribute('role', 'alert'); line.textContent = msg;
+  box.appendChild(line);
+}
 /* The copy exists. Now the part that involves somebody else, so it is asked
    with the address visible rather than done and reported. */
 async function _schoolAfterCopy(a, copy){
@@ -251,8 +258,7 @@ async function _schoolAfterCopy(a, copy){
       await _schoolShareDoc(copy.id, who, ($('sch-edit') || {}).checked ? 'writer' : 'reader');
     }catch(e){
       btn.disabled = false; btn.textContent = T('Try again');
-      const box = document.querySelector('.sch-ask');
-      if(box) box.insertAdjacentHTML('beforeend', '<div class="sch-err">' + escH(e.message) + '</div>');
+      _schoolSay(e.message);
       return;
     }
     body.innerHTML =

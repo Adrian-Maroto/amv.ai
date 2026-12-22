@@ -16,6 +16,12 @@ compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+# With TEST payment keys AMV lets only its owner start a payment, because the test
+# card is one everybody knows. Here strangers are the point: the drill pays as two
+# throwaway accounts. Never set this on the real site.
+[vars]
+PAY_TEST_OPEN = "1"
+
 [observability]
 enabled = true
 

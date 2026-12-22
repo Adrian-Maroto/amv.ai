@@ -120,6 +120,9 @@ section('Both halves are in the one list, and the heading names the country');
      everywhere are in it, and the heading says which country it is for. What
      has to stay true is that both halves are reachable and nothing pretends
      to be local that is not. */
+  /* The cards hold their place until the country's own list is in (Dec 22), so
+     what is at the top is read once something is there. */
+  await page.waitForSelector('#cj-grid .cj-card-b[data-darg]', { timeout: 15000 });
   const seen = await page.evaluate(() => {
     const list = _cjList();
     const uni = new Set(_cwUniversalJobs().map(j => j.id));

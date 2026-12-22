@@ -46,5 +46,33 @@ section('Opened at once, before the country’s list has arrived');
   await app.close();
 }
 
+/* The cards did what the chips had stopped doing: the jobs for everywhere first,
+   under a heading that named the country, and the country's own a moment later
+   (Dec 22, found by a slow machine and not by a person). */
+const cards = (p, ms) => p.evaluate(async (ms) => {
+  const seen = []; let last = null; const t0 = performance.now(); setTab('crew');
+  await new Promise(res => { const tick = () => {
+    const g = document.getElementById('cj-grid'), blank = g ? g.querySelectorAll('.cj-blank').length : 0, first = g ? [...g.querySelectorAll('.cj-card-t')].slice(0, 6).map(e => e.textContent.trim()).filter(Boolean).join(' | ') : '';
+    const s = blank ? 'waiting' : first; if (s && s !== last) { seen.push({ ms: Math.round(performance.now() - t0), s, h: g.offsetHeight }); last = s; }
+    if (performance.now() - t0 < ms) requestAnimationFrame(tick); else res(); }; tick(); });
+  return seen;
+}, ms);
+section('The jobs under them hold their place too');
+{
+  const app = await bootApp({ tab: 'chat', beforeLoad: async (page) => { await page.route(/\/countries\/[A-Z]{2}\.json$/, async (r) => { await new Promise(x => setTimeout(x, 500)); r.continue(); }); } });
+  const s = await cards(app.page, 5500);
+  ok(s.length === 2 && s[0].s === 'waiting' && s[1].s !== 'waiting', 'blank cards, and then the jobs that stay: never one list and then another', s.map(x => x.ms + 'ms ' + x.s.slice(0, 80)));
+  ok(s.length === 2 && Math.abs(s[0].h - s[1].h) <= 2, 'and the blanks are the size of what takes their place, so nothing below them moves', s.map(x => x.h));
+  await app.close();
+}
+{
+  const app = await bootApp({ tab: 'chat', beforeLoad: async (page) => { await page.route(/\/countries\/[A-Z]{2}\.json$/, async () => {}); } });      // never answered
+  const s = await cards(app.page, 5200);
+  ok(s.length === 2 && s[0].s === 'waiting' && s[1].ms > 3500 && s[1].ms < 4900, 'a list that never comes is not waited for long: the jobs for everywhere are shown', s.map(x => x.ms + 'ms ' + x.s.slice(0, 80)));
+  await app.page.evaluate(() => { const q = document.getElementById('cx-q'); q.value = 'news'; q.dispatchEvent(new Event('input', { bubbles: true })); }); await app.page.waitForTimeout(300);
+  ok(await app.page.evaluate(() => document.querySelectorAll('#cj-grid .cj-card').length > 0), 'and a search is answered from what is here');
+  await app.close();
+}
+
 if (report('a-screen-draws-what-it-will-keep') > 0) process.exitCode = 1;
 done();

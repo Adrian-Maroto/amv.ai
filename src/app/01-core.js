@@ -532,6 +532,14 @@ let _publicConfigFail = '';
    read, and empty forever on a deployment that sells monthly only - which is
    the state every deployment starts in. */
 let _YEARLY_PLANS = [];
+/* Plans PayPal can be paid for here ({plans, test}), as the server says; null until
+   it does, and on a deployment where PayPal is not set up from end to end. In
+   PayPal's sandbox only the owner may pay, so nobody else is shown it. */
+let _PAYPAL_PLANS = null;
+function _paypalOffered(plan){
+  const p = _PAYPAL_PLANS;
+  return !!p && p.plans.indexOf(String(plan)) >= 0 && (!p.test || (typeof isOwnerMode === 'function' && isOwnerMode()));
+}
 /* Each plan's price as the processor holds it, {plan:{month|year:{amount
    (minor units), currency}}}, from public config (B23-31). Empty when the
    server could not read them; the plans page then says so. */
@@ -643,6 +651,7 @@ async function _loadPublicConfigOnce(){
        option that cannot be bought is the worst version of that. */
     try{ _YEARLY_PLANS = Array.isArray(d.yearlyPlans) ? d.yearlyPlans.slice(0,8).map(String) : []; }catch(e){}
     try{ _PLAN_PRICES = (d.planPrices && typeof d.planPrices === 'object') ? d.planPrices : {}; }catch(e){}
+    try{ _PAYPAL_PLANS = (d.paypal && Array.isArray(d.paypal.plans)) ? { plans: d.paypal.plans.slice(0,8).map(String), test: d.paypal.test === true } : null; }catch(e){}
     /* Which halves of server speech this deployment has. In memory, like the
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
@@ -1693,7 +1702,7 @@ const AMV_API = {
       const r=await this._fetch('/v1/paypal/subscribe',{method:'POST',body:JSON.stringify({plan,email})});
       const j=await r.json(); j._ok=r.ok; return j;
     });
-    if(!d._ok||!d.url) throw new Error(_refusalText(d, 'subscribe failed'));
+    if(!d._ok||!d.url){ const e=new Error(_refusalText(d, 'subscribe failed')); e.code=d.code; throw e; }
     return d.url;
   },
   /* A bug report that reaches a person. Returns what really happened - `ok`
@@ -3039,9 +3048,26 @@ function _paginate(key, total, pageSize){
   return { shown, hasMore: shown < total, remaining: total - shown, pageSize };
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
-function _showMoreBtn(key, remaining, pageSize){
-  const n = Math.min(remaining, pageSize||30);
-  return '<button class="show-more-btn" data-pagemore="'+key+'">Show '+n+' more <span class="show-more-count">'+remaining+' remaining</span></button>';
+function _showMoreBtn(key, remaining){
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+}
+/* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
+   ones with the new: three thousand rows in, a press took a second on a fast
+   machine and longer on a phone, and the button just pressed was thrown away, which
+   sent a keyboard back to the top of the page. The new rows go in after the last
+   one; the button stays while there is `left`, and a keyboard moves on to the first
+   new row. False when the last row is not the one the list now has there (`id`: a job
+   switched on since moves to the front), and the caller draws the list afresh. `id`
+   null is a list that cannot have changed. */
+function _moreRows(list, id, btn, html, left){
+  const last = list && list.lastElementChild, at = last && (last.matches('[data-darg]') ? last : last.querySelector('[data-darg]'));
+  if(!list || !btn || (id !== null && (!at || at.dataset.darg !== String(id)))) return false;
+  const from = list.children.length, held = document.activeElement === btn;
+  list.insertAdjacentHTML('beforeend', html);
+  if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  else btn.parentElement.remove();
+  return true;
 }
 try{ window._paginate=_paginate; window._pageMore=_pageMore; }catch(e){}
 

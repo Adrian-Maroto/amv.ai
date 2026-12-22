@@ -78,7 +78,10 @@ const CEILING = {
      engines and its company sign-in moved to team-projects.js with the rest of
      the team's screen. */
   'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 318],
-  'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 10],
+  /* 9 (Dec 22): DOWN one - the school screen's two error lines are text now, and
+     the lists that grow by Show more share one (_moreRows), given the same rows
+     their screens already draw. */
+  'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 9],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
   'srcdoc assignments (both into sandboxed, opaque frames)': [/\.srcdoc\s*=/g, 2],
