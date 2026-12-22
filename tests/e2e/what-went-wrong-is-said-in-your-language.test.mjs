@@ -50,6 +50,12 @@ section('A notice is in the language on the screen, whoever sends it');
   ok(r.text === 'Enlace copiado' && r.btn === 'Deshacer', 'a notice with a button, the button too', r);
   ok(r.num === 'Se cerró la sesión y se borraron 12 elementos de este dispositivo.', 'with a number in it', r.num);
   ok(r.own === 'Chat with Marta about Tuesday', 'and words that are not AMV’s own are left as they are', r.own);
+  /* The bar along the edge of the page - no connection, a network that blocks AMV -
+     is drawn outside the translated part too. */
+  const bar = await page.evaluate(async () => { const b = () => document.getElementById('offline-bar'), read = () => [b().querySelector('.offline-bar-msg').textContent, b().querySelector('button').getAttribute('aria-label')];
+    window.dispatchEvent(new Event('offline')); const off = read(); window.dispatchEvent(new Event('online')); _netBlockedNotice(); const net = read(); b().querySelector('button').click(); return { off, net }; });
+  ok(bar.off[0].endsWith(ES('You’re offline. Changes are saved on this device and will sync when you’re back online.')) && bar.off[1] === ES('Dismiss this message') && !/offline\. Changes/.test(bar.off[0]), 'the bar that says there is no connection, and its close button', bar.off);
+  ok(/servidor/.test(bar.net[0]) && !/security policy/.test(bar.net[0]), 'and the one that says this network blocks AMV', bar.net);
   const en = await page.evaluate(() => { saveStr('amv_lang', 'en'); _translateUI(); const box = document.getElementById('toast-wrap'); box.innerHTML = ''; toast('Link copied'); const t = box.querySelector('.toast span').textContent; box.innerHTML = ''; return t; });
   ok(en === 'Link copied', 'in English it is English', en);
 }
