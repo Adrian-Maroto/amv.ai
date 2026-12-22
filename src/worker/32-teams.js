@@ -190,8 +190,7 @@ async function teamCreate(request, env){
     if(prior && _role(prior, user.email)){
       if(String(prior.ownerEmail||'').toLowerCase() === String(user.email||'').toLowerCase()){
         return json({ ok:true, existing:true, team: _teamView(prior),
-                      seats:{ used:(prior.members||[]).length,
-                              limit:_teamSeatLimit(_teamPlan(prior), prior.customCfg) } });
+                      seats: _seatsView(prior) });
       }
       return json({ error:'You are already in a team. Leave it before creating your own.',
                     code:'already_in_team' }, 409);
@@ -234,7 +233,7 @@ async function teamCreate(request, env){
                   code: 'create_incomplete' }, 503);
   }
   await _teamAudit(env, team, user.email, 'team_created', { name: team.name });
-  return json({ ok:true, team: _teamView(team), seats: { used: 1, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) } });
+  return json({ ok:true, team: _teamView(team), seats: _seatsView(team) });
   } finally { await _releaseClaim(env, 'teamnew', creator); }
 }
 async function teamGet(request, env){
@@ -246,15 +245,18 @@ async function teamGet(request, env){
   if(!team || !_role(team, user.email)) return json({ ok:true, team:null });
   /* Seats travel with the team record so the app never has to guess which
      members the plan is currently covering (AMV-100). */
-  const limit = _teamSeatLimit(_teamPlan(team), team.customCfg);
   const seated = new Set(_teamSeated(team).map(m => m.email));
   const out = Object.assign(_teamView(team), {
     members: (team.members||[]).map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
-    seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit),
-             next: team.customCfg && team.customCfg.cut && Date.now() < +team.customCfg.cut.at ? team.customCfg.cut : null },
+    seats: _seatsView(team),
   });
-  /* Who was invited is for the people who can invite. */
-  if(_can(team, user.email, 'invite')) out.invites = _invitesView(team);
+  /* What it costs and when it renews is for whoever pays. */
+  if(_role(team, user.email) === 'owner' && _teamPlan(team) === 'team'){
+    const ent = (await DB.get(env, 'ent', user.email)) || {};
+    Object.assign(out.seats, { fixed: _seatsFixed(env, ent), renews: +ent.renewsAt || null, cycle: ent.cycle || '' });
+  }
+  /* Who was invited, and who found no seat, is for the people who can invite. */
+  if(_can(team, user.email, 'invite')){ out.invites = _invitesView(team); out.turned = _turnedLive(team); }
   return json({ ok:true, team: out });
 }
 /* WHAT A MEMBER IS SHOWN OF THE TEAM RECORD (Build 16 audit SEC-12). The
@@ -264,7 +266,7 @@ async function teamGet(request, env){
    are now shown as what they are (on or off, which domain, whether it is
    required), the owner's settings stay on their own screen (/team/sso), and
    the directory's internal fields are not shown to anybody here. */
-const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff', 'invites']);
+const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff', 'invites', 'turned']);
 function _teamView(team){
   const out = {};
   for(const k of Object.keys(team || {})) if(!_TEAM_HIDDEN.has(k)) out[k] = team[k];

@@ -173,7 +173,10 @@ Companion docs (do not duplicate them here - read them):
   what was not used - its days or its allowance, whichever is less - never the
   days alone (LESSONS 715). A team's seats (`50b-seats.js`) follow the same rule:
   seats added part way through a month bring that part of an allowance
-  (`_teamPoolSeats`), and fewer start at the next renewal. Test payments with `tests/lib/stripe.mjs`, which
+  (`_teamPoolSeats`), and fewer start at the next renewal. Who sits in them is
+  `33b-who-gets-a-seat.js`: an invitation holds a seat, and all four ways into a
+  team end in `_teamAddMember`, which counts inside the team's lock - never add a
+  member anywhere else (LESSONS 726-727). Test payments with `tests/lib/stripe.mjs`, which
   refuses what Stripe refuses. Nothing here has met a live Stripe account yet.
   **Batches** (`/v1/messages/batches*`) run every item through `aiProxy` itself,
   as the batch's owner (`aiProxy(req, env, ctx, principal)`), so they are metered
@@ -352,12 +355,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,253
-  suites (507 Worker, 746 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,256
+  suites (508 Worker, 748 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1253]` counter on stderr is for (it counts whatever was
+  is what the `[n/1256]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

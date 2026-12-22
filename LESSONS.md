@@ -17078,3 +17078,72 @@ usage was credited from: ten dollars and two of tax would have been twelve
 dollars of usage. A total shown in yen would have been fifteen hundred.
 **Rule:** before something is added to an amount, list everything that reads
 that amount, and what each one takes it to mean.
+
+## 724 (Dec 22) - "none" and "could not read it" are two answers, on the device too
+
+The server learned this long ago (a read that failed is not an empty record).
+The page had not: `load()` gave back null for a list that was not there and for
+one that would not parse, so a project list cut off by a crash opened as an
+empty screen, and the next save wrote the empty screen over it.
+**Rule:** the function that reads saved work says which of the two it was, and
+the function that writes it will not write over what was never read.
+
+## 725 (Dec 22) - the first person to see a screen reads it as it will be read
+
+The seat box showed the new total in its number, the part of a month on its
+button, and "4 of 7 seats used" above. Every figure was right and the owner read
+three wrong things from it: a limit of seven, ten more seats, and $27 for three.
+**Rule:** the number in a control is the thing the control changes. A price on a
+button is the thing's own price, and today's part of it has a line of its own
+with the reason. Put the plain facts first, in the order somebody asks for them,
+and do not name a thing ("free seats") nobody asked about.
+
+## 726 (Dec 22) - count when the promise is made, not when it is kept
+
+A seat was taken when somebody joined, so a team with two left could send fifty
+invitations, and forty-eight people would press Accept to be told no. Nobody
+was over the limit, and the promise was still broken.
+**Rule:** what is offered to somebody is set aside for them from that moment,
+and is given back when they answer, when it is taken back, or when it runs out.
+Where nothing can be set aside, whoever is answered first has it, the others are
+told, and somebody who can do something about it sees who they were.
+
+## 727 (Dec 22) - an action on a named person starts by finding them here
+
+Taking somebody off a team filtered them out of its list, which does nothing for
+a person who is not on it, and then cleared the record of which team they are
+in - whichever one that was. So whoever ran any team could take a stranger off
+another by typing their address. The same shape let somebody accept a second
+team and leave a paid seat behind in the first, and an owner lose their own.
+**Rule:** "remove X" that finds no X is a refusal, not a success. A record kept
+under a person's address is cleared only if it still says what this action is
+about. Four copies of one check are one function before the fifth is written.
+
+## 728 (Dec 22) - no answer is not a no
+
+A change that charges a card and never answers was told to the customer as
+"nothing was charged", twice: once by the page and once by the server. The card
+may well have been charged; only the word of it was lost.
+**Rule:** after a call that takes money, three answers are possible - it
+happened, it did not, it is not known - and the third is found by asking again,
+never by assuming. Only an answer that says no is a no.
+
+## 729 (Dec 22) - a list other code writes is checked against the writer
+
+The team's activity log knew fifteen of the forty-four things the server writes
+into it. The rest were shown as they are stored - "invite_withdrawn" - and when
+adding seats wrote a line with a number in it, drawing stopped and the log
+showed nothing at all. Nobody had changed the log; its writers had moved on.
+**Rule:** a screen that shows what another part writes down has a check that
+reads the writer's own list and fails on the first one it has no words for. Each
+line is drawn as text, and one odd line costs only itself.
+
+## 730 (Dec 22) - one English word is not one meaning
+
+Translations are found by the English text, so "Low" on a task's priority was
+drawn with the words written for a price chart: "lowest price" in Japanese,
+Korean and Chinese. "To do" said "in progress" in Arabic, and "Type" beside a
+DNS record was the verb. Every one of them passes "is there a translation?".
+**Rule:** before a one-word text is used in a new place, read what it already
+says in three languages. When the meaning differs, write a phrase that can only
+mean this ("Low priority", "Record type").

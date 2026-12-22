@@ -496,14 +496,15 @@ async function _teamSeatsSold(env){
 /* The team marker lives on the entitlement record, because requireUser already
    reads that - putting it anywhere else would add a lookup to every single
    authenticated request for the sake of the few accounts in a team. */
-async function _setUserTeam(env, email, teamId){
+/* `was`: clear it only if it still names that team (_leftTeam). */
+async function _setUserTeam(env, email, teamId, was){
   const em = String(email||'').toLowerCase(); if(!em) return;
   /* AMV-202: joining or leaving a team must not write back a plan read before
      a payment landed. */
   await _withRecord(env, 'ent', em,
     async (e, k) => (await DB.get(e, 'ent', k)) || { plan: 'free' },
     async (e, k, ent) => { await DB.put(e, 'ent', k, ent); },
-    (ent) => { if(teamId) ent.teamId = teamId; else delete ent.teamId; });
+    (ent) => { if(teamId) ent.teamId = teamId; else if(was && ent.teamId !== was) return { commit: false }; else delete ent.teamId; });
 }
 
 /* AMV-100: the single answer to "whose allowance is this request spending".

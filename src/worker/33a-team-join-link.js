@@ -55,7 +55,7 @@ async function _joinLinkView(env, team, request){
     verified: !!(d && d.verified),
     record: d && !d.verified ? { name: '_amv-verify.' + d.domain, value: await _ssoProof(env, team.id, d.domain) } : null,
     link: link ? { on: true, at: link.at, by: link.by } : { on: false },
-    seats: { used: (team.members || []).length, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) },
+    seats: _seatsView(team),
   };
 }
 
@@ -67,8 +67,8 @@ async function teamJoinLink(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite', code:'no_permission' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'invite')) return _teamNoRes('manager_only');
   const isOwner = String(team.ownerEmail || '').toLowerCase() === user.email;
   const body = await request.json().catch(() => ({}));
   const action = String(body.action || 'get');
@@ -98,7 +98,7 @@ async function teamJoinLink(request, env){
         return fresh;
       });
     }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-    if(!out) return json({ error:'team gone' }, 404);
+    if(!out) return _teamNoRes('no_team');
     if(prev && prev.domain !== domain){
       if(team.joinLink && team.joinLink.hash) await env.AMV_KV.delete(TEAM_JOIN_KV + team.joinLink.hash);
       if(!(team.sso && team.sso.domain === prev.domain)) await _ssoReleaseDomain(env, prev.domain, team.id);
@@ -196,10 +196,7 @@ async function _joinRefusal(env, user, j){
   const acct = await DB.get(env, 'acct', user.email);
   if(!_addressProved(acct))
     return { code:'address_unproved', status:403, error:'Confirm your address first: sign out, then sign in with the code AMV emails you.' };
-  const mine = await _teamOf(env, user.email);
-  if(mine && mine.id !== j.team.id)
-    return { code:'in_other_team', status:409, error:'You are already in another team. Leave it first, then use this link again.' };
-  return null;
+  return _elsewhere(env, user.email, j.team.id);
 }
 
 /* POST /team/joinlink/peek { token }: what the link would do for the person
@@ -214,9 +211,8 @@ async function teamJoinLinkPeek(request, env){
   if(!j) return json({ error:'This join link has been turned off or replaced. Ask for the new one.', code:'link_gone' }, 404);
   const already = (j.team.members || []).some(m => m.email === user.email);
   const refusal = already ? null : await _joinRefusal(env, user, j);
-  const limit = _teamSeatLimit(_teamPlan(j.team), j.team.customCfg);
   return json({ ok:true, team: { name: String(j.team.name || '').slice(0, 80) }, domain: j.domain, already,
-                full: !already && (j.team.members || []).length >= limit,
+                full: !already && !_seatFor(j.team, user.email),
                 refusal: refusal ? { code: refusal.code, error: refusal.error } : null });
 }
 
@@ -232,7 +228,7 @@ async function teamJoinLinkUse(request, env){
   if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: _teamView(j.team), already:true });
   const refusal = await _joinRefusal(env, user, j);
   if(refusal) return json({ error: refusal.error, code: refusal.code }, refusal.status);
-  const added = await _teamAddMember(env, j.team.id, user.email, 'member', 'member_joined_by_link', { domain: j.domain });
+  const added = await _teamAddMember(env, j.team.id, user.email, 'member', { action:'member_joined_by_link', detail:{ domain: j.domain }, via:'link' });
   if(added.res) return added.res;
   return json({ ok:true, team: _teamView(added.team) });
 }

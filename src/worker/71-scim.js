@@ -120,31 +120,16 @@ const _SCIM_BAD_ACTIVE = 'active must be true or false.';
 
 async function _scimAdd(env, team, email, name){
   if(_ssoDomainOf(email) !== team.sso.domain) return { status: 400, detail: 'Only addresses at ' + team.sso.domain + ' can be managed here.', type: 'invalidValue' };
-  const other = await env.AMV_KV.get('userteam:' + email);
-  if(other && other !== team.id) return { status: 409, detail: 'That person is in another AMV team. They have to leave it first.', type: 'uniqueness' };
-  let res;
-  try{
-    res = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { status: 404, detail: 'team gone' };
-      fresh.members = fresh.members || [];
-      if(fresh.members.some(m => m.email === email)) return { already: true };
-      const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
-      if(fresh.members.length >= limit) return { status: 409, detail: 'The team has no free seats. The owner can add seats in AMV.', type: 'tooMany' };
-      fresh.members.push({ email, role: 'member', joinedAt: Date.now(), via: 'scim', ...(name ? { name: String(name).slice(0, 120) } : {}) });
-      fresh.scimOff = (fresh.scimOff || []).filter(o => o.email !== email);
-      return { added: true };
-    });
-  }catch(e){ if(!_isBusy(e)) throw e; return { status: 503, detail: 'Busy - try again.' }; }
-  if(res && res.status) return res;
-  /* The same two pointers a join writes - and given back if they cannot be,
-     so a seat is never held by somebody who cannot reach the team. */
-  try{ await env.AMV_KV.put('userteam:' + email, team.id); await _setUserTeam(env, email, team.id); }
-  catch(e){
-    try{ await _withTeam(env, team.id, (fresh) => { if(fresh) fresh.members = (fresh.members || []).filter(m => m.email !== email); return true; }); }catch(_){}
-    return { status: 503, detail: 'AMV could not finish adding them. Nothing was changed - try again.' };
+  const added = await _teamAddMember(env, team.id, email, 'member', { actor:'scim', action:'scim_user_added', detail:{ target: email }, via:'scim',
+    fields: Object.assign({ via:'scim' }, name ? { name: String(name).slice(0, 120) } : {}),
+    added: (fresh) => { fresh.scimOff = (fresh.scimOff || []).filter(o => o.email !== email); } });
+  if(added.res){
+    const other = { status: 409, detail: 'That person is in another AMV team. They have to leave it first.', type: 'uniqueness' };
+    return { seat_limit: { status: 409, detail: 'Every seat in the team is taken. The owner can add seats in AMV.', type: 'tooMany' }, in_other_team: other, owns_other_team: other,
+      team_gone: { status: 404, detail: 'team gone' }, join_incomplete: { status: 503, detail: 'AMV could not finish adding them. Nothing was changed - try again.' } }[added.code]
+      || { status: 503, detail: 'Busy - try again.' };
   }
-  if(res && res.added) await _teamAudit(env, team, 'scim', 'scim_user_added', { target: email });
-  return { ok: true, already: !!(res && res.already) };
+  return { ok: true, already: added.already };
 }
 async function _scimRemove(env, team, email){
   if(String(team.ownerEmail || '').toLowerCase() === email)
@@ -162,8 +147,7 @@ async function _scimRemove(env, team, email){
     });
   }catch(e){ if(!_isBusy(e)) throw e; return { status: 503, detail: 'Busy - try again.' }; }
   if(removed){
-    if((await env.AMV_KV.get('userteam:' + email)) === team.id) await env.AMV_KV.delete('userteam:' + email);
-    await _setUserTeam(env, email, null);
+    await _leftTeam(env, email, team.id);
     /* Now, not when a token runs out. */
     await revokeUserTokens(env, email);
     await _teamAudit(env, team, 'scim', 'scim_user_removed', { target: email });

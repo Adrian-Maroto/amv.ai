@@ -71,7 +71,7 @@ section('The owner chooses, and Save sends exactly that list');
   ok(JSON.stringify(sent) === '["amv-swift"]', 'Save sent only the ticked engine', sent);
   await page.waitForSelector('.team-log-row', { timeout: 5000 });
   const log = await page.evaluate(() => document.querySelector('.team-log').textContent);
-  ok(/changed which engines the team uses/.test(log) && /AMV Swift/.test(log), 'the activity log reads it in engine names', log);
+  ok(/Changed which engines the team uses: /.test(log) && /AMV Swift/.test(log), 'the activity log reads it in engine names', log);
 }
 
 section('The chat menu says it before a send is refused');

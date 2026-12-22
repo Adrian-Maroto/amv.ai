@@ -131,6 +131,7 @@ section('A password at a domain that requires its company is taken to the compan
 section('The owner’s settings load on demand: set, prove, require');
 {
   const r = await page.evaluate(async () => {
+    await _teamProjLoad();
     const host = document.createElement('div'); host.id = 'sso-host'; host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:auto;padding:16px;background:var(--bg)'; host.innerHTML = _teamSsoHTML(true); document.body.appendChild(host);
     const loaded = await _teamSsoLoad(host);
     return { fetched: typeof window._teamSsoStart === 'function', text: host.innerText };

@@ -1,5 +1,5 @@
 /* Company sign-in, the owner's half of it - fetched the first time an owner
-   opens the team page (_teamSsoLoad in 06-team-market.js), the way the owner
+   opens the team page (_teamSsoLoad in team-projects.js), the way the owner
    console and the spreadsheet editor are. A classic script, so these land on
    window and use the page's own helpers (escH, on, toast, confirmModal,
    AMVTeam).
@@ -11,17 +11,17 @@
 function _teamSsoFormHTML(cur, redirectUri){
   const v = (k) => escH((cur && cur[k]) || '');
   return '<div class="sf team-sso-form">'+
-    '<p class="team-sso-say">In your provider, add AMV as an app (OpenID Connect, web) with this sign-in redirect address: '+
+    '<p class="team-sso-say">'+escH(T('In your provider, add AMV as an app (OpenID Connect, web) with this sign-in redirect address:'))+' '+
       '<code>'+escH(redirectUri||'')+'</code></p>'+
-    '<label class="lbl" for="sso-domain">Your email domain</label>'+
+    '<label class="lbl" for="sso-domain">'+escH(T('Your email domain'))+'</label>'+
     '<input id="sso-domain" type="text" inputmode="url" autocomplete="off" placeholder="yourcompany.com" value="'+v('domain')+'">'+
-    '<label class="lbl" for="sso-issuer">Issuer</label>'+
+    '<label class="lbl" for="sso-issuer">'+escH(T('Issuer address'))+'</label>'+
     '<input id="sso-issuer" type="url" autocomplete="off" placeholder="https://yourcompany.okta.com" value="'+v('issuer')+'">'+
-    '<label class="lbl" for="sso-client">Client ID</label>'+
+    '<label class="lbl" for="sso-client">'+escH(T('Client ID'))+'</label>'+
     '<input id="sso-client" type="text" autocomplete="off" value="'+v('clientId')+'">'+
-    '<label class="lbl" for="sso-secret">Client secret</label>'+
-    '<input id="sso-secret" type="password" autocomplete="new-password" placeholder="'+(cur?'Leave empty to keep the one saved':'')+'">'+
-    '<button class="btn bp" id="sso-save" type="button">Save</button>'+
+    '<label class="lbl" for="sso-secret">'+escH(T('Client secret'))+'</label>'+
+    '<input id="sso-secret" type="password" autocomplete="new-password" placeholder="'+(cur?escH(T('Leave empty to keep the one saved')):'')+'">'+
+    '<button class="btn bp" id="sso-save" type="button">'+escH(T('Save'))+'</button>'+
   '</div>';
 }
 /* HOW LONG A MEMBER STAYS SIGNED IN (Nov 29; owner decisions 24 and 26).
@@ -41,19 +41,19 @@ function _teamSsoRender(d){
   const s = d && d.sso;
   if(!s){ body.innerHTML = _teamSsoFormHTML(null, d && d.redirectUri) + '<p class="team-sso-say" id="sso-say" role="status" aria-live="polite"></p>' + _teamSessHTML(); return; }
   const step = !s.verified
-    ? '<div class="team-sso-step"><b>Prove you own '+escH(s.domain)+'.</b> Add this record where your domain’s DNS is managed, then check it. '+
-        'Until then nobody signs in this way.'+
-        '<dl class="team-sso-rec"><dt>Type</dt><dd>TXT</dd><dt>Name</dt><dd><code>'+escH(s.record.name)+'</code></dd>'+
-        '<dt>Value</dt><dd><code>'+escH(s.record.value)+'</code></dd></dl>'+
-        '<button class="btn bp" id="sso-verify" type="button">Check the record</button></div>'
-    : '<div class="team-sso-step is-on"><b>On.</b> People at <b>@'+escH(s.domain)+'</b> can choose “Sign in with your company” and use '+
-        escH(s.issuer)+'.</div>'+
+    ? '<div class="team-sso-step"><b>'+escH(T('Prove you own {0}.').replace('{0}', () => s.domain))+'</b> '+
+        escH(T('Add this record where your domain’s DNS is managed, then check it. Until then nobody signs in this way.'))+
+        '<dl class="team-sso-rec"><dt>'+escH(T('Record type'))+'</dt><dd>TXT</dd><dt>'+escH(T('Name'))+'</dt><dd><code>'+escH(s.record.name)+'</code></dd>'+
+        '<dt>'+escH(T('Value'))+'</dt><dd><code>'+escH(s.record.value)+'</code></dd></dl>'+
+        '<button class="btn bp" id="sso-verify" type="button">'+escH(T('Check the record'))+'</button></div>'
+    : '<div class="team-sso-step is-on"><b>'+escH(T('Company sign-in is on.'))+'</b> '+
+        escH(T('People at {0} can choose “Sign in with your company” and use {1}.').replace('{0}', () => '@'+s.domain).replace('{1}', () => s.issuer))+'</div>'+
       '<label class="team-sso-req"><input type="checkbox" id="sso-require"'+(s.required?' checked':'')+'> '+
-        'Require it for everybody at @'+escH(s.domain)+' - passwords and Google stop working for them. You can always still use yours.</label>'+
+        escH(T('Require it for everybody at {0}. Passwords and Google stop working for them. You can always still use yours.').replace('{0}', () => '@'+s.domain))+'</label>'+
       _teamScimHTML(s, d.scim);
   body.innerHTML = step +
-    '<details class="team-sso-edit"><summary>Change settings</summary>'+_teamSsoFormHTML(s, d.redirectUri)+'</details>'+
-    '<button class="btn bs" id="sso-remove" type="button">Turn off company sign-in</button>'+
+    '<details class="team-sso-edit"><summary>'+escH(T('Change settings'))+'</summary>'+_teamSsoFormHTML(s, d.redirectUri)+'</details>'+
+    '<button class="btn bs" id="sso-remove" type="button">'+escH(T('Turn off company sign-in'))+'</button>'+
     '<p class="team-sso-say" id="sso-say" role="status" aria-live="polite"></p>' + _teamSessHTML();
 }
 /* DIRECTORY SYNC (SCIM, 71-scim.js). When somebody leaves the company, its
@@ -83,7 +83,7 @@ async function _teamSsoStart(vc, team){
   if(!$('team-sso-body')) return;
   let d;
   try{ d = await AMVTeam.sso({ action:'get' }); }
-  catch(e){ const b=$('team-sso-body'); if(b) b.innerHTML='<p class="team-sso-say">'+escH(e.message||'Could not load company sign-in.')+'</p>'; return; }
+  catch(e){ const b=$('team-sso-body'); if(b) b.innerHTML='<p class="team-sso-say">'+escH(T(e.message||'Company sign-in could not be loaded. Check your connection and open this page again.'))+'</p>'; return; }
   _teamSsoRender(d);
   _teamSsoWire(vc);
 }
@@ -92,20 +92,20 @@ function _teamSsoWire(vc){
   const run = async (btn, body, done) => {
     if(btn) btn.disabled = true; say('');
     try{ const d = await AMVTeam.sso(body); _teamSsoRender(d); _teamSsoWire(vc); if(done) done(d); }
-    catch(e){ if(btn) btn.disabled = false; say(e.message||'That did not work.'); }
+    catch(e){ if(btn) btn.disabled = false; say(T(e.message||'That did not work.')); }
   };
   const save = $('sso-save');
   if(save) on(save,'click',()=>run(save, { action:'set', domain:($('sso-domain')||{}).value, issuer:($('sso-issuer')||{}).value,
     clientId:($('sso-client')||{}).value, clientSecret:($('sso-secret')||{}).value },
-    ()=>toast('Saved. Now prove the domain with the record shown.','success',5000)));
+    ()=>toast(T('Saved. Now prove the domain with the record shown.'),'success',5000)));
   const ver = $('sso-verify');
   if(ver) on(ver,'click',()=>run(ver, { action:'verify' }, (d)=>{
-    if(d.verified) toast('Proved. Your people can now sign in with your company.','success',5000);
-    else { const m=$('sso-say'); if(m) m.textContent = d.message || 'AMV does not see the record yet.'; }
+    if(d.verified) toast(T('Proved. Your people can now sign in with your company.'),'success',5000);
+    else { const m=$('sso-say'); if(m) m.textContent = T(d.message || 'AMV does not see the record yet. DNS changes can take up to an hour to show.'); }
   }));
   const req = $('sso-require');
   if(req) on(req,'change',()=>run(req, { action:'require', on: req.checked },
-    (d)=>toast(d.sso && d.sso.required ? 'Required. Only company sign-in works at @'+d.sso.domain+' now.' : 'Not required. Passwords work again.','success',5000)));
+    (d)=>toast(d.sso && d.sso.required ? T('Required. Only company sign-in works at {0} now.').replace('{0}', () => '@'+d.sso.domain) : T('Not required. Passwords work again.'),'success',5000)));
   /* SCIM answers with the token, not the sign-in settings: read them again,
      then show the token in the space the fresh render made for it. */
   const scimRun = async (btn, on) => {
@@ -139,8 +139,8 @@ function _teamSsoWire(vc){
     sess.disabled = false;
   });
   const rm = $('sso-remove');
-  if(rm) on(rm,'click',()=>confirmModal('Turn off company sign-in?',
-    'Your people go back to signing in with a password or Google. Anybody who never set a password will need to reset it.',
-    ()=>run(rm, { action:'remove' }, ()=>toast('Company sign-in is off.','info',5000)), { confirm:'Turn off' }));
+  if(rm) on(rm,'click',()=>confirmModal(T('Turn off company sign-in?'),
+    T('Your people go back to signing in with a password or Google. Anybody who never set a password will need to reset it.'),
+    ()=>run(rm, { action:'remove' }, ()=>toast(T('Company sign-in is off.'),'info',5000)), { confirm:T('Turn off') }));
 }
 window._teamSsoStart = _teamSsoStart;

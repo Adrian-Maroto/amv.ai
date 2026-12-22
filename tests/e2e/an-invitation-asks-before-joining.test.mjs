@@ -50,6 +50,20 @@ section('Closing it decides nothing; it asks again later');
   ok(!r.open && r.pending === 'tok1' && !r.joined && !r.declined, 'closed, kept for next time, neither joined nor declined', r);
 }
 
+section('Accept is there only when it would work');
+{
+  const ask = (more) => page.evaluate(async (more) => {
+    const f0 = AMV_API._fetch; AMV_API._fetch = async (path, init) => path === '/team/invite/peek' ? new Response(JSON.stringify(Object.assign({ ok: true, team: { name: 'Acme' }, role: 'member', already: false }, more)), { status: 200 }) : f0(path, init);
+    window._teamInviteAsk('tokx'); for (let i = 0; i < 60 && !document.getElementById('ti-t'); i++) await new Promise(r => setTimeout(r, 50));
+    const out = { why: (document.getElementById('ti-why') || {}).textContent, btns: [...document.querySelectorAll('.ti-ob .ghp-acts button')].filter(b => b.offsetParent).map(b => b.textContent) };
+    document.querySelector('.ti-ob .oc').click(); await new Promise(r => setTimeout(r, 100)); AMV_API._fetch = f0; return Object.assign(out, { kept: loadStr('amv_pending_invite'), open: !!document.getElementById('ti-t') }); }, more);
+  const away = await ask({ refusal: { code: 'in_other_team', error: 'You are already in another team. Leave it first, then use this link again.' } });
+  ok(away.why === 'You are already in another team. Leave it first, then use this link again.' && away.btns.join() === 'Decline' && away.kept === 'tokx' && !away.open, 'in another team: it says so, and the invitation goes on waiting', away);
+  const full = await ask({ full: true }); ok(full.why === 'Every seat in this team is taken. Ask its owner to add one.' && full.btns.join() === 'Decline', 'no seat left: it says so', full);
+  const yes = await ask({ full: false, refusal: null }); ok(!yes.why && yes.btns.join() === 'Decline,Accept', 'and otherwise both', yes);
+  await page.evaluate(() => saveStr('amv_pending_invite', 'tok1'));
+}
+
 section('Decline tells the server and says so');
 {
   await page.evaluate(() => _checkTeamInvite());

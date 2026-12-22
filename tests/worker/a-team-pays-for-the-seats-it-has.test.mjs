@@ -19,7 +19,7 @@ const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', 
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'seats.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { stripeWebhook, setEntitlement, teamSeats, teamGet, _billingSubjectOf, _periodKeyFor, _monthlyCeilingUSD, _baseLimits, _teamSeatCount, _teamPoolSeats, _teamSeatsSold, _claimOnce, _releaseClaim, counter, DB };
+export { stripeWebhook, setEntitlement, teamSeats, teamGet, _billingSubjectOf, _periodKeyFor, _monthlyCeilingUSD, _baseLimits, _teamSeatCount, _teamPoolSeats, _teamSeatsSold, _claimOnce, _releaseClaim, counter, DB, teamInvite, _teamAddMember, _seatsView };
 export function __setUser(fn){ requireUser = fn; }
 export function __setVerify(fn){ verifyStripeSignature = fn; }
 `);
@@ -48,7 +48,7 @@ async function buy(seats, n = 1, more = {}) {
   const e = await ent(); e.teamId = 'team_1'; await W.DB.put(env, 'ent', ME, e); await hook('invoice.paid', S.inv(S.invoices[s.latest])); await hook('customer.subscription.updated', S.sub(s)); return s;
 }
 async function renew(s) { const e = new Date(s.end * 1000); s.start = s.end; e.setUTCMonth(e.getUTCMonth() + 1); s.end = Math.floor(e.getTime() / 1000); clock.at(new Date(s.start * 1000 + 60000).toISOString()); const i = S.bill(s, { total: s.minor * s.qty }); await hook('invoice.paid', S.inv(i)); await hook('customer.subscription.updated', S.sub(s)); return i; }
-const seats = async (n, quote) => { const r = await W.teamSeats(new Request('https://x/team/seats', { method: 'POST', body: JSON.stringify(quote ? { seats: n, quote: true } : { seats: n }) }), env); return Object.assign({ status: r.status }, await r.json()); };
+const seats = async (n, quote) => { const r = await W.teamSeats(new Request('https://x/team/seats', { method: 'POST', body: JSON.stringify(Object.assign({ seats: n }, quote === true ? { quote: true } : quote || {})) }), env); return Object.assign({ status: r.status }, await r.json()); };
 const cap = async () => { const s = await W._billingSubjectOf(env, ME); return W._monthlyCeilingUSD({ plan: s.plan, customCfg: s.customCfg }); };
 const limits = async () => { const s = await W._billingSubjectOf(env, ME); return W._baseLimits({ plan: s.plan, customCfg: s.customCfg }); };
 const meter = async () => { const s = await W._billingSubjectOf(env, ME); return 'cost:' + s.subject + ':' + W._periodKeyFor(s.renewedAt, s.plan, s.customCfg); };
@@ -118,7 +118,7 @@ section('What cannot be done is refused before anything moves');
   fresh(); const s = await buy(6, 5); for (let i = 0; i < 8; i++) limited.push((await ask(6)).status);
   ok(limited.slice(0, 6).every(x => x === 200) && limited[7] === 429, 'eight changes in a minute is not somebody choosing', limited); clock.mins(1);
   { const seats = seatsAfter;
-  const few = await seats(4); ok(few.status === 409 && few.code === 'too_few' && few.people === 5 && /Remove somebody first/.test(few.error) && s.qty === 6, 'fewer seats than people', few);
+  const few = await seats(4); ok(few.status === 409 && few.code === 'too_few' && few.taken === 5 && /Remove somebody/.test(few.error) && s.qty === 6, 'fewer seats than people', few);
   for (const n of [2, 501, 5.5, '7', null, undefined]) { const r = await seats(n); ok(r.status === 400 && r.min === 3 && r.max === 500, 'not a number of seats: ' + JSON.stringify(n), r); }
   S.decline = true; const dec = await seats(9); S.decline = false;
   ok(dec.status === 402 && dec.code === 'declined' && /not charged/.test(dec.error) && /Your card was declined/.test(dec.said) && s.qty === 6 && W._teamSeatCount((await ent()).custom) === 6, 'a declined card: nothing charged, nothing changed', [dec, s.qty]);
@@ -133,6 +133,58 @@ section('What cannot be done is refused before anything moves');
   W.__setUser(async () => null); ok((await seats(7)).status === 401, 'nor by nobody', 1);
   W.__setUser(async () => ({ email: 'p1@x.com', plan: 'team', teamId: 'team_1', teamRole: 'member', billingSubject: 'team:team_1' })); ok((await seats(7)).status === 403, 'nor by a member of the team', 1);
   }
+}
+
+section('No answer is not a no: the card may have been charged and the word lost');
+{
+  const posts = () => S.calls.filter(c => c.method === 'POST').length;
+  fresh(); const s = await buy(5, 2); clock.days(3); let cash = S.cash;
+  S.lose = (m) => m === 'POST' ? 'after' : ''; const a = await seats(8); S.lose = () => '';
+  ok(a.ok && a.seats === 8 && a.paid.amount === S.cash - cash && s.qty === 8 && W._teamSeatCount((await ent()).custom) === 8, 'charged, and the answer never came: Stripe is asked again, and it is told as it is', [a, s.qty]);
+  clock.mins(2); cash = S.cash; S.lose = (m) => m === 'POST' ? 'before' : ''; const b = await seats(9); S.lose = () => '';
+  ok(b.status === 504 && b.code === 'unknown' && !/nothing was charged/i.test(b.error) && s.qty === 8 && W._teamSeatCount((await ent()).custom) === 8, 'never came back and nothing has changed yet: not known, and said so', b);
+  clock.mins(2); S.lose = () => 'after'; S.fail = () => 0; const e0 = (await ent()).subId; let c; { const real = S.lose; let first = true; S.lose = (m) => m === 'GET' && first ? (first = false, '') : 'after'; c = await seats(9); S.lose = () => ''; }
+  ok(c.code === 'unknown' && s.qty === 9 && W._teamSeatCount((await ent()).custom) === 8, 'and when Stripe cannot be asked either, AMV does not claim to know', [c, s.qty]);
+  await hook('customer.subscription.updated', S.sub(s)); ok(W._teamSeatCount((await ent()).custom) === 9 && (await ent()).subId === e0, 'then its own message settles it: nine paid for, nine there', (await ent()).custom);
+  clock.mins(2); const n = posts(); S.fail = (m) => m === 'POST' ? 500 : 0; const d = await seats(10); S.fail = () => 0;
+  ok(d.status === 502 && /nothing was charged/.test(d.error) && s.qty === 9 && posts() === n + 1, 'an error Stripe answered with, and the number read again unchanged: that one is a no', d);
+  clock.mins(2); S.lose = (m) => m === 'POST' ? 'after' : ''; const down = await seats(6); S.lose = () => '';
+  ok(down.ok && down.next.to === 6 && s.qty === 6 && W._teamSeatCount((await ent()).custom) === 9, 'the same going down', down);
+}
+
+section('From a screen that is out of date, nothing is sold');
+{
+  fresh(); const s = await buy(5); clock.days(2); const cash = S.cash;
+  const q = await seats(8, true); ok(q.diff.amount === 3 * SEAT && q.ends === s.end * 1000 && q.taken === 1 && q.people === 1, 'what three more come to a month, and the day it renews', q);
+  await seats(7, { was: 5 }); clock.mins(1); const r = await seats(8, { was: 5 });
+  ok(r.status === 409 && r.code === 'changed' && r.seats === 7 && s.qty === 7, 'three more than five, when there are seven: asked to look again', r);
+  ok((await seats(8, { was: 7 })).ok && s.qty === 8 && S.cash > cash, 'and from the right number, it goes through', s.qty);
+}
+
+section('Seats in use are the people, and the ones who were invited');
+{
+  const invite = async (n) => (await (await W.teamInvite(new Request('https://x/team/invite', { method: 'POST', body: JSON.stringify({ email: n + '@x.com' }) }), env)).json());
+  fresh(); const s = await buy(7, 3); clock.days(1); ok((await invite('ann')).ok && (await invite('bob')).ok, 'three people, two asked', 1);
+  const no = await seats(4); ok(no.code === 'too_few' && no.taken === 5 && /counting the people who were invited/.test(no.error) && s.qty === 7, 'four would leave somebody who was asked without a seat', no);
+  clock.mins(1); const yes = await seats(5); ok(yes.ok && yes.next.to === 5, 'five will do', yes);
+  const more = await invite('cat'); ok(more.code === 'seat_limit' && /going down to 5 seats/.test(more.error) && more.seats.left === 0, 'and from that moment nobody is asked to a seat that is ending', more);
+  /* The number and the last person at the same moment, whichever comes first. */
+  let bad = []; for (let i = 0; i < 6; i++) {
+    fresh(); const t = await buy(4, 3); clock.days(1); W.__setUser(async () => ({ email: ME, plan: 'team', teamId: 'team_1', teamRole: 'owner' }));
+    const [down, join] = await Promise.all(i % 2 ? [seats(3), W._teamAddMember(env, 'team_1', 'new@x.com', 'member', { action: 'x', via: 'link' })] : [W._teamAddMember(env, 'team_1', 'new@x.com', 'member', { action: 'x', via: 'link' }), seats(3)].reverse());
+    const rec = await team(), people = rec.members.length, on = rec.customCfg.cut ? rec.customCfg.cut.to : rec.customCfg.seats; if (people > on || (down.ok && !join.res) || t.qty !== on) bad.push({ people, on, down: down.code || 'ok', join: join.code || 'ok', qty: t.qty }); }
+  ok(bad.length === 0, 'one seat fewer and one person more at the same moment: never both', bad);
+}
+
+section('The page is told what it needs to show only what works');
+{
+  const get = async (who = ME, role = 'owner') => { W.__setUser(async () => ({ email: who, plan: 'team', teamId: 'team_1', teamRole: role })); store.set('userteam:' + who, 'team_1'); return (await (await W.teamGet(new Request('https://x/team/get'), env)).json()).team.seats; };
+  fresh(); const s = await buy(7, 4); const a = await get();
+  ok(a.limit === 7 && a.max === 500 && a.used === 4 && a.left === 3 && a.fixed === '' && a.renews === s.end * 1000 && a.cycle === 'month', 'seats, the most there can be, who is in it, and the day it renews', a);
+  const m = await get('p1@x.com', 'member'); ok(!('renews' in m) && !('fixed' in m), 'what it costs and when is for whoever pays', m);
+  const e = await ent(); await W.DB.put(env, 'ent', ME, Object.assign({}, e, { pastDueSince: Date.now() })); ok((await get()).fixed === 'past_due', 'a payment to put right first', 1);
+  await W.DB.put(env, 'ent', ME, Object.assign({}, e, { lastEventSrc: 'gift' })); ok((await get()).fixed === 'not_here', 'a plan that is not paid by card', 1);
+  await W.DB.put(env, 'ent', ME, e); env.STRIPE_SECRET_KEY = ''; ok((await get()).fixed === 'needs_service', 'no payments connected', 1);
 }
 
 section('A year, and two presses at once');

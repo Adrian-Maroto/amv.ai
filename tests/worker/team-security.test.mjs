@@ -246,7 +246,7 @@ section('AMV-100: a member can leave without asking the person whose plan they a
   const dd = await jget(rr);
   ok(rr.status === 400 && dd.code === 'owner_cannot_leave',
      'the owner cannot walk away and leave everyone on a plan nobody pays for', dd.code);
-  ok(/Transfer ownership/i.test(dd.error || ''), 'and is told what to do instead', dd.error);
+  ok(/remove the other people and cancel the plan/i.test(dd.error || ''), 'and is told what to do instead, which is something AMV can do', dd.error);
 }
 
 section('AMV-100: a custom plan is ranked by what was paid, not by being custom')

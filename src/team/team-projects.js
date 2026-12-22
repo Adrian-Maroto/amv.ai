@@ -200,78 +200,17 @@ function _renderTeamManageNow(vc, team){
      page does not offer what would be refused. */
   const canWork=role!=='viewer';
   const myEmail=(S.user?.email||'').toLowerCase();
-  const roleName={ owner:T('Owner'), admin:T('Admin'), member:T('Member'), viewer:T('Viewer') };
-  /* Seats come from the server, which is the only thing that knows what the
-     plan currently pays for. A downgrade quietly stops covering whoever joined
-     last, and the owner is the only person who can fix it - so it is named
-     here rather than discovered when somebody's work stops working. */
-  const seats=team.seats||null;
-  const over=seats?seats.over:0;
-  const onSeatPlan=(team.plan||'')==='team';
-  const seatPrice=((typeof PLANS!=='undefined'&&PLANS.team)||{price:20}).price;
-  const seatNote=seats
-    ? '<p class="vsub">'+seats.used+' of '+seats.limit+' seat'+(seats.limit===1?'':'s')+' used'+
-      (over>0?' \u00b7 <b style="color:var(--gold-txt)">'+over+' over your plan</b>':'')+
-      ' \u00b7 '+(onSeatPlan
-        ? 'every seat adds its own allowance to the shared pool.'
-        : 'everyone shares one allowance.')+'</p>'
-    : '';
-  /* The number is changed here (Dec 22): Stripe's own page does not let anybody
-     change it unless that is switched on, and then gives back days whatever was
-     used. The server says what a number comes to and when it starts. */
-  const seatManage=(isOwner&&seats)
-    ? '<div class="ss2 seat-card"><h3>'+escH(T('Seats and billing'))+'</h3>'+
-      (onSeatPlan
-        ? '<div class="seat-now" id="tseat-now"><b>'+escH(T('{0} a month').replace('{0}',()=>_seatCost(seats.limit)))+'</b><span>'+escH(T('{0} seats at {1} each').replace('{0}',seats.limit).replace('{1}',()=>_seatCost(1)))+'</span></div>'+
-          '<div class="seat-pick">'+
-            '<button class="btn bs seat-step" type="button" data-tseat="-1" aria-label="'+escH(T('One fewer person'))+'">\u2212</button>'+
-            '<label class="sr-only" for="tseat-n">'+escH(T('Number of people'))+'</label>'+
-            '<input id="tseat-n" class="inp seat-n" type="number" inputmode="numeric" min="'+TEAM_SEAT_MIN+'" max="'+TEAM_SEAT_MAX+'" value="'+seats.limit+'">'+
-            '<button class="btn bs seat-step" type="button" data-tseat="1" aria-label="'+escH(T('One more person'))+'">+</button>'+
-          '</div>'+
-          '<p class="tseat-say" id="tseat-say" role="status" aria-live="polite"></p>'+
-          '<button class="btn bp" id="tseat-go" type="button" disabled>'+escH(T('Change seats'))+'</button>'
-        : '<div class="seat-now"><b>'+seats.limit+' seats</b><span>included with '+escH(String(team.plan||'your plan'))+'</span></div>'+
-          '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
-          'Need a different number? Teams is priced per person at $'+seatPrice+'/month, '+
-          'and every seat brings its own allowance rather than dividing this one.</p>'+
-          '<button class="btn bs" data-stab="plans" style="font-size:var(--t-sm)">See Teams pricing</button>')+
-      '</div>'
-    : '';
-  const overBanner=over>0
-    ? '<div class="ss2" style="border-color:var(--gold-txt);background:rgba(245,158,11,.07)">'+
-      '<h3>'+over+' '+(over===1?'person is':'people are')+' not covered by your plan</h3>'+
-      '<p style="font-size:var(--t-base);color:var(--tx);line-height:1.6;margin:0 0 10px">'+
-      'Your plan includes '+seats.limit+' seat'+(seats.limit===1?'':'s')+' and the team has '+seats.used+' member'+(seats.used===1?'':'s')+'. '+
-      'The '+(over===1?'member':'members')+' marked below are using their own plan instead of the team\u2019s, '+
-      'so they have their own limits and lose the shared allowance. Upgrade to cover them, or remove them.</p>'+
-      (isOwner?'<button class="btn bp" data-stab="plans" style="font-size:var(--t-sm)">See plans &rarr;</button>':
-       '<p style="font-size:var(--t-sm);color:var(--mu);margin:0">Only the owner can change the plan.</p>')+
-      '</div>'
-    : '';
-  /* When somebody came by an invitation, their own row says so (A189). */
-  const joinedLine=(em)=>{ const r=(team.invites||[]).find(x=>x.state==='accepted'&&x.email===em);
-    return r?'<span class="team-when">'+escH(T('Joined on {0}, invited by {1}.').replace('{0}',()=>_teamDay(r.done)).replace('{1}',()=>r.by||T('the team')))+'</span>':''; };
-  const memberRows=(team.members||[]).map(m=>
-    '<div class="vrow"><span>'+escH(m.email)+(m.email===myEmail?' <span style="color:var(--mu)">(you)</span>':'')+
-    (m.seated===false?' <span class="team-role" style="background:rgba(245,158,11,.14);color:var(--gold-txt)">no seat</span>':'')+
-    joinedLine(m.email)+'</span>'+
-    '<span style="display:flex;align-items:center;gap:10px">'+
-    // the owner sets anyone else's role; everybody else sees it
-    (isOwner&&m.role!=='owner'
-      ? '<select class="sel team-role-sel" data-team-setrole="'+escH(m.email)+'" aria-label="'+escH(T('Role for {0}').replace('{0}', m.email))+'">'
-        +['admin','member','viewer'].map(r=>'<option value="'+r+'"'+(r===m.role?' selected':'')+'>'+escH(roleName[r])+'</option>').join('')+'</select>'
-      : '<span class="team-role team-role-'+escH(m.role)+'">'+escH(roleName[m.role]||m.role)+'</span>')+
-    (canManage&&m.role!=='owner'?'<button class="team-x" data-team-remove="'+escH(m.email)+'" title="Remove">\u00d7</button>':'')+'</span></div>'
-  ).join('');
+  /* Nobody else can see it from where they sit: their work has gone back to
+     their own plan. */
+  const seatless=!isOwner&&(team.members||[]).some(m=>m.email===myEmail&&m.seated===false);
+  const youAre={ owner:T('You are the owner.'), admin:T('You are an admin.'), member:T('You are a member.'), viewer:T('You are a viewer.') };
   vc.innerHTML='<div class="sv fi"><div class="vi">'+
     '<span class="eyebrow">'+escH(T('My Team'))+'</span><h2>'+escH(team.name)+'</h2>'+
-    '<p class="vsub">'+(team.members||[]).length+' member'+((team.members||[]).length===1?'':'s')+' \u00b7 you\u2019re '+(role==='owner'?'the owner':'a '+role)+'.</p>'+
+    '<p class="vsub">'+escH(youAre[role]||'')+'</p>'+
     (role==='viewer'?'<p class="vsub">'+escH(T('As a viewer you can read everything the team shares and its projects. Ask an owner or admin if you need to change them.'))+'</p>':'')+
-    seatNote+
-    overBanner+
-    seatManage+
-    '<div class="team-presence" id="team-presence"></div>'+
+    (seatless?'<p class="vsub">'+escH(T('There is no seat for you right now, so you are using your own plan. Ask the owner to add one.'))+'</p>':'')+
+    '<div class="ss2 seat-card" id="team-card" role="region" aria-label="'+escH(T('Your team'))+'"></div>'+
+    (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
     '<div class="ss2"><h3>Projects you edit together <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(one copy, kept up to date for everyone)</span></h3>'+
       '<div id="team-projects"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">Loading\u2026</div></div>'+
     '</div>'+
@@ -286,97 +225,40 @@ function _renderTeamManageNow(vc, team){
         '<button class="btn bs" id="team-share-prompt" style="font-size:var(--t-sm)">Share a prompt</button></div>':'')+
       '<div id="team-shared"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">Loading\u2026</div></div>'+
     '</div>'+
-    (canManage?'<div class="ss2"><h3>Invite a teammate</h3><div class="sf" style="max-width:480px"><div class="team-inv-row"><div class="team-inv-mail"><label class="lbl">Email</label><input type="email" id="team-invite-email" placeholder="teammate@company.com" autocomplete="off"></div><div><label class="lbl">Role</label><select id="team-invite-role" class="sel"><option value="member">'+escH(T('Member'))+'</option><option value="admin">'+escH(T('Admin'))+'</option><option value="viewer">'+escH(T('Viewer'))+'</option></select></div><button class="btn bp" id="team-invite-btn" style="font-size:var(--t-sm)">Invite</button></div></div><div id="team-invite-result"></div></div>':'')+
-    (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
-    '<div class="ss2"><h3>Members</h3><div class="vbreak">'+memberRows+'</div><div class="vbreak" id="team-invites"></div></div>'+
     (canManage?'<div class="ss2"><h3>'+escH(T('Usage this month'))+'</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+escH(T('Totals only, never what anybody asked. Counted from what the team pays for, by calendar month (UTC).'))+'</p>'+
       '<div id="team-usage"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
     _teamEnginesHTML(team, canManage)+
     _teamSsoHTML(isOwner)+
-    '<div class="ss2"><h3>Assigned work <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(assign tasks to teammates and track them)</span></h3>'+
-      (canWork?'<div class="sf" style="max-width:560px;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'+
-        '<div style="flex:1;min-width:180px"><label class="lbl">Task</label><input type="text" id="tt-title" placeholder="e.g. Draft the launch email" autocomplete="off"></div>'+
-        '<div><label class="lbl">Assign to</label><select id="tt-assignee" class="sel"><option value="">Unassigned</option>'+(team.members||[]).filter(m=>m.role!=='viewer').map(m=>'<option value="'+escH(m.email)+'">'+escH(m.email)+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl">Priority</label><select id="tt-priority" class="sel"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></div>'+
+    '<div class="ss2"><h3>Assigned work</h3>'+
+      (canWork?'<div class="sf" style="max-width:720px;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'+
+        '<div style="flex:1;min-width:180px"><label class="lbl" for="tt-title">Task</label><input type="text" id="tt-title" placeholder="e.g. Draft the launch email" autocomplete="off"></div>'+
+        '<div><label class="lbl" for="tt-assignee">Assign to</label><select id="tt-assignee" class="sel"><option value="">Unassigned</option>'+(team.members||[]).filter(m=>m.role!=='viewer').map(m=>'<option value="'+escH(m.email)+'">'+escH(m.email)+'</option>').join('')+'</select></div>'+
+        '<div><label class="lbl" for="tt-priority">Task priority</label><select id="tt-priority" class="sel">'+['normal','high','low'].map(k=>'<option value="'+k+'">'+escH(T(_TASK_PRIO[k]))+'</option>').join('')+'</select></div>'+
         '<button class="btn bp" id="tt-add" style="font-size:var(--t-sm)">Assign</button>'+
       '</div></div>':'')+
-      '<div id="tt-board"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading tasks\u2026</div></div>'+
+      '<div id="tt-board"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div>'+
     '</div>'+
     (isOwner?'':'<div class="ss2"><h3>Leave this team</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
-      'You go back to your own plan and your own allowance. Anything you shared with the team stays with the team.</p>'+
+      'You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.</p>'+
       '<button class="btn bs" id="team-leave" style="font-size:var(--t-sm);color:var(--red-txt);border-color:var(--red-txt)">Leave team</button></div>')+
-    (canManage?'<div class="ss2"><h3>Activity log <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(who did what)</span></h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
+    (canManage?'<div class="ss2"><h3>Activity log</h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
   '</div></div>';
-  if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); _teamInvitesDraw(team.invites, (em, r)=>sendInvite(em, r)); }
-  on($('team-invite-btn'),'click',()=>{
-    const email=$('team-invite-email')?.value.trim(); const r=$('team-invite-role')?.value||'member';
-    if(!email){ toast('Enter an email','error'); return; }
-    sendInvite(email, r);
-  });
-  async function sendInvite(email, r){
-    const btn=$('team-invite-btn'); if(btn){btn.disabled=true;btn.textContent='Inviting\u2026';}
-    try{
-      const d=await AMVTeam.invite(email,r);
-      _teamInvitesDraw(d.invites, (em, r2)=>sendInvite(em, r2));
-      const link=location.origin+location.pathname+(d.inviteLink||'');
-      const res=$('team-invite-result');
-      /* The link is passed to the handler through a closure rather than
-         interpolated into an inline onclick. The old version built a JS string
-         literal out of location.pathname, which is attacker-influenced, and
-         relied on one quote-escape to stay safe. */
-      if(res){
-        res.innerHTML='<div class="team-invite-link">Invite link for '+escH(email)+':<br><code>'+escH(link)+'</code>'+
-          '<button class="btn bs" id="team-invite-copy" style="font-size:var(--t-xs);margin-top:8px">Copy link</button></div>';
-        on($('team-invite-copy'),'click',async()=>{
-          try{ await navigator.clipboard.writeText(link); toast('Link copied','success'); }
-          catch(_){ toast('Copy was blocked by your browser - select the link above and copy it.','info',6000); }
-        });
-      }
-      if(btn){btn.disabled=false;btn.textContent='Invite';}
-      if($('team-invite-email')) $('team-invite-email').value='';
-      if(res) res.scrollIntoView({block:'nearest'});
-    }catch(e){
-      if(btn){btn.disabled=false;btn.textContent='Invite';}
-      /* Running out of seats is not an error the user did something wrong to
-         cause, and a toast that disappears cannot be acted on. It gets the
-         inline slot, with the one control that resolves it. */
-      const res=$('team-invite-result');
-      if(e.code==='seat_limit'&&res){
-        res.innerHTML='<div class="team-invite-link" style="border-color:var(--gold-txt)">'+escH(e.message)+
-          (isOwner?'<br><button class="btn bp" data-stab="plans" style="font-size:var(--t-xs);margin-top:8px">See plans</button>':'')+'</div>';
-        return;
-      }
-      toast(e.message||'Invite failed','error');
-    }
-  }
-  _seatBoxWire(team);
+  _teamCard(team, role);
+  if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); }
   on($('team-leave'),'click',async()=>{
-    if(!await _askDestructive('Leave '+team.name+'?',
-        'You go back to your own plan and lose access to everything shared with the team.',
-        'Leave team')) return;
-    const btn=$('team-leave'); if(btn){ btn.disabled=true; btn.textContent='Leaving\u2026'; }
-    try{ await AMVTeam.leave(); toast('You have left the team','info'); renderTeamView(); }
-    catch(e){ if(btn){ btn.disabled=false; btn.textContent='Leave team'; } toast(e.message||'Could not leave the team','error',6000); }
+    if(!await _askDestructive(T('Leave {0}?').replace('{0}',()=>team.name),
+        T('You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.'),
+        T('Leave team'))) return;
+    const btn=$('team-leave'); if(btn) btn.disabled=true;
+    try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); }
+    catch(e){ if(btn) btn.disabled=false; toast(e.message||T('That did not work. Try again.'),'error',6000); }
   });
-  vc.querySelectorAll('[data-team-remove]').forEach(b=>on(b,'click',async()=>{
-    if(!await showConfirmAsync('Remove '+b.dataset.teamRemove+' from the team?\n\nThey lose access to everything shared with the team. You can invite them again later.')) return;
-    try{ await AMVTeam.remove(b.dataset.teamRemove); toast('Member removed','info'); renderTeamView(); }
-    catch(e){ toast(e.message||'Could not remove','error'); }
-  }));
-  vc.querySelectorAll('[data-team-setrole]').forEach(b=>on(b,'change',async()=>{
-    try{ await AMVTeam.setRole(b.dataset.teamSetrole, b.value); toast(T('Role updated'),'success'); renderTeamView(); }
-    catch(e){ toast(e.message||T('Could not change role'),'error'); renderTeamView(); }
-  }));
-  // ── Presence: who's active now (heartbeat) ──
+  /* Who is here now: a dot on their own row, and the words for whoever cannot see it. */
   const drawPresence=(present)=>{
-    const el=$('team-presence'); if(!el) return;
-    const list=(present&&present.length)?present:(team.members||[]).map(m=>({email:m.email,name:m.email.split('@')[0],active:m.email===(S.user?.email||'').toLowerCase()}));
-    el.innerHTML=list.map(p=>{
-      const nm=p.name||p.email.split('@')[0]; const ini=(nm[0]||'?').toUpperCase();
-      return '<span class="pres-chip'+(p.active?' on':'')+'" title="'+escH(p.email)+(p.active?' \u00b7 active now':' \u00b7 offline')+'"><span class="pres-av">'+escH(ini)+'</span>'+escH(nm)+(p.active?'<span class="pres-dot"></span>':'')+'</span>';
-    }).join('');
+    _teamHere=new Set((present||[]).filter(p=>p.active).map(p=>p.email).concat(myEmail));
+    document.querySelectorAll('#team-card [data-who]').forEach(_teamDot);
   };
   drawPresence(null);
   if(AMVTeam.enabled()) AMVTeam.startPresence(drawPresence);
@@ -388,9 +270,9 @@ function _renderTeamManageNow(vc, team){
     const _tsvg=(p)=>'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
     const kindIc={project:_tsvg('<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>'),prompt:_tsvg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')};
     el.innerHTML='<div class="team-shared-list">'+shared.map(s=>'<div class="team-shared-row"><span class="tsr-ic">'+(kindIc[s.kind]||_tsvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'))+'</span>'+
-      '<div class="tsr-main"><b>'+escH(s.title)+'</b><span>'+escH(s.kind)+' \u00b7 by '+escH(s.byName||(s.by||'').split('@')[0])+'</span></div>'+
-      '<button class="btn bs tsr-use" data-tsr-use="'+s.id+'" style="font-size:var(--t-xs)">Use</button>'+
-      '<button class="team-x" data-tsr-del="'+s.id+'" title="Remove">\u00d7</button></div>').join('')+'</div>';
+      '<div class="tsr-main"><b>'+escH(s.title)+'</b><span>'+escH(T(s.kind==='prompt'?'Prompt from {0}':'Project from {0}').replace('{0}',()=>s.byName||(s.by||'').split('@')[0]))+'</span></div>'+
+      '<button class="btn bs tsr-use" data-tsr-use="'+s.id+'" style="font-size:var(--t-xs)">'+escH(T('Use'))+'</button>'+
+      (canManage||s.by===myEmail?'<button class="team-x" data-tsr-del="'+s.id+'" aria-label="'+escH(T('Remove')+': '+s.title)+'">\u00d7</button>':'')+'</div>').join('')+'</div>';
     el.querySelectorAll('[data-tsr-use]').forEach(b=>on(b,'click',()=>{
       const s=shared.find(x=>x.id===b.dataset.tsrUse); if(!s) return;
       /* A COPY IS A COPY ALL THE WAY DOWN (Main Chat eval CHAT-E23). The copy
@@ -402,7 +284,7 @@ function _renderTeamManageNow(vc, team){
       else if(s.kind==='project' && s.item){ _saveWorkspaces([Object.assign(JSON.parse(JSON.stringify(s.item)),{id:'w'+Date.now().toString(36)+_rid(6)})].concat(S.workspaces||[])); toast(T('A copy is in your projects. What you change in it is yours alone.'),'success',5000); }
     }));
     el.querySelectorAll('[data-tsr-del]').forEach(b=>on(b,'click',async()=>{
-      try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast('Removed','info'); }catch(e){ toast(e.message||'Could not remove','error'); }
+      try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast(T('Removed.'),'info'); }catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     }));
   };
   // A rejected fetch here used to leave the panel blank with no explanation.
@@ -413,24 +295,24 @@ function _renderTeamManageNow(vc, team){
          the message. */
       const el=$('team-shared');
       if(el) el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-        escH((e&&e.message)||'Could not load the shared library.')+
-        ' Everything the team shared is still there - <button class="tt-mini" id="tsr-retry">try again</button></div>';
+        escH(T((e&&e.message)||'What the team shared could not be loaded.'))+
+        ' '+escH(T('Nothing has changed.'))+' <button class="tt-mini" id="tsr-retry">'+escH(T('Try again'))+'</button></div>';
       on($('tsr-retry'),'click',()=>{ AMVTeam.shared().then(drawShared).catch(()=>{}); });
       try{ _logErr('team.shared', e); }catch(_){}
     });
   } else { drawShared([]); }
   const _sharePicker=(kind)=>{
     const items = kind==='prompt' ? (S.prompts||[]) : (S.workspaces||[]);
-    if(!items.length){ toast('You have no '+(kind==='prompt'?'prompts':'projects')+' to share yet','info'); return; }
+    if(!items.length){ toast(T(kind==='prompt'?'You have no prompts to share yet.':'You have no projects to share yet.'),'info'); return; }
     const r=$('ovr'); if(!r) return;
     r.innerHTML='<div class="ov" id="shp-bg"><div class="ob" style="max-width:440px"><button class="oc" data-dact="closeOvr">\u00d7</button>'+
-      '<h2 style="margin-bottom:4px">'+escH(kind==='project'?T('Share a copy of a project'):'Share a prompt')+'</h2><p class="ob-sub" style="margin-bottom:14px">'+escH(kind==='project'?T('Each teammate who uses it gets their own copy, and their changes stay theirs. To edit one project together, open it and choose “Share with my team for editing”.'):T('Each teammate who uses it gets their own copy.'))+'</p>'+
-      '<div class="shp-list">'+items.map((it,i)=>'<button class="shp-item" data-shp="'+i+'">'+escH(it.title||it.name||('Untitled '+kind))+'</button>').join('')+'</div></div></div>';
+      '<h2 style="margin-bottom:4px">'+escH(T(kind==='project'?'Share a copy of a project':'Share a prompt'))+'</h2><p class="ob-sub" style="margin-bottom:14px">'+escH(kind==='project'?T('Each teammate who uses it gets their own copy, and their changes stay theirs. To edit one project together, open it and choose “Share with my team for editing”.'):T('Each teammate who uses it gets their own copy.'))+'</p>'+
+      '<div class="shp-list">'+items.map((it,i)=>'<button class="shp-item" data-shp="'+i+'">'+escH(it.title||it.name||T('Untitled'))+'</button>').join('')+'</div></div></div>';
     onBackdrop($('shp-bg'),closeOvr);
     r.querySelectorAll('[data-shp]').forEach(b=>on(b,'click',async()=>{
       const it=items[+b.dataset.shp]; closeOvr();
-      try{ const ns=await AMVTeam.share(kind, it); drawShared(ns); toast('Shared with your team','success'); }
-      catch(e){ toast(e.message||'Could not share','error'); }
+      try{ const ns=await AMVTeam.share(kind, it); drawShared(ns); toast(T('Shared with your team.'),'success'); }
+      catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     }));
   };
   on($('team-share-project'),'click',()=>_sharePicker('project'));
@@ -438,6 +320,241 @@ function _renderTeamManageNow(vc, team){
 
   // load + wire the assigned-work board
   _loadTeamTasks(team, role, myEmail);
+}
+const _TASK_LABEL={todo:'To do',in_progress:'In progress',done:'Done'};
+const _TASK_PRIO={high:'High priority',normal:'Normal priority',low:'Low priority'};
+const _PRIO_C={high:'var(--red,#e06464)',normal:'var(--mu,#9a9085)',low:'var(--dim,#5f574d)'};
+async function _loadTeamTasks(team, role, myEmail){
+  const canManage = role==='owner'||role==='admin';
+  const board=$('tt-board'); if(!board) return;
+  let data;
+  try{ data=await AMVTeam.tasks(); }
+  catch(e){
+    /* An empty board is a statement about the team's work. If it could not be
+       read, the board says that instead of claiming there is nothing on it. */
+    board.innerHTML='<div class="tt-failed" style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
+      escH(T((e&&e.message)||'The team’s tasks could not be loaded.'))+
+      ' '+escH(T('Nothing has changed.'))+' <button class="tt-mini" id="tt-retry">'+escH(T('Try again'))+'</button></div>';
+    on($('tt-retry'),'click',()=>_loadTeamTasks(team, role, myEmail));
+    return;
+  }
+  const tasks=data.tasks||[];
+  /* On and back are the way the page is read. */
+  const [prev,next]=document.documentElement.dir==='rtl'?['\u2192','\u2190']:['\u2190','\u2192'];
+  const render=()=>{
+    const el=$('tt-board'); if(!el) return;
+    if(!tasks.length){ el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T(role==='viewer'?'Nothing yet.':'No tasks yet - assign the first one above.'))+'</div>'; return; }
+    const cols=['todo','in_progress','done'];
+    el.innerHTML='<div class="tt-cols">'+cols.map(st=>{
+      const items=tasks.filter(t=>t.status===st);
+      return '<div class="tt-col"><div class="tt-col-h">'+escH(T(_TASK_LABEL[st]))+' <span class="tt-count">'+items.length+'</span></div>'+
+        (items.length?items.map(t=>{
+          const theirs=role!=='viewer'&&t.createdBy===myEmail, canMove=canManage||theirs||(role!=='viewer'&&t.assignee===myEmail), back=st==='done'?'in_progress':'todo';
+          return '<div class="tt-card">'+
+            '<div class="tt-card-t">'+escH(t.title)+'</div>'+
+            (t.notes?'<div class="tt-card-n">'+escH(t.notes)+'</div>':'')+
+            '<div class="tt-card-m"><span class="tt-prio" style="color:'+(_PRIO_C[t.priority]||_PRIO_C.normal)+'">\u25cf '+escH(T(_TASK_PRIO[t.priority]||_TASK_PRIO.normal))+'</span>'+
+              '<span class="tt-asg">'+escH(t.assignee?t.assignee.split('@')[0]:T('Unassigned'))+'</span></div>'+
+            (canMove?'<div class="tt-card-a">'+
+              (st!=='todo'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+back+'" aria-label="'+escH(T('Move back to: {0}').replace('{0}',()=>T(_TASK_LABEL[back])))+'">'+prev+'</button>':'')+
+              (st!=='done'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='todo'?'in_progress':'done')+'">'+escH(T(st==='todo'?'Start':'Done'))+' '+next+'</button>':'')+
+              ((canManage||theirs)?'<button class="tt-mini tt-del" data-tt-del="'+t.id+'" aria-label="'+escH(T('Delete')+': '+t.title)+'">\u00d7</button>':'')+
+            '</div>':'')+
+          '</div>';
+        }).join(''):'<div class="tt-empty">-</div>')+
+      '</div>';
+    }).join('')+'</div>';
+    el.querySelectorAll('[data-tt-move]').forEach(b=>on(b,'click',async()=>{
+      try{ const nt=await AMVTeam.taskUpdate(b.dataset.ttMove,{status:b.dataset.ttTo}); tasks.length=0; tasks.push(...nt); render(); }
+      catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
+    }));
+    el.querySelectorAll('[data-tt-del]').forEach(b=>on(b,'click',async()=>{
+      if(!await showConfirmAsync(T('Delete this task?')+'\n\n'+T('It is removed for everybody on the team and cannot be brought back.'))) return;
+      try{ const nt=await AMVTeam.taskUpdate(b.dataset.ttDel,{del:true}); tasks.length=0; tasks.push(...nt); render(); }
+      catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
+    }));
+  };
+  render();
+
+  on($('tt-add'),'click',async()=>{
+    const title=$('tt-title')?.value.trim(), asg=$('tt-assignee')?.value||'', prio=$('tt-priority')?.value||'normal';
+    if(!title){ toast(T('Write what the task is.'),'error'); return; }
+    const btn=$('tt-add'); if(btn){btn.disabled=true;btn.textContent=T('Saving\u2026');}
+    try{
+      const nt=await AMVTeam.taskCreate(title,asg,'',prio);
+      tasks.length=0; tasks.push(...nt);
+      if($('tt-title')) $('tt-title').value='';
+      render();
+      toast(asg?T('Assigned to {0}.').replace('{0}',()=>asg.split('@')[0]):T('Task added.'),'success');
+    }catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
+    if(btn){btn.disabled=false;btn.textContent=T('Assign');}
+  });
+  _teamEnginesWire(vc, team);
+  _teamSsoLoad(vc, team).catch(()=>{});
+  _teamProjLoad().then(ok=>{ const el=$('team-projects'); if(!el) return; if(ok) window._tpTeamList(el); else el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm)">'+escH(T('Shared projects could not be loaded. Check your connection and open this page again.'))+'</div>'; });
+  // load the audit log (managers only)
+  if(role==='owner'||role==='admin'){
+    AMVTeam.audit().then(log=>{
+      const el=$('team-audit'); if(!el) return;
+      _teamLogDraw(el, log);
+    }).catch(err=>{
+      /* This is the record an owner checks after something unexpected happened
+         to the team. "No activity yet" for a log that could not be read is the
+         one answer it must never give. */
+      const el=$('team-audit'); if(!el) return;
+      el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
+        escH(T((err&&err.message)||'The activity log could not be loaded.'))+
+        ' '+escH(T('That does not mean nothing happened.'))+' <button class="tt-mini" id="tal-retry">'+escH(T('Try again'))+'</button></div>';
+      on($('tal-retry'),'click',()=>_renderTeamManage(vc, team));
+    }).finally(()=>_teamAuditExportWire());
+  }
+}
+/* Download the team's whole activity for a period (Oct 31 audit, item 107),
+   as NDJSON - one event per line, the shape a security team's own system
+   reads. The same route answers an owner's or admin's API key, so it can be
+   pulled on a schedule; the hint says how. */
+function _teamAuditExportWire(){
+  const el=$('team-audit'); if(!el||$('tal-export')) return;
+  const day=(t)=>new Date(t).toISOString().slice(0,10);
+  const box=document.createElement('div');
+  box.className='team-log-export';
+  box.innerHTML='<label>'+escH(T('From'))+' <input type="date" id="tal-from" value="'+day(Date.now()-29*864e5)+'"></label> '+
+    '<label>'+escH(T('To'))+' <input type="date" id="tal-to" value="'+day(Date.now())+'"></label> '+
+    '<button class="tt-mini" id="tal-export">'+escH(T('Download activity (NDJSON)'))+'</button>'+
+    '<div class="team-log-hint">'+escH(T('Up to 92 days at a time, kept for 400 days. A security tool can fetch the same file with an owner\u2019s or admin\u2019s API key from /team/audit/export.'))+'</div>';
+  el.parentNode.insertBefore(box, el);
+  on($('tal-export'),'click',async()=>{
+    const btn=$('tal-export'); btn.disabled=true;
+    try{
+      const from=($('tal-from')||{}).value||'', to=($('tal-to')||{}).value||'';
+      const r=await AMV_API._fetch('/team/audit/export',{method:'POST',body:JSON.stringify({from,to})});
+      if(!r.ok){ const d=await r.json().catch(()=>null); throw new Error((d&&d.error)||T('The activity could not be exported.')); }
+      const blob=await r.blob();
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='amv-team-activity-'+from+'-to-'+to+'.ndjson'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      const n=Number(r.headers.get('X-AMV-Events')||0);
+      toast(n?T('Downloaded {n} events.').replace('{n}',n):T('No activity in that period.'),'success');
+    }catch(e){ toast((e&&e.message)||T('The activity could not be exported.'),'error'); }
+    btn.disabled=false;
+  });
+}
+/* ── WHICH ENGINES THE TEAM USES ──────────────────────────────────────────
+   Pulse and Core are always on: background jobs, chat summaries and the
+   automatic router fall back to them, so turning them off would break the
+   account rather than limit it. Everything else is the team's choice. */
+const _TEAM_BASE_ENGINES=['amv-pulse','amv-core'];
+function _teamChoosable(){
+  return MODEL_ORDER.filter(k=>k!=='auto' && MODELS[k] && _TEAM_BASE_ENGINES.indexOf(MODELS[k].model)<0);
+}
+function _teamEngineNames(list){
+  if(!list || list==='all') return T('every engine on the plan');
+  const ids=String(list).split(',');
+  return ids.map(id=>{ const k=MODEL_ORDER.find(x=>MODELS[x]&&MODELS[x].model===id); return k?MODELS[k].label:id; }).join(', ');
+}
+function _teamEnginesWire(vc, team){
+  const list=$('team-eng-list'), save=$('team-eng-save'); if(!save) return;
+  const ret=$('team-ret');
+  if(ret) on(ret,'change',async()=>{
+    ret.disabled=true; const before=(team.policy&&team.policy.retentionDays)||0;
+    try{ const v=await AMVTeam.setRetention(+ret.value||null); team.policy=Object.assign({}, team.policy||{}, { retentionDays: v });
+      toast(v?T('Saved. Conversations older than {n} days are deleted for every member.').replace('{n}',v):T('Saved. Members\u2019 conversations are kept until they delete them.'),'success',4000); }
+    catch(e){ ret.value=String(before||0); toast((e&&e.message)||T('Could not save how long the team keeps conversations.'),'error',5000); }
+    ret.disabled=false;
+  });
+  const dlp=$('team-dlp');
+  if(dlp) on(dlp,'change',async()=>{
+    dlp.disabled=true;
+    try{ const v=await AMVTeam.setDlp(dlp.checked); team.policy=Object.assign({}, team.policy||{}, { dlp: v }); toast(v?T('Saved. Passwords, keys and card numbers are not sent to AMV.'):T('Saved. The rule about private data is off.'),'success',4000); }
+    catch(e){ dlp.checked=!dlp.checked; toast((e&&e.message)||T('That did not work. Try again.'),'error',5000); }
+    dlp.disabled=false;
+  });
+  document.querySelectorAll('input[name="team-eng-mode"]').forEach(r=>on(r,'change',()=>{
+    if(list) list.hidden = (document.querySelector('input[name="team-eng-mode"]:checked')||{}).value!=='some';
+  }));
+  on(save,'click',async()=>{
+    const mode=(document.querySelector('input[name="team-eng-mode"]:checked')||{}).value;
+    const engines = mode==='some'
+      ? [...document.querySelectorAll('[data-team-eng]')].filter(x=>x.checked).map(x=>x.dataset.teamEng)
+      : null;
+    const say=$('team-eng-say');
+    save.disabled=true; save.textContent=T('Saving\u2026');
+    try{
+      const now=await AMVTeam.setPolicy(engines);
+      team.policy=Object.assign({}, team.policy||{}, { engines: now ? now.filter(id=>_TEAM_BASE_ENGINES.indexOf(id)<0) : null });
+      /* This person's own picker follows at once, without waiting for the
+         next entitlement read. */
+      _teamEngines = now;
+      toast(now?T('Saved. Your team now uses {0}.').replace('{0}',()=>_teamEngineNames(now.join(','))):T('Saved. Your team can use every engine on its plan.'),'success',5000);
+      _renderTeamManage(vc, team);
+    }catch(e){
+      if(say) say.textContent=(e&&e.message)||T('That did not work. Try again.');
+      save.disabled=false; save.textContent=T('Save');
+    }
+  });
+}
+
+/* ── COMPANY SIGN-IN, FOR THE OWNER ───────────────────────────────────────
+   Read from the server when the team page opens rather than guessed from the
+   team record, because the proof and the record to add are the server's. The
+   three states are the three things the owner has to do: say which provider,
+   prove the domain, then decide whether to require it. */
+function _teamSsoHTML(isOwner){
+  if(!isOwner) return '';
+  return '<div class="ss2 team-sso" id="team-sso"><h3>Company sign-in</h3>'+
+    '<p class="vsub">Let your people sign in to AMV with your company’s own system - Okta, Microsoft Entra, '+
+      'Google Workspace or anything else that speaks OpenID Connect. They join this team the first time they sign in, as long as a seat is left.</p>'+
+    '<div id="team-sso-body">'+_waitRows(3)+'</div></div>';
+}
+/* The rest of the panel lives in team-sso.js, fetched the first time an owner
+   opens the team page: only owners ever see it, so nobody else downloads it. */
+let _teamSsoP = null;
+function _teamSsoLoad(vc, team){
+  if(!$('team-sso-body')) return Promise.resolve(false);
+  if(!_teamSsoP) _teamSsoP = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'team-sso.js';
+    s.onload = () => res(typeof window._teamSsoStart === 'function');
+    s.onerror = () => { _teamSsoP = null; s.remove(); res(false); };
+    document.head.appendChild(s);
+  });
+  return _teamSsoP.then(ok => {
+    if(ok) return window._teamSsoStart(vc, team);
+    const b = $('team-sso-body');
+    if(b) b.innerHTML = '<p class="team-sso-say">'+escH(T('Company sign-in could not be loaded. Check your connection and open this page again.'))+'</p>';
+    return false;
+  });
+}
+/* ── WHAT EVERYBODY DID, IN WORDS ─────────────────────────────────────────
+   One sentence for each thing the server writes down (_teamAudit). The older
+   list named fifteen of them and showed the rest as they are stored -
+   "invite_withdrawn" - and a line holding a number stopped the whole list from
+   being drawn (found Dec 22, by adding seats). {who} is who it was done to. */
+const _TEAM_DID = {
+  team_created: 'Created the team.', member_invited: 'Invited {who}.', invite_withdrawn: 'Took back the invitation to {who}.', invite_declined: 'Declined the invitation.',
+  member_joined: 'Joined the team.', member_joined_by_link: 'Joined with the link.', member_removed: 'Removed {who}.', member_left: 'Left the team.', role_changed: 'Changed the role of {who} to {to}.', no_seat: 'Could not join. Every seat was taken.',
+  seats_raised: 'Added seats: from {from} to {to}.', seats_lowered: 'Chose {to} seats from the next renewal. There are {from} until then.', seats_kept: 'Kept all {to} seats.',
+  engines_changed: 'Changed which engines the team uses: {engines}.', session_length_changed: 'Changed how long people stay signed in.', retention_changed: 'Changed how long conversations are kept.', data_rule_changed: 'Changed the rule about private data.', agent_rules_changed: 'Changed the rules for members’ computers.',
+  item_shared: 'Shared “{title}”.', project_shared: 'Shared the project “{title}” for editing.', project_edited: 'Edited the project “{title}”.', project_removed: 'Stopped sharing the project “{title}”.',
+  task_created: 'Added the task “{title}”.', task_deleted: 'Deleted the task “{title}”.', task_reassigned: 'Gave the task “{title}” to {who}.', task_status: 'Moved the task “{title}” to: {to}.', audit_exported: 'Downloaded the activity log.',
+  join_domain_set: 'Chose {domain} for the join link.', join_domain_verified: 'Proved that the team owns {domain}.', join_domain_removed: 'Removed {domain} from the join link.', join_link_created: 'Made a new join link.', join_link_revoked: 'Turned off the join link.',
+  sso_set: 'Set up company sign-in for {domain}.', sso_verified: 'Proved that the team owns {domain}.', sso_required: 'Made company sign-in required for {domain}.', sso_optional: 'Made company sign-in optional for {domain}.', sso_removed: 'Turned off company sign-in.',
+  scim_token_created: 'Made a token for directory sync.', scim_off: 'Turned off directory sync.', scim_user_added: 'Added {who}.', scim_user_removed: 'Removed {who}.', scim_role_changed: 'Changed the role of {who} to {to}.',
+  scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
+};
+const _teamWhen = (t) => { const c = _lang(), o = { dateStyle: 'medium', timeStyle: 'short' }; try{ return new Date(+t).toLocaleString(c && c !== 'auto' ? c : undefined, o); }catch(e){ return new Date(+t).toLocaleString(); } };
+const _teamDid = (e) => {
+  const to = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to];
+  const nobody = e.action === 'task_reassigned' && !/@/.test(e.target || ''), say = nobody ? 'Took the task “{title}” back. It is nobody’s now.' : _TEAM_DID[e.action];
+  if(!say) return String(e.action || '').replace(/_/g, ' ');
+  const v = { who: e.target || e.invitee || '', from: e.from, to: to ? T(to) : e.to, title: e.title, domain: e.domain, engines: e.action === 'engines_changed' ? _teamEngineNames(e.engines) : '' };
+  return T(say).replace(/\{(\w+)\}/g, (_, k) => v[k] === undefined || v[k] === null ? '' : String(v[k]));
+};
+function _teamLogDraw(el, log){
+  const mk = (cls, text) => { const n = document.createElement('span'); n.className = cls; n.textContent = text; return n; };
+  if(!log.length){ const p = document.createElement('p'); p.className = 'tseat-note'; p.textContent = T('Nothing yet.'); return el.replaceChildren(p); }
+  const box = document.createElement('div'); box.className = 'team-log';
+  box.append(...log.slice(0, 30).map(e => { const r = document.createElement('div'); r.className = 'team-log-row'; r.append(mk('team-log-who', e.actor === 'scim' ? T('Company directory') : e.actor || ''), ' ', mk('team-log-what', _teamDid(e)), ' ', mk('team-log-when', _teamWhen(e.t))); return r; }));
+  el.replaceChildren(box);
 }
 /* ── WHO USED HOW MUCH (owners and admins) ──────────────────────────────
    One row per member, heaviest first: this month's tokens against the
@@ -468,7 +585,7 @@ function _teamUsageLoad(){
   }).catch(err => {
     const host = $('team-usage'); if(!host) return;
     host.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-      escH((err && err.message) || T('Team usage could not be loaded.'))+' '+escH(T('This is not a record of nothing being used.'))+
+      escH(T((err && err.message) || 'Team usage could not be loaded.'))+' '+escH(T('This is not a record of nothing being used.'))+
       ' <button class="tt-mini" id="tu-retry">'+escH(T('Try again'))+'</button></div>';
     on($('tu-retry'), 'click', _teamUsageLoad);
   });
@@ -531,7 +648,7 @@ function _teamJoinLinkDraw(j, isOwner, msg){
     else row.appendChild(mk('p', 'tjl-say', T('The team\u2019s owner proves the domain.')));
     kids.push(row);
   } else {
-    kids.push(mk('p', 'tjl-say', T('Anyone with a confirmed {0} address can join, up to {1} seats ({2} used).').replace('{0}', j.domain).replace('{1}', j.seats.limit).replace('{2}', j.seats.used)));
+    kids.push(mk('p', 'tjl-say', T('Anyone with a confirmed {0} address can join, as long as a seat is left.').replace('{0}', j.domain) + (j.seats && j.seats.left === 0 ? ' ' + T('Every seat is taken.') : '')));
     const row = mk('div', 'tjl-acts');
     if(j.link && j.link.on){
       if(_tjlFresh){
@@ -590,7 +707,7 @@ window._teamJoinLinkAsk = async function(token){
   const ob = mk('div', 'ob ti-ob'); ob.setAttribute('role', 'dialog'); ob.setAttribute('aria-modal', 'true'); ob.setAttribute('aria-labelledby', 'tjl-t');
   const x = mk('button', 'oc', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', T('Close'));
   const h = mk('h2', '', T('Join {0}?').replace('{0}', name)); h.id = 'tjl-t';
-  const blocked = info.refusal ? info.refusal.error : (info.full ? T('This team is full right now. Ask its owner to free a seat or add more.') : '');
+  const blocked = info.refusal ? info.refusal.error : (info.full ? T('Every seat in this team is taken. Ask its owner to add one.') : '');
   const p = mk('p', 'ob-sub', blocked || T('Anyone at {0} can join this team with this link. Teammates see what is shared into the team library - never your chats, what AMV remembers about you, or your connected accounts.').replace('{0}', info.domain));
   const acts = mk('div', 'ghp-acts');
   const close = () => closeOvr();
@@ -637,83 +754,270 @@ window._teamJoinLinkAsk = async function(token){
    back. The people asked now sit in the same roster as the members, each with
    what became of it and the one thing to do about it. Somebody who joined is a
    member, so their own row says when. Built from text, never markup. */
-/* HOW MANY PEOPLE THE TEAM PAYS FOR (Dec 22). Nothing is worked out here: the
-   server says what a number comes to and the day it starts, and the button that
-   takes money says how much before it is pressed. More seats start now; fewer
-   start at the next renewal, and can be taken back until then. */
-let _seatAsk = 0;
-const _seatDay = (t) => { try{ const c = _lang(); return new Date(+t).toLocaleDateString(c && c !== 'auto' ? c : undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }catch(e){ return new Date(+t).toDateString(); } };
+/* ── THE TEAM, ON ONE CARD (owner, Dec 22) ─────────────────────────────────
+   "It says the seats you have, the max seats, who's in your team, and then you
+   can invite, you can remove ... it should be so clear." The seats were at the
+   top, the people far below and the invitations between them, and the first
+   box held the new total: a 10 read as ten more seats, and its button held the
+   part of a month, so three seats looked like $27.
+
+   In that order now: what there is, who is in it, what can be done. A button is
+   there only when it would work. The number in the box is how many are being
+   added or removed; the price on the button is the seats' own; what the card is
+   charged today has a line of its own. Nothing is worked out here - the server
+   says what a number comes to, and how many seats are left
+   (33b-who-gets-a-seat.js), and refuses whatever a page that is out of date, or
+   was changed, asks for. */
+const _seatDay = (t) => { try{ const c = _lang(); return new Date(+t).toLocaleDateString(c && c !== 'auto' ? c : undefined, Object.assign({ day: 'numeric', month: 'short' }, +t - Date.now() > 180 * 86400000 ? { year: 'numeric' } : {})); }catch(e){ return new Date(+t).toDateString(); } };
+/* "$20", not "$20.00"; "$27.10" as it is. */
+const _seatMoney = (q) => { const whole = q.amount / Math.pow(10, q.exp); return Number.isInteger(whole) ? _quoteText({ amount: whole, currency: q.currency, exp: 0 }) : _quoteText(q); };
 function _seatWhyNot(d){
-  const no = { too_few: () => T('The team has {0} people. Remove somebody first, or choose {0} or more.').replace(/\{0\}/g, d.people),
+  const no = { too_few: () => T('{0} seats are in use, counting the people you invited, so it cannot be fewer.').replace('{0}', d.taken),
     declined: () => T('Your card was not charged and nothing was changed.') + (d.said ? ' ' + d.said : ''),
-    past_due: () => T('The last payment for this plan did not go through. Put that right in Billing first.') }[d && d.code];
+    past_due: () => T('The last payment for this plan did not go through. Put that right in Billing first.'),
+    not_here: () => T('This plan is not paid by card, so the number of seats cannot be changed here.'),
+    needs_service: () => T('Payments are not switched on here yet, so the number of seats cannot be changed.'),
+    unknown: () => T('AMV did not hear back, so the seats may or may not have changed. Look again in a minute before you try again.') }[d && d.code];
   return no ? no() : T('The number of seats could not be changed just now. Nothing was charged.');
 }
-function _seatBoxWire(team){
-  const el = $('tseat-n'), say = $('tseat-say'), go = $('tseat-go'); if(!el || !say || !go) return;
-  const held = team.seats.limit, next = team.seats.next, clamp = (v) => Math.max(+el.min, Math.min(+el.max, Math.floor(+v || 0) || held));
-  const per = (q) => T(q.every === 'year' ? '{0} a year' : '{0} a month').replace('{0}', () => q.total ? _quoteText(q.total) : '');
-  const coming = () => next ? T('Going down to {0} seats on {1}.').replace('{0}', next.to).replace('{1}', () => _seatDay(next.at)) : '';
-  let timer = 0;
-  const show = (text, label, can) => { say.textContent = text; go.textContent = label || T('Change seats'); go.disabled = !can; };
-  const paint = async () => {
-    const n = clamp(el.value), mine = ++_seatAsk;
-    if(n === held) return show(coming(), next ? T('Keep {0} seats').replace('{0}', held) : '', !!next);
-    if(next && n === next.to) return show(coming(), '', false);
-    show(T('Working out what that comes to…'), '', false);
-    let q; try{ q = await AMVTeam.seats(n, true); }catch(e){ q = { ok: false }; }
-    if(mine !== _seatAsk || !say.isConnected) return;          // another number was chosen, or the screen was left
-    if(!q.ok) return show(_seatWhyNot(q), '', false);
-    if(n < held) return show(T('{0} seats from {1}, at {2}. You keep {3} until then, and nothing is charged now.').replace('{0}', n).replace('{1}', () => _seatDay(q.from)).replace('{2}', () => per(q)).replace('{3}', held), T('Go down to {0} seats').replace('{0}', n), true);
-    if(!q.charge) return show(_seatWhyNot(null), '', false);    // no figure, no button that takes money
-    const cost = _quoteText(q.charge);
-    show(T('About {0} now for the {1} days left, with an allowance for the same days. Then {2}.').replace('{0}', () => cost).replace('{1}', q.days).replace('{2}', () => per(q)) + (q.tax ? ' ' + T('Tax is added where it applies.') : ''),
-      (n - held === 1 ? T('Add 1 seat for about {0}').replace('{0}', () => cost) : T('Add {0} seats for about {1}').replace('{0}', n - held).replace('{1}', () => cost)), true);
+/* The numbers, from a server that says all of them or one that is a few minutes older. */
+function _teamSeatsOf(team){
+  const n = (team.members || []).length, s = Object.assign({ used: n, invited: 0, limit: Math.max(1, n), over: 0, next: null }, team.seats);
+  if(s.max === undefined) s.max = team.plan === 'team' ? TEAM_SEAT_MAX : s.limit;
+  if(s.left === undefined) s.left = Math.max(0, s.limit - s.used - s.invited);
+  return s;
+}
+/* What can be done, and what is said when something cannot. */
+function _teamCan(s, role, plan){
+  const owner = role === 'owner', manage = owner || role === 'admin', bySeat = plan === 'team', change = owner && bySeat && !s.fixed, inUse = s.used + s.invited, say = [];
+  const can = { invite: manage && s.left > 0, add: change && s.limit < s.max, less: change && s.limit > Math.max(TEAM_SEAT_MIN, inUse), keep: change && !!s.next,
+    plans: owner && !bySeat, billing: owner && bySeat && s.fixed === 'past_due' };
+  if(manage && s.over > 0) say.push((s.over === 1 ? T('1 person has no seat, so they are using their own plan.') : T('{0} people have no seat, so they are using their own plan.')).replace('{0}', s.over));
+  else if(manage && s.left < 1 && s.next && inUse < s.limit) say.push(T('To invite more people, keep the {0} seats.').replace('{0}', s.limit));
+  else if(manage && s.left < 1) say.push(T('Every seat is taken.'), !owner ? T('Ask the owner to add one.') : can.add ? T('Add seats to invite more people.') : !bySeat ? T('Upgrade to invite more people, or remove somebody first.')
+    : s.limit >= s.max ? T('A team can have up to {0} seats.').replace('{0}', _num(s.max)) : '');
+  if(owner && bySeat && s.fixed) say.push(_seatWhyNot({ code: s.fixed }));
+  return { can, say: say.filter(Boolean).join(' ') };
+}
+let _seatAsk = 0, _teamOpen = null, _teamHere = new Set();
+const _teamDot = (r) => { const on = _teamHere.has(r.dataset.who); r.toggleAttribute('data-on', on); r.querySelector('.team-p-on').textContent = on ? ', ' + T('active now') : ''; };
+function _teamCard(team, role){
+  const card = $('team-card'); if(!card) return;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  const press = (cls, text, fn) => { const b = mk('button', 'btn ' + cls, text); b.type = 'button'; on(b, 'click', () => fn(b)); return b; };
+  const part = (id) => { const n = mk('div'); n.id = id; card.append(n); return n; };
+  const facts = part('team-facts'), who = part('team-people'), foot = part('team-do'), pane = part('team-pane');
+  const me = (S.user?.email || '').toLowerCase(), owner = role === 'owner', manage = owner || role === 'admin', bySeat = team.plan === 'team';
+  const names = { owner: T('Owner'), admin: T('Admin'), member: T('Member'), viewer: T('Viewer') };
+  const per = (every, money) => T(every === 'year' ? '{0} a year' : '{0} a month').replace('{0}', () => money);
+  let s = _teamSeatsOf(team), how = '', timer = 0, everybody = false;
+
+  /* 1. WHAT THERE IS. `q` is the processor's own answer, when it has come. */
+  const drawFacts = (q) => {
+    if(!manage) return;
+    const list = [['Seats you have', _num(s.limit), bySeat ? '' : T('Included with {0}').replace('{0}', () => (PLANS[team.plan] || {}).name || team.plan)]];
+    if(owner){
+      list.push(['Max seats', _num(s.max), '']);
+      if(bySeat){
+        const p = q ? q.each : _planQuote('team', s.cycle === 'year' ? 'year' : 'month'), each = p ? _seatMoney(p) : s.cycle === 'year' ? '' : _seatCost(1);
+        const all = q ? _seatMoney(q.total) : p ? _seatMoney(Object.assign({}, p, { amount: p.amount * s.limit })) : s.cycle === 'year' ? '' : _seatCost(s.limit), day = (q && q.ends) || s.renews;
+        list.push(['You pay', all ? per(q ? q.every : s.cycle, all) : '\u2026', each ? T('{0} seats at {1} each').replace('{0}', _num(s.limit)).replace('{1}', () => each) : '']);
+        if(day) list.push(['Renews on', _seatDay(day), '']);
+      }
+    }
+    const box = mk('div', 'set-facts seat-facts');
+    list.forEach(([k, v, more]) => { const f = mk('div', 'set-fact'); f.append(mk('div', 'set-fact-k', T(k)), mk('div', 'set-fact-v', v), mk('div', 'set-fact-s', more)); box.append(f); });
+    facts.replaceChildren(mk('h3', '', T(owner && bySeat ? 'Seats and billing' : 'Seats')), box);
   };
-  on(el, 'input', () => { clearTimeout(timer); _seatAsk++; go.disabled = true; timer = setTimeout(paint, 350); });
-  on(el, 'change', () => { clearTimeout(timer); el.value = String(clamp(el.value)); paint(); });
-  document.querySelectorAll('[data-tseat]').forEach(b => on(b, 'click', () => { clearTimeout(timer); el.value = String(clamp(+el.value + (+b.dataset.tseat))); paint(); }));
-  on(go, 'click', async () => {
-    const n = clamp(el.value); go.disabled = true; el.disabled = true; _seatAsk++;
-    let d; try{ d = await AMVTeam.seats(n); }catch(e){ d = { ok: false }; }
-    if(!say.isConnected) return;
-    el.disabled = false;
-    if(!d.ok){ say.textContent = _seatWhyNot(d); return; }
-    const done = d.next ? T('The team has {0} seats from {1}. Nothing changes until then.').replace('{0}', d.next.to).replace('{1}', () => _seatDay(d.next.at))
-      : d.kept ? T('You keep {0} seats.').replace('{0}', d.seats)
-      : d.paid ? T('You have {0} seats. {1} was charged.').replace('{0}', d.seats).replace('{1}', () => _quoteText(d.paid)) : T('You have {0} seats.').replace('{0}', d.seats);
-    toast(done, 'success', 6000);
+
+  /* 2. WHO IS IN IT, and who was asked. */
+  const person = (m) => {
+    const row = mk('div', 'vrow team-p'), left = mk('span', 'team-p-who'), right = mk('span', 'team-p-do'), name = mk('span', 'team-p-n', m.email), face = mk('span', 'team-p-av', (m.email[0] || '?').toUpperCase());
+    row.dataset.who = m.email; face.setAttribute('aria-hidden', 'true');
+    name.append(mk('span', 'sr-only team-p-on'));
+    if(m.email === me) name.append(' ', mk('span', 'team-p-you', T('(you)')));
+    if(m.seated === false) name.append(' ', mk('span', 'team-p-none', T('no seat')));
+    const asked = (team.invites || []).find(x => x.state === 'accepted' && x.email === m.email);
+    if(asked) name.append(mk('span', 'team-when', T('Joined on {0}, invited by {1}.').replace('{0}', () => _teamDay(asked.done)).replace('{1}', () => asked.by || T('the team'))));
+    if(owner && m.role !== 'owner'){
+      const sel = mk('select', 'sel team-role-sel'); sel.dataset.teamSetrole = m.email; sel.setAttribute('aria-label', T('Role for {0}').replace('{0}', () => m.email));
+      ['admin', 'member', 'viewer'].forEach(r => { const o = mk('option', '', names[r]); o.value = r; o.selected = r === m.role; sel.append(o); });
+      on(sel, 'change', async () => { try{ await AMVTeam.setRole(m.email, sel.value); toast(T('Role updated'), 'success'); }catch(e){ toast(e.message || T('Could not change role'), 'error'); } renderTeamView(); });
+      right.append(sel);
+    } else right.append(mk('span', 'team-role team-role-' + m.role, names[m.role] || m.role));
+    /* Only the owner may remove an admin, and nobody the owner. */
+    if(manage && m.role !== 'owner' && (owner || m.role !== 'admin')){
+      const b = press('bs team-p-x', T('Remove'), () => remove(m, b)); b.dataset.teamRemove = m.email; b.setAttribute('aria-label', T('Remove') + ': ' + m.email); right.append(b);
+    }
+    left.append(face, name); row.append(left, right); _teamDot(row); return row;
+  };
+  const remove = async (m, b) => {
+    const paid = owner && bySeat && !s.fixed;
+    if(!await showConfirmAsync(T('Remove {0} from the team?').replace('{0}', () => m.email) + '\n\n' + T('They lose access to everything shared with the team. You can invite them again later.')
+      + (paid ? ' ' + T('You keep their seat, for somebody else. To pay less, remove the seat too.') : ''))) return;
+    b.disabled = true;
+    try{ await AMVTeam.remove(m.email); }catch(e){ b.disabled = false; return toast(e.message || T('Could not remove them.'), 'error', 6000); }
+    const gone = T('{0} is no longer in the team.').replace('{0}', () => m.email);
+    if(paid && s.limit > TEAM_SEAT_MIN) toastAction(gone, T('Remove the seat too'), () => { if(_teamOpen) _teamOpen('less', 1); }, 9000); else toast(gone, 'info', 5000);
     renderTeamView();
-  });
-  /* A plan paid by the year says so, with the year's own price. */
-  if(!next) AMVTeam.seats(held, true).then(q => { const b = $('tseat-now'); if(q && q.ok && q.total && b && b.isConnected){ b.firstElementChild.textContent = per(q); if(q.each) b.lastElementChild.textContent = T('{0} seats at {1} each').replace('{0}', held).replace('{1}', () => _quoteText(q.each)); } }).catch(e => _logErr('seatPrice', e));
-  paint();
+  };
+  const drawPeople = () => {
+    const all = team.members || [], few = !everybody && all.length > 12 ? all.slice(0, 10) : all, h = mk('h3', 'team-in', T('In your team') + ' '), list = mk('div', 'vbreak'), asked = mk('div', 'vbreak');
+    h.append(mk('span', 'team-in-n', _num(all.length) + (s.invited ? ' \u00b7 ' + T('Invited') + ' ' + _num(s.invited) : ''))); list.append(...few.map(person)); asked.id = 'team-invites';
+    if(few.length < all.length) list.append(press('bs', T('Show all {0} people').replace('{0}', _num(all.length)), () => { everybody = true; drawPeople(); }));
+    who.replaceChildren(h, list, asked);
+    if(manage) _teamInvitesDraw(team.invites || [], (em, r) => { open('invite'); invite(em, r); }, team.turned, s.left > 0, took);
+  };
+  /* An answer that says who is asked now, and what that leaves. */
+  const took = (d) => { if(Array.isArray(d.invites)) team.invites = d.invites; if(d.turned) team.turned = d.turned; if(d.seats) s = _teamSeatsOf(Object.assign({}, team, { seats: Object.assign({}, team.seats, d.seats) })); drawFacts(); drawPeople(); drawFoot(); };
+
+  /* 3. WHAT CAN BE DONE. */
+  const drawFoot = () => {
+    const { can, say } = _teamCan(s, role, team.plan), kids = [], acts = mk('div', 'tseat-acts'), first = can.billing ? 'billing' : can.invite ? 'invite' : can.add ? 'add' : 'plans';
+    if(s.next){ const p = mk('p', 'tseat-next'), t = mk('span', '', T('Going down to {0} seats on {1}.').replace('{0}', s.next.to).replace('{1}', () => _seatDay(s.next.at))); p.append(t);
+      if(can.keep){ const k = press('bs', T('Keep {0} seats').replace('{0}', s.limit), (b) => change(s.limit, b)); k.id = 'tseat-keep'; p.append(k); } kids.push(p); }
+    if(say) kids.push(mk('p', 'tseat-why', say));
+    acts.id = 'tseat-acts';
+    const kind = (k) => 'btn ' + (k === first ? 'bp' : 'bs');
+    if(can.billing){ const b = mk('button', kind('billing'), T('Billing')); b.type = 'button'; b.dataset.stab = 'billing'; acts.append(b); }
+    [['invite', 'Invite people'], ['add', 'Add seats'], ['less', 'Remove seats']].forEach(([k, label]) => { if(!can[k]) return; const b = press('', T(label), () => open(k, k === 'add' ? s.over : 0)); b.className = kind(k); b.dataset.tseatOpen = k; acts.append(b); });
+    if(can.plans){ const b = mk('button', kind('plans'), T('See plans')); b.type = 'button'; b.dataset.stab = 'plans'; acts.append(b); }
+    if(acts.firstChild) kids.push(acts);
+    if(can.plans) kids.push(mk('p', 'tseat-note', T('Need more than {0} people? On the Team plan each person is {1} a month, up to {2} people.').replace('{0}', _num(s.limit)).replace('{1}', () => _seatCost(1)).replace('{2}', _num(TEAM_SEAT_MAX))));
+    foot.hidden = !!how; foot.replaceChildren(...kids);
+  };
+  /* One thing at a time: what was pressed takes the place of the buttons. */
+  const close = () => { const was = how; how = ''; _seatAsk++; clearTimeout(timer); pane.replaceChildren(); drawFoot(); const b = foot.querySelector('[data-tseat-open="' + was + '"]') || foot.querySelector('button'); if(b) b.focus({ preventScroll: true }); };
+  const open = (k, n) => { how = k; _seatAsk++; clearTimeout(timer); foot.hidden = true; const box = k === 'invite' ? invitePane() : seatPane(n); on(box, 'keydown', (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } }); pane.replaceChildren(box); box._start(); box.scrollIntoView({ block: 'nearest' }); };
+  _teamOpen = (k, n) => { if(!card.isConnected || !_teamCan(s, role, team.plan).can[k]) return; open(k, n); pane.scrollIntoView({ block: 'center' }); };
+
+  /* Inviting somebody. Their seat is held from the moment it is sent. */
+  let invite = null;
+  const invitePane = () => {
+    const box = mk('div', 'tseat-box team-inv-box'), row = mk('div', 'team-inv-row'), mail = mk('div', 'team-inv-mail'), as = mk('div'), el = mk('input'), sel = mk('select', 'sel'), out = mk('div'), lab = (id, text) => { const l = mk('label', 'lbl', T(text)); l.htmlFor = id; return l; };
+    el.type = 'email'; el.id = 'team-invite-email'; el.placeholder = 'teammate@company.com'; el.autocomplete = 'off'; sel.id = 'team-invite-role'; out.id = 'team-invite-result'; out.setAttribute('role', 'status');
+    ['member', 'admin', 'viewer'].forEach(r => { const o = mk('option', '', names[r]); o.value = r; sel.append(o); });
+    mail.append(lab(el.id, 'Email'), el); as.append(lab(sel.id, 'Role'), sel);
+    const go = press('bp', T('Invite'), () => invite(el.value.trim(), sel.value)), done = press('bs', T('Cancel'), close); go.id = 'team-invite-btn';
+    const note = mk('p', 'tseat-note', T('A seat is kept for them for 7 days, or until they answer.')), acts = mk('div', 'tseat-acts'); acts.append(done);
+    row.append(mail, as, go); box.append(row, note, out, acts);
+    on(el, 'keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); go.click(); } });
+    const tell = (text) => out.replaceChildren(mk('p', 'tseat-note tseat-bad', text));
+    invite = async (email, r) => {
+      if(!email) return tell(T('Enter their email address.'));
+      go.disabled = true; go.textContent = T('Inviting\u2026');
+      let d, bad; try{ d = await AMVTeam.invite(email, r); }catch(e){ bad = e; }
+      if(!box.isConnected) return;
+      go.disabled = false; go.textContent = T('Invite');
+      if(bad){
+        /* The seats went to somebody else since this was drawn: say so, and offer what can be done about it. */
+        if(bad.code === 'seat_limit'){ took({ seats: Object.assign({}, bad.seats, { left: 0 }) }); full(); return; }
+        const why = { bad_email: T('That is not an email address.'), already_member: T('{0} is already in the team.').replace('{0}', () => email) }[bad.code];
+        return tell(why || bad.message || T('The invitation could not be sent.'));
+      }
+      /* The link reaches the button through a closure, never through a string of code. */
+      const link = location.origin + location.pathname + (d.inviteLink || ''), l = mk('div', 'team-invite-link', T('Invite link for {0}:').replace('{0}', () => email)), copy = press('bs', T('Copy link'), async () => {
+        try{ await navigator.clipboard.writeText(link); toast(T('Link copied'), 'success'); }catch(_){ toast(T('Copy was blocked by your browser - select the link above and copy it.'), 'info', 6000); } });
+      copy.id = 'team-invite-copy'; l.append(mk('br'), mk('code', '', link), copy); out.replaceChildren(l);
+      el.value = ''; done.textContent = T('Close'); took(d); if(s.left < 1) full(true);
+      out.scrollIntoView({ block: 'nearest' });
+    };
+    /* That was the last seat, or there was none: the form goes, what can be done stays. */
+    const full = (sent) => { const { can, say } = _teamCan(s, role, team.plan); row.hidden = note.hidden = true; if(!sent) out.replaceChildren(); out.append(mk('p', 'tseat-note', say));
+      if(can.add) acts.prepend(press('bp', T('Add seats'), () => open('add', s.over))); done.textContent = T('Close'); };
+    box._start = () => { if(!matchMedia('(hover:none)').matches) el.focus({ preventScroll: true }); };
+    return box;
+  };
+
+  /* Adding or removing seats. */
+  const seatPane = (n0) => {
+    const box = mk('div', 'tseat-box'), q0 = mk('div', 'tseat-q'), lab = mk('label', '', T(how === 'add' ? 'Seats to add' : 'Seats to remove')), pick = mk('div', 'seat-pick'), el = mk('input', 'inp seat-n'), hint = mk('p', 'tseat-note'), say = mk('div'), acts = mk('div', 'tseat-acts');
+    const step = (d, sign, name) => { const b = mk('button', 'btn bs seat-step', sign); b.type = 'button'; b.dataset.tseat = d; b.setAttribute('aria-label', T(name)); on(b, 'click', () => { el.value = String(Math.max(1, Math.min(most(), num() + d))); ends(); wait(); }); return b; };
+    const minus = step(-1, '\u2212', 'One fewer'), plus = step(1, '+', 'One more'), go = press('bp', '', () => change(target(), go)), adding = how === 'add';
+    box.id = 'tseat-box'; el.id = lab.htmlFor = 'tseat-n'; el.type = 'number'; el.inputMode = 'numeric'; el.min = '1'; hint.id = 'tseat-hint'; el.setAttribute('aria-describedby', hint.id); say.id = 'tseat-say'; say.setAttribute('role', 'status'); say.setAttribute('aria-live', 'polite'); go.id = 'tseat-go'; go.disabled = true;
+    const no = press('bs', T('Cancel'), close); no.id = 'tseat-no';
+    pick.append(minus, el, plus); q0.append(lab, pick); acts.append(go, no); box.append(q0, hint, say, acts);
+    const least = () => Math.max(TEAM_SEAT_MIN, s.used + s.invited), most = () => Math.max(1, adding ? s.max - s.limit : s.limit - least());
+    const num = () => Math.max(1, Math.min(most(), Math.floor(+el.value || 0) || 1)), target = () => adding ? s.limit + num() : s.limit - num();
+    const ends = () => { minus.disabled = num() <= 1; plus.disabled = num() >= most(); };
+    const wait = () => { clearTimeout(timer); _seatAsk++; go.disabled = true; timer = setTimeout(paint, 250); };
+    /* The lines of the sum, and one sentence under them. */
+    const show = (rows, note, label) => {
+      const sum = rows.length ? [mk('dl', 'tseat-sum')] : [];
+      rows.forEach(([k, v]) => { const r = mk('div'); r.append(mk('dt', '', k), mk('dd', '', v)); sum[0].append(r); });
+      say.replaceChildren(...sum, ...(note ? [mk('p', 'tseat-note', note)] : [])); if(sum.length) box.scrollIntoView({ block: 'nearest' });
+      box.removeAttribute('aria-busy'); go.textContent = label || T(adding ? 'Add seats' : 'Remove seats'); go.disabled = !label;
+    };
+    const paint = async () => {
+      clearTimeout(timer); const mine = ++_seatAsk, n = num(), to = target(); el.max = String(most()); ends();
+      hint.textContent = adding ? (n >= most() ? T('A team can have up to {0} seats.').replace('{0}', _num(s.max)) : '')
+        : (least() > TEAM_SEAT_MIN ? T('Up to {0}. The other seats are in use.') : T('Up to {0}. A Team plan has at least {1} seats.')).replace('{0}', most()).replace('{1}', TEAM_SEAT_MIN);
+      if(s.next && to === s.next.to) return show([], T('Going down to {0} seats on {1}.').replace('{0}', to).replace('{1}', () => _seatDay(s.next.at)), '');
+      go.disabled = true; box.setAttribute('aria-busy', 'true'); if(!say.firstChild) show([], T('Working out what that comes to…'), '');
+      let q; try{ q = await AMVTeam.seats(to, true); }catch(e){ q = { ok: false }; }
+      if(mine !== _seatAsk || !box.isConnected) return;          // another number was chosen, or the screen was left
+      if(q.ok && q.seats !== s.limit){ s.limit = q.seats; s.left = Math.max(0, s.limit - s.used - s.invited); drawFacts(); price(); return paint(); }
+      if(!q.ok) return show([], _seatWhyNot(q), '');
+      if(!q.each || !q.diff || !q.total || (adding && !q.charge)) return show([], _seatWhyNot(null), '');    // no figure, no button that takes money
+      const then = [T('From {0}: {1} seats').replace('{0}', () => _seatDay(q.ends)).replace('{1}', _num(to)), per(q.every, _seatMoney(q.total))];
+      if(!adding) return show([then], T('You keep every seat until then, and nothing is charged now.'), n === 1 ? T('Remove 1 seat') : T('Remove {0} seats').replace('{0}', n));
+      const cost = per(q.every, _seatMoney(q.diff));
+      show([[(n === 1 ? T('1 seat at {1}') : T('{0} seats at {1} each')).replace('{0}', n).replace('{1}', () => _seatMoney(q.each)), cost],
+        [(q.days === 1 ? T('Today, for the day until {1}') : T('Today, for the {0} days until {1}')).replace('{0}', q.days).replace('{1}', () => _seatDay(q.ends)), T('about {0}').replace('{0}', () => _seatMoney(q.charge))], then],
+        T('The new seats’ allowance today is for the same days.') + (q.tax ? ' ' + T('Tax is added where it applies.') : ''), (n === 1 ? T('Add 1 seat for {1}') : T('Add {0} seats for {1}')).replace('{0}', n).replace('{1}', () => cost));
+    };
+    on(el, 'input', wait); on(el, 'change', () => { el.value = String(num()); paint(); });
+    box._start = () => { el.value = String(Math.max(1, Math.min(most(), n0 || (!adding && s.next ? s.limit - s.next.to : 1)))); paint(); (plus.disabled ? no : plus).focus({ preventScroll: true }); };
+    return box;
+  };
+  const change = async (to, b) => {
+    b.disabled = true; _seatAsk++;
+    let d; try{ d = await AMVTeam.seats(to, false, s.limit); }catch(e){ d = { ok: false, code: 'unknown' }; }
+    if(!card.isConnected) return;
+    if(!d.ok){
+      if(d.code === 'changed'){ toast(T('The number of seats has changed since this page was opened. Look again before you change it.'), 'info', 7000); return renderTeamView(); }
+      b.disabled = d.code === 'unknown'; const say = $('tseat-say');
+      if(!say) return toast(_seatWhyNot(d), 'error', 7000);
+      say.querySelectorAll('p').forEach(p => p.remove()); say.append(mk('p', 'tseat-note tseat-bad', _seatWhyNot(d))); return;
+    }
+    toast(d.next ? T('The team has {0} seats from {1}. Nothing changes until then.').replace('{0}', d.next.to).replace('{1}', () => _seatDay(d.next.at))
+      : d.kept ? T('You keep {0} seats.').replace('{0}', d.seats)
+      : d.paid ? T('You have {0} seats. {1} was charged.').replace('{0}', d.seats).replace('{1}', () => _seatMoney(d.paid)) : T('You have {0} seats.').replace('{0}', d.seats), 'success', 6000);
+    renderTeamView();
+  };
+  /* The processor's own price, period and day, for the plan this team is on. */
+  const price = () => { if(owner && bySeat && !s.fixed) AMVTeam.seats(s.limit, true).then(q => { if(q && q.ok && q.total && q.each && card.isConnected && q.seats === s.limit) drawFacts(q); }).catch(e => _logErr('seatPrice', e)); };
+  drawFacts(); drawPeople(); drawFoot(); price();
 }
 const _teamDay = (t) => { try{ const c = _lang(); return new Date(+t).toLocaleDateString(c && c !== 'auto' ? c : undefined, { day: 'numeric', month: 'short' }); }catch(e){ return ''; } };
-const _TEAM_INV = { pending: 'Invited', declined: 'Declined', expired: 'Expired', withdrawn: 'Withdrawn' };
-function _teamInvitesDraw(rows, again){
+const _TEAM_INV = { pending: 'Invited', declined: 'Declined', expired: 'Expired', withdrawn: 'Withdrawn', turned: 'No seat' };
+function _teamInvitesDraw(rows, again, turned, room, changed){
   const box = $('team-invites'); if(!box || !Array.isArray(rows)) return;
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
-  const say = (r) => r.state === 'pending' ? T('Invited by {0} on {1}. The link works until {2}.').replace('{0}', () => r.by || T('the team')).replace('{1}', () => _teamDay(r.at)).replace('{2}', () => _teamDay(r.ends))
+  const say = (r) => r.state === 'turned' ? T('Wanted to join on {0}. No seat was left.').replace('{0}', () => _teamDay(r.at)) : r.state === 'pending' ? T('Invited by {0} on {1}. The link works until {2}.').replace('{0}', () => r.by || T('the team')).replace('{1}', () => _teamDay(r.at)).replace('{2}', () => _teamDay(r.ends))
     : r.state === 'expired' ? T('The link stopped working on {0}.').replace('{0}', () => _teamDay(r.ends))
     : T(r.state === 'declined' ? 'Declined on {0}.' : 'Withdrawn on {0}.').replace('{0}', () => _teamDay(r.done));
   /* One line a person: the newest thing that happened to their invitation. */
   const seen = new Set();
-  const shown = rows.filter(r => { if(!_TEAM_INV[r.state] && r.state !== 'accepted') return false; if(seen.has(r.email)) return false; seen.add(r.email); return r.state !== 'accepted'; });
+  const shown = (turned || []).map(t => ({ email: t.email, at: t.at, role: 'member', state: 'turned' })).concat(rows).filter(r => { if(!_TEAM_INV[r.state] && r.state !== 'accepted') return false; if(seen.has(r.email)) return false; seen.add(r.email); return r.state !== 'accepted'; });
   box.replaceChildren(...shown.map(r => {
-    const row = mk('div', 'vrow team-inv'), left = mk('span', '', r.email), right = mk('span', 'team-inv-r');
-    row.dataset.state = r.state;
-    left.appendChild(mk('span', 'team-when', say(r)));
-    right.append(mk('span', 'team-inv-s', T({ admin: 'Admin', viewer: 'Viewer' }[r.role] || 'Member')), mk('span', 'team-inv-s team-inv-st', T(_TEAM_INV[r.state])));
-    const b = mk('button', 'btn bs', T(r.state === 'pending' ? 'Withdraw' : 'Invite again')); b.type = 'button';
+    const row = mk('div', 'vrow team-p team-inv'), left = mk('span', 'team-p-who'), name = mk('span', 'team-p-n', r.email), face = mk('span', 'team-p-av', (r.email[0] || '?').toUpperCase()), right = mk('span', 'team-inv-r');
+    row.dataset.state = r.state; face.setAttribute('aria-hidden', 'true');
+    name.appendChild(mk('span', 'team-when', say(r))); left.append(face, name);
+    if(r.state !== 'turned') right.append(mk('span', 'team-inv-s', T({ admin: 'Admin', viewer: 'Viewer' }[r.role] || 'Member')));
+    right.append(mk('span', 'team-inv-s team-inv-st', T(_TEAM_INV[r.state])));
+    row.append(left, right);
+    /* Asking somebody takes a seat, so without one there is nothing to press. */
+    if(r.state !== 'pending' && !room) return row;
+    const b = mk('button', 'btn bs', T(r.state === 'pending' ? 'Withdraw' : r.state === 'turned' ? 'Invite' : 'Invite again')); b.type = 'button';
     b.setAttribute('aria-label', b.textContent + ': ' + r.email);
     b.addEventListener('click', async () => {
       if(r.state !== 'pending'){ again(r.email, r.role); return; }
       b.disabled = true;
-      try{ const d = await AMVTeam.withdraw(r.id); toast(T('Withdrawn. The link you sent no longer works.'), 'success', 5000); _teamInvitesDraw(d.invites, again); }
+      try{ const d = await AMVTeam.withdraw(r.id); toast(T('Withdrawn. The link you sent no longer works.'), 'success', 5000); changed(d); }
       catch(e){ b.disabled = false; toast(e.message, 'error', 6000); }
     });
-    right.appendChild(b); row.append(left, right); return row;
+    right.appendChild(b); return row;
   }));
 }
 window._teamInviteAsk = async function(token){
@@ -739,7 +1043,13 @@ window._teamInviteAsk = async function(token){
   const acts = mk('div', 'ghp-acts');
   const no = mk('button', 'btn bs', T('Decline')); no.type = 'button'; no.id = 'ti-no';
   const yes = mk('button', 'btn bp', T('Accept')); yes.type = 'button'; yes.id = 'ti-yes';
-  acts.append(no, yes); ob.append(x, h, p, acts); ov.appendChild(ob);
+  /* Accept only where it would work: in another team already, or no seat left,
+     it says which, and the invitation goes on waiting. */
+  const why = info.refusal ? info.refusal.error : info.full ? 'Every seat in this team is taken. Ask its owner to add one.' : '';
+  const w = mk('p', 'ob-sub'); w.id = 'ti-why'; w.hidden = true; w.setAttribute('role', 'status');
+  const cannot = (text) => { w.textContent = T(text); w.hidden = false; yes.hidden = true; };
+  acts.append(no, yes); ob.append(x, h, p, w, acts); if(why) cannot(why);
+  ov.appendChild(ob);
   ovr.replaceChildren(ov); ovr.classList.add('on');
   let settled = false;
   const later = () => { if(settled) return; settled = true; try{ saveStr('amv_pending_invite', token); }catch(e){} closeOvr(); };
@@ -765,14 +1075,20 @@ window._teamInviteAsk = async function(token){
       acts.replaceChildren(goAmv); x.remove();
       setTimeout(() => goAmv.focus(), 0);
     }
-    catch(e){ yes.disabled = no.disabled = false; toast((e && e.message) || T('That invite could not be used. Ask for a new one.'), 'error', 6000); }
+    catch(e){
+      yes.disabled = no.disabled = false;
+      /* Two people, one seat, the same moment: the server gave it to the first.
+         The other is told here, and the invitation goes on waiting. */
+      if(e && e.code === 'seat_limit'){ cannot(e.message); x.focus(); }
+      else toast((e && e.message) || T('That invite could not be used. Ask for a new one.'), 'error', 6000);
+    }
   });
   no.addEventListener('click', async () => {
     if(settled) return; yes.disabled = no.disabled = true;
     try{ await post('/team/invite/decline'); settled = true; closeOvr(); toast(T('You declined the invitation to {0}.').replace('{0}', name), 'info', 5000); }
     catch(e){ yes.disabled = no.disabled = false; toast(e.message, 'error', 6000); }
   });
-  setTimeout(() => yes.focus(), 0);
+  setTimeout(() => (why ? x : yes).focus(), 0);
 };
 
 /* Which engines a team allows, drawn only on the team screen in this file -
@@ -784,8 +1100,8 @@ function _teamEnginesHTML(team, canManage){
     const dlpLine=(team.policy&&team.policy.dlp==='block')?'<p class="vsub" style="margin:0">Your team does not send credentials or card numbers to AMV.</p>':'';
     if(!chosen) return dlpLine?'<div class="ss2">'+dlpLine+'</div>':'';
     const names=MODEL_ORDER.filter(k=>MODELS[k]&&k!=='auto'&&(_TEAM_BASE_ENGINES.indexOf(MODELS[k].model)>=0||on(MODELS[k].model))).map(k=>MODELS[k].label);
-    return '<div class="ss2"><h3>Engines</h3><p class="vsub" style="margin:0">Your team uses '+escH(names.join(', '))+
-      '. The owner or an admin chooses these.</p></div>';
+    return '<div class="ss2"><h3>Engines</h3><p class="vsub" style="margin:0">'+
+      escH(T('Your team uses {0}. The owner or an admin chooses these.').replace('{0}', () => names.join(', ')))+'</p></div>';
   }
   return '<div class="ss2 team-eng"><h3>Engines</h3>'+
     '<p class="vsub">Choose which engines your team can use. It applies to everyone, you included, '+

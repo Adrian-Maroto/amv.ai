@@ -2475,13 +2475,6 @@ body.light #amv-working{background:#fff}
 /* Onboarding - first-run activation */
 
 /* Team presence + shared library */
-.team-presence{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-.pres-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:var(--r-pill);border:1px solid var(--ds-hair);background:var(--glass-soft);font-size:var(--t-sm);color:var(--mu);position:relative}
-.pres-chip.on{color:var(--tx);border-color:rgba(63,185,80,.3)}
-.pres-av{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-txt);display:grid;place-items:center;font-size:var(--t-xs);font-weight:600}
-.pres-chip.on .pres-av{background:rgba(63,185,80,.16);color:var(--grn-txt)}
-.pres-dot{width:7px;height:7px;border-radius:50%;background:#3fb950;box-shadow:0 0 0 0 rgba(63,185,80,.5);animation:presPulse 2s ease-in-out infinite}
-@keyframes presPulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.45)}70%{box-shadow:0 0 0 6px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
 .team-shared-list{display:flex;flex-direction:column;gap:2px}
 .team-shared-row{display:flex;align-items:center;gap:11px;padding:9px 4px;border-bottom:1px solid var(--ds-hair)}
 .team-shared-row:last-child{border-bottom:none}
@@ -2504,6 +2497,7 @@ body.light #amv-working{background:#fff}
 .adm-kpi-l{font-size:var(--t-sm);font-weight:600;margin-top:2px}
 .adm-kpi-s{font-size:var(--t-xs);color:var(--mu)}
 .adm-pending{display:flex;align-items:center;gap:9px;font-size:var(--t-sm);color:var(--mu);padding:10px 0 2px;line-height:1.5}
+@keyframes presPulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.45)}70%{box-shadow:0 0 0 6px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
 .adm-pending-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.5;flex-shrink:0;animation:presPulse 2.2s ease-in-out infinite}
 .adm-barlist{display:flex;flex-direction:column;gap:9px}
 .adm-brow{display:flex;align-items:center;gap:12px;font-size:var(--t-sm)}
@@ -6774,9 +6768,6 @@ html,body{height:100%;height:100dvh}
 .seat-say{font-size:var(--t-sm);color:var(--gold-txt);line-height:1.55;margin:var(--sp-2) 0 0;min-height:0}
 .seat-say:empty{display:none}
 .seat-fine{font-size:var(--t-xs);color:var(--mu);line-height:1.6;margin:var(--sp-3) 0 0}
-.seat-now{display:flex;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap;
-  font-size:var(--t-sm);color:var(--mu);margin:0 0 var(--sp-3)}
-.seat-now b{color:var(--tx);font-size:var(--t-md);font-variant-numeric:tabular-nums}
 @media (max-width:520px){
   .seat-total{flex:1 0 100%;order:3;margin-top:var(--sp-1)}
   .seat-n{width:72px}
@@ -19465,8 +19456,79 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
 .bill-inv-dl{display:inline-flex;align-items:center}
 .bill-credit{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.5;text-wrap:pretty}
 
-/* ── LAYER A573 - How many people a team pays for (Dec 22) ── */
-.tseat-say{margin:0 0 var(--sp-3);color:var(--mu);font-size:var(--t-sm);line-height:1.55;text-wrap:pretty;max-width:60ch}
-.tseat-say:empty{display:none}
-#tseat-go{min-height:44px}
+/* ── LAYER A573 - The team on one card: seats, people, what can be done (owner, Dec 22) ── */
 .vi > .ss2.seat-card:first-of-type{border:1px solid var(--bd)!important;background:var(--s1)!important}
+.seat-card .btn{min-height:44px}
+#team-facts:empty{display:none}
+.seat-facts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 var(--sp-6)}
+.seat-facts .set-fact-s:empty{display:none}
+.team-in{margin:0 0 var(--sp-3)}
+.team-in-n{color:var(--mu);font-weight:400}
+.team-p-who{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.team-p-n{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.team-p-av{position:relative;flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s3);color:var(--tx);font-size:var(--t-sm);font-weight:600}
+.team-p[data-on] .team-p-av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--grn);border:2px solid var(--s1)}
+.team-p-you{color:var(--mu)}
+.team-p-none{padding:1px var(--sp-2);border:1px solid currentColor;border-radius:var(--r-pill);color:var(--gold-txt);font-size:var(--t-sm);white-space:nowrap}
+.team-p-do{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto}
+.team-p-x{flex:0 0 auto;font-size:var(--t-sm)}
+.seat-card .team-role-sel,#team-invite-role{min-width:124px}
+.team-inv .team-p-av{background:none;border:1px dashed var(--bd);color:var(--mu)}
+#team-do:not(:empty),#team-pane:not(:empty){margin-top:var(--sp-5)}
+.tseat-why{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.55;text-wrap:pretty}
+.tseat-next{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-3);font-size:var(--t-base)}
+.tseat-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+/* One thing at a time, narrow enough that a price sits beside its line. */
+.tseat-box{max-width:460px;scroll-margin:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--bd)}
+.team-inv-box{max-width:640px}
+.tseat-q{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
+.tseat-q label{font-size:var(--t-base);font-weight:600}
+.tseat-q .seat-pick{margin:0}
+.tseat-sum{margin:var(--sp-3) 0 0}
+.tseat-sum div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--bd);font-size:var(--t-base);line-height:1.5}
+.tseat-sum dt{color:var(--mu)}
+.tseat-sum dd{margin:0;font-weight:600;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tseat-note{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm);line-height:1.55;text-wrap:pretty}
+.tseat-note:empty,.tseat-note[hidden],.team-inv-row[hidden]{display:none}
+.tseat-bad{color:var(--tx)}
+.tseat-box .tseat-acts{margin-top:var(--sp-4)}
+.tseat-box[aria-busy="true"] #tseat-say{opacity:.5}
+/* On a phone, rows with the numbers down the right: boxes broke the price in two. */
+@media (max-width:560px){
+  .seat-facts{display:block}
+  .seat-facts .set-fact{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:var(--sp-3);padding:var(--sp-2) 0;border:0;border-radius:0;background:none}
+  .seat-facts .set-fact + .set-fact{border-top:1px solid var(--bd)}
+  .seat-facts .set-fact > div{margin:0;font-size:var(--t-base);text-align:end}
+  .seat-facts .set-fact > .set-fact-k{text-align:start}
+  .seat-facts .set-fact > .set-fact-s{grid-column:1/-1;font-size:var(--t-sm)}
+  .team-p:has(.btn){flex-direction:column;align-items:stretch!important}
+  .seat-card .team-role-sel{flex:1 1 auto;min-width:0}
+  .team-p-x{padding-inline:var(--sp-4)}
+}
+
+/* ── LAYER A574 - The account picture is one shape (Dec 22) ──
+   Made 44px to press, its highlight went on being drawn round the bigger box, so
+   a grey arc hung over a square: the picture had lost its corners. */
+#anav button#nav-av,#anav button#nav-av:hover{box-shadow:none!important}
+#nav-av > :is(svg,img){border-radius:var(--r-md)}
+
+/* ── LAYER A575 - The rest of the Team screen (Dec 22) ──
+   Plain text fields had no outline beside fields that have one, the two choices
+   of engine were squeezed by circles ninety pixels wide, a Save button touched
+   the box under it, and the buttons on a task were nineteen pixels high. */
+body .vi .sf input[type="text"]{border:1px solid var(--ds-hair2)!important;border-radius:var(--r-lg)!important}
+.team-eng-mode input,.team-eng-row input{width:auto;flex:none;margin:0}
+.team-eng-say:not(:empty){margin-top:var(--sp-2)}
+.team-eng > .team-eng-say + .team-eng-row{margin-top:var(--sp-4)}
+.team-eng > .team-eng-row + .team-eng-row{margin-top:var(--sp-2)}
+#sso-say:empty{display:none}
+.team-sso-form .lbl{margin-bottom:calc(-1 * var(--sp-2))}
+#team-sso-body .team-sso-step{margin-top:var(--sp-4)}
+.tt-card .tt-mini{min-height:32px;padding:0 var(--sp-3);font-size:var(--t-sm)}
+.team-log-export .tt-mini{font-size:var(--t-sm)}
+@media (max-width:900px),(pointer:coarse){.tt-card .tt-mini{min-height:44px;min-width:44px}}
+/* The arrow of a menu has a place of its own, at the end of the words whichever
+   way they are read. It was drawn over the longest choice, and in Arabic and
+   Urdu over the first letters of every one. */
+:is(.vi,#set-modal,#ovr) select{padding-inline-end:28px!important}
+[dir="rtl"] :is(.vi,#set-modal,#ovr) select{background-position:9px center!important}

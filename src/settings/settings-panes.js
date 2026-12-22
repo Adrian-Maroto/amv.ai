@@ -3263,6 +3263,13 @@ async function _exportWork(){
   return out;
 }
 
+/* Saved work that would not read, kept aside (_unreadAside): as it was found,
+   under the name it was kept by. Somebody may yet get it back out of this. */
+function _exportUnread(){
+  const out={}, mine=_scopeKey('');
+  for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.startsWith(mine) && /~unread\d*$/.test(k)) out[k.slice(mine.length)]=localStorage.getItem(k); }
+  return out;
+}
 async function _exportUserData(){
   try{
     const u=S.user||{};
@@ -3299,6 +3306,7 @@ async function _exportUserData(){
       },
       conversations:S.convs||[],
       work:await _exportWork(),
+      unreadable:_exportUnread(),
       memory:S.memory||[],
       prompts:S.prompts||[],
       workspaces:S.workspaces||[],

@@ -52,6 +52,27 @@ Decided under it:
 - **How long the main journeys take is measured** - times and outcomes only, no
   content, no address, and only from people who accepted analytics.
 
+## Teams and seats, 2026-12-22 (the owner's words, and what was decided from them)
+
+- **The card says, in this order:** the seats you have, the max seats, what you
+  pay, the day it renews, who is in your team, then Invite people, Add seats and
+  Remove seats. "There should not be free seats ... it should be so clear."
+- **$20 a seat, everywhere.** Three more say $60 a month, on the button too. What
+  the card is charged today (the days left of the month) is a line of its own.
+  Taken off the table: charging the whole month for two weeks of a seat.
+- **The most seats a team can have is 500** on the Team plan. Elite includes 10
+  and Ultra 25. Nothing else is a maximum: "7" on the picture was what that team
+  paid for.
+- **Two people and the last seat:** an invitation holds a seat, so whoever was
+  invited has it and nobody else can take it. With a join link or a company's own
+  sign-in, whoever the server answers first; the other is told, and the owner
+  sees who it was. Never both.
+- **Out of seats:** Invite is not there; Add seats is. An invitation sent anyway,
+  past the page, is refused by the server.
+- **Eight people in seven seats, however it was done:** the eighth has no seat, no
+  team plan and none of the team's allowance. The number itself is only ever what
+  is being paid for.
+
 ## What was changed about money on 2026-12-22 (tell the owner; payments are still off)
 
 Under "you know the goal": billing now does what the screen already said, and

@@ -457,6 +457,9 @@ function _projLive(){
   const ids=new Set();
   for(let i=0;i<localStorage.length;i++){
     const k=localStorage.key(i);
+    /* One kept aside because it would not read names projects nobody else can
+       vouch for, so it counts as a list that cannot be read. */
+    if(/(^|\|)amv_sessions(_guest)?~unread/.test(k)) throw new Error('a list of projects on this device could not be read');
     if(/(^|\|)amv_sessions(_guest)?$/.test(k)) (JSON.parse(localStorage.getItem(k))||[]).forEach(s=>s&&ids.add(s.id));
   }
   return ids;

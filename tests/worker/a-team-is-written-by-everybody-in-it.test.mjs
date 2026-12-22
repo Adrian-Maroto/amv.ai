@@ -163,17 +163,19 @@ section('And the seat limit still holds when they arrive together');
   const limit = W.TEAM_SEATS && W.TEAM_SEATS.ultra ? W.TEAM_SEATS.ultra : 0;
   ok(limit > 1, 'the plan has a real seat limit to reach', limit);
 
-  /* Fill every seat but one, directly, so the case is about the last seat. */
-  const rec = await W.DB.get(env, 'team', team.id);
-  while (rec.members.length < limit - 1) {
-    rec.members.push({ email: 'filler' + rec.members.length + '@example.com', role: 'member', joinedAt: Date.now() });
-  }
-  await W.DB.put(env, 'team', team.id, rec);
+  /* Fill every seat but two, directly, so the case is about the last ones. */
+  const fill = async (to) => { const rec = await W.DB.get(env, 'team', team.id);
+    while (rec.members.length < to) rec.members.push({ email: 'filler' + rec.members.length + '@example.com', role: 'member', joinedAt: Date.now() });
+    await W.DB.put(env, 'team', team.id, rec); };
+  await fill(limit - 2);
 
   const aTok = await signup(env, 'last1@example.com', 'L1');
   const bTok = await signup(env, 'last2@example.com', 'L2');
   const aInv = await anInviteFor(env, tok, 'last1@example.com');
   const bInv = await anInviteFor(env, tok, 'last2@example.com');
+  /* An invitation holds a seat (33b-who-gets-a-seat.js), so two for one seat can
+     only happen when a seat goes away under them - as a smaller plan does. */
+  await fill(limit - 1);
 
   const [r1, r2] = await Promise.all([
     post(env, '/team/join', { token: aInv }, aTok),
@@ -189,8 +191,9 @@ section('And the seat limit still holds when they arrive together');
   /* Guarded: with the seat check outside the lock BOTH are admitted and there
      is no refusal to read, and a file that crashes there reports nothing at
      all instead of the failure it just found. */
-  ok(/no free seats/i.test(((refusals[0] || {}).body || {}).error || ''),
+  ok(/Every seat in this team is taken\. Ask its owner to add one\./.test(((refusals[0] || {}).body || {}).error || ''),
      'in words the person can act on', ((refusals[0] || {}).body || {}).error);
+  ok(r1.status === 200 && after.members.some(m => m.email === 'last1@example.com'), 'and the seat is the one who was asked first', [r1.status, r2.status]);
 }
 
 section('A removal is not undone by a role change landing at the same moment');
