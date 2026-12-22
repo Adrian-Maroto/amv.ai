@@ -15,9 +15,7 @@ await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remo
 
 const read = () => page.evaluate(() => {
   const area = document.getElementById('hist');
-  /* The period headings over the chats (Today, Yesterday... since Dec 8) are
-     not part of what this measures. */
-  const seq = [...area.children].filter(el => !el.classList.contains('hist-day')).map(el =>
+  const seq = [...area.children].map(el =>
     el.classList.contains('hi') ? 'row:' + (el.querySelector('.hit') || {}).textContent : el.className);
   const h = document.getElementById('hist-header');
   return { seq, text: area.textContent, header: h ? h.textContent.trim() : '', headerShown: !!h && !h.classList.contains('hh-off') };
@@ -38,7 +36,7 @@ section('Chats, newest first - and no build, even the newest thing of all');
     renderHist();
   });
   const r = await read();
-  ok(r.headerShown && /Recent chats/.test(r.header), 'the heading says "Recent chats"', r.header);
+  ok(r.headerShown && r.header === 'Recents', 'the heading says "Recents"', r.header);
   ok(JSON.stringify(r.seq) === JSON.stringify(['row:Tax questions', 'row:Trip to Lisbon']), 'the two chats, newest first, and nothing else', r.seq);
   ok(!/Landing page|Data script|Poster|Recent builds/.test(r.text), 'no build and no "Recent builds" heading', r.text.slice(0, 200));
 }

@@ -31,7 +31,7 @@ const read = () => page.evaluate(() => {
   const icons = { 'sidebar toggle': icon('[aria-label="Toggle sidebar"]'), 'theme': icon('[aria-label="Toggle light/dark mode"]'), 'keyboard shortcuts': icon('[aria-label="Keyboard shortcuts"]'),
     '+': icon('[aria-label="Add files and more"]'), 'dictate': icon('[aria-label="Dictate"]'),
     'sidebar entry icons': (() => { const s = document.querySelector('#sb .snb svg'); return s ? col(s) + '@' + getComputedStyle(s).opacity : null; })() };
-  const heading = col(textOf('Recent chats') || textOf('RECENT CHATS') || textOf('Recent'));
+  const heading = col(textOf('Recents'));
   return { TX, MU, words, icons, heading };
 });
 

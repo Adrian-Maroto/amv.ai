@@ -32,6 +32,16 @@ for (const vp of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { wi
   ok(!shut.open && shut.focus === 'nav-av' && shut.exp === 'false', 'Escape closes it, nothing happens, focus is back on the avatar', shut);
   await page.keyboard.press('Space'); await page.waitForTimeout(100);
   ok(await page.evaluate(() => !!document.querySelector('.prof-menu')), 'Space opens it too');
+  /* The button that opened it closes it (the owner, Dec 22: "I should be able to click the top
+     right again to hide the bar"). A second press swapped the menu for a new one. */
+  await page.keyboard.press('Escape'); await page.waitForTimeout(80);
+  const press = async () => { await page.mouse.click(...await page.evaluate(() => { const r = document.getElementById('nav-av').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })); await page.waitForTimeout(120);
+    return page.evaluate(() => [document.querySelectorAll('.prof-menu').length, document.getElementById('nav-av').getAttribute('aria-expanded')].join()); };
+  const seq = [await press(), await press(), await press(), await press(), await press()];
+  ok(seq.join(' ') === '1,true 0,false 1,true 0,false 1,true', 'pressed again it closes, and again it opens, and says which', seq);
+  await page.mouse.click(4, vp.height - 4); await page.waitForTimeout(120);
+  const gone = await page.evaluate(() => [document.querySelectorAll('.prof-menu').length, document.getElementById('nav-av').getAttribute('aria-expanded')].join());
+  ok(gone === '0,false' && (await press()) === '1,true', 'a press anywhere else closes it, and the next press on the button opens it', gone);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

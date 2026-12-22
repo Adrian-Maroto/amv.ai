@@ -176,7 +176,6 @@ footer.lfoot{border-top:1px solid var(--bd);padding:20px 24px;display:flex;align
 #abody{display:flex;flex:1;overflow:hidden;min-height:0}
 #sb{width:var(--sbw);min-width:var(--sbw);background:var(--bg);border-inline-end:1px solid var(--bd);display:flex;flex-direction:column;height:100%;transition:width .2s,min-width .2s,opacity .18s;overflow:hidden}
 #sb.cl{width:0;min-width:0;opacity:0}
-.sbl{font-size:var(--t-2xs);font-weight:600;color:var(--mu);padding:10px 13px 3px;white-space:nowrap}
 .snb{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;font-size:var(--t-base);color:var(--mu);background:none;border:none;width:calc(100% - 8px);margin:1px 4px;font-family:var(--fn);border-radius:var(--r-xs);text-align:start;transition:background-color .13s,border-color .13s,color .13s,box-shadow .13s,transform .13s,opacity .13s,filter .13s;white-space:nowrap;position:relative}
 .snb:hover{background:var(--s2);color:var(--tx)}.snb.on{background:linear-gradient(90deg,rgba(87, 132, 218,.12),rgba(87, 132, 218,.04));color:var(--tx);font-weight:500}
 .snb.on svg{color:var(--blue);opacity:1}.snb.on::after{content:'';position:absolute;inset-inline-start:0;top:20%;bottom:20%;width:2px;border-start-start-radius:0;border-start-end-radius:2px;border-end-end-radius:2px;border-end-start-radius:0;background:var(--blue)}
@@ -186,7 +185,6 @@ footer.lfoot{border-top:1px solid var(--bd);padding:20px 24px;display:flex;align
 #hist{flex:1;overflow-y:auto;min-height:0;padding:0 4px}
 .hi{display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;transition:background-color .13s,border-color .13s,color .13s,box-shadow .13s,transform .13s,opacity .13s,filter .13s;border-radius:var(--r-xs);margin:1px 0}
 .hi:hover{background:var(--s2)}.hi.on{background:var(--s2)}
-.hiic{flex-shrink:0;opacity:.4}.hi.on .hiic{opacity:.8;color:var(--blue)}.hi.star .hiic{opacity:1;color:var(--gold-txt)}
 .hit{font-size:var(--t-sm);color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 0;min-width:0}.hi.on .hit,.hi:hover .hit{color:var(--tx)}
 .nh{font-size:var(--t-sm);color:var(--dim);padding:8px 13px;font-style:italic}
 .sbfoot{padding:8px;border-top:1px solid var(--bd);flex-shrink:0;position:relative}
@@ -382,7 +380,6 @@ input,select,textarea{border-radius:var(--r-sm)!important}
 /* icon rail */
 #abody{overflow:hidden!important}
 #sb{width:var(--sbw)!important;min-width:var(--sbw)!important;align-items:center;padding:10px 0!important;gap:2px;overflow:visible!important;z-index:50}
-#sb .sbl{display:none!important}
 #sb .sb-srch,
 #sb #hist-search,
 #sb #hist{display:none!important}
@@ -396,7 +393,6 @@ input,select,textarea{border-radius:var(--r-sm)!important}
 .snb::after{content:attr(data-label);position:absolute;inset-inline-start:54px;top:50%;transform:translateY(-50%) scale(.96);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--glass-bd);color:var(--tx);font-size:var(--t-sm);font-weight:500;padding:6px 11px;border-radius:var(--r-sm);white-space:nowrap;box-shadow:var(--sh-md);opacity:0;pointer-events:none;transition:opacity .16s var(--ease),transform .16s var(--ease);z-index:9999}
 .snb:hover::after{opacity:1;transform:translateY(-50%) scale(1)}
 /* sidebar group spacing */
-.sbl{height:14px;margin-top:10px}
 .sbdiv{height:1px;background:var(--bd);width:60%;margin:12px auto}
 
 /* toolbar centered title */
@@ -507,7 +503,6 @@ html,body{height:100%;overflow:hidden}
 #amv-tip{display:none!important}
 /* group spacing via dividers */
 .sbdiv{height:0;background:none;margin:11px 0}
-.sbl{display:none!important}                    /* hide group word-labels, dividers do the spacing */
 /* user footer: show name again */
 
 /* PAST CHATS: show search + history list */
@@ -531,8 +526,6 @@ html,body{height:100%;overflow:hidden}
 /* === LAYER 11 - soft Recents list === */
 #sb{padding:12px 10px!important;gap:0}
 /* the Search + History labels: show 'Recents' style, muted, spaced */
-#sb .sbl{display:block!important;font-size:var(--t-xs);font-weight:600;text-transform:none;color:var(--dim)!important;padding:6px 12px 4px!important;height:auto;margin:8px 0 2px}
-#sb .sbl span{color:var(--dim)}
 /* hide the 'Search' word label (the box itself is enough) and the Starred button clutter */
 #sb .sb-srch{display:block!important;padding:6px 6px 4px!important}
 #sb #hist-search{display:block!important;width:100%;background:rgba(255,255,255,.03);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:8px 11px;color:var(--tx);font-size:var(--t-sm)}
@@ -551,7 +544,7 @@ html,body{height:100%;overflow:hidden}
 /* === LAYER 12 - sidebar split so Recents scrolls at the bottom === */
 #sb{display:flex!important;flex-direction:column;height:100%!important;overflow:hidden!important}
 /* nav buttons + search + recents label keep their natural height */
-#sb .snb,#sb .sbdiv,#sb .sb-srch,#sb .sbl{flex:0 0 auto}
+#sb .snb,#sb .sbdiv,#sb .sb-srch{flex:0 0 auto}
 /* the Recents list grows and scrolls on its own */
 #sb #hist{flex:1 1 auto!important;min-height:160px!important;overflow-y:auto!important;overflow-x:hidden!important;margin-bottom:6px}
 /* footer (user menu) pinned at bottom */
@@ -563,7 +556,6 @@ html,body{height:100%;overflow:hidden}
 #sb .snb{padding:7px 12px!important}                 /* was 9px -> ~32px rows */
 #sb .sbdiv{margin:6px 0!important}                    /* was 11px */
 #sb .sb-srch{padding:4px 6px 4px!important}
-#sb .sbl{padding:4px 12px 2px!important;margin:4px 0 0!important}
 #sb #hist{min-height:220px!important}                 /* guarantee a tall, usable list */
 #sb{padding:10px 10px 8px!important}
 
@@ -585,7 +577,6 @@ html,body{height:100%;overflow:hidden}
 #sb .snb{padding:6px 12px!important;font-size:var(--t-base)!important;font-weight:450!important;gap:12px!important}
 #sb .snb svg{width:16px!important;height:16px!important;opacity:.65}
 #sb .sbdiv{margin:5px 0!important}
-#sb .sbl{font-size:var(--t-xs)!important;color:var(--dim)!important;padding:3px 12px 2px!important;margin:3px 0 0!important}
 #sb .sb-srch{padding:3px 6px!important}
 #sb #hist-search{padding:6px 11px!important;font-size:var(--t-sm)!important}
 /* give Recents the lion's share of the column */
@@ -1500,12 +1491,6 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 /* footer flows at the natural bottom but stays reachable (sticky so it's always grabbable) */
 #sb .sbfoot{flex:0 0 auto!important;margin-top:auto!important;position:relative!important;background:var(--bg);padding-top:10px!important;margin-top:14px!important;border-top:1px solid var(--hair)!important}
 
-/* ---- Brand/section labels: refined, quiet ---- */
-#sb .sbl{
-  font-size:var(--t-2xs)!important;font-weight:600!important;color:var(--dim)!important;
-  padding:14px 10px 6px!important;margin:0!important;
-}
-
 /* ---- Nav items: deliberate spacing, calm weight, crisp active state ---- */
 #sb .snb{
   display:flex!important;align-items:center;gap:11px!important;
@@ -1542,8 +1527,6 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 }
 #sb #hist .hi:hover{background:var(--surface)!important}
 #sb #hist .hi.on{background:var(--surface)!important;color:var(--tx)!important}
-#sb #hist .hiic{opacity:.4}
-#sb #hist .hi.on .hiic,#sb #hist .hi:hover .hiic{opacity:.7}
 
 /* ---- User footer: refined, tappable, premium ---- */
 
@@ -3281,7 +3264,6 @@ code:not(pre code){font-family:var(--mn);font-size:.9em;font-feature-settings:'k
   body.sb-rail{--sbw:64px}
   body.sb-rail #sb{width:64px!important;min-width:64px!important;padding:10px 0!important;align-items:center;overflow:visible!important}
   /* hide section headers + search + history in rail mode */
-body.sb-rail #sb .sbl,
 body.sb-rail #sb .sb-srch,
 body.sb-rail #sb #hist-search,
 body.sb-rail #sb #hist{display:none!important}
@@ -5704,7 +5686,6 @@ body.light .aa-date{color-scheme:light}
   }
   #sb.cl{transform:translateX(-100%)!important;opacity:1!important;width:min(84vw,300px)!important;min-width:0!important;padding:12px 10px!important;border:none;pointer-events:none}
   #sb.cl *{visibility:visible!important}
-  #sb .sbl{display:block!important}
   #sb .snb{font-size:var(--t-md)!important;padding:11px 12px!important;min-height:44px}
   #sb-backdrop{position:fixed;inset:var(--nav-h) 0 0 0;background:rgba(0,0,0,.5);z-index:390;opacity:0;pointer-events:none;transition:opacity .2s;border:0}
   #sb-backdrop.on{opacity:1;pointer-events:auto}
@@ -7922,9 +7903,6 @@ body.light{ --on-accent:#ffffff; }
    win in an append-only cascade. */
 .btn.bp,.bp,.dsn-go,#ncb,.ncb,.plnbtn.bp{ color:var(--on-accent)!important; }
 
-/* 4. The sidebar group label leaked the dark theme's colour into light mode,
-      where it measured 2.47:1. Bound to --mu in both. */
-.sbl{ color:var(--mu); }
 
 /* 5. Feature descriptions on the raised light surface: 4.11:1. */
 
@@ -8696,7 +8674,7 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
    next control that arrives too small fails the gate rather than shipping. */
 @media (max-width:720px){
   /* Wide but short: give them height, leave the width alone. */
-  .sb-status,.mk-report,.sbl{ min-height:44px!important; }
+  .sb-status,.mk-report{ min-height:44px!important; }
   /* Icon and pill controls: both dimensions. */
   .hidots,.ncb{ min-width:44px!important;min-height:44px!important; }
   /* Chip rows - the height comes up, the row still reads as chips. */
@@ -8780,22 +8758,6 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
    gives. */
 @media (max-width:720px){
   }
-
-/* THE HEADING COULD NOT BE HIDDEN, EVEN ONCE IT EXISTED.
-
-   `#sb .sbl{display:block!important}` is set twice in earlier layers, so the
-   three call sites that do $('hist-header').style.display = 'none' were
-   outranked by !important and could never win - and the same rule flattened
-   the inline display:flex the row needs to put the star on the right. An
-   inline style cannot beat !important, so the visibility is a class here and
-   the call sites toggle that instead. */
-/* Scoped away from the collapsed rail. `body.sb-rail #sb .sbl` hides this
-   heading on purpose there - the rail is icons only - and an unscoped
-   `#sb #hist-header` carries two ids against that rule's one, so it won. The
-   heading and its star then sat 24px outside a 64px rail. Rail mode keeps its
-   own answer; this only decides the case where the heading is shown at all. */
-body:not(.sb-rail) #sb #hist-header{ display:flex!important;align-items:center;justify-content:space-between; }
-body:not(.sb-rail) #sb #hist-header.hh-off{ display:none!important; }
 
 /* ── LAYER A118: A QUESTION AND ITS ANSWER ARE ONE EXCHANGE ────────────────
    Reported twice, in these words: on a phone it "looks off centered with the
@@ -10508,7 +10470,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .ckl{ color:var(--accent-txt); }
 .toast.info .ticon{ color:var(--accent-txt); }
 .fck{ color:var(--accent-txt); }
-.hi.on .hiic{ color:var(--accent-txt); }
 .faq-q:hover{ color:var(--accent-txt); }
 .tt-del:hover{ color:var(--red-txt); }
 .int-disc:hover{ color:var(--red-txt); }
@@ -18220,12 +18181,6 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 @keyframes atmDot{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.15);opacity:1}}
 @media (forced-colors:active){.ai-think-mark .atm-a,.ai-think-mark .atm-bar{stroke:CanvasText}.ai-think-mark .atm-dot{fill:CanvasText}}
 
-/* LAYER A462 - recent chats grouped by when (Dec 8): a quiet label above
-   each period, the sidebar's own small-caps label style at a lighter weight,
-   with room above it so the groups read apart. */
-.hist-day{margin:var(--sp-3) 0 2px!important;padding:0 var(--sp-3)!important;min-height:0!important;font-size:var(--t-xs)!important;font-weight:500!important;color:var(--dim)!important;letter-spacing:0!important;text-transform:none!important}
-.hist-day:first-child{margin-top:0!important}
-
 /* LAYER A463 - "Thought for 12s" over an answer that took a while (Dec 8):
    the engine label's small muted type, on its own line above the answer. */
 .msg-took{display:block;margin:0 0 var(--sp-1);font-size:var(--t-xs);color:var(--mu)}
@@ -19653,3 +19608,31 @@ html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
   .pay-top .upg-back svg{width:16px;height:16px}
   .pay-back-t{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;white-space:normal}
 }
+
+/* ══ LAYER A587 - ONE LIST UNDER ONE HEADING ══ (Dec 22)
+   The owner, with a photo: "It should look more like this for recents. Not that big ... I
+   don't like the separation either. All chats together", and the side bar "a bit smaller".
+   "Recents" is a heading by its weight, in the size of the names under it; the names are
+   white, start where it starts, and have the row to themselves. Chat, Coding and Studio. */
+@media (min-width:721px){
+  body:not(.sb-rail) #sb{width:240px!important;min-width:240px!important}
+  #ws-side{width:240px!important;min-width:240px!important}
+}
+.rec-h{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;font-size:var(--t-md);font-weight:600;cursor:pointer}
+.rec-h svg{flex:none;transition:transform .16s var(--ease)}
+.rec-h[aria-expanded="false"] svg{transform:rotate(-90deg)}
+[dir="rtl"] .rec-h[aria-expanded="false"] svg{transform:rotate(90deg)}
+.rec-h:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rec-pin{flex:none;color:var(--mu);margin-inline-end:var(--sp-2)}
+#sb #hist-header{flex:0 0 auto;margin-top:var(--sp-2)}
+body:not(.sb-rail) #sb #hist-header{display:flex!important}
+body.sb-rail #sb #hist-header{display:none!important}
+#sb #hist{padding:0!important}
+#sb #hist[hidden]{display:none!important}
+#sb #hist .hi{min-height:36px;padding:0 var(--sp-3)!important;gap:var(--sp-2)!important;font-size:var(--t-md)!important;color:var(--tx)!important}
+#sb #hist .hi .hit{font-size:var(--t-md)}
+@media (pointer:coarse),(max-width:720px){.rec-h,#sb #hist .hi{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.rec-h svg{transition:none}}
+/* The menu's three dots take their place when they are wanted: a name was cut thirty
+   pixels early for a button nobody could see. */
+@media (hover:hover){#sb #hist .hi:not(:hover):not(:focus-within):not(.on) .hidots{position:absolute!important;inset-inline-end:0;opacity:0!important}}

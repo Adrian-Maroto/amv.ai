@@ -227,9 +227,14 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       inp.addEventListener('keydown', (e) => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); ST.rq[p] = ''; side(p); const again = document.getElementById(inp.id); if (again) again.focus(); } });
       box.appendChild(inp); rec.appendChild(box);
     }
-    const pinned = rows.filter(s => s.pinned).length;
-    rec.appendChild(el('div', 'ws-rec-h', tr(pinned ? 'Pinned' : 'Recents')));
-    if (!rows.length) rec.appendChild(el('p', 'ws-rec-none', tr(q ? 'Nothing here matches that.' : 'What you make here is listed here.')));
+    /* One heading over one list, as in chat (owner, Dec 22): it folds, and what is pinned
+       is on top of it with a pin, not under a heading of its own. */
+    const h = el('button', 'rec-h', tr('Recents')); h.type = 'button'; h.setAttribute('aria-controls', 'ws-rec-l');
+    h.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    h.addEventListener('click', () => { _recentsFlip('amv_recents_shut_ws'); side(p); const again = nav.querySelector('.rec-h'); if (again) again.focus(); });
+    rec.appendChild(h);
+    const body = el('div', 'ws-rec-l'); body.id = 'ws-rec-l'; body.hidden = _recentsHead(h, 'amv_recents_shut_ws', !!q); rec.appendChild(body);
+    if (!rows.length) body.appendChild(el('p', 'ws-rec-none', tr(q ? 'Nothing here matches that.' : 'What you make here is listed here.')));
     const cur = openId(p);
     for (const s of rows) {
       const row = el('div', 'ws-rec-row' + (s.id === cur ? ' on' : ''));
@@ -239,8 +244,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const m = el('button', 'ws-rec-m'); m.type = 'button'; m.setAttribute('aria-label', fill('More for {0}', s.title || tr('Untitled')));
       m.appendChild(svg(IC.more, 15));
       m.addEventListener('click', (e) => { e.stopPropagation(); sessMenu(m, s); });
-      row.appendChild(b); row.appendChild(m); rec.appendChild(row);
-      if (pinned && s === rows[pinned - 1] && rows.length > pinned) rec.appendChild(el('div', 'ws-rec-h', tr('Recents')));
+      row.appendChild(b); if (s.pinned) row.insertAdjacentHTML('beforeend', _pinMark()); row.appendChild(m); body.appendChild(row);
     }
     nav.replaceChildren(list, rec);
   }
@@ -1759,7 +1763,8 @@ body.ws-side-cl #ws-side{display:none!important}
 .ws-nav-i:hover,.ws-nav-i.on{background:var(--s2)}
 .ws-nav-i:focus-visible,.ws-rec-i:focus-visible,.ws-rec-m:focus-visible,.ws-open:focus-visible,.ws-card-m:focus-visible,.ws-seg-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ws-rec{display:flex;flex-direction:column;gap:1px;min-height:0}
-.ws-rec-h{padding:0 var(--sp-3) var(--sp-2);font-size:var(--t-xs);font-weight:600;color:var(--dim);letter-spacing:.02em}
+.ws-rec-l{display:flex;flex-direction:column;gap:1px;min-height:0}
+.ws-rec-l[hidden]{display:none}
 .ws-rec-none{margin:0;padding:0 var(--sp-3);font-size:var(--t-sm);color:var(--dim);line-height:1.45}
 .ws-rec-q{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);padding:0 var(--sp-3);min-height:34px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--mu)}
 .ws-rec-q:focus-within{border-color:var(--bdl)}
@@ -1769,7 +1774,7 @@ body.ws-side-cl #ws-side{display:none!important}
 @media (pointer:coarse), (max-width:720px){.ws-rec-q{min-height:44px}.ws-rec-q input{height:42px}}
 .ws-rec-row{display:flex;align-items:center;border-radius:var(--r-sm)}
 .ws-rec-row:hover,.ws-rec-row.on{background:var(--s2)}
-.ws-rec-i{flex:1;min-width:0;min-height:28px;padding:0 var(--sp-3);border:0;background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
+.ws-rec-i{flex:1;min-width:0;min-height:36px;padding:0 var(--sp-3);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--t-md);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
 .ws-rec-m{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-inline-end:2px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer;opacity:0}
 .ws-rec-row:hover .ws-rec-m,.ws-rec-row.on .ws-rec-m,.ws-rec-m:focus-visible{opacity:1}
 @media (hover:none){.ws-rec-m{opacity:1}}

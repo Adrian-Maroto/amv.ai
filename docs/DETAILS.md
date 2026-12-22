@@ -120,7 +120,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 81 | Collapsible sidebar with a toggle | In AMV (seen) | menu button top left |
 | 82 | New chat button at the top | Search match only, not checked |  |
 | 83 | Search chats | In AMV (seen) | Search chats in the sidebar |
-| 84 | Chats grouped by Today / Yesterday / Previous 7 days | Built Dec 8 | Today / Yesterday / Previous 7 and 30 days / month / year; recent-chats-are-grouped-by-when |
+| 84 | Chats grouped by Today / Yesterday / Previous 7 days | Built Dec 8, removed Dec 22 | The owner, with a photo of the list they want: "All chats together". One list under "Recents", which folds; recents-is-one-list |
 | 85 | Rename a chat inline | Search match only, not checked |  |
 | 86 | Pin or star a chat | Search match only, not checked |  |
 | 87 | Archive a chat | Search match only, not checked |  |
@@ -755,7 +755,7 @@ Counts: Search match only, not checked 247, Built Dec 8 51, To build 1, To check
 | 540 | Undo after delete | Search match only, not checked |  |
 | 541 | Confirm before destructive actions | Search match only, not checked |  |
 | 542 | Relative times (2 min ago) | Search match only, not checked |  |
-| 543 | Recent chats grouped by date | Built Dec 8 | recent-chats-are-grouped-by-when |
+| 543 | Recent chats grouped by date | Built Dec 8, removed Dec 22 | One list, newest first, at the owner's word; recents-is-one-list |
 | 544 | Arrow back to the latest message | Built Dec 8 | your-place-in-a-chat-is-kept |
 | 545 | Letter badge beside each source | Built Dec 8 | an-answer-shows-where-each-claim-came-from |
 

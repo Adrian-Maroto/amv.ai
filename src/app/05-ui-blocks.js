@@ -5240,6 +5240,19 @@ function _recentConvs(){
 function _histHasRows(){
   return _recentConvs().length>0 || (Array.isArray(_SESSIONS) && _SESSIONS.length>0);
 }
+/* RECENTS FOLDS (Dec 22, from the owner's photo: "Recents" with an arrow beside it), and stays
+   as it was left on this device. What a search found is never behind a folded heading.
+   Answers whether the list under it is hidden. The same heading in Coding and Studio. */
+function _recentsHead(b, key, asked){
+  const shut=!asked && loadStr(key)==='1';
+  if(b) b.setAttribute('aria-expanded', String(!shut));
+  return shut;
+}
+function _recentsFlip(key){ saveStr(key, loadStr(key)==='1' ? '' : '1'); }
+function recentsFold(){ _recentsFlip('amv_recents_shut'); renderHist(); }
+/* A pinned one is on top of the same list; this is what says why. */
+function _pinMark(){ return '<svg class="rec-pin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'+escH(T('Pinned'))+'"><path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/></svg>'; }
+try{ window.recentsFold=recentsFold; }catch(e){}
 function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
   try{ _hoSchedulePush(); }catch(e){ try{ console.error('AMV: handed-over work could not be saved back', e); }catch(_){} }
@@ -5265,6 +5278,7 @@ function renderHist(){
      the text ones"). Script and Studio list their own sessions in their own
      left bar (workspace.js). */
   if(hdr) setHistHeader(!!(search || S.starFilter || convs.length));
+  area.hidden=_recentsHead($('hist-fold'), 'amv_recents_shut', !!(search || S.starFilter));
   if(!convs.length){
     area.innerHTML = search
       ? '<div class="nh">No results for &ldquo;'+escH(search)+'&rdquo;</div>'
@@ -5288,10 +5302,8 @@ function renderHist(){
 
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
-      '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
-        (cv.starred?'<path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/>':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') +
-      '</svg>'+
       '<span class="hit"'+_ownAttr(cv.title)+'>'+escH(cv.title||'New Conversation')+'</span>'+
+      (cv.starred?_pinMark():'')+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
@@ -5317,32 +5329,10 @@ function renderHist(){
   const sc=_shelfCounts();
   const shelf=(sc.archived||sc.trashed) && !search && !S.starFilter
     ? '<button type="button" class="hist-shelf" data-dact="openChatShelf">'+escH(T('Archived & Trash'))+' <span>'+(sc.archived+sc.trashed)+'</span></button>' : '';
-  /* GROUPED BY WHEN (owner, Dec 8: the small things the leading assistants
-     do). Their histories read Today, Yesterday, Previous 7 days, Previous 30
-     days, then by month and by year - a long flat list is where an old chat
-     gets lost. The rows are already newest first, so a heading goes wherever
-     the period changes. Not while searching or showing starred chats: those
-     answer a question, and headings would split the answer. */
-  const grouped = !search && !S.starFilter && chatRows.some(r=>r.t>0||r.c.starred);
-  const dayLabel = (t)=>{
-    if(!t) return T('Older');
-    const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-    const day=864e5;
-    if(t>=start) return T('Today');
-    if(t>=start-day) return T('Yesterday');
-    if(t>=start-7*day) return T('Previous 7 days');
-    if(t>=start-30*day) return T('Previous 30 days');
-    const d=new Date(t), loc=(typeof _lang==='function' && _lang()!=='auto') ? _lang() : undefined;
-    try{ return d.getFullYear()===now.getFullYear() ? d.toLocaleDateString(loc,{month:'long'}) : String(d.getFullYear()); }
-    catch(e){ return String(d.getFullYear()); }
-  };
-  let lastLabel='';
-  const chatsHTML = chatRows.map(r=>{
-    if(!grouped) return rowHTML(r);
-    const l=r.c.starred?T('Pinned'):dayLabel(r.t);
-    const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
-    lastLabel=l; return head+rowHTML(r);
-  }).join('');
+  /* ONE LIST (Dec 22, the owner: "I don't like the separation either. All chats together").
+     It was split into Today, Yesterday, Previous 30 days, October - small grey words
+     between the names. Newest first says the same without them. */
+  const chatsHTML = chatRows.map(rowHTML).join('');
   area.innerHTML=chatsHTML+shelf;
   bind();
 }
@@ -5382,7 +5372,10 @@ function showConvMenu(e,id){
 
 /* === PROFILE DROPDOWN MENU === */
 function showProfMenu(trigger) {
-  document.querySelectorAll('.prof-menu').forEach(m=>m.remove());
+  /* THE SAME BUTTON CLOSES IT (Dec 22, the owner: "I should be able to click the top right
+     again to hide the bar"). A second press took the menu away and put a new one there. */
+  const was=document.querySelector('.prof-menu');
+  if(was){ if(was._close) was._close(); else was.remove(); return; }
   const rect=trigger.getBoundingClientRect();
   const u=S.user||{name:'Guest',email:'',ini:'?'};
   const pfp=u.email?loadStr('amv_pfp_'+u.email):'';
@@ -5477,7 +5470,9 @@ function showProfMenu(trigger) {
   try{ trigger.setAttribute('aria-expanded','true'); }catch(e){}
   let keysOff=null;
   // Wire items
-  const close=()=>{ menu.remove(); try{ trigger.setAttribute('aria-expanded','false'); }catch(e){} if(keysOff) keysOff(); };
+  let away=null;
+  const close=()=>{ menu.remove(); try{ trigger.setAttribute('aria-expanded','false'); }catch(e){} if(keysOff) keysOff(); if(away) document.removeEventListener('click',away); };
+  menu._close=close;
   keysOff=_menuKeys(menu, trigger, '.prof-item', close);
   document.getElementById('pm-upgrade')?.addEventListener('click',()=>{ close(); setTab('plans'); });
   document.getElementById('pm-learn')?.addEventListener('click',()=>{ close(); setTab('help'); });
@@ -5489,7 +5484,7 @@ function showProfMenu(trigger) {
   document.getElementById('pm-signout')?.addEventListener('click',()=>{ close(); signOut(); });
   document.getElementById('pm-signout-erase')?.addEventListener('click',()=>{ close(); signOutAndErase(); });
   document.getElementById('pm-delete-account')?.addEventListener('click',()=>{ close(); _confirmDeleteAccount(); });
-  setTimeout(()=>document.addEventListener('click',function h(e){if(!menu.contains(e.target)){close();document.removeEventListener('click',h);}},50));
+  setTimeout(()=>{ if(!menu.isConnected) return; away=e=>{ if(!menu.contains(e.target)) close(); }; document.addEventListener('click',away); },50);
 }
 /* Show Sign up / Log in in the header ONLY when signed out.
    They sit at the right of the top bar and disappear the moment you have an account. */

@@ -550,7 +550,9 @@ await page.evaluate(() => {
   const f = document.createElement('iframe'); f.style.display = 'none'; document.body.appendChild(f);
   window.fetch = f.contentWindow.fetch.bind(window); f.remove();
 });
-await page.evaluate(() => { saveStr('amv_lang','ar'); if(typeof _translateUI==='function') _translateUI(); });
+/* Through the one way there is to change it (_setLanguage, Dec 22): the screen is made
+   again in the language, so putting the setting back by hand restored nothing. */
+await page.evaluate(() => { _setLanguage('ar'); });
 /* The Arabic pack is fetched when Arabic is chosen (it no longer ships inside
    the page), so this waits for it to arrive - bounded, so a pack that never
    comes fails the check below rather than hanging it. */
@@ -572,7 +574,7 @@ ok(navCount >= 4, 'there is a nav to translate', navCount);
 ok(ar.navArabic === navCount,
    'every sidebar nav entry is translated to Arabic', { translated: ar.navArabic, of: navCount });
 
-await page.evaluate(() => { saveStr('amv_lang','en'); if(typeof _translateUI==='function') _translateUI(); });
+await page.evaluate(() => { _setLanguage('en'); });
 await new Promise(r => setTimeout(r, 200));
 const en = await page.evaluate(() => {
   const dir = document.documentElement.dir;

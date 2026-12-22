@@ -688,8 +688,15 @@ To be done when the work above is finished, in the owner's own order.
     (Seen by the owner: "No connections are offered here yet.")
 44. **The button at the top right closes what it opened** when it is pressed again.
 45. **The sidebar is a little narrower.**
-46. **"Recent chats" reads as a heading**, larger and white; "Previous 30 days", "October" and
-    "September" are small labels under it that nobody could take for a chat.
+46. **The chats are one list, under one heading.** (First asked by voice, then with a photo of
+    another assistant's side bar: "It should look more like this for recents. Not that big ... I
+    don't like the separation either. All chats together.") "Recents", white and the same size as
+    the names under it, with an arrow that folds the list. The names are white, with no icon
+    beside them, and there is no "Today" or "Previous 30 days" between them. A pinned chat is on
+    top of the same list.
+47. **No tiny grey labels anywhere.** "Anything that looks like that with that font looks vibe
+    coded on AMV." Small grey words standing over a group of things become a heading in the size
+    of what is under them, or go.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
