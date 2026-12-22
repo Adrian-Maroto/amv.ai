@@ -155,7 +155,7 @@ function _openDNANow(){
         <p>It's a style guide AMV remembers and applies to everything it designs for you - so your sites, apps, decks and graphics all look like <em>they belong to the same brand</em>, automatically.</p>
         <div class="dna-intro-points">
           <div class="dna-ip"><span class="dna-ip-n">1</span><div><b>Set your look once</b><br>Paste any color palette, pick fonts, shapes, and a vibe.</div></div>
-          <div class="dna-ip"><span class="dna-ip-n">2</span><div><b>Applied everywhere</b><br>Studio, Dev, and Chat all obey it when they build visuals.</div></div>
+          <div class="dna-ip"><span class="dna-ip-n">2</span><div><b>Applied everywhere</b><br>Studio, Coding and Chat all follow it when they make something you can see.</div></div>
           <div class="dna-ip"><span class="dna-ip-n">3</span><div><b>Totally optional</b><br>Skip it and AMV picks tasteful defaults. Come back anytime.</div></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:8px">

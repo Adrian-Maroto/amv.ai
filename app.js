@@ -5133,8 +5133,8 @@ const _fails = {};
    to the right tool. Stored per-user under amv_sessions.
    ============================================================ */
 const SESSION_KINDS = {
-  dev:    { label:'Dev',    tab:'dev',    icon:'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>' },
-  lab:    { label:'Lab',    tab:'lab',    icon:'<path d="M10 2h4M12 2v6.5L7 19a1 1 0 0 0 .9 1.5h8.2A1 1 0 0 0 17 19l-5-10.5"/>' },
+  dev:    { label:'Coding', tab:'dev',    icon:'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>' },
+  lab:    { label:'Coding', tab:'lab',    icon:'<path d="M10 2h4M12 2v6.5L7 19a1 1 0 0 0 .9 1.5h8.2A1 1 0 0 0 17 19l-5-10.5"/>' },
   studio: { label:'Studio', tab:'studio', icon:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>' },
 };
 const _LAB_DEFAULT_CODE = "// AMV Lab - real execution.";  // prefix marker for "untouched" detection
@@ -9541,7 +9541,7 @@ function _renderArtifactPanel(art){
       _DEV.activePath=fname;
       closeArtifact();
       setTab('dev');
-      toast('Opened in Dev','info',2000);
+      toast(T('Opened in Coding'),'info',2000);
     }catch(e){}
   });
 }
@@ -21302,9 +21302,8 @@ const HABIT_QUIET_MS  = 14 * 86400000; // at most one per fortnight, dismissed o
    to the number instead of the feature. */
 const HABIT_FEATURES = {
   crew:   { label:'Crew',   plan:'pro',   counts:'runs',  gain:'run jobs in the background while AMV is closed' },
-  dev:    { label:'Build',  plan:'pro',   counts:'opens', gain:'build and ship real apps, with the app sandbox' },
+  dev:    { label:'Coding', plan:'pro',   counts:'opens', gain:'build and ship real apps, with the app sandbox' },
   studio: { label:'Studio', plan:'pro',   counts:'opens', gain:'every model, and designs that keep their own style' },
-  lab:    { label:'Lab',    plan:'pro',   counts:'opens', gain:'the deeper engine on debugging, and longer files' },
   /* No `images` entry. It offered "a far larger daily allowance and HD output"
      for a feature that no longer exists - so the one nudge that asks somebody
      for money was ready to ask for it on the strength of something they could
@@ -25643,12 +25642,13 @@ async function cwReject(id){
   if(held){
     try{ if(!(window.AMV_API && AMV_API.live)) throw new Error(''); await AMV_API.actApproval(id,'reject'); }
     catch(e){
-      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' ' + T(String(e.message).slice(0, 200)) : ''), 'error', 8000);
+      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + _whySaid(e), 'error', 8000);
       return false;
     }
   }
   _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView(); _apvFocus(id, idx);
-  if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
+  if(removed){ let back=false; toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
+    back=true;
     const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
     if(held){
       try{ await AMV_API.actApproval(id,'restore'); }
@@ -25656,7 +25656,10 @@ async function cwReject(id){
     }
     const now=_cwApprovals(); now.splice(Math.min(idx,now.length),0,removed); _cwSaveApprovals(now);
     toast(T('Brought back'),'success'); renderCrewView(); _apvFocus(removed.id, idx);
-  }); }
+  });
+  /* Nothing can ask for it once the notice has closed, so the server lets go of
+     it then. If this does not arrive, it goes at the end of the hour. */
+  if(held) setTimeout(()=>{ if(!back) AMV_API.actApproval(id,'forget').catch(e=>console.warn('[AMV] a removed draft is kept a little longer', e)); }, 7000); }
   else toast(T('Removed'),'info');
   return true;
 }
@@ -25873,7 +25876,7 @@ function _bIcoBtn(id, label, icon, extra){
 function _buildBarHTML(mode, showHome, fresh){
   const isLab = mode === 'lab';
   const isDesign = mode === 'design';
-  const badge = isLab ? 'Lab' : isDesign ? 'Studio' : 'Dev';
+  const badge = isDesign ? 'Studio' : 'Coding';
   const left = isLab
     ? '<select id="lab-lang" class="lab-lang-sel" aria-label="Language">'
         + '<option value="js">JavaScript</option><option value="python">Python</option>'
@@ -27231,7 +27234,7 @@ async function openMySites(){
           '<button class="btn bs" data-open="'+escH(s.url)+'">Open</button>'+
           '<button class="btn bs site-del" data-del="'+escH(s.slug)+'">Delete</button>'+
         '</div></div>').join('')
-    : '<p class="share-sub">No live sites yet. Build something in Dev and hit Deploy.</p>';
+    : '<p class="share-sub">'+escH(T('No live sites yet. Build something in Coding, then press Deploy.'))+'</p>';
   ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div>'+
     '<div class="site-list">'+rows+'</div>'+
     '<div class="share-actions"><button class="btn bs" id="ms-close">Close</button></div></div>';
@@ -29760,7 +29763,7 @@ async function _ctxBuildHandoff(kind){
      gave A's title and text with B's id. */
   const srcId = kind === 'chat' ? (S.cur || null) : null;
   if(kind === 'dev'){
-    title = 'Dev session';
+    title = T('Coding');
     convo = (_DEV.log||[]).map(m=>(m.role==='user'?'User: ':'AMV: ')+(m.text||'')).join('\n');
     const proj = _DEV.project||{};
     const paths = Object.keys(proj);
@@ -38336,7 +38339,7 @@ function renderLabView(){
         <div class="lab-chat" id="lab-chat">
           <div class="lab-chat-log" id="lab-chat-log"></div>
           <div class="lab-chat-in">
-            <textarea id="lab-ask" rows="1" placeholder="Tell Lab what to do next\u2026"></textarea>
+            <textarea id="lab-ask" rows="1" placeholder="${escH(T('What should AMV do with this code?'))}"></textarea>
             <button id="lab-ask-go" class="lab-ask-go" title="Send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
           </div>
         </div>
@@ -38595,7 +38598,7 @@ function renderLabView(){
     _sessNew('lab');
     _resetToolState('lab');
     renderLabView();
-    toast('New Lab session','info',2000);
+    toast(T('New session'),'info',2000);
   });
   on($('lab-run'),'click',_labRun);
   on($('lab-debug'),'click',_labDebug);
@@ -38738,7 +38741,7 @@ async function _labDeploy(){
   if(!code.trim()){ toast('Nothing to publish - load some code first.','info',3500); return; }
   const looksLikePage = _LAB.lang==='html' || /<html|<!doctype|<body|<div/i.test(code);
   if(!looksLikePage){
-    toast('Publishing works for web pages. Switch the language to HTML, or build a page in Dev.','info',5000);
+    toast(T('Publishing works for web pages. Switch the language to HTML, or build a page in Coding.'),'info',5000);
     return;
   }
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
@@ -38831,7 +38834,7 @@ async function _labAsk(){
   if(_LAB.busy) return;
   const codeEl=$('lab-code');
   const code=(codeEl&&codeEl.value)||'';
-  if(!code.trim()){ toast('Paste or upload some code first - then tell Lab what to do with it.','info',4500); return; }
+  if(!code.trim()){ toast(T('Paste or upload some code first, then say what to do with it.'),'info',4500); return; }
 
   ta.value=''; ta.style.height='auto';
   _LAB.chat=_LAB.chat||[];
@@ -38849,7 +38852,7 @@ async function _labAsk(){
        anything larger is changed by exact find-and-replace edits, applied only
        when each one matches exactly once. */
     const whole = code.length <= LAB_WHOLE_FILE_MAX;
-    const sys = 'You are AMV Lab, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
+    const sys = 'You are AMV, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
       (whole
         ? 'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then your reply to the person: what you changed and why.'+_REPLY_RULE+'\n'+
           'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.'
@@ -40226,19 +40229,19 @@ function _laterAt(s){
 }
 async function _coworkScheduleLater(goal){
   const at=_laterAt(_SCHED);
-  if(!at || at < Date.now()+60e3){ toast('Pick a day and time that is still to come.','error',5000); return; }
-  if(at > Date.now()+365*864e5){ toast('AMV schedules up to a year ahead. Pick an earlier day.','error',5000); return; }
-  const goBtn=$('cw-go'); if(goBtn){ goBtn.disabled=true; goBtn.textContent='Scheduling\u2026'; }
+  if(!at || at < Date.now()+60e3){ toast(T('Pick a day and time that is still to come.'),'error',5000); return; }
+  if(at > Date.now()+365*864e5){ toast(T('AMV schedules up to a year ahead. Pick an earlier day.'),'error',5000); return; }
+  const goBtn=$('cw-go'); if(goBtn){ goBtn.disabled=true; goBtn.textContent=T('Scheduling\u2026'); }
   const res=await _mcScheduleServer({ goal, freq:'once', firstRunAt:at, approval:(_AUTOAPP&&_AUTOAPP.mode)||'require' });
-  if(goBtn){ goBtn.disabled=false; goBtn.textContent='Schedule it \u2192'; }
+  if(goBtn){ goBtn.disabled=false; goBtn.textContent=T('Schedule it')+' \u2192'; }
   if(!res.ok){
     toast(res.code==='needs_service'
-      ? 'Scheduling for later needs AMV\u2019s servers, which are not connected here. Nothing was scheduled - pick Now to run it while you watch.'
-      : ('Not scheduled: '+(res.error||'the server did not accept it')+'. Nothing will run.'),'error',9000);
+      ? T('Scheduling for later needs AMV\u2019s servers, which are not connected here. Nothing was scheduled. Pick Now to run it while you watch.')
+      : T('That was not scheduled.')+_whySaid(res.error),'error',9000);
     return;
   }
-  const when=new Date(at).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
-  toast('Scheduled for '+when+'. It runs once on AMV\u2019s servers, with this closed, and shows up in Crew.','success',7000);
+  const when=new Date(at).toLocaleString(_pageLang(), { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+  toast(_tf('Scheduled for {0}. It runs once on AMV\u2019s servers, even with this closed, and shows up in Crew.', when),'success',7000);
   try{ if(typeof _crewSynced==='function') _crewSynced(); }catch(e){}
   const x=$('ovr'); if(x) x.innerHTML='';
 }
@@ -42271,16 +42274,16 @@ try{ window.AMVVerify = AMVVerify; }catch(e){}
    chat (or Crew) "give me all my files for the X project" and get the
    actual files back - the same project the Dev tab is showing, not a
    regenerated guess. Read-only by design: chat can list and read, but
-   writing code stays in Dev where you can see the diff and preview.
+   writing code stays in Coding where you can see the diff and preview.
    ============================================================ */
 try{
   if(typeof AMVConnectors !== 'undefined'){
     AMVConnectors.register({
-      id:'dev', name:'Dev workspace', auth:'none', channel:'local',
+      id:'dev', name:'Coding project', auth:'none', channel:'local',
       isLive(){ try{ return typeof _DEV !== 'undefined'; }catch(e){ return false; } },
       actions:{
         project_info:{
-          desc:'Name of the current Dev project and how many files it has.',
+          desc:'Name of the project open in Coding and how many files it has.',
           async run(){
             const name=(typeof _devProjectName==='function' && _devProjectName())||'';
             const files=(typeof _devProjectFiles==='function' && _devProjectFiles())||[];
@@ -42288,34 +42291,34 @@ try{
           }
         },
         list_files:{
-          desc:'List every file path in the current Dev project. Args: {project?}',
+          desc:'List every file path in the project open in Coding. Args: {project?}',
           async run(args){
             const name=(typeof _devProjectName==='function' && _devProjectName())||'';
             if(args && args.project && name && String(args.project).toLowerCase().indexOf(name)<0
                && name.indexOf(String(args.project).toLowerCase())<0){
-              const e=new Error('The open Dev project is "'+name+'", not "'+args.project+'". Open that project in Dev first.');
+              const e=new Error('The project open in Coding is "'+name+'", not "'+args.project+'". Open that project first.');
               e.code='needs_info'; throw e;
             }
             const files=(typeof _devProjectFiles==='function' && _devProjectFiles())||[];
-            if(!files.length){ const e=new Error('There are no files in Dev yet - build something there first.'); e.code='needs_info'; throw e; }
+            if(!files.length){ const e=new Error('There are no files in Coding yet - build something there first.'); e.code='needs_info'; throw e; }
             return { project:name||'(unnamed)', files };
           }
         },
         get_file:{
-          desc:'Read one file from the Dev project. Args: {path}',
+          desc:'Read one file from the project open in Coding. Args: {path}',
           async run(args){
             const p=String((args&&args.path)||'');
             const f=(typeof _DEV!=='undefined') && _DEV.project[p];
-            if(!f){ const e=new Error('No file "'+p+'" in the Dev project.'); e.code='needs_info'; throw e; }
+            if(!f){ const e=new Error('There is no file "'+p+'" in the project open in Coding.'); e.code='needs_info'; throw e; }
             return { path:p, content:f.content, lang:f.lang };
           }
         },
         get_all_files:{
-          desc:'Return EVERY file in the Dev project with its full contents. Use for "give me all my files".',
+          desc:'Return EVERY file in the project open in Coding with its full contents. Use for "give me all my files".',
           async run(){
             const name=(typeof _devProjectName==='function' && _devProjectName())||'';
             const paths=(typeof _devProjectFiles==='function' && _devProjectFiles())||[];
-            if(!paths.length){ const e=new Error('There are no files in Dev yet - build something there first.'); e.code='needs_info'; throw e; }
+            if(!paths.length){ const e=new Error('There are no files in Coding yet - build something there first.'); e.code='needs_info'; throw e; }
             return { project:name||'(unnamed)', count:paths.length,
               files:paths.map(p=>({ path:p, lang:_DEV.project[p].lang, content:_DEV.project[p].content })) };
           }
@@ -43670,7 +43673,7 @@ function _nextStepFirstSeen(){ try{ saveStr(_NEXT_FIRST_KEY,'1'); }catch(e){} }
 try{ window._nextStepFirstDone=_nextStepFirstDone; window._nextStepFirstSeen=_nextStepFirstSeen; }catch(e){}
 
 /* The fenced blocks that render as interactive components are not code.
-   Counting them as code offered to "open this in Dev" on a comparison table,
+   Counting them as code offered to "open this in Coding" on a comparison table,
    and would then have written that table into a project as a source file.
    Read from the registry (05h), not listed here: the hand-written list missed
    cards, calc and form when those were added. */
@@ -43705,8 +43708,8 @@ function _nextStepFor(userText, answerText){
 
   // Code that exists, rather than a conversation about code.
   if(_nextStepBlocks(a).length >= 1 && a.length > 800){
-    return { kind:'dev', label:'Open this in Dev',
-      why:'Dev keeps the files, runs them, and lets you keep building on them.' };
+    return { kind:'dev', label:'Open this in Coding',
+      why:'Coding keeps the files, runs them, and lets you keep building on them.' };
   }
   // Something the user will want again tomorrow.
   if(/\b(latest|news|today|this week|current|update me|what.s happening|market|prices?)\b/.test(u)
@@ -43765,13 +43768,13 @@ async function _nextStepRun(kind, userText, answerText){
   try{
     if(kind==='dev'){
       /* It used to switch tabs and nothing else, so somebody who accepted "Open
-         this in Dev - Dev keeps the files, runs them, and lets you keep
-         building on them" arrived at an empty Dev with none of their code in
+         this in Coding - Coding keeps the files, runs them, and lets you keep
+         building on them" arrived at an empty project with none of their code in
          it. The offer is only worth making if it carries the work across. */
       const blocks = _nextStepBlocks(answerText);
       if(!blocks.length || typeof _devSetFile !== 'function'){
         setTab('dev');
-        if(!blocks.length) try{ toast('There was no code in that answer to open, so Dev is as you left it.','info',4000); }catch(e){}
+        if(!blocks.length) try{ toast(T('There was no code in that answer to open, so Coding is as you left it.'),'info',4000); }catch(e){}
         return;
       }
       const taken = (typeof _devProjectFiles === 'function') ? _devProjectFiles().slice() : [];
@@ -43781,9 +43784,9 @@ async function _nextStepRun(kind, userText, answerText){
         try{ _devSetFile(name, b.code); taken.push(name); added.push(name); }catch(e){}
       });
       setTab('dev');
-      if(!added.length){ try{ toast('Could not open that in Dev.','error',4000); }catch(e){} return; }
-      try{ toast(added.length === 1 ? 'Opened in Dev as ' + added[0]
-                                    : 'Opened in Dev as ' + added.length + ' files', 'success', 4000); }catch(e){}
+      if(!added.length){ try{ toast(T('Could not open that in Coding.'),'error',4000); }catch(e){} return; }
+      try{ toast(added.length === 1 ? _tf('Opened in Coding as {0}', added[0])
+                                    : _tf('Opened in Coding as {0} files', added.length), 'success', 4000); }catch(e){}
       return;
     }
     if(kind==='jobs'){ if(typeof openJobHunt==='function') openJobHunt(); else setTab('crew'); return; }
@@ -43827,7 +43830,7 @@ function _nextStepHTML(msgs){
     const last = msgs[msgs.length-1];
     /* `_stopped` is the user pressing Stop, and it was missing from this list:
        a half-written file is exactly the cut-off reply the rule above promises
-       to exclude, and "Open this in Dev" on it would carry the truncation into
+       to exclude, and "Open this in Coding" on it would carry the truncation into
        a project. */
     if(!last || last.r!=='a' || last.streaming || last._error || last._interrupted || last._stopped) return '';
     if(!last.c || typeof last.c!=='string') return '';

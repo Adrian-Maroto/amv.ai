@@ -2798,7 +2798,7 @@ async function _apvSend(a){
   try{
     d = await AMV_API.actApproval(a.id,'approve',a.digest);
   }catch(e){
-    const code=(e&&e.code)||'failed', why=e&&e.message ? ' '+T(String(e.message)) : '';
+    const code=(e&&e.code)||'failed', why=_whySaid(e);
     /* Changed on another device, or past its date: the list says so when it is read again. */
     const over=/^(approval_|own_address)/.test(code)||/^approval_/.test(String(e&&e.message||''));
     const out=stay('failed', T(sends?'That was NOT sent.':'That was not approved.')+why+(over?'':' '+T('It is still in your list, so you can try again.')), 8000, { error:(e&&e.message)||'' });
@@ -2933,7 +2933,7 @@ async function _apvEditSave(id){
   const st=await _apvPushEdit(a);
   if(st==='saved') toast(T('Changes saved'),'success');
   else if(st==='local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
-  else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.')+(a._editWhy?' '+a._editWhy:''),'error',9000);
+  else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.')+_whySaid(a._editWhy),'error',9000);
   if(S.tab==='crew') renderCrewView();
 }
 async function _apvEditSend(id){

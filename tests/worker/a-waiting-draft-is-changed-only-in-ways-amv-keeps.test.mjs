@@ -113,8 +113,26 @@ section('After an hour it is gone for good, and "Return" says so');
   const r0 = rec(); r0.gone[0].at = Date.now() - 3600001; store.set(KEY, JSON.stringify(r0));
   const r = await act(it.id, 'restore');
   ok(r.status === 404 && r.d.code === 'gone' && /^[A-Z].*\.$/.test(r.d.error || ''), 'refused in a sentence', r);
-  await list();
-  ok(!store.get(KEY).includes(it.id), 'and the next look at the list removes it from storage', rec());
+  /* The next change to the list takes it out of storage. A look does not: reading
+     a list never writes to it (a-link-is-not-a-command). */
+  const was = store.get(KEY); await list();
+  ok(store.get(KEY) === was, 'looking at the list changes nothing', rec());
+  await W._enqueueApproval(env, EMAIL, { id: 'j2', kind: 'task', detail: 'Another', notify: 'app' }, 'b');
+  ok(!store.get(KEY).includes(it.id), 'and the next draft to arrive finds it gone from storage', rec());
+}
+
+section('When the notice with Return closes, the draft is gone at once');
+{
+  const it = await make(); await act(it.id, 'reject');
+  const f = await act(it.id, 'forget');
+  ok(f.status === 200 && !store.get(KEY).includes(it.id), 'the page says so, and nothing of it is kept', rec());
+  const r = await act(it.id, 'restore');
+  ok(r.status === 404 && r.d.code === 'gone', 'so it cannot come back', r);
+  /* `forget` is about what was rejected. It must not be a way to drop a draft
+     that is still waiting for an answer. */
+  const live = await make(), was = store.get(KEY);
+  const g = await act(live.id, 'forget');
+  ok(g.status === 200 && store.get(KEY) === was && (await list()).length === 1, 'and it never touches one that is still waiting', rec());
 }
 
 section('No other word touches the list');

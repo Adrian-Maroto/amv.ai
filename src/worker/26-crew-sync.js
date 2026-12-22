@@ -46,8 +46,7 @@ async function _apvDigest(item){
 async function crewApprovals(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
-  let rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
-  if(_apvOldGone(rec, Date.now())) await _withKind(env, 'approvals', user.email, (fresh) => { _apvForget(fresh, Date.now()); }, { items: [] });
+  const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
   const items = await Promise.all((rec.items || []).map(async a => a && typeof a === 'object' ? Object.assign({}, a, { digest: await _apvDigest(a) }) : a));
   return json({ ok:true, approvals: items });
 }
@@ -139,10 +138,20 @@ async function crewApprovalAct(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { id, action, digest } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
-  /* THREE WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
+  /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
      to take the item off it and answer ok - `restore` among them, which is how
      "Return" could only ever have removed something. */
-  if(action !== 'approve' && action !== 'reject' && action !== 'restore') return json({ error:'action must be approve, reject or restore', code:'bad_action' }, 400);
+  if(!['approve', 'reject', 'restore', 'forget'].includes(action)) return json({ error:'action must be approve, reject, restore or forget', code:'bad_action' }, 400);
+  /* The notice that offered Return has closed, so what was rejected is gone now
+     rather than at the end of the hour kept for a tab that was shut. */
+  if(action === 'forget'){
+    await _withKind(env, 'approvals', user.email, (fresh) => {
+      if(!(fresh.gone || []).some(g => g && g.item && g.item.id === id)) return { commit: false };
+      fresh.gone = fresh.gone.filter(g => g && g.item && g.item.id !== id);
+      _apvForget(fresh, Date.now());
+    }, { items: [] });
+    return json({ ok:true, action });
+  }
   if(action === 'restore'){
     const back = await _withKind(env, 'approvals', user.email, (fresh) => {
       _apvForget(fresh, Date.now());

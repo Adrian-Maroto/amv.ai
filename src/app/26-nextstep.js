@@ -34,7 +34,7 @@ function _nextStepFirstSeen(){ try{ saveStr(_NEXT_FIRST_KEY,'1'); }catch(e){} }
 try{ window._nextStepFirstDone=_nextStepFirstDone; window._nextStepFirstSeen=_nextStepFirstSeen; }catch(e){}
 
 /* The fenced blocks that render as interactive components are not code.
-   Counting them as code offered to "open this in Dev" on a comparison table,
+   Counting them as code offered to "open this in Coding" on a comparison table,
    and would then have written that table into a project as a source file.
    Read from the registry (05h), not listed here: the hand-written list missed
    cards, calc and form when those were added. */
@@ -69,8 +69,8 @@ function _nextStepFor(userText, answerText){
 
   // Code that exists, rather than a conversation about code.
   if(_nextStepBlocks(a).length >= 1 && a.length > 800){
-    return { kind:'dev', label:'Open this in Dev',
-      why:'Dev keeps the files, runs them, and lets you keep building on them.' };
+    return { kind:'dev', label:'Open this in Coding',
+      why:'Coding keeps the files, runs them, and lets you keep building on them.' };
   }
   // Something the user will want again tomorrow.
   if(/\b(latest|news|today|this week|current|update me|what.s happening|market|prices?)\b/.test(u)
@@ -129,13 +129,13 @@ async function _nextStepRun(kind, userText, answerText){
   try{
     if(kind==='dev'){
       /* It used to switch tabs and nothing else, so somebody who accepted "Open
-         this in Dev - Dev keeps the files, runs them, and lets you keep
-         building on them" arrived at an empty Dev with none of their code in
+         this in Coding - Coding keeps the files, runs them, and lets you keep
+         building on them" arrived at an empty project with none of their code in
          it. The offer is only worth making if it carries the work across. */
       const blocks = _nextStepBlocks(answerText);
       if(!blocks.length || typeof _devSetFile !== 'function'){
         setTab('dev');
-        if(!blocks.length) try{ toast('There was no code in that answer to open, so Dev is as you left it.','info',4000); }catch(e){}
+        if(!blocks.length) try{ toast(T('There was no code in that answer to open, so Coding is as you left it.'),'info',4000); }catch(e){}
         return;
       }
       const taken = (typeof _devProjectFiles === 'function') ? _devProjectFiles().slice() : [];
@@ -145,9 +145,9 @@ async function _nextStepRun(kind, userText, answerText){
         try{ _devSetFile(name, b.code); taken.push(name); added.push(name); }catch(e){}
       });
       setTab('dev');
-      if(!added.length){ try{ toast('Could not open that in Dev.','error',4000); }catch(e){} return; }
-      try{ toast(added.length === 1 ? 'Opened in Dev as ' + added[0]
-                                    : 'Opened in Dev as ' + added.length + ' files', 'success', 4000); }catch(e){}
+      if(!added.length){ try{ toast(T('Could not open that in Coding.'),'error',4000); }catch(e){} return; }
+      try{ toast(added.length === 1 ? _tf('Opened in Coding as {0}', added[0])
+                                    : _tf('Opened in Coding as {0} files', added.length), 'success', 4000); }catch(e){}
       return;
     }
     if(kind==='jobs'){ if(typeof openJobHunt==='function') openJobHunt(); else setTab('crew'); return; }
@@ -191,7 +191,7 @@ function _nextStepHTML(msgs){
     const last = msgs[msgs.length-1];
     /* `_stopped` is the user pressing Stop, and it was missing from this list:
        a half-written file is exactly the cut-off reply the rule above promises
-       to exclude, and "Open this in Dev" on it would carry the truncation into
+       to exclude, and "Open this in Coding" on it would carry the truncation into
        a project. */
     if(!last || last.r!=='a' || last.streaming || last._error || last._interrupted || last._stopped) return '';
     if(!last.c || typeof last.c!=='string') return '';

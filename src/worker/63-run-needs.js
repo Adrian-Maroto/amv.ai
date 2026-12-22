@@ -43,8 +43,10 @@ const AUTO_CAPABILITIES = [
        blocked jobs that never needed a mailbox at all - which is how a
        permission check stops being useful and starts being something people
        route around. This asks for reading or replying to somebody's own
-       mailbox, which is the only thing that actually needs the credential. */
-    match: /\b(my (?:e-?mails?|inbox|mailbox)|inbox|unread|reply to|read (?:my )?e-?mails?|check (?:my )?(?:e-?mail|mail)|qq ?mail|163 ?mail|naver|yandex|gmx)\b/i,
+       mailbox, which is the only thing that actually needs the credential.
+       Nor "send it to my inbox" (Dec 22): that is the same delivery, said with
+       the place instead of the word. */
+    match: /\b((?<!\b(?:send|e-?mail|mail|deliver|forward|drop)\b[^.;\n]{0,60}\bto\s(?:my\s)?)(?:my (?:e-?mails?|inbox|mailbox)|inbox)|unread|reply to|read (?:my )?e-?mails?|check (?:my )?(?:e-?mail|mail)|qq ?mail|163 ?mail|naver|yandex|gmx)\b/i,
     has: (c) => !!c.mail },
 
   { id: 'school', label: 'read your Canvas coursework',
@@ -57,11 +59,16 @@ const AUTO_CAPABILITIES = [
      work somewhere cannot invent the address, and the old behaviour was to
      produce the work and stop, without saying why. Satisfied by an address in
      the instruction itself, or by Canvas being connected, since AMV can look a
-     course's teacher up there. */
+     course's teacher up there.
+
+     SOMEBODY ELSE'S, NOT THE PERSON'S OWN (Dec 22). "Email it to me" - the
+     plainest way to ask for a result, and the one thing a job does send - was
+     stopped before every run and asked for the address to send it to. So was
+     anything made "by hand in" somewhere. */
   { id: 'recipient', label: 'send this to somebody',
     needs: 'the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up',
     where: 'the job itself',
-    match: /\b(send (?:it|this|them)?\s?(?:to|off)|submit (?:it|this)|hand (?:it )?in|email (?:it|this) to|email (?:my|the) (?:teacher|professor|tutor|boss|manager))\b/i,
+    match: /\b(?:(?:send (?:(?:it|this|them) )?|email (?:it|this|them) )to\b(?!\s+(?:me|myself|us|my (?:own )?(?:e-?mail|mail|inbox|mailbox|address|phone))\b)|send (?:it|this|them) off\b|submit (?:it|this|them)\b|hand (?:it|this|them) in\b|hand in (?:my|the|this) (?:homework|assignment|essay|coursework|paper|project|report|work)\b|email (?:my|the) (?:teacher|professor|tutor|boss|manager)\b)/i,
     has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!c.school },
 
   /* GitHub is a Connected account, held on the server like Google, so a

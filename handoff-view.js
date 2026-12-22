@@ -9,9 +9,9 @@
 const _HO_STATUS = {
   sending:  'Sending…',
   waiting:  'Not opened yet',
-  not_sent: 'Not delivered - no backend connected',
+  not_sent: 'Not delivered - AMV is not connected to a server',
   failed:   'Not delivered',
-  crew:     'With your Crew',
+  crew:     'With Crew',
   seen:     'Opened',
   done:     'Done',
 };
@@ -492,7 +492,7 @@ function _hoPickChat(){
     .slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
 
   if(!convs.length && !sess.length){
-    toast('Nothing to hand off yet - start a chat, a design, a project or some code first','info',4500);
+    toast(T('Nothing to hand off yet. Start a chat, a design, a project or some code first.'),'info',4500);
     return;
   }
   const r=$('ovr'); if(!r) return;
@@ -501,22 +501,21 @@ function _hoPickChat(){
   const chatRows=convs.map(c=>{
     const last=c.msgs[c.msgs.length-1];
     const prev=(typeof last.c==='string'?last.c:(Array.isArray(last.c)?last.c.map(x=>x&&x.text?x.text:'').join(' '):'')).replace(/\s+/g,' ').trim().slice(0,90);
-    return '<button class="hopick-row" data-hopick="'+escH(c.id)+'"><div class="hopick-t">'+escH(c.title||'Untitled chat')+'</div><div class="hopick-p">'+escH(prev||'(no messages)')+'</div></button>';
+    return '<button class="hopick-row" data-hopick="'+escH(c.id)+'"><div class="hopick-t">'+escH(c.title||T('Untitled chat'))+'</div><div class="hopick-p">'+escH(prev||T('(no messages)'))+'</div></button>';
   }).join('');
   const sessRows=sess.map(x=>{
     const prev=_hoSessText(x).replace(/\s+/g,' ').replace(/^\[[^\]]*\]\s*/,'').trim().slice(0,90);
     return '<button class="hopick-row" data-hosess="'+escH(x.id)+'">'+
-      '<div class="hopick-t"><span class="hopick-kind">'+escH(KIND[x.kind]||x.kind)+'</span>'+escH(x.title||'Untitled')+'</div>'+
-      '<div class="hopick-p">'+escH(prev||'(empty)')+'</div></button>';
+      '<div class="hopick-t"><span class="hopick-kind">'+escH(T(KIND[x.kind]||x.kind))+'</span>'+escH(x.title||T('Untitled'))+'</div>'+
+      '<div class="hopick-p">'+escH(prev||T('(empty)'))+'</div></button>';
   }).join('');
 
   r.innerHTML='<div class="ov" id="hopick-bg"><div class="ob hopick-modal" style="max-width:520px">'+
-    '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
-    '<h2 style="margin:0 0 4px">Pull in your work</h2>'+
-    '<p style="font-size:var(--t-sm);color:var(--mu);margin:0 0 14px">A conversation, a design, a project or some code. '+
-      'The actual content comes across, not a description of it.</p>'+
-    (sessRows?'<div class="hopick-h">Designs, projects and code</div><div class="hopick-list">'+sessRows+'</div>':'')+
-    (chatRows?'<div class="hopick-h">Conversations</div><div class="hopick-list">'+chatRows+'</div>':'')+
+    '<button class="oc" data-dact="closeOvr" aria-label="'+escH(T('Close'))+'">×</button>'+
+    '<h2 style="margin:0 0 4px">'+escH(T('Pull in your work'))+'</h2>'+
+    '<p style="font-size:var(--t-sm);color:var(--mu);margin:0 0 14px">'+escH(T('A conversation, a design, a project or some code. The actual content comes across, not a description of it.'))+'</p>'+
+    (sessRows?'<div class="hopick-h">'+escH(T('Designs, projects and code'))+'</div><div class="hopick-list">'+sessRows+'</div>':'')+
+    (chatRows?'<div class="hopick-h">'+escH(T('Conversations'))+'</div><div class="hopick-list">'+chatRows+'</div>':'')+
     '</div></div>';
   onBackdrop($('hopick-bg'),closeOvr);
   r.querySelectorAll('[data-hopick]').forEach(b=>on(b,'click',()=>{ _hoPullConv(b.dataset.hopick); closeOvr(); }));
@@ -530,20 +529,20 @@ function _hoPickChat(){
    real thing. The notes box stays for what they need to know. */
 function _hoPullSession(id){
   const rec=((typeof _SESSIONS!=='undefined'&&_SESSIONS)||[]).find(x=>x&&x.id===id);
-  if(!rec){ toast('That work could not be found','error'); return; }
-  if(!_hoSessText(rec)){ toast('There is nothing in that yet','info'); return; }
-  S._hoPulled={ kind:rec.kind, ref:rec.id, title:rec.title||'Untitled' };
+  if(!rec){ toast(T('That work could not be found.'),'error'); return; }
+  if(!_hoSessText(rec)){ toast(T('There is nothing in that yet.'),'info'); return; }
+  S._hoPulled={ kind:rec.kind, ref:rec.id, title:rec.title||T('Untitled') };
   _hoShowPulled();
-  if($('ho-title') && !$('ho-title').value) $('ho-title').value=rec.title||'Continue this work';
-  toast(T('Attached “{0}”').replace('{0}', rec.title||'your work'),'success');
+  if($('ho-title') && !$('ho-title').value) $('ho-title').value=rec.title||T('Continue this work');
+  toast(T('Attached “{0}”').replace('{0}', () => rec.title||T('Untitled')),'success');
 }
 try{ window._hoPullSession=_hoPullSession; window._hoSessText=_hoSessText; }catch(e){}
 function _hoPullConv(convId){
-  const conv=(S.convs||[]).find(c=>c.id===convId); if(!conv){ toast('Chat not found','error'); return; }
-  S._hoPulled={ kind:'chat', ref:convId, title:conv.title||'Chat' };
+  const conv=(S.convs||[]).find(c=>c.id===convId); if(!conv){ toast(T('That work could not be found.'),'error'); return; }
+  S._hoPulled={ kind:'chat', ref:convId, title:conv.title||T('Chat') };
   _hoShowPulled();
-  if($('ho-title') && !$('ho-title').value) $('ho-title').value=conv.title||'Continue this conversation';
-  toast(T('Attached “{0}”').replace('{0}', conv.title||'chat'),'success');
+  if($('ho-title') && !$('ho-title').value) $('ho-title').value=conv.title||T('Continue this conversation');
+  toast(T('Attached “{0}”').replace('{0}', () => conv.title||T('Chat')),'success');
 }
 function _hoShowPulled(){
   const w=$('ho-work'); if(!w) return;
@@ -571,7 +570,7 @@ async function _hoDeliver(rec){
      the retry, not a copy frozen when the first attempt failed. */
   if(rec.work && !(await _hoLoad(rec.work.kind, _hoLocalByRef(rec.work.kind, rec.work.ref)))) return { status:'failed', error:T('This project’s files are not on this device. Hand it over from the device that has them.') };
   const work = rec.work ? _hoWorkData(rec.work) : null;
-  if(rec.work && !work) return { status:'failed', error:'The attached work is no longer on this device.' };
+  if(rec.work && !work) return { status:'failed', error:T('The attached work is no longer on this device.') };
   try{
     /* The same key on every try of this send, so a retry after a lost answer
        is the same handoff on the server, never a second one (AMV21-92). */
@@ -619,7 +618,7 @@ async function hoSend(){
     _HO_SENDING=true;
     let res; try{ res=await _mcScheduleServer({ goal, freq:'once', firstRunAt:Date.now(), approval:'auto', notify:'app' }); }finally{ _HO_SENDING=false; }
     if(!res.ok){
-      toast((res.code!=='needs_service' && res.error) || T('Crew could not take it just now, so nothing was handed over. Everything is still in the form.'),'error',9000);
+      toast((res.code!=='needs_service' && _whySaid(res.error).trim()) || T('Crew could not take it just now, so nothing was handed over. Everything is still in the form.'),'error',9000);
       return;
     }
     cleared();
@@ -667,9 +666,9 @@ async function hoResend(id){
   /* Linked to the server's copy once it arrives, as a first send is. */
   if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===id); if(x){ x.id=r.id; _hoSaveOut(o); } }
   _hoRedraw();
-  if(r.status==='waiting') toast('Handoff sent to '+rec.to,'success');
-  else if(r.code==='needs_service') toast('Still not connected to the AMV backend, so nothing was sent.','info',5000);
-  else toast((r.error?r.error+' ':'')+'Still not delivered.','error',5000);
+  if(r.status==='waiting') toast(_tf('Handoff sent to {0}', rec.to),'success');
+  else if(r.code==='needs_service') toast(T('AMV is still not connected to a server, so nothing was sent.'),'info',5000);
+  else toast(T('Still not delivered.')+_whySaid(r.error),'error',6000);
 }
 window.hoResend=hoResend;
 /* Opening something handed to you tells the sender it was opened (Dec 9):
@@ -690,9 +689,9 @@ function hoOpen(id){
   // SAME chat instead of starting a new one.
   if(h && h.convId && typeof loadConv==='function'){
     const conv=(S.convs||[]).find(c=>c.id===h.convId);
-    if(conv){ loadConv(h.convId); toast('Continuing on the same chat','success'); return; }
+    if(conv){ loadConv(h.convId); toast(T('Continuing on the same chat'),'success'); return; }
   }
-  setTab('chat'); setTimeout(()=>{ const ta=$('mta'); if(ta&&h){ ta.value='Continuing a handoff: '+h.title+'\n\nContext:\n'+(h.context||''); ta.focus(); } },120);
+  setTab('chat'); setTimeout(()=>{ const ta=$('mta'); if(ta&&h){ ta.value=_tf('Continuing a handoff: {0}', h.title)+'\n\n'+(h.context||''); ta.focus(); } },120);
 }
 /* Marking one done tells the SENDER it is finished. Fired and forgotten, a
    failed call left it gone from this inbox and still showing as waiting on the
@@ -730,7 +729,7 @@ async function _hoDoneNow(id, note){
   }
   if(!res.ok && res.code==='failed'){
     if(b){ b.disabled=false; b.textContent=T('Mark as done'); }
-    toast(T('That was NOT marked done - whoever sent it still sees it as to do. Try again.')+(res.error?' ('+res.error+')':''),'error',7000);
+    toast(T('That was NOT marked done - whoever sent it still sees it as to do. Try again.')+_whySaid(res.error),'error',7000);
     return;
   }
   const fin=Object.assign({ status:'done', doneAt:Date.now() }, note?{ resolution:note }:{});
@@ -1087,20 +1086,20 @@ function openHandoffManager(){
   const all=(()=>{ try{ return load('amv_handoffs')||[]; }catch(e){ return []; } })();
   const rows = all.length
     ? all.map(h=>'<div class="ho-row">'+
-        '<div class="ho-row-l"><div class="ho-row-t">'+escH(h.title||'Session')+'</div>'+
-          '<div class="ho-row-m">'+escH(h.kind==='dev'?'Dev session':'Chat')+' \u00b7 '+new Date(h.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</div></div>'+
+        '<div class="ho-row-l"><div class="ho-row-t">'+escH(h.title||T('Untitled'))+'</div>'+
+          '<div class="ho-row-m">'+escH(T(h.kind==='dev'?'Coding':'Chat'))+' \u00b7 '+new Date(h.at).toLocaleString(_pageLang(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</div></div>'+
         '<div class="ho-row-r">'+
-          '<button class="btn bs" data-ho-dl="'+escH(h.id)+'" style="font-size:var(--t-sm)">Download</button>'+
-          '<button class="btn bp" data-ho-use="'+escH(h.id)+'" style="font-size:var(--t-sm)">Resume</button>'+
+          '<button class="btn bs" data-ho-dl="'+escH(h.id)+'" style="font-size:var(--t-sm)">'+escH(T('Download'))+'</button>'+
+          '<button class="btn bp" data-ho-use="'+escH(h.id)+'" style="font-size:var(--t-sm)">'+escH(T('Resume'))+'</button>'+
         '</div></div>').join('')
-    : '<div class="ho-empty">No handoffs yet. When a chat or Dev session fills up, AMV creates one automatically.</div>';
+    : '<div class="ho-empty">'+escH(T('No handoffs yet. When a chat or a Coding session fills up, AMV makes one by itself.'))+'</div>';
   r.innerHTML='<div class="ov" id="ho-bg"><div class="ob" style="max-width:560px">'+
     '<div style="font-size:var(--t-lg);font-weight:600;margin-bottom:4px">'+escH(T('Context handoffs'))+'</div>'+
-    '<div style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-bottom:16px">A handoff is a compressed snapshot of a conversation - the goal, every decision, the current state, and the next steps. Load one into a fresh chat and AMV picks up exactly where you left off.</div>'+
+    '<div style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-bottom:16px">'+escH(T('A handoff is a compressed snapshot of a conversation: the goal, every decision, the current state and the next steps. Load one into a fresh chat and AMV picks up where you left off.'))+'</div>'+
     '<div class="ho-list">'+rows+'</div>'+
     '<div class="ho-paste">'+
       '<label class="lbl" for="ho-paste-in">'+escH(T('Paste a handoff'))+'</label>'+
-      '<textarea id="ho-paste-in" rows="3" placeholder="Paste an AMVCTX1:\u2026 handoff here (or the contents of a .amvctx file)" style="width:100%;resize:vertical;font-family:var(--mn,monospace);font-size:var(--t-sm)"></textarea>'+
+      '<textarea id="ho-paste-in" rows="3" placeholder="'+escH(T('Paste the handoff here. It starts with AMVCTX1.'))+'" style="width:100%;resize:vertical;font-family:var(--mn,monospace);font-size:var(--t-sm)"></textarea>'+
       /* Translated as they are drawn, and allowed to wrap and stack on a narrow
          screen (Build 24 audit D48, D50). */
       '<div class="ho-paste-acts">'+
@@ -1109,7 +1108,7 @@ function openHandoffManager(){
       '</div>'+
       '<input type="file" id="ho-file" accept=".amvctx,.txt" style="display:none">'+
     '</div>'+
-    '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn bs" id="ho-close" style="font-size:var(--t-sm)">Close</button></div>'+
+    '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn bs" id="ho-close" style="font-size:var(--t-sm)">'+escH(T('Close'))+'</button></div>'+
   '</div></div>';
   r.classList.add('on');
   on($('ho-close'),'click',closeOvr);
@@ -1120,15 +1119,15 @@ function openHandoffManager(){
   r.querySelectorAll('[data-ho-use]').forEach(b=>on(b,'click',()=>{
     const h=all.find(x=>x.id===b.dataset.hoUse); if(!h) return;
     const decoded=_ctxDecode(h.token);
-    if(!decoded){ toast('That handoff is corrupted.','error',4000); return; }
+    if(!decoded){ toast(T('That handoff is damaged and cannot be opened.'),'error',4000); return; }
     closeOvr(); _ctxResume(decoded, decoded.kind||'chat', h.token);
   }));
   // paste a handoff
   on($('ho-paste-go'),'click',()=>{
     const raw=($('ho-paste-in')?.value||'').trim();
-    if(!raw){ toast('Paste a handoff first.','error',3000); return; }
+    if(!raw){ toast(T('Paste a handoff first.'),'error',3000); return; }
     const decoded=_ctxDecode(raw);
-    if(!decoded || !decoded.summary){ toast('That doesn\u2019t look like a valid AMV handoff.','error',4500); return; }
+    if(!decoded || !decoded.summary){ toast(T('That doesn\u2019t look like an AMV handoff.'),'error',4500); return; }
     closeOvr(); _ctxResume(decoded, decoded.kind||'chat', raw);
   });
   // load from a file

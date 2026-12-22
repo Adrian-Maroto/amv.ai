@@ -74,10 +74,12 @@ const CEILING = {
   /* 327 (Dec 21): DOWN twenty-five, and one insertAdjacentHTML - the retired
      marketplace's screens moved to shop.js with their writes (the fetched
      files' ceilings rise by the same twenty-five and one). */
+  /* 315 (Dec 22): DOWN three - the approval preview, its frame and its editor,
+     moved to the Crew screen, which is the only place they open. */
   /* 318 (Dec 22): DOWN nine - the team's task board, its activity log, its
      engines and its company sign-in moved to team-projects.js with the rest of
      the team's screen. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 318],
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 315],
   /* 9 (Dec 22): DOWN one - the school screen's two error lines are text now, and
      the lists that grow by Show more share one (_moreRows), given the same rows
      their screens already draw. */
@@ -141,6 +143,9 @@ section('The files fetched on demand are held to the same account');
      console's case list (two) and its two could-not-load states net two more
      after the search redraw they replaced, and the job hunt's standing (one) -
      every name, address and label in them goes through escH. */
+  /* 335 (Dec 22): up three, and the page's fell by the same three - the approval
+     preview, its frame and its editor are in mission-control.js now; every title,
+     address and word of a draft in them goes through escH. */
   /* 332 (Dec 22): up four, while the page's fell by nine - the team's task
      board, log, engines and company sign-in, moved out of the page unchanged
      (team-projects.js); five others there are gone, the log and the team's own
@@ -148,7 +153,7 @@ section('The files fetched on demand are held to the same account');
   /* 328 and 4 (Dec 21): the retired marketplace's screens, moved whole out of
      the page (shop.js); the page's ceilings fell by the same twenty-five and
      one, and nothing opens that file. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 332], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 4], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 335], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 4], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */

@@ -678,7 +678,7 @@ async function _ctxBuildHandoff(kind){
      gave A's title and text with B's id. */
   const srcId = kind === 'chat' ? (S.cur || null) : null;
   if(kind === 'dev'){
-    title = 'Dev session';
+    title = T('Coding');
     convo = (_DEV.log||[]).map(m=>(m.role==='user'?'User: ':'AMV: ')+(m.text||'')).join('\n');
     const proj = _DEV.project||{};
     const paths = Object.keys(proj);

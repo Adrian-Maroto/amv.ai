@@ -280,7 +280,7 @@ function _renderArtifactPanel(art){
       _DEV.activePath=fname;
       closeArtifact();
       setTab('dev');
-      toast('Opened in Dev','info',2000);
+      toast(T('Opened in Coding'),'info',2000);
     }catch(e){}
   });
 }

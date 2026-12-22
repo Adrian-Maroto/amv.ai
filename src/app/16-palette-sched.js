@@ -443,19 +443,19 @@ function _laterAt(s){
 }
 async function _coworkScheduleLater(goal){
   const at=_laterAt(_SCHED);
-  if(!at || at < Date.now()+60e3){ toast('Pick a day and time that is still to come.','error',5000); return; }
-  if(at > Date.now()+365*864e5){ toast('AMV schedules up to a year ahead. Pick an earlier day.','error',5000); return; }
-  const goBtn=$('cw-go'); if(goBtn){ goBtn.disabled=true; goBtn.textContent='Scheduling\u2026'; }
+  if(!at || at < Date.now()+60e3){ toast(T('Pick a day and time that is still to come.'),'error',5000); return; }
+  if(at > Date.now()+365*864e5){ toast(T('AMV schedules up to a year ahead. Pick an earlier day.'),'error',5000); return; }
+  const goBtn=$('cw-go'); if(goBtn){ goBtn.disabled=true; goBtn.textContent=T('Scheduling\u2026'); }
   const res=await _mcScheduleServer({ goal, freq:'once', firstRunAt:at, approval:(_AUTOAPP&&_AUTOAPP.mode)||'require' });
-  if(goBtn){ goBtn.disabled=false; goBtn.textContent='Schedule it \u2192'; }
+  if(goBtn){ goBtn.disabled=false; goBtn.textContent=T('Schedule it')+' \u2192'; }
   if(!res.ok){
     toast(res.code==='needs_service'
-      ? 'Scheduling for later needs AMV\u2019s servers, which are not connected here. Nothing was scheduled - pick Now to run it while you watch.'
-      : ('Not scheduled: '+(res.error||'the server did not accept it')+'. Nothing will run.'),'error',9000);
+      ? T('Scheduling for later needs AMV\u2019s servers, which are not connected here. Nothing was scheduled. Pick Now to run it while you watch.')
+      : T('That was not scheduled.')+_whySaid(res.error),'error',9000);
     return;
   }
-  const when=new Date(at).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
-  toast('Scheduled for '+when+'. It runs once on AMV\u2019s servers, with this closed, and shows up in Crew.','success',7000);
+  const when=new Date(at).toLocaleString(_pageLang(), { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+  toast(_tf('Scheduled for {0}. It runs once on AMV\u2019s servers, even with this closed, and shows up in Crew.', when),'success',7000);
   try{ if(typeof _crewSynced==='function') _crewSynced(); }catch(e){}
   const x=$('ovr'); if(x) x.innerHTML='';
 }

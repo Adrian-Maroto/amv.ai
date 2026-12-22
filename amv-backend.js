@@ -12078,10 +12078,10 @@ async function _enqueueApproval(env, email, item, out){
 /* WHAT WAS REJECTED IS KEPT FOR AN HOUR, SO "RETURN" CAN BRING IT BACK (Dec 22).
    The notice after a rejection has always offered it, and the server had thrown
    the item away: it answered ok to a word it did not know, the screen said
-   "Brought back", and the next look at the list took it off again. After the hour
-   it is gone, whichever of the reads or writes of this list comes first. */
+   "Brought back", and the next look at the list took it off again. The page says
+   `forget` when its notice closes; the hour is for a tab that was shut before
+   that, and ends at the next change to this list. */
 const APV_RETURN_MS = 3600000;
-const _apvOldGone = (rec, now) => ((rec && rec.gone) || []).some(g => !g || !(now - Number(g.at) < APV_RETURN_MS));
 function _apvForget(rec, now){
   if(!rec.gone) return;
   rec.gone = rec.gone.filter(g => g && g.item && now - Number(g.at) < APV_RETURN_MS).slice(-10);
@@ -19759,8 +19759,7 @@ async function _apvDigest(item){
 async function crewApprovals(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
-  let rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
-  if(_apvOldGone(rec, Date.now())) await _withKind(env, 'approvals', user.email, (fresh) => { _apvForget(fresh, Date.now()); }, { items: [] });
+  const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
   const items = await Promise.all((rec.items || []).map(async a => a && typeof a === 'object' ? Object.assign({}, a, { digest: await _apvDigest(a) }) : a));
   return json({ ok:true, approvals: items });
 }
@@ -19852,10 +19851,20 @@ async function crewApprovalAct(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { id, action, digest } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
-  /* THREE WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
+  /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
      to take the item off it and answer ok - `restore` among them, which is how
      "Return" could only ever have removed something. */
-  if(action !== 'approve' && action !== 'reject' && action !== 'restore') return json({ error:'action must be approve, reject or restore', code:'bad_action' }, 400);
+  if(!['approve', 'reject', 'restore', 'forget'].includes(action)) return json({ error:'action must be approve, reject, restore or forget', code:'bad_action' }, 400);
+  /* The notice that offered Return has closed, so what was rejected is gone now
+     rather than at the end of the hour kept for a tab that was shut. */
+  if(action === 'forget'){
+    await _withKind(env, 'approvals', user.email, (fresh) => {
+      if(!(fresh.gone || []).some(g => g && g.item && g.item.id === id)) return { commit: false };
+      fresh.gone = fresh.gone.filter(g => g && g.item && g.item.id !== id);
+      _apvForget(fresh, Date.now());
+    }, { items: [] });
+    return json({ ok:true, action });
+  }
   if(action === 'restore'){
     const back = await _withKind(env, 'approvals', user.email, (fresh) => {
       _apvForget(fresh, Date.now());
@@ -47488,8 +47497,10 @@ const AUTO_CAPABILITIES = [
        blocked jobs that never needed a mailbox at all - which is how a
        permission check stops being useful and starts being something people
        route around. This asks for reading or replying to somebody's own
-       mailbox, which is the only thing that actually needs the credential. */
-    match: /\b(my (?:e-?mails?|inbox|mailbox)|inbox|unread|reply to|read (?:my )?e-?mails?|check (?:my )?(?:e-?mail|mail)|qq ?mail|163 ?mail|naver|yandex|gmx)\b/i,
+       mailbox, which is the only thing that actually needs the credential.
+       Nor "send it to my inbox" (Dec 22): that is the same delivery, said with
+       the place instead of the word. */
+    match: /\b((?<!\b(?:send|e-?mail|mail|deliver|forward|drop)\b[^.;\n]{0,60}\bto\s(?:my\s)?)(?:my (?:e-?mails?|inbox|mailbox)|inbox)|unread|reply to|read (?:my )?e-?mails?|check (?:my )?(?:e-?mail|mail)|qq ?mail|163 ?mail|naver|yandex|gmx)\b/i,
     has: (c) => !!c.mail },
 
   { id: 'school', label: 'read your Canvas coursework',
@@ -47502,11 +47513,16 @@ const AUTO_CAPABILITIES = [
      work somewhere cannot invent the address, and the old behaviour was to
      produce the work and stop, without saying why. Satisfied by an address in
      the instruction itself, or by Canvas being connected, since AMV can look a
-     course's teacher up there. */
+     course's teacher up there.
+
+     SOMEBODY ELSE'S, NOT THE PERSON'S OWN (Dec 22). "Email it to me" - the
+     plainest way to ask for a result, and the one thing a job does send - was
+     stopped before every run and asked for the address to send it to. So was
+     anything made "by hand in" somewhere. */
   { id: 'recipient', label: 'send this to somebody',
     needs: 'the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up',
     where: 'the job itself',
-    match: /\b(send (?:it|this|them)?\s?(?:to|off)|submit (?:it|this)|hand (?:it )?in|email (?:it|this) to|email (?:my|the) (?:teacher|professor|tutor|boss|manager))\b/i,
+    match: /\b(?:(?:send (?:(?:it|this|them) )?|email (?:it|this|them) )to\b(?!\s+(?:me|myself|us|my (?:own )?(?:e-?mail|mail|inbox|mailbox|address|phone))\b)|send (?:it|this|them) off\b|submit (?:it|this|them)\b|hand (?:it|this|them) in\b|hand in (?:my|the|this) (?:homework|assignment|essay|coursework|paper|project|report|work)\b|email (?:my|the) (?:teacher|professor|tutor|boss|manager)\b)/i,
     has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!c.school },
 
   /* GitHub is a Connected account, held on the server like Google, so a

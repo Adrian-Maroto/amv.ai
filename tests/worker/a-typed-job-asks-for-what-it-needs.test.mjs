@@ -69,6 +69,35 @@ section('A job is never held for something nobody can give it');
      'once everything asked for is connected, nothing still holds it', left);
 }
 
+section('An address is asked for when the work goes to somebody else, and only then');
+{
+  /* "Email it to me" is the plainest way to ask for a result, and the one thing a
+     job does send. It was stopped before every run and asked for the address to
+     send it to (Dec 22). */
+  const own = [
+    'every Monday write a note about the boiler and email it to me',
+    'summarise the news and send it to me',
+    'send to my email a list of new tenders',
+    'check the prices and email this to my inbox at 7',
+    'every morning write three ideas and send them to us',
+    'send it to my own address when it is done',
+    'collect recipes for pasta made by hand in Naples',
+    'list what we have on hand in the shop',
+  ];
+  for (const t of own) ok(needs(t).length === 0, 'nothing to ask: ' + t, needs(t));
+  ok(needs('read my inbox every morning and send it to my email').join() === 'mail', 'a job that does read the inbox still asks for it, wherever it sends the result', needs('read my inbox every morning and send it to my email'));
+  const other = [
+    'write the weekly report and send it to the landlord',
+    'finish the essay and email it to my professor',
+    'email my boss a summary every Friday',
+    'do the worksheet and submit it',
+    'every Sunday hand in my homework',
+    'write the invoice and send it off',
+  ];
+  for (const t of other) ok(needs(t).includes('recipient'), 'asks for the address: ' + t, needs(t));
+  ok(needs('write the weekly report and send it to ana@example.com').length === 0, 'and one that is already in the job is not asked for again', needs('write the weekly report and send it to ana@example.com'));
+}
+
 section('The bank is never asked for from words alone');
 {
   for (const t of ['watch my bank account for payments and list them', 'what did I spend on food', 'is Monday a bank holiday'])

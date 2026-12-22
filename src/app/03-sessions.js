@@ -6,8 +6,8 @@
    to the right tool. Stored per-user under amv_sessions.
    ============================================================ */
 const SESSION_KINDS = {
-  dev:    { label:'Dev',    tab:'dev',    icon:'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>' },
-  lab:    { label:'Lab',    tab:'lab',    icon:'<path d="M10 2h4M12 2v6.5L7 19a1 1 0 0 0 .9 1.5h8.2A1 1 0 0 0 17 19l-5-10.5"/>' },
+  dev:    { label:'Coding', tab:'dev',    icon:'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>' },
+  lab:    { label:'Coding', tab:'lab',    icon:'<path d="M10 2h4M12 2v6.5L7 19a1 1 0 0 0 .9 1.5h8.2A1 1 0 0 0 17 19l-5-10.5"/>' },
   studio: { label:'Studio', tab:'studio', icon:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>' },
 };
 const _LAB_DEFAULT_CODE = "// AMV Lab - real execution.";  // prefix marker for "untouched" detection

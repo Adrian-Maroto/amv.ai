@@ -1420,12 +1420,13 @@ async function cwReject(id){
   if(held){
     try{ if(!(window.AMV_API && AMV_API.live)) throw new Error(''); await AMV_API.actApproval(id,'reject'); }
     catch(e){
-      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' ' + T(String(e.message).slice(0, 200)) : ''), 'error', 8000);
+      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + _whySaid(e), 'error', 8000);
       return false;
     }
   }
   _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView(); _apvFocus(id, idx);
-  if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
+  if(removed){ let back=false; toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
+    back=true;
     const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
     if(held){
       try{ await AMV_API.actApproval(id,'restore'); }
@@ -1433,7 +1434,10 @@ async function cwReject(id){
     }
     const now=_cwApprovals(); now.splice(Math.min(idx,now.length),0,removed); _cwSaveApprovals(now);
     toast(T('Brought back'),'success'); renderCrewView(); _apvFocus(removed.id, idx);
-  }); }
+  });
+  /* Nothing can ask for it once the notice has closed, so the server lets go of
+     it then. If this does not arrive, it goes at the end of the hour. */
+  if(held) setTimeout(()=>{ if(!back) AMV_API.actApproval(id,'forget').catch(e=>console.warn('[AMV] a removed draft is kept a little longer', e)); }, 7000); }
   else toast(T('Removed'),'info');
   return true;
 }

@@ -866,10 +866,10 @@ async function _enqueueApproval(env, email, item, out){
 /* WHAT WAS REJECTED IS KEPT FOR AN HOUR, SO "RETURN" CAN BRING IT BACK (Dec 22).
    The notice after a rejection has always offered it, and the server had thrown
    the item away: it answered ok to a word it did not know, the screen said
-   "Brought back", and the next look at the list took it off again. After the hour
-   it is gone, whichever of the reads or writes of this list comes first. */
+   "Brought back", and the next look at the list took it off again. The page says
+   `forget` when its notice closes; the hour is for a tab that was shut before
+   that, and ends at the next change to this list. */
 const APV_RETURN_MS = 3600000;
-const _apvOldGone = (rec, now) => ((rec && rec.gone) || []).some(g => !g || !(now - Number(g.at) < APV_RETURN_MS));
 function _apvForget(rec, now){
   if(!rec.gone) return;
   rec.gone = rec.gone.filter(g => g && g.item && now - Number(g.at) < APV_RETURN_MS).slice(-10);

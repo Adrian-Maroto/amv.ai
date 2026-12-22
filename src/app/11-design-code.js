@@ -85,7 +85,7 @@ function _bIcoBtn(id, label, icon, extra){
 function _buildBarHTML(mode, showHome, fresh){
   const isLab = mode === 'lab';
   const isDesign = mode === 'design';
-  const badge = isLab ? 'Lab' : isDesign ? 'Studio' : 'Dev';
+  const badge = isDesign ? 'Studio' : 'Coding';
   const left = isLab
     ? '<select id="lab-lang" class="lab-lang-sel" aria-label="Language">'
         + '<option value="js">JavaScript</option><option value="python">Python</option>'
