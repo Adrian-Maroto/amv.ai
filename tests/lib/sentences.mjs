@@ -166,8 +166,9 @@ export function reader(code, file) {
 
   /* Everything said through a named field ({ error: … }) or a named call
      (toast(…), _say(…)). `at` says which argument of a call is the words. */
-  function said({ props = [], calls: at = {} }) {
+  function said({ props = [], calls: at = {}, within = [] }) {
     const out = [], unread = [];
+    const spans = within.length ? within.flatMap(f => { const got = fns.get(f) || []; if (!got.length) throw new Error(file + ' has no function called ' + f); return got.map(g => [g.start, g.end]); }) : null;
     const take = (n, how) => {
       if (logged(n)) return;
       const got = texts(n).map(flat);
@@ -177,6 +178,7 @@ export function reader(code, file) {
       }
     };
     for (const n of nodes) {
+      if (spans && !spans.some(([a, b]) => n.start >= a && n.end <= b)) continue;
       if (n.type === 'Property' && !n.computed && n._up.type === 'ObjectExpression' && props.includes(n.key.name || n.key.value)) take(n.value, (n.key.name || n.key.value) + ':');
       if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && !n.left.computed && props.includes(n.left.property.name)) take(n.right, '.' + n.left.property.name + ' =');
       if (n.type === 'CallExpression') {

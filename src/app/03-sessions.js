@@ -3169,7 +3169,6 @@ function _renderSharedView(data){
       '</div>'+
     '</div>';
   document.title=name+' - AMV.AI';
-  _translateUI();
 }
 /* Manage and revoke hosted share links. The privacy screen already promised
    this; until now the button fell back to a toast because nothing was stored

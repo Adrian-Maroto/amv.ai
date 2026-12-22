@@ -86,10 +86,15 @@ section('Every answer these routes can give is in every language');
   const src = read('worker/11-company-sign-in.js'), at = src.indexOf('const say = { seat_limit:');
   const rows = at > 0 ? [...src.slice(at, src.indexOf('}[added.code]', at)).matchAll(/\['([^']+)',/g)].map(m => m[1]) : [];
   ok(rows.length >= 5 && rows.every(r => !missing(r).length), 'the five ways a company’s seat is refused, too', rows.filter(r => missing(r).length));
-  const seats = ['33-team-roles.js'].flatMap(f => reader(read('worker/' + f), f).said({ props: ['error'], calls: { _say: 0 } }).said)
-    .filter(s => /seat|invitation|already in the team|already joined|adding you/i.test(s.text));
-  const no = seats.filter(s => missing(s.text, s.how === '_say()').length).map(s => s.line + ': ' + s.text.slice(0, 80));
-  ok(seats.length >= 8 && no.length === 0, 'and every way an invitation is refused', no);
+  /* Being invited, and the seat an invitation needs: the functions by name, since
+     the rest of that file is a team's own rules. */
+  const src33 = read('worker/33-team-roles.js');
+  const inv = reader(src33, '33-team-roles.js').said({ props: ['error'], calls: { _say: 0 },
+    within: ['teamInvite', '_noSeatToInvite', 'teamInviteRevoke', '_teamAddMember', 'teamJoin', '_teamInviteFor', 'teamInvitePeek', 'teamInviteDecline'] }).said.filter(s => !/^[a-z_]+$/.test(s.text));
+  const no = inv.filter(s => missing(s.text, s.how === '_say()').length).map(s => s.line + ': ' + s.text.slice(0, 80));
+  ok(inv.length >= 12 && no.length === 0, 'and every way an invitation is refused', no);
+  const a33 = src33.indexOf('const _TEAM_NO = {'), tbl33 = [...src33.slice(a33, src33.indexOf('};', a33)).matchAll(/\[\d+, '([^']+)'\]/g)].map(m => m[1]);
+  ok(tbl33.length >= 10 && tbl33.every(t => !missing(t).length), 'and what every team route says to the same few cases', tbl33.filter(t => missing(t).length));
 }
 
 section('So is every text on the screens they are shown on');

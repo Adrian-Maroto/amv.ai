@@ -330,7 +330,6 @@ function _sharedBroken(){
   document.body.innerHTML='<div class="shared-view"><div class="shared-art-container"><h1 class="shared-art-h1">This shared link is incomplete</h1>'+
     '<p>Part of it was lost when it was copied. Ask the person who sent it for the link again.</p>'+
     '<a class="btn bp" href="'+location.origin+location.pathname+'">Open AMV</a></div></div>';
-  _translateUI();   // drawn before the reader's language is here, so it is put into it once it is
   return true;
 }
 let _SHARED_SLOW=8000;
@@ -357,7 +356,6 @@ function _renderSharedArtifact(data){
       '</div>'+
     '</div>';
   document.title=(data.t||'AMV')+' - AMV.AI';
-  _translateUI();
   /* The frame exists now, so it can be given the page. Through the preview
      document, or the shared artifact renders without its own script - which
      for anything built in JavaScript means an empty box with a title above
