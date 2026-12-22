@@ -38,10 +38,11 @@ const see = () => page.evaluate(() => {
   const th = [...mb.querySelectorAll('.mtbl-t tr:last-child td')].map(c => { const g = document.createRange(); g.selectNodeContents(c); const r = g.getBoundingClientRect(); return [r.left, r.right]; });
   const order = th.slice().sort((a, b) => a[0] - b[0]), gaps = order.slice(1).map((c, i) => Math.round(c[0] - order[i][1]));
   const code = mb.querySelector('pre'), oneAt = li.getBoundingClientRect(), olBox = ol.getBoundingClientRect();
-  return { dir: mb.dir, p: p.map(x => [x.dir, ends(x)]), ol: s.direction, numbers: s.direction === 'rtl' ? Math.round(olBox.right - oneAt.right) : Math.round(oneAt.left - olBox.left), inside: olBox.left >= box.left - 1 && olBox.right <= box.right + 1 && olBox.right <= W,
+  return { dir: mb.dir, p: p.map(x => [x.dir, ends(x)]), ol: s.direction, numbers: s.direction === 'rtl' ? Math.round(olBox.right - oneAt.right) : Math.round(oneAt.left - olBox.left), far: s.direction === 'rtl' ? Math.round(oneAt.left - olBox.left) : Math.round(olBox.right - oneAt.right), inside: olBox.left >= box.left - 1 && olBox.right <= box.right + 1 && olBox.right <= W,
     bar: parseFloat(qs.borderRightWidth) > 0 ? 'right' : parseFloat(qs.borderLeftWidth) > 0 ? 'left' : '', first: th[0][0] > th[th.length - 1][0] ? 'right' : 'left', gaps, code: code ? getComputedStyle(code).direction : '', inline: mb.querySelector('p code') ? getComputedStyle(mb.querySelector('p code')).direction : '' };
 });
 
+const room = {};
 for (const page_ of ['en', 'ar']) {
   await lang(page_); const on = page_ === 'en' ? 'On an English screen' : 'On an Arabic screen';
   section(on + ': an answer in Arabic');
@@ -49,6 +50,7 @@ for (const page_ of ['en', 'ar']) {
     await chat([{ r: 'u', c: 'ما هي أفضل 3 مدن؟ (مع الأسعار)' }, { r: 'a', c: AR }]); const v = await see();
     ok(v.dir === 'rtl' && v.p[0][0] === 'rtl' && v.p[0][1] === 'left', 'it reads from the right, and its last mark is at the left', v.p);
     ok(v.ol === 'rtl' && v.numbers >= 18 && v.inside, 'the list has its numbers, on the right, with room for them', { ol: v.ol, room: v.numbers, inside: v.inside });
+    room[page_ + ' ar'] = v.numbers + '/' + v.far;
     ok(v.bar === 'right', 'the bar of a quote is on the right', v.bar);
     ok(v.first === 'right' && v.gaps.every(g => g >= 12), 'the first column is on the right, and no two touch', { first: v.first, gaps: v.gaps });
     ok(v.code === 'ltr' && v.inline === 'ltr', 'code stays left to right', [v.code, v.inline]);
@@ -60,7 +62,19 @@ for (const page_ of ['en', 'ar']) {
   {
     await chat([{ r: 'u', c: 'Which cities? (with prices)' }, { r: 'a', c: EN }]); const v = await see();
     ok(v.p.every(x => x[1] === 'right') && v.ol === 'ltr' && v.numbers >= 18 && v.bar === 'left' && v.first === 'left' && v.gaps.every(g => g >= 12), 'reads from the left in all of it', v);
+    room[page_ + ' en'] = v.numbers + '/' + v.far;
     ok(page_ === 'ar' ? v.dir === 'ltr' : v.dir === '' && !(await page.evaluate(() => document.querySelector('#cm .mb.ai').outerHTML.includes(' dir='))), page_ === 'ar' ? 'and says so' : 'and nothing at all was added to it', v.dir);
+  }
+  section(on + ': a list and a table in the other language');
+  {
+    const ar = 'هذه هي المدن التي بحثت عنها، مع أسعارها كما وجدتها اليوم في الموقع.', en = 'These are the cities you asked about, with their prices as I found them today.';
+    await chat([{ r: 'u', c: 'x' }, { r: 'a', c: ar + '\n\n1. The old town\n2. The new town\n\n> Book three weeks ahead.\n\n| City | Price | Note |\n|---|---|---|\n| Fes | 35 | quiet in the week |\n\n' + ar }]); const a = await see();
+    await chat([{ r: 'u', c: 'x' }, { r: 'a', c: ar + '\n\n1. Fes\n2. Rabat\n\n> Fes\n\n| Fes | 35 |\n|---|---|\n| Rabat | 40 |\n\n' + ar }]); const s = await see();
+    await chat([{ r: 'u', c: 'x' }, { r: 'a', c: en + '\n\n1. المدينة القديمة\n2. المدينة الجديدة\n\n> احجز قبل ثلاثة أسابيع.\n\n| المدينة | السعر |\n|---|---|\n| فاس | 35 |\n\n' + en }]); const b = await see();
+    const got = (v) => [v.dir, v.ol, v.bar, v.first].join();
+    ok(got(a) === 'rtl,ltr,left,left', 'English ones inside an Arabic answer stay as English has them', got(a));
+    ok(got(s) === 'rtl,rtl,right,right', 'but two names in one are no English list: they stand the Arabic way', got(s));
+    ok(got(b) === 'ltr,rtl,right,right', 'Arabic ones inside an English answer run from the right', got(b));
   }
   section(on + ': a box turns with what is typed in it');
   {
@@ -70,6 +84,9 @@ for (const page_ of ['en', 'ar']) {
     ok(r.empty === own && r.ar === 'rtl' && r.en === 'ltr' && r.after === own, 'to the right for Arabic, to the left for English, and back to the page’s side when it is empty', r);
   }
 }
+
+section('The numbers of a list');
+ok(new Set(Object.values(room)).size === 1, 'have the same room whichever side they are on, and none is lost on the other', room);
 
 section('A streamed answer turns as it is written');
 {

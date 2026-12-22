@@ -19,7 +19,8 @@ section('Which way a text reads, on the server as on the page');
   const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src/app/04-i18n.js'), 'utf8');
   const from = page.indexOf('const _RTL_CH='), to = page.indexOf('/* The attribute for an element that holds such a text');
   const _dirOf = new Function('document', page.slice(from, to) + '; return _dirOf;')({ documentElement: { dir: 'ltr' } });
-  const texts = ['Hello.', 'مرحبا بك.', 'AMV هي أداة ذكاء', 'שלום עולם', 'مراكش (Marrakech) is a city in Morocco with a big market', 'استخدم Google Calendar وGoogle Drive', '123', '', '`npm i` ثم شغّل', 'https://example.com/a اقرأ'];
+  const texts = ['Hello.', 'مرحبا بك.', 'AMV هي أداة ذكاء', 'שלום עולם', 'مراكش (Marrakech) is a city in Morocco with a big market', 'استخدم Google Calendar وGoogle Drive', '123', '', '`npm i` ثم شغّل', 'https://example.com/a اقرأ',
+    'Slack ثم GitHub الآن نعم', 'Slack GitHub Gmail ثم الآن', 'مراكش is big', 'Marrakech is مراكش today'];
   const off = texts.filter(t => (W._rtlAttr(t) === ' dir="rtl"') !== (_dirOf(t) === 'rtl'));
   ok(off.length === 0 && W._rtlAttr('مرحبا') === ' dir="rtl"' && W._rtlAttr('Hello') === '', 'one rule, written twice, that agrees with itself', off);
 }
