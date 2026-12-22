@@ -172,7 +172,7 @@ async function pluginFromGitHub(request, env){
      public allowance, which is shared and small. */
   let H = { Accept: 'application/vnd.github+json', 'User-Agent': 'AMV' }, connected = false;
   try{
-    const got = await connUse(env, user.email, 'repo.read', 'plugin', { attended: true });
+    const got = await connUse(env, user.email, 'repo.read', 'plugin', { attended: true, provider: 'github' });
     if(got.ok){ H = _ghHeaders(got.token); connected = true; }
   }catch(e){}
   const limited = (r) => r.status === 403 || r.status === 429;

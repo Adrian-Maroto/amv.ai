@@ -1039,7 +1039,7 @@ async function autoCreate(request, env){
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
     detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
-    ...(sched ? { sched } : {}),
+    ...(sched ? { sched } : tzHere ? { tz: tzHere } : {}),
     ...(shapedRepeat === 'once' ? { onceAt: next } : {}),
     /* Stored, so an unattended run knows which connected account it may open.
        Empty for the overwhelming majority of jobs, which are web research and

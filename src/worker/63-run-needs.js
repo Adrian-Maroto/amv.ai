@@ -32,8 +32,19 @@ const AUTO_CAPABILITIES = [
   { id: 'google', label: 'use your Google account (Drive, Docs, Calendar or Gmail)',
     needs: 'your Google account connected to AMV',
     where: 'Connections, then Google',
-    match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides|calendar|meeting|appointment)\b/i,
+    match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides)\b/i,
     has: (c) => !!c.google },
+
+  /* A CALENDAR IS NOT ALWAYS GOOGLE'S (Dec 22). It was one of Google's words, so
+     somebody who had connected Outlook Calendar was told before every run to
+     connect a Google account, and the job never ran. And only their own: "write
+     the agenda for our weekly meeting" opens no calendar, and was held for one.
+     Somebody who says Google Calendar means Google's, which is the row above. */
+  { id: 'calendar', label: 'read your calendar',
+    needs: 'your calendar connected to AMV - Google or Outlook',
+    where: 'Connections, then your calendar',
+    match: /\b((?<!\bgoogle )calendar|my (?:next |upcoming |first |other )?(?:meetings?|appointments?))\b/i,
+    has: (c) => !!c.calendar },
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
@@ -121,15 +132,10 @@ const AUTO_CAPABILITIES = [
 ];
 /* The one bridge between a declared `use` and the gate's capabilities.
 
-   Only `bank.read` and `repo.read` are here, on purpose - each has exactly
-   one provider behind it, so the declared use and the row ask the same
-   question. Mapping the others would look tidier
-   and would break them: a calendar granted through Microsoft carries
-   `calendar.read` with no Google connection behind it, and the row that would
-   catch it asks for `c.google` - so the gate would tell somebody to connect an
-   account they do not need and do not have. The text matchers already answer
-   correctly for those. This exists for the one capability that has no text
-   matcher at all. */
+   Only where the declared use and the row ask the same question. Mail is not
+   here: a job that declares `mail.read` still runs with no mailbox connected
+   and says at the top that it could not see one, and the rows about mail ask
+   about more than that one permission. */
 const AUTO_USE_TO_CAPABILITY = { 'bank.read': 'bank', 'repo.read': 'github' };
 
 /* One pass over what this person has, so resolving a run's needs is a fixed
@@ -184,6 +190,7 @@ async function _autoConnected(env, email) {
   return {
     google: byProvider.has('google'),
     mail:   scopes.has('mail.read')  || !!(mail && mail.secret),
+    calendar: scopes.has('calendar.read'),
     school: scopes.has('school.read') || !!(school && school.token),
     /* Asked of the record that actually holds the aggregator token, which is
        the same record `_bankUse` opens. One store, one answer - the gate and

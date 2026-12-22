@@ -105,6 +105,7 @@ function mkEnv() {
       return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j'.repeat(40), ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
     CONNECT_KEY: 'test-connect-key', GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec',
+    GH_CLIENT_ID: 'ghid', GH_CLIENT_SECRET: 'ghsec', SLACK_CLIENT_ID: 'sid', SLACK_CLIENT_SECRET: 'ssec',
   };
 }
 const ctx = { waitUntil() {}, passThroughOnException() {} };
@@ -119,8 +120,13 @@ const env = mkEnv();
 async function account(email) {
   const tok = (await jsonOf(await req(env, '/auth/signup', { email, name: 'Me', password: 'A-real-Passw0rd!' }))).token;
   const sealed = await W.connSeal(env, { access: 'provider-token', exp: Date.now() + 3600e3 });
-  await W.DB.put(env, W.CONN_KV, email, { c1: { provider: 'google', sealed, unattended: false,
-    scopes: ['mail.send', 'calendar.write', 'drive.write', 'code.write', 'issues.write', 'slack.write'] } });
+  /* Three accounts, as it takes: this was one Google sign-in that could also push
+     to GitHub and post to Slack, which no provider gives - and it is how an action
+     using the wrong company's sign-in went unnoticed (Dec 22). */
+  await W.DB.put(env, W.CONN_KV, email, {
+    c1: { provider: 'google', sealed, unattended: false, scopes: ['mail.send', 'calendar.write', 'drive.write'] },
+    c2: { provider: 'github', sealed, unattended: false, scopes: ['code.write', 'issues.write'] },
+    c3: { provider: 'slack', sealed, unattended: false, scopes: ['slack.write'] } });
   return tok;
 }
 const ME = 'me@example.com', OTHER = 'other@example.com';
@@ -141,6 +147,7 @@ section('Every write answers "and how is this taken back?" - or does not load');
   let threw = '';
   try { await import(p + '?t=' + Date.now()); } catch (e) { threw = String(e.message || e); }
   ok(/test\.forgot writes, and neither declares an undo/.test(threw), 'a write added without one stops the Worker starting, naming it', threw.slice(0, 160));
+  ok(/test\.forgot does not say whose service it is for/.test(threw), 'and so does one that does not say whose sign-in it uses', threw.slice(0, 200));
 }
 
 section('Adding an event comes back with a way to take it back, and taking it back is checked');

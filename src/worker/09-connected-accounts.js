@@ -658,7 +658,7 @@ async function connStart(request, env){
   /* Sealed like the tokens themselves. A verifier in the clear in KV is a
      verifier available to anything that can read KV. */
   await DB.put(env, 'connstate', state, {
-    sealed: await connSeal(env, { verifier, email:user.email, provider:pid, scopes:granted, redirect }),
+    sealed: await connSeal(env, { verifier, email:user.email, provider:pid, scopes:granted, redirect, replaces: String(body.replaces || '').slice(0, 80) }),
     exp: Date.now() + CONN_STATE_TTL_MS,
   });
 
@@ -756,7 +756,15 @@ async function connFinish(request, env){
     /* Which account this is, as the provider named it (A038). */
     account: probe.account || '',
   };
-  try{ await _connMerge(env, user.email, (rec) => { rec[connId] = entry; }); }
+  /* RECONNECTING REPLACES WHAT STOPPED WORKING (Dec 22). "Reconnect" made a
+     second connection and left the dead one in the list, still marked as not
+     working and still the one the jobs were given. It goes when this sign-in is
+     the one that button started, or is plainly the same account and allows all
+     that it did; signing in to a different account never removes one. */
+  const same = (was) => !was.account || !entry.account || was.account === entry.account;
+  const over = (was, k) => !!was && !!was.broken && was.provider === entry.provider
+    && ((k === st.replaces && same(was)) || (!!was.account && was.account === entry.account && (was.scopes || []).every(x => scopes.indexOf(x) >= 0)));
+  try{ await _connMerge(env, user.email, (rec) => { for(const k of Object.keys(rec)) if(over(rec[k], k)) delete rec[k]; rec[connId] = entry; }); }
   catch(e){ if(_isBusy(e)) return _busyJson('connections'); throw e; }
   const lasting = !!d.refresh_token || !_connExpiry(d);
   audit(env, 'conn_added', { by:user.email, provider:st.provider, scopes, missing, unattended:lasting });
@@ -836,21 +844,36 @@ async function connUse(env, email, need, jobId, opts){
      operation - after the read, before the copy - which is the worst place for
      it. Asked as a set, refused as a set. */
   const needs = Array.isArray(need) ? need.filter(Boolean) : [need];
-  const id = Object.keys(all).find(k => {
+  const from = o.provider ? [].concat(o.provider) : null;
+  const fit = Object.keys(all).filter(k => {
     const c = all[k];
     return c && Array.isArray(c.scopes) && needs.every(n => c.scopes.indexOf(n) >= 0)
         && (o.attended || c.unattended)
-        /* Pinned to one provider when the caller names it. Capability names are
-           shared - Google and Microsoft both have mail.read - so without this a
-           call meant for one provider's API could be handed the other's token,
-           and send it there. */
-        && (!o.provider || c.provider === o.provider);
+        /* Pinned to the provider whose address the caller is about to use.
+           Capability names are shared - Google and Microsoft both have
+           mail.read - so without this a call meant for one was handed the
+           other's sign-in and sent it there: an Outlook inbox job gave
+           Microsoft's key to Google at every run, and never read a message
+           (Dec 22). So every caller names whose service it is about to ask. */
+        && (!from || from.indexOf(c.provider) >= 0)
+        && (!o.id || k === o.id);
   });
+  /* ONE THAT STOPPED WORKING IS TRIED LAST (Dec 22). Reconnecting puts the new
+     sign-in after the dead one, and the first in the list was the one used - so
+     somebody who had just signed in again was still told to. It is tried when it
+     is all there is: a refusal can be a provider's bad hour. */
+  const ids = fit.filter(k => !all[k].broken).concat(fit.filter(k => all[k].broken));
+  const id = ids[0];
   if(!id) return { ok:false, code:'not_connected', need: needs.join(' + ') };
+  /* The other ACCOUNTS that could answer too, for connUseEach. One account
+     connected twice is one account. */
+  const who = k => all[k].provider + ' ' + (all[k].account || k);
+  const also = ids.slice(1).filter((k, i, rest) => who(k) !== who(id) && rest.findIndex(x => who(x) === who(k)) === i);
+  const at = { id, provider: all[id].provider, account: String(all[id].account || ''), also };
 
   const c = all[id];
   const p = CONN_PROVIDERS[c.provider];
-  if(!p || !connProviderReady(env, c.provider)) return { ok:false, code:'provider_not_configured' };
+  if(!p || !connProviderReady(env, c.provider)) return Object.assign({ ok:false, code:'provider_not_configured' }, at);
 
   let tok;
   try{ tok = await connOpen(env, c.sealed); }
@@ -867,7 +890,7 @@ async function connUse(env, email, need, jobId, opts){
         + 'read. Put the previous value in CONNECT_KEY_PREV until every connection has been used once, '
         + 'then remove it. Nothing is lost while the old key exists.', 60); }catch(_a){ /* logging: it never decides anything */ }
     }
-    return { ok:false, code:'unreadable' };
+    return Object.assign({ ok:false, code:'unreadable' }, at);
   }
   /* LAZY ROTATION. This record is about to be written back anyway - the last
      used stamp below - so a record sealed under a retired key is re-sealed
@@ -880,7 +903,7 @@ async function connUse(env, email, need, jobId, opts){
   /* Refreshed with a minute to spare, so a token does not expire between this
      check and the request it is about to be used for. */
   if(tok.exp && tok.exp - 60000 < Date.now()){
-    if(!tok.refresh) return { ok:false, code:'expired_no_refresh', id };
+    if(!tok.refresh) return Object.assign({ ok:false, code:'expired_no_refresh' }, at);
     const d = await _connTokenRequest(env, p, { refresh_token: tok.refresh, grant_type:'refresh_token' });
     if(d.error){
       /* TWO AT ONCE IS NOT A REVOCATION.
@@ -912,7 +935,7 @@ async function connUse(env, email, need, jobId, opts){
         const why = String(d.error||'refresh_failed').slice(0,60);
         try{ await _connMerge(env, email, (rec) => { if(rec[id] && rec[id].sealed === c.sealed) rec[id].broken = why; }); }catch(_m) { /* not marked now; the next use finds the same answer */ }
         audit(env, 'conn_refresh_failed', { by:email, id, why });
-        return { ok:false, code:'refresh_failed', id, why };
+        return Object.assign({ ok:false, code:'refresh_failed', why }, at);
       }
       tok = won.t2; c.sealed = won.cur.sealed; reseal = false;
     } else {
@@ -946,10 +969,20 @@ async function connUse(env, email, need, jobId, opts){
   /* A renewed token that is not saved is a spent refresh token and a dead
      connection, so this write is not skipped when the lock is busy. */
   try{ await _connMerge(env, email, stamp); }
-  catch(e){ if(_isBusy(e)) return { ok:false, code:'conn_busy' }; throw e; }
+  catch(e){ if(_isBusy(e)) return Object.assign({ ok:false, code:'conn_busy' }, at); throw e; }
   audit(env, 'conn_used', { by:email, id, provider:c.provider, need, job:c.lastJob, attended:!!o.attended });
 
-  return { ok:true, id, provider:c.provider, token: tok.access };
+  return Object.assign({ ok:true, token: tok.access }, at);
+}
+/* EVERY ACCOUNT THAT CAN ANSWER, NOT ONLY THE FIRST (Dec 22). Somebody with a
+   mailbox at work and one of their own has connected two, and a job that reads
+   "my inbox" was given whichever came first and said nothing of the other. Each
+   is opened on its own terms: one that will not open does not hide the rest. */
+const CONN_EACH_MAX = 4;
+async function connUseEach(env, email, need, jobId, opts){
+  const first = await connUse(env, email, need, jobId, opts), out = [first];
+  for(const id of (first.also || []).slice(0, CONN_EACH_MAX - 1)) out.push(await connUse(env, email, need, jobId, Object.assign({}, opts, { id })));
+  return out;
 }
 
 /* What the account holder can see. Metadata only, and that is structural: there
@@ -1232,8 +1265,9 @@ async function _ghClose(token, ref){
 
 const CONN_ACTIONS = {
   'gmail.unread': {
-    need: 'mail.read', writes: false,
-    async run(token){
+    need: 'mail.read', provider: ['google', 'microsoft'], writes: false,
+    async run(token, args, provider){
+      if(provider === 'microsoft') return (await _fetchOutlookHeads(token, { unread: true, max: 8 })).items.map(m => ({ id: m.id, from: m.from, subject: m.subject }));
       const r = await fetchDeadline('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=is:unread',
         { headers: { Authorization: 'Bearer ' + token } }, 15000);
       if(!r.ok) throw new Error('gmail_' + r.status);
@@ -1253,7 +1287,7 @@ const CONN_ACTIONS = {
     },
   },
   'gmail.send': {
-    need: 'mail.send', writes: true,
+    need: 'mail.send', provider: 'google', writes: true,
     async run(token, args){
       const to = String(args.to || '').slice(0, 320);
       if(!HANDOFF_TO_RE.test(to)) throw new Error('bad_recipient');
@@ -1278,11 +1312,11 @@ const CONN_ACTIONS = {
     irreversible: 'Sent mail cannot be called back. If it went to the wrong person, write to them.',
   },
   'calendar.list': {
-    need: 'calendar.read', writes: false,
-    async run(token){ return await _fetchCalendar(token); },
+    need: 'calendar.read', provider: ['google', 'microsoft'], writes: false,
+    async run(token, args, provider){ return await _calendarAhead({ token, provider }); },
   },
   'calendar.create': {
-    need: 'calendar.write', writes: true,
+    need: 'calendar.write', provider: 'google', writes: true,
     async run(token, args){
       const start = String(args.start || '');
       if(!start || isNaN(Date.parse(start))) throw new Error('bad_start');
@@ -1320,7 +1354,7 @@ const CONN_ACTIONS = {
       } },
   },
   'drive.list': {
-    need: 'drive.read', writes: false,
+    need: 'drive.read', provider: 'google', writes: false,
     async run(token){
       const r = await fetchDeadline('https://www.googleapis.com/drive/v3/files?pageSize=30&orderBy=modifiedTime%20desc&fields=files(name,mimeType,modifiedTime)',
         { headers: { Authorization: 'Bearer ' + token } }, 15000);
@@ -1331,7 +1365,7 @@ const CONN_ACTIONS = {
     },
   },
   'school.due': {
-    need: 'school.read', writes: false,
+    need: 'school.read', provider: 'google', writes: false,
     async run(token){ return await _fetchClassroom(token); },
   },
   /* TURN THE LINK A TEACHER SENT INTO A COPY YOU CAN WORK IN.
@@ -1342,7 +1376,7 @@ const CONN_ACTIONS = {
      them would mean a token that can do half the job and a refusal from Google
      arriving mid-operation. */
   'drive.copy': {
-    need: ['drive.read', 'drive.write'], writes: true,
+    need: ['drive.read', 'drive.write'], provider: 'google', writes: true,
     async run(token, args){
       const fileId = String(args.fileId || '').slice(0, 200);
       if(!/^[A-Za-z0-9_-]{5,}$/.test(fileId)) throw new Error('bad_file');
@@ -1384,7 +1418,7 @@ const CONN_ACTIONS = {
      the same scope that made the copy: there is no shape of arguments that
      turns this into sharing somebody's own documents. */
   'drive.share': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const fileId = String(args.fileId || '').slice(0, 200);
       if(!/^[A-Za-z0-9_-]{5,}$/.test(fileId)) throw new Error('bad_file');
@@ -1438,7 +1472,7 @@ const CONN_ACTIONS = {
      Every write is read back. What comes back to the person is what the file
      now says, not what the request said it would say. */
   'docs.read': {
-    need: 'drive.write', writes: false,
+    need: 'drive.write', provider: 'google', writes: false,
     async run(token, args){
       const id = _gFileId(args);
       const d = await _gJson(token, 'https://docs.googleapis.com/v1/documents/' + id + '?fields=title,body', 'docs');
@@ -1447,7 +1481,7 @@ const CONN_ACTIONS = {
     },
   },
   'docs.edit': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const id = _gFileId(args);
       const reps = (Array.isArray(args.replace) ? args.replace : []).slice(0, 20).map(r => ({
@@ -1479,7 +1513,7 @@ const CONN_ACTIONS = {
     irreversible: 'To go back, open the document and use File, Version history - Google keeps the version from before this change.',
   },
   'sheets.read': {
-    need: 'drive.write', writes: false,
+    need: 'drive.write', provider: 'google', writes: false,
     async run(token, args){
       const id = _gFileId(args);
       const meta = await _gJson(token, 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '?fields=properties.title,sheets.properties.title', 'sheets');
@@ -1492,7 +1526,7 @@ const CONN_ACTIONS = {
     },
   },
   'sheets.write': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const id = _gFileId(args);
       const range = _gRange(args.range);
@@ -1572,7 +1606,7 @@ const CONN_ACTIONS = {
      ref call below only ever CREATES. A tool that can move somebody's main
      branch is a tool that will eventually move somebody's main branch. */
   'slack.post': {
-    need: 'slack.write', writes: true,
+    need: 'slack.write', provider: 'slack', writes: true,
     async run(token, args){
       const channel = String(args.channel || '').trim().slice(0, 100);
       if (!channel) throw new Error('no_channel');
@@ -1603,7 +1637,7 @@ const CONN_ACTIONS = {
       } },
   },
   'github.repos': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token){
       const r = await fetchDeadline(
         'https://api.github.com/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member',
@@ -1624,7 +1658,7 @@ const CONN_ACTIONS = {
      passing / failing / running / none, with the names of what failed. Read
      only; nothing is re-run or changed. */
   'github.checks': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const ref = encodeURIComponent(_ghBranch(args.ref));
@@ -1646,7 +1680,7 @@ const CONN_ACTIONS = {
     },
   },
   'github.push': {
-    need: 'code.write', writes: true,
+    need: 'code.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const base = _ghBranch(args.base || 'main');
@@ -1757,7 +1791,7 @@ const CONN_ACTIONS = {
      every call threw "GitHub not connected" against an account that was.
      Rewired here, where the token actually lives. */
   'github.issues': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const r = await fetchDeadline('https://api.github.com/repos/' + repo + '/issues?state=open&per_page=20',
@@ -1768,7 +1802,7 @@ const CONN_ACTIONS = {
     },
   },
   'github.issue.create': {
-    need: 'issues.write', writes: true,
+    need: 'issues.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const title = String(args.title || '').trim().slice(0, 250);
@@ -1795,7 +1829,7 @@ const CONN_ACTIONS = {
       run: (token, ref) => _ghClose(token, ref) },
   },
   'github.pr': {
-    need: 'code.write', writes: true,
+    need: 'code.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const head = _ghBranch(args.head);
@@ -1897,7 +1931,7 @@ async function connAct(request, env){
     return json(obj, status);
   };
 
-  const got = await connUse(env, user.email, spec.need, 'action:' + name, { attended: true });
+  const got = await connUse(env, user.email, spec.need, 'action:' + name, { attended: true, provider: spec.provider });
   if(!got.ok){
     /* The capability is the refusal, and it names itself. "Not connected" and
        "connected, but you did not grant that" are different problems with
@@ -1914,7 +1948,7 @@ async function connAct(request, env){
   }
 
   try{
-    const result = await spec.run(got.token, body.args || {});
+    const result = await spec.run(got.token, body.args || {}, got.provider);
     /* VERIFY, THEN SAY IT HAPPENED.
 
        Every write reads its own result back from the provider and reports

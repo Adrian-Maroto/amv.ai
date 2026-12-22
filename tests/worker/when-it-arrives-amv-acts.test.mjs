@@ -51,7 +51,8 @@ const ctx = { waitUntil(){}, passThroughOnException(){} };
 store.set('ent:' + ME, JSON.stringify({ plan: 'ultra', renewedAt: Date.now() }));
 const pair = await W.issueTokens(env, ME, 'Watcher');
 let connMode = 'gmail';
-W.__setConnUse(async () => connMode === 'gmail' ? ({ ok: true, token: 'tok' }) : ({ ok: false, code: 'not_connected' }));
+W.__setConnUse(async (_e, _m, _n, _j, o) => connMode === 'gmail'
+  ? ({ ok: true, provider: [].concat((o && o.provider) || 'google')[0], token: 'tok' }) : ({ ok: false, code: 'not_connected' }));
 
 /* Gmail, honouring after:/before: as the real one does. */
 let INBOX = [];

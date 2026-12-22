@@ -51,7 +51,7 @@ const env = {
 
 /* The connection is always available. This suite is about what happens AFTER
    the mailbox opens; `connUse` refusing has its own coverage. */
-W.__setConnUse(async () => ({ ok: true, token: 'tok' }));
+W.__setConnUse(async () => ({ ok: true, provider: 'google', token: 'tok' }));
 
 /* A fake Gmail that honours `after:` the way the real one does, so the query
    this code builds is actually exercised rather than assumed. */

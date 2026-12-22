@@ -1545,8 +1545,8 @@ const AMV_API = {
      fetches a provider token, because no route on the server returns one. The
      browser can start a connection, finish one, list what exists as metadata,
      and remove one. It can never hold the credential. */
-  async connectStart(provider, scopes, redirect){
-    return this._wrote('/v1/connect/start', { provider, scopes, redirect },
+  async connectStart(provider, scopes, redirect, replaces){
+    return this._wrote('/v1/connect/start', { provider, scopes, redirect, replaces: replaces || undefined },
       'That connection could not be started.');
   },
   async connectFinish(code, state, scope){

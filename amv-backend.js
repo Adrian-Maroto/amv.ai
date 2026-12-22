@@ -6431,7 +6431,7 @@ async function connStart(request, env){
   /* Sealed like the tokens themselves. A verifier in the clear in KV is a
      verifier available to anything that can read KV. */
   await DB.put(env, 'connstate', state, {
-    sealed: await connSeal(env, { verifier, email:user.email, provider:pid, scopes:granted, redirect }),
+    sealed: await connSeal(env, { verifier, email:user.email, provider:pid, scopes:granted, redirect, replaces: String(body.replaces || '').slice(0, 80) }),
     exp: Date.now() + CONN_STATE_TTL_MS,
   });
 
@@ -6529,7 +6529,15 @@ async function connFinish(request, env){
     /* Which account this is, as the provider named it (A038). */
     account: probe.account || '',
   };
-  try{ await _connMerge(env, user.email, (rec) => { rec[connId] = entry; }); }
+  /* RECONNECTING REPLACES WHAT STOPPED WORKING (Dec 22). "Reconnect" made a
+     second connection and left the dead one in the list, still marked as not
+     working and still the one the jobs were given. It goes when this sign-in is
+     the one that button started, or is plainly the same account and allows all
+     that it did; signing in to a different account never removes one. */
+  const same = (was) => !was.account || !entry.account || was.account === entry.account;
+  const over = (was, k) => !!was && !!was.broken && was.provider === entry.provider
+    && ((k === st.replaces && same(was)) || (!!was.account && was.account === entry.account && (was.scopes || []).every(x => scopes.indexOf(x) >= 0)));
+  try{ await _connMerge(env, user.email, (rec) => { for(const k of Object.keys(rec)) if(over(rec[k], k)) delete rec[k]; rec[connId] = entry; }); }
   catch(e){ if(_isBusy(e)) return _busyJson('connections'); throw e; }
   const lasting = !!d.refresh_token || !_connExpiry(d);
   audit(env, 'conn_added', { by:user.email, provider:st.provider, scopes, missing, unattended:lasting });
@@ -6609,21 +6617,36 @@ async function connUse(env, email, need, jobId, opts){
      operation - after the read, before the copy - which is the worst place for
      it. Asked as a set, refused as a set. */
   const needs = Array.isArray(need) ? need.filter(Boolean) : [need];
-  const id = Object.keys(all).find(k => {
+  const from = o.provider ? [].concat(o.provider) : null;
+  const fit = Object.keys(all).filter(k => {
     const c = all[k];
     return c && Array.isArray(c.scopes) && needs.every(n => c.scopes.indexOf(n) >= 0)
         && (o.attended || c.unattended)
-        /* Pinned to one provider when the caller names it. Capability names are
-           shared - Google and Microsoft both have mail.read - so without this a
-           call meant for one provider's API could be handed the other's token,
-           and send it there. */
-        && (!o.provider || c.provider === o.provider);
+        /* Pinned to the provider whose address the caller is about to use.
+           Capability names are shared - Google and Microsoft both have
+           mail.read - so without this a call meant for one was handed the
+           other's sign-in and sent it there: an Outlook inbox job gave
+           Microsoft's key to Google at every run, and never read a message
+           (Dec 22). So every caller names whose service it is about to ask. */
+        && (!from || from.indexOf(c.provider) >= 0)
+        && (!o.id || k === o.id);
   });
+  /* ONE THAT STOPPED WORKING IS TRIED LAST (Dec 22). Reconnecting puts the new
+     sign-in after the dead one, and the first in the list was the one used - so
+     somebody who had just signed in again was still told to. It is tried when it
+     is all there is: a refusal can be a provider's bad hour. */
+  const ids = fit.filter(k => !all[k].broken).concat(fit.filter(k => all[k].broken));
+  const id = ids[0];
   if(!id) return { ok:false, code:'not_connected', need: needs.join(' + ') };
+  /* The other ACCOUNTS that could answer too, for connUseEach. One account
+     connected twice is one account. */
+  const who = k => all[k].provider + ' ' + (all[k].account || k);
+  const also = ids.slice(1).filter((k, i, rest) => who(k) !== who(id) && rest.findIndex(x => who(x) === who(k)) === i);
+  const at = { id, provider: all[id].provider, account: String(all[id].account || ''), also };
 
   const c = all[id];
   const p = CONN_PROVIDERS[c.provider];
-  if(!p || !connProviderReady(env, c.provider)) return { ok:false, code:'provider_not_configured' };
+  if(!p || !connProviderReady(env, c.provider)) return Object.assign({ ok:false, code:'provider_not_configured' }, at);
 
   let tok;
   try{ tok = await connOpen(env, c.sealed); }
@@ -6640,7 +6663,7 @@ async function connUse(env, email, need, jobId, opts){
         + 'read. Put the previous value in CONNECT_KEY_PREV until every connection has been used once, '
         + 'then remove it. Nothing is lost while the old key exists.', 60); }catch(_a){ /* logging: it never decides anything */ }
     }
-    return { ok:false, code:'unreadable' };
+    return Object.assign({ ok:false, code:'unreadable' }, at);
   }
   /* LAZY ROTATION. This record is about to be written back anyway - the last
      used stamp below - so a record sealed under a retired key is re-sealed
@@ -6653,7 +6676,7 @@ async function connUse(env, email, need, jobId, opts){
   /* Refreshed with a minute to spare, so a token does not expire between this
      check and the request it is about to be used for. */
   if(tok.exp && tok.exp - 60000 < Date.now()){
-    if(!tok.refresh) return { ok:false, code:'expired_no_refresh', id };
+    if(!tok.refresh) return Object.assign({ ok:false, code:'expired_no_refresh' }, at);
     const d = await _connTokenRequest(env, p, { refresh_token: tok.refresh, grant_type:'refresh_token' });
     if(d.error){
       /* TWO AT ONCE IS NOT A REVOCATION.
@@ -6685,7 +6708,7 @@ async function connUse(env, email, need, jobId, opts){
         const why = String(d.error||'refresh_failed').slice(0,60);
         try{ await _connMerge(env, email, (rec) => { if(rec[id] && rec[id].sealed === c.sealed) rec[id].broken = why; }); }catch(_m) { /* not marked now; the next use finds the same answer */ }
         audit(env, 'conn_refresh_failed', { by:email, id, why });
-        return { ok:false, code:'refresh_failed', id, why };
+        return Object.assign({ ok:false, code:'refresh_failed', why }, at);
       }
       tok = won.t2; c.sealed = won.cur.sealed; reseal = false;
     } else {
@@ -6719,10 +6742,20 @@ async function connUse(env, email, need, jobId, opts){
   /* A renewed token that is not saved is a spent refresh token and a dead
      connection, so this write is not skipped when the lock is busy. */
   try{ await _connMerge(env, email, stamp); }
-  catch(e){ if(_isBusy(e)) return { ok:false, code:'conn_busy' }; throw e; }
+  catch(e){ if(_isBusy(e)) return Object.assign({ ok:false, code:'conn_busy' }, at); throw e; }
   audit(env, 'conn_used', { by:email, id, provider:c.provider, need, job:c.lastJob, attended:!!o.attended });
 
-  return { ok:true, id, provider:c.provider, token: tok.access };
+  return Object.assign({ ok:true, token: tok.access }, at);
+}
+/* EVERY ACCOUNT THAT CAN ANSWER, NOT ONLY THE FIRST (Dec 22). Somebody with a
+   mailbox at work and one of their own has connected two, and a job that reads
+   "my inbox" was given whichever came first and said nothing of the other. Each
+   is opened on its own terms: one that will not open does not hide the rest. */
+const CONN_EACH_MAX = 4;
+async function connUseEach(env, email, need, jobId, opts){
+  const first = await connUse(env, email, need, jobId, opts), out = [first];
+  for(const id of (first.also || []).slice(0, CONN_EACH_MAX - 1)) out.push(await connUse(env, email, need, jobId, Object.assign({}, opts, { id })));
+  return out;
 }
 
 /* What the account holder can see. Metadata only, and that is structural: there
@@ -7005,8 +7038,9 @@ async function _ghClose(token, ref){
 
 const CONN_ACTIONS = {
   'gmail.unread': {
-    need: 'mail.read', writes: false,
-    async run(token){
+    need: 'mail.read', provider: ['google', 'microsoft'], writes: false,
+    async run(token, args, provider){
+      if(provider === 'microsoft') return (await _fetchOutlookHeads(token, { unread: true, max: 8 })).items.map(m => ({ id: m.id, from: m.from, subject: m.subject }));
       const r = await fetchDeadline('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=is:unread',
         { headers: { Authorization: 'Bearer ' + token } }, 15000);
       if(!r.ok) throw new Error('gmail_' + r.status);
@@ -7026,7 +7060,7 @@ const CONN_ACTIONS = {
     },
   },
   'gmail.send': {
-    need: 'mail.send', writes: true,
+    need: 'mail.send', provider: 'google', writes: true,
     async run(token, args){
       const to = String(args.to || '').slice(0, 320);
       if(!HANDOFF_TO_RE.test(to)) throw new Error('bad_recipient');
@@ -7051,11 +7085,11 @@ const CONN_ACTIONS = {
     irreversible: 'Sent mail cannot be called back. If it went to the wrong person, write to them.',
   },
   'calendar.list': {
-    need: 'calendar.read', writes: false,
-    async run(token){ return await _fetchCalendar(token); },
+    need: 'calendar.read', provider: ['google', 'microsoft'], writes: false,
+    async run(token, args, provider){ return await _calendarAhead({ token, provider }); },
   },
   'calendar.create': {
-    need: 'calendar.write', writes: true,
+    need: 'calendar.write', provider: 'google', writes: true,
     async run(token, args){
       const start = String(args.start || '');
       if(!start || isNaN(Date.parse(start))) throw new Error('bad_start');
@@ -7093,7 +7127,7 @@ const CONN_ACTIONS = {
       } },
   },
   'drive.list': {
-    need: 'drive.read', writes: false,
+    need: 'drive.read', provider: 'google', writes: false,
     async run(token){
       const r = await fetchDeadline('https://www.googleapis.com/drive/v3/files?pageSize=30&orderBy=modifiedTime%20desc&fields=files(name,mimeType,modifiedTime)',
         { headers: { Authorization: 'Bearer ' + token } }, 15000);
@@ -7104,7 +7138,7 @@ const CONN_ACTIONS = {
     },
   },
   'school.due': {
-    need: 'school.read', writes: false,
+    need: 'school.read', provider: 'google', writes: false,
     async run(token){ return await _fetchClassroom(token); },
   },
   /* TURN THE LINK A TEACHER SENT INTO A COPY YOU CAN WORK IN.
@@ -7115,7 +7149,7 @@ const CONN_ACTIONS = {
      them would mean a token that can do half the job and a refusal from Google
      arriving mid-operation. */
   'drive.copy': {
-    need: ['drive.read', 'drive.write'], writes: true,
+    need: ['drive.read', 'drive.write'], provider: 'google', writes: true,
     async run(token, args){
       const fileId = String(args.fileId || '').slice(0, 200);
       if(!/^[A-Za-z0-9_-]{5,}$/.test(fileId)) throw new Error('bad_file');
@@ -7157,7 +7191,7 @@ const CONN_ACTIONS = {
      the same scope that made the copy: there is no shape of arguments that
      turns this into sharing somebody's own documents. */
   'drive.share': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const fileId = String(args.fileId || '').slice(0, 200);
       if(!/^[A-Za-z0-9_-]{5,}$/.test(fileId)) throw new Error('bad_file');
@@ -7211,7 +7245,7 @@ const CONN_ACTIONS = {
      Every write is read back. What comes back to the person is what the file
      now says, not what the request said it would say. */
   'docs.read': {
-    need: 'drive.write', writes: false,
+    need: 'drive.write', provider: 'google', writes: false,
     async run(token, args){
       const id = _gFileId(args);
       const d = await _gJson(token, 'https://docs.googleapis.com/v1/documents/' + id + '?fields=title,body', 'docs');
@@ -7220,7 +7254,7 @@ const CONN_ACTIONS = {
     },
   },
   'docs.edit': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const id = _gFileId(args);
       const reps = (Array.isArray(args.replace) ? args.replace : []).slice(0, 20).map(r => ({
@@ -7252,7 +7286,7 @@ const CONN_ACTIONS = {
     irreversible: 'To go back, open the document and use File, Version history - Google keeps the version from before this change.',
   },
   'sheets.read': {
-    need: 'drive.write', writes: false,
+    need: 'drive.write', provider: 'google', writes: false,
     async run(token, args){
       const id = _gFileId(args);
       const meta = await _gJson(token, 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '?fields=properties.title,sheets.properties.title', 'sheets');
@@ -7265,7 +7299,7 @@ const CONN_ACTIONS = {
     },
   },
   'sheets.write': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const id = _gFileId(args);
       const range = _gRange(args.range);
@@ -7345,7 +7379,7 @@ const CONN_ACTIONS = {
      ref call below only ever CREATES. A tool that can move somebody's main
      branch is a tool that will eventually move somebody's main branch. */
   'slack.post': {
-    need: 'slack.write', writes: true,
+    need: 'slack.write', provider: 'slack', writes: true,
     async run(token, args){
       const channel = String(args.channel || '').trim().slice(0, 100);
       if (!channel) throw new Error('no_channel');
@@ -7376,7 +7410,7 @@ const CONN_ACTIONS = {
       } },
   },
   'github.repos': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token){
       const r = await fetchDeadline(
         'https://api.github.com/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member',
@@ -7397,7 +7431,7 @@ const CONN_ACTIONS = {
      passing / failing / running / none, with the names of what failed. Read
      only; nothing is re-run or changed. */
   'github.checks': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const ref = encodeURIComponent(_ghBranch(args.ref));
@@ -7419,7 +7453,7 @@ const CONN_ACTIONS = {
     },
   },
   'github.push': {
-    need: 'code.write', writes: true,
+    need: 'code.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const base = _ghBranch(args.base || 'main');
@@ -7530,7 +7564,7 @@ const CONN_ACTIONS = {
      every call threw "GitHub not connected" against an account that was.
      Rewired here, where the token actually lives. */
   'github.issues': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const r = await fetchDeadline('https://api.github.com/repos/' + repo + '/issues?state=open&per_page=20',
@@ -7541,7 +7575,7 @@ const CONN_ACTIONS = {
     },
   },
   'github.issue.create': {
-    need: 'issues.write', writes: true,
+    need: 'issues.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const title = String(args.title || '').trim().slice(0, 250);
@@ -7568,7 +7602,7 @@ const CONN_ACTIONS = {
       run: (token, ref) => _ghClose(token, ref) },
   },
   'github.pr': {
-    need: 'code.write', writes: true,
+    need: 'code.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const head = _ghBranch(args.head);
@@ -7670,7 +7704,7 @@ async function connAct(request, env){
     return json(obj, status);
   };
 
-  const got = await connUse(env, user.email, spec.need, 'action:' + name, { attended: true });
+  const got = await connUse(env, user.email, spec.need, 'action:' + name, { attended: true, provider: spec.provider });
   if(!got.ok){
     /* The capability is the refusal, and it names itself. "Not connected" and
        "connected, but you did not grant that" are different problems with
@@ -7687,7 +7721,7 @@ async function connAct(request, env){
   }
 
   try{
-    const result = await spec.run(got.token, body.args || {});
+    const result = await spec.run(got.token, body.args || {}, got.provider);
     /* VERIFY, THEN SAY IT HAPPENED.
 
        Every write reads its own result back from the provider and reports
@@ -7808,6 +7842,9 @@ function _actContractProblems(reg){
   const out = [];
   for (const [name, a] of Object.entries(reg || {})) {
     if (!a || typeof a.run !== 'function') { out.push(name + ' has no run'); continue; }
+    /* Whose sign-in it uses. Left out, it was handed whichever account held the
+       permission, and sent one company's key to another's address (Dec 22). */
+    if (![].concat(a.provider || []).length || ![].concat(a.provider).every(x => CONN_PROVIDERS[x])) out.push(name + ' does not say whose service it is for');
     if (!a.writes) continue;
     const u = a.undo;
     const hasUndo = !!(u && typeof u.run === 'function' && typeof u.ref === 'function' && u.label);
@@ -7916,7 +7953,7 @@ async function connUndo(request, env){
     try { await env.AMV_KV.put('undoout:' + tid, JSON.stringify({ status, body }), { expirationTtl: Math.ceil(ACT_UNDO_TTL_MS / 1000) + 3600 }); } catch (e) { /* a repeat is then told the run is in progress, never run again */ }
     return json(body, status);
   };
-  const got = await connUse(env, user.email, spec.undo.need || spec.need, 'undo:' + name, { attended: true });
+  const got = await connUse(env, user.email, spec.undo.need || spec.need, 'undo:' + name, { attended: true, provider: spec.provider });
   if (!got.ok) {
     /* Nothing reached the provider: the ticket is given back for a later try. */
     try { await _releaseClaim(env, 'undotkt', tid); } catch (e) { /* the claim lapses with the ticket */ }
@@ -8450,7 +8487,7 @@ function _ckPath(p){
    and by Coding's start from a repository (10b-github-snapshot.js), so the
    bounds and what is refused are the same in both. */
 async function _ckEachFile(env, user, repo, ref, lim, onFile){
-  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true });
+  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true, provider: 'github' });
   if(!got.ok) return { res: json({ error: got.code, need: 'repo.read',
     message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409) };
@@ -8673,7 +8710,7 @@ async function githubBranches(request, env){
   if(limited) return limited;
   const o = await _ghReadArgs(request, user);
   if(o.res) return o.res;
-  const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true });
+  const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true, provider: 'github' });
   if(!got.ok) return json({ error: got.code, need: 'repo.read',
     message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409);
@@ -10968,7 +11005,7 @@ async function autoCreate(request, env){
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
     detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
-    ...(sched ? { sched } : {}),
+    ...(sched ? { sched } : tzHere ? { tz: tzHere } : {}),
     ...(shapedRepeat === 'once' ? { onceAt: next } : {}),
     /* Stored, so an unattended run knows which connected account it may open.
        Empty for the overwhelming majority of jobs, which are web research and
@@ -13221,6 +13258,125 @@ async function _fetchCalendar(token){
 const AUTO_COURSES_MAX = 12;
 const AUTO_WORK_PER_COURSE = 30;
 
+/* ══════════════════════════════════════════════════════════════════════
+   OUTLOOK'S INBOX AND CALENDAR, READ THE WAY GOOGLE'S ARE (Dec 22).
+
+   Crew offers Outlook beside Gmail and the server counted it as connected, but
+   the only readers here spoke to Google. An Outlook person's inbox job sent
+   Microsoft's sign-in to Google, was refused, and reported that it could not see
+   the inbox - every morning.
+
+   These answer in the same shape as _fetchGmailHeads and _fetchCalendar, so the
+   place in the inbox, the catching up under a full page, the triggers and the
+   receipts all work on both. Who sent it, the subject and one line: the message
+   itself is never asked for.
+   ══════════════════════════════════════════════════════════════════════ */
+const GRAPH_ME = 'https://graph.microsoft.com/v1.0/me/';
+async function _graphList(token, path, query, prefer){
+  const url = GRAPH_ME + path + '?' + Object.keys(query).map(k => k + '=' + encodeURIComponent(query[k])).join('&');
+  const r = await fetchDeadline(url, { headers: Object.assign({ Authorization: 'Bearer ' + token, Accept: 'application/json' }, prefer ? { Prefer: prefer } : {}) }, 15000);
+  if(!r.ok) throw new Error('outlook_' + r.status);
+  const d = await r.json().catch(() => null);
+  /* An answer with no list in it is not an empty mailbox. */
+  if(!d || !Array.isArray(d.value)) throw new Error('outlook_unreadable');
+  return d.value;
+}
+/* Microsoft's ids run to a couple of hundred characters and many begin the same.
+   They are kept by the hundred to know what was already reported, so a short
+   fingerprint of the whole of each is kept instead of its first part. */
+async function _outlookId(id){ return 'o' + (await _sha256Hex(String(id || ''))).slice(0, 24); }
+
+async function _fetchOutlookHeads(token, opts){
+  const o = opts || {};
+  const max = Math.max(1, Math.min(AUTO_MAIL_MAX, Number(o.max) || AUTO_MAIL_MAX));
+  const since = Number(o.since) || 0, until = Number(o.until) || 0;
+  const at = (ms) => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+  const f = [];
+  /* The same two windows as Gmail's: forward from the place in the inbox, with
+     the overlap, or bounded from above to catch up under a full page. Outlook
+     keeps whole seconds, and two messages can share one - so the top of the
+     second window is included, and what was already reported is dropped by its id. */
+  if(since > 0) f.push('receivedDateTime ge ' + at(Math.max(0, until > 0 ? since : since - INGEST_OVERLAP_MS)));
+  if(until > 0) f.push('receivedDateTime le ' + at(until));
+  /* A filter must begin with what the list is sorted by, or Microsoft refuses it. */
+  if(o.unread) f.push(...(f.length ? [] : ['receivedDateTime ge 1970-01-02T00:00:00Z']), 'isRead eq false');
+  const rows = await _graphList(token, 'mailFolders/inbox/messages', Object.assign(
+    { $select: 'id,subject,from,receivedDateTime,isRead,bodyPreview', $orderby: 'receivedDateTime desc', $top: String(max) },
+    f.length ? { $filter: f.join(' and ') } : {}));
+  const items = await Promise.all(rows.slice(0, max).map(async m => {
+    const who = (m && m.from && m.from.emailAddress) || {}, address = String(who.address || ''), name = String(who.name || '');
+    const when = Date.parse(m && m.receivedDateTime) || 0;
+    return { id: await _outlookId(m && m.id), occurred_at: when,
+             from: (name && name !== address ? name + ' <' + address + '>' : address).slice(0, 120),
+             subject: String((m && m.subject) || '').slice(0, 160), date: when ? new Date(when).toUTCString().slice(0, 40) : '',
+             snippet: String((m && m.bodyPreview) || '').replace(/\s+/g, ' ').trim().slice(0, AUTO_SNIPPET_MAX),
+             unread: !!m && m.isRead === false };
+  }));
+  return { items, capped: rows.length >= max };
+}
+
+/* Google gives each event on the calendar's own clock. Outlook gives them in UTC,
+   so they are put on the person's: the same instant, with how far that is from
+   UTC beside it. With no zone known they stay in UTC and say so. */
+function _onClock(ms, tz){
+  if(!tz) return new Date(ms).toISOString().replace('.000Z', 'Z');
+  const p = _zoneParts(tz, ms), two = n => String(n).padStart(2, '0');
+  const off = Math.round((Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(ms / 60000) * 60000) / 60000), a = Math.abs(off);
+  return p.y + '-' + two(p.mo) + '-' + two(p.d) + 'T' + two(p.h) + ':' + two(p.mi) + ':00' + (off < 0 ? '-' : '+') + two(Math.floor(a / 60)) + ':' + two(a % 60);
+}
+async function _fetchOutlookCalendar(token, tz){
+  const now = Date.now(), rows = await _graphList(token, 'calendarView',
+    { startDateTime: new Date(now).toISOString(), endDateTime: new Date(now + 7 * 86400000).toISOString(),
+      $select: 'id,subject,start,end,location,attendees,isAllDay,isCancelled', $orderby: 'start/dateTime', $top: String(AUTO_EVENTS_MAX) },
+    'outlook.timezone="UTC"');
+  const when = (x, day) => {
+    const raw = String((x && x.dateTime) || '').slice(0, 19);
+    if(day) return raw.slice(0, 10);
+    const ms = Date.parse(raw + 'Z');
+    return Number.isFinite(ms) ? _onClock(ms, tz) : '';
+  };
+  /* A meeting somebody called off stays on an Outlook calendar until it is
+     removed by hand. It is not on the plan. */
+  return Promise.all(rows.filter(e => e && !e.isCancelled).slice(0, AUTO_EVENTS_MAX).map(async e => ({
+    id: await _outlookId(e.id), title: String(e.subject || '(no title)').slice(0, 140),
+    start: when(e.start, e.isAllDay), end: when(e.end, e.isAllDay),
+    where: String((e.location && e.location.displayName) || '').slice(0, 100),
+    guests: Array.isArray(e.attendees) ? e.attendees.length : 0,
+  })));
+}
+
+/* WHOSE SIGN-IN IT IS DECIDES WHOSE ADDRESS IT GOES TO. The only two places that
+   choose, and neither has an "otherwise": a provider nobody wrote a reader for is
+   an error here, not a key sent to somebody else. */
+async function _mailHeads(got, opts){
+  if(got.provider === 'microsoft') return _fetchOutlookHeads(got.token, opts);
+  if(got.provider === 'google') return _fetchGmailHeads(got.token, opts);
+  throw new Error('mail_no_reader');
+}
+async function _calendarAhead(got, tz){
+  if(got.provider === 'microsoft') return _fetchOutlookCalendar(got.token, tz);
+  if(got.provider === 'google') return _fetchCalendar(got.token);
+  throw new Error('calendar_no_reader');
+}
+/* What each permission a job may hold is read from. */
+const AUTO_USE_FROM = { 'mail.read': ['google', 'microsoft'], 'calendar.read': ['google', 'microsoft'], 'school.read': ['google'], 'repo.read': ['github'] };
+/* And which are read from every account that has it. A repository is the same one
+   whoever looks, so the first sign-in that can open it is enough. */
+const AUTO_USE_EACH = ['mail.read', 'calendar.read', 'school.read'];
+/* The name a person knows an account by, for a run that read more than one. */
+function _accountName(got, need){
+  const n = ({ google: { 'mail.read': 'Gmail', 'calendar.read': 'Google Calendar', 'school.read': 'Google Classroom' },
+               microsoft: { 'mail.read': 'Outlook', 'calendar.read': 'Outlook Calendar' } }[got.provider] || {})[need]
+    || (CONN_PROVIDERS[got.provider] || {}).name || '';
+  return n + (n && got.account ? ', ' : '') + (got.account || '');
+}
+/* WHICH MAILBOX A PLACE BELONGS TO: the account, by its address, or by the
+   connection when the provider gave none. Never by which came first - when one
+   of two stops working the other moves up, and taking over its place would step
+   past mail nobody was told about. */
+const INGEST_SRC_OUTLOOK = 'microsoft.mail';
+function _accountKey(got){ return got.account ? '@' + String(got.account).toLowerCase() : got.id ? '#' + got.id : ''; }
+function _ingestSrcPlain(got){ return got.provider === 'microsoft' ? INGEST_SRC_OUTLOOK : INGEST_SRC_MAIL; }
 /* WHAT A STUDENT HAS BEEN SET, AND WHEN IT IS DUE.
 
    Returns { items, unread }. `unread` is the list of classes that could not be
@@ -13486,6 +13642,7 @@ async function _autoAccountContext(env, item, email, never){
   const boosts = Array.isArray(item && item.boosts) ? item.boosts : [];
   if(!uses.length && !boosts.length) return { text: '', missing: [], soft: [] };
   const jobId = String((item && item.id) || '').slice(0, 40);
+  const tz = (item && ((item.sched && item.sched.tz) || item.tz)) || '';
   const parts = [];
   const missing = [];
   const soft = [];
@@ -13525,45 +13682,55 @@ async function _autoAccountContext(env, item, email, never){
     if(AUTO_USES_ALLOWED.indexOf(need) < 0) continue;
     /* A bank link is a `fin` record, not a scoped grant, so it has its own
        door - one that enforces the same pause. See `_bankUse`. */
-    let got = need === 'bank.read'
-      ? await _bankUse(env, email, jobId, { attended: false })
-      : await connUse(env, email, need, jobId, { attended: false });
+    /* EVERY ACCOUNT THEY CONNECTED FOR IT (Dec 22): a mailbox at work and one of
+       their own are two inboxes, and reading the first one alone was reported as
+       "your inbox". */
+    const tries = need === 'bank.read'
+      ? [await _bankUse(env, email, jobId, { attended: false })]
+      : await (AUTO_USE_EACH.indexOf(need) >= 0 ? connUseEach : async (...a) => [await connUse(...a)])(env, email, need, jobId, { attended: false, provider: AUTO_USE_FROM[need] });
+    let opened = tries.filter(t => t.ok);
     /* THE INBOX PEOPLE OUTSIDE GOOGLE ACTUALLY USE.
 
        mail.read used to mean Gmail only, so in China, Korea, Russia or
        Germany - where the inbox is QQ Mail, Naver, Mail.ru or WEB.DE - every
        "summarise my inbox" job ran on nothing even after the person connected
-       their mailbox. When no Google grant exists, the mailbox they connected
+       their mailbox. When no other mailbox opens, the one they connected
        with an app password is read instead, headers only, under the same
        pause as every other unattended read. */
-    if(!got.ok && need === 'mail.read' && (got.code === 'not_connected' || got.code === 'connect_key_missing')){
+    if(!opened.length && need === 'mail.read' && (tries[0].code === 'not_connected' || tries[0].code === 'connect_key_missing')){
       const box = await _mailboxUse(env, email, jobId);
-      if(box.ok) got = { ok:true, imap: box.cfg };
+      if(box.ok) opened = [{ ok:true, imap: box.cfg }];
     }
-    if(!got.ok){
-      /* Each reason gets its own sentence, because the fix is different for
-         each: reconnect, unpause, or connect for the first time. */
-      const why = got.code === 'autonomy_paused'
+    /* Each reason gets its own sentence, because the fix is different for
+       each: reconnect, unpause, or connect for the first time. One that will not
+       open is named beside the ones that did, or half an answer reads as all of it. */
+    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected') : tries.slice(0, 1)){
+      const why = t.code === 'autonomy_paused'
           ? 'autonomous work is paused, so AMV did not open it'
-        : got.code === 'refresh_failed' || got.code === 'expired_no_refresh'
+        : t.code === 'refresh_failed' || t.code === 'expired_no_refresh'
           ? 'the connection stopped working and needs reconnecting'
-        : got.code === 'not_connected'
+        : t.code === 'not_connected'
           ? 'no account is connected for this'
-        : got.code === 'connect_key_missing'
+        : t.code === 'connect_key_missing'
           ? 'connected accounts are not switched on for this deployment'
-        : got.code === 'bank_not_configured'
+        : t.code === 'bank_not_configured'
           ? 'bank data is not switched on for this deployment'
-        : 'it could not be opened (' + got.code + ')';
-      (optional ? soft : missing).push({ need, why });
-      continue;
+        : 'it could not be opened (' + t.code + ')';
+      const name = opened.length ? _accountName(t, need) : '';
+      (optional ? soft : missing).push({ need, why: (name ? name + ': ' : '') + why });
     }
+    /* What this need has already said, so an account connected twice under two
+       sign-ins - one mailbox, the same messages - is not reported twice. */
+    const told = new Set(), several = opened.length > 1;
+    for(const got of opened){
+    const name = _accountName(got, need);
     try{
       if(need === 'mail.read' && got.imap && item.when && _whenSrc(item.when) === 'mail'){
         /* A trigger has to know what is NEW, and a mailbox read by app password
            gives AMV the latest messages with no cursor to say which it has
            already acted on - so it would fire on the same mail every check.
            Said, rather than watched badly. */
-        missing.push({ need, why: 'watching for new mail needs a Google mailbox connected for now' });
+        missing.push({ need, why: 'watching for new mail needs a Gmail or Outlook mailbox connected for now' });
         continue;
       }
       if(need === 'mail.read' && got.imap){
@@ -13580,14 +13747,18 @@ async function _autoAccountContext(env, item, email, never){
            would let a digest and a trigger each mark mail as handled that the
            other has not seen. */
         const mailWhen = item.when && _whenSrc(item.when) === 'mail' ? item.when : null;
-        const srcKey = mailWhen ? INGEST_SRC_MAIL + ':' + jobId : INGEST_SRC_MAIL;
-        const st = (state.src && state.src[srcKey]) || {};
+        const plain = _ingestSrcPlain(got), of = mailWhen ? ':' + jobId : '';
+        const srcKey = plain + _accountKey(got) + of;
+        /* A place kept before mailboxes were told apart is the only mailbox's. */
+        const st = (state.src && (state.src[srcKey] || (!several && state.src[plain + of]))) || {};
         const cursor = Number(st.cursor) || 0;
         const seen = new Set(Array.isArray(st.seen) ? st.seen : []);
         const oldGap = st.gap && Number(st.gap.to) ? st.gap : null;
 
         /* PASS ONE: what is new. */
-        const live = await _fetchGmailHeads(got.token, { since: cursor });
+        const live = await _mailHeads(got, { since: cursor });
+        if(live.items.length && live.items.every(m => told.has(m.id))) continue;
+        live.items.forEach(m => told.add(m.id));
         /* Everything the overlap dragged back in, and every redelivery, drops
            out here. What is left is what this person has not been told about. */
         let fresh = live.items.filter(m => m.id && !seen.has(m.id));
@@ -13631,7 +13802,7 @@ async function _autoAccountContext(env, item, email, never){
         let backfilled = [];
         if(gap && Number(gap.to) > 0){
           try{
-            const back = await _fetchGmailHeads(got.token, { since: Number(gap.from) || 0, until: Number(gap.to) });
+            const back = await _mailHeads(got, { since: Number(gap.from) || 0, until: Number(gap.to) });
             backfilled = back.items.filter(m => m.id && !seen.has(m.id) && !fresh.some(f => f.id === m.id));
             /* WHAT CLOSES THE HOLE IS A SHORT PAGE, NOT AN EMPTY HARVEST.
 
@@ -13642,7 +13813,10 @@ async function _autoAccountContext(env, item, email, never){
                page that came back SHORT proves the bottom was reached. */
             if(back.capped && back.items.length){
               const low = back.items.reduce((a, m) => Math.min(a, Number(m.occurred_at) || 0), Infinity);
-              gap = { from: gap.from, to: Math.min(low, Number(gap.to)), at: Date.now() };
+              /* A page that was all one second moves down past it: asking for
+                 the same second again would bring back the same page for ever. */
+              const to = low < Number(gap.to) ? low : Number(gap.to) - 1000;
+              gap = to > (Number(gap.from) || 0) ? { from: gap.from, to, at: Date.now() } : null;
             } else {
               gap = null;
             }
@@ -13660,7 +13834,7 @@ async function _autoAccountContext(env, item, email, never){
         if(mailWhen){
           const first = cursor === 0;
           const matched = first ? [] : all.filter(m => _whenMatch(mailWhen, m));
-          trigger = { checked: all.length, matched: matched.length, first };
+          trigger = { checked: ((trigger && trigger.checked) || 0) + all.length, matched: ((trigger && trigger.matched) || 0) + matched.length, first: first && (!trigger || trigger.first) };
           if(first) gap = null;
           const reported = all;
           all = matched;
@@ -13679,12 +13853,16 @@ async function _autoAccountContext(env, item, email, never){
             });
           }
         }
-        mailRows = all;
+        mailRows = (mailRows || []).concat(all);
+        /* A mailbox with nothing for a trigger says nothing: only what matched
+           is acted on, and an empty list beside it reads as a second question. */
+        if(mailWhen && !all.length) continue;
+        const which = several || got.provider !== 'google' ? ' [' + name + ']' : '';
         const head = mailWhen
-          ? 'NEW MAIL THAT MATCHED WHAT THEY ASKED AMV TO WATCH FOR (' + all.length + ', headers and one-line previews only - you do not have the message bodies). Act on these and only these:'
+          ? 'NEW MAIL' + which + ' THAT MATCHED WHAT THEY ASKED AMV TO WATCH FOR (' + all.length + ', headers and one-line previews only - you do not have the message bodies). Act on these and only these:'
           : cursor > 0
-          ? 'REAL INBOX - NEW SINCE AMV LAST LOOKED (' + all.length + ', headers and one-line previews only - you do not have the message bodies):'
-          : 'REAL INBOX (' + all.length + ' most recent, headers and one-line previews only - you do not have the message bodies):';
+          ? 'REAL INBOX' + which + ' - NEW SINCE AMV LAST LOOKED (' + all.length + ', headers and one-line previews only - you do not have the message bodies):'
+          : 'REAL INBOX' + which + ' (' + all.length + ' most recent, headers and one-line previews only - you do not have the message bodies):';
 
         let block = head + '\n' + (all.length
           ? all.map(m => '- ' + (m.unread ? '[unread] ' : '') + 'From ' + m.from + ' | ' + m.subject + ' | ' + m.date + '\n  ' + m.snippet).join('\n')
@@ -13712,7 +13890,7 @@ async function _autoAccountContext(env, item, email, never){
           commits.push(async () => {
             await _withKind(env, 'ingest', String(email || '').toLowerCase(), (rec) => {
               if(!rec.src) rec.src = {};
-              const b = (rec.src[INGEST_SRC_MAIL] = rec.src[INGEST_SRC_MAIL] || {});
+              const b = (rec.src[srcKey] = rec.src[srcKey] || {});
               /* Never backwards. Two runs racing must not let the older one
                  rewind the newer one's cursor and replay a digest. */
               b.cursor = Math.max(Number(b.cursor) || 0, high);
@@ -13725,13 +13903,18 @@ async function _autoAccountContext(env, item, email, never){
       } else if(need === 'calendar.read' && item.when && _whenSrc(item.when) === 'calendar'){
         /* A CALENDAR TRIGGER: events new to it, matching its words. Its first
            look only remembers what is already there. */
-        const ev = await _fetchCalendar(got.token);
-        const prevSeen = item.watch && Array.isArray(item.watch.seen) ? item.watch.seen : null;
-        const seenSet = new Set(prevSeen || []);
+        const ev = await _calendarAhead(got, tz);
+        /* A calendar connected later is new to the job, so what is already on it
+           is learned, not acted on. One signed in to again is known by its events. */
+        const kept = watchOut || item.watch || {}, had = Array.isArray(kept.seen) ? kept.seen : null;
+        const known = had ? (Array.isArray(kept.from) ? kept.from : [_accountKey(opened[0])]) : [], key = _accountKey(got);
+        const seenSet = new Set(had || []);
+        const prevSeen = had && (known.indexOf(key) >= 0 || ev.some(e => seenSet.has(e.id))) ? had : null;
         const fresh = prevSeen ? ev.filter(e => e.id && !seenSet.has(e.id) && _whenMatchEvent(item.when, e)) : [];
-        trigger = { checked: ev.filter(e => e.id && !seenSet.has(e.id)).length, matched: fresh.length, first: !prevSeen };
-        watchOut = { seen: (prevSeen || []).concat(ev.map(e => e.id).filter(id => id && !seenSet.has(id))).slice(-300), at: Date.now() };
-        parts.push('NEW ON THEIR CALENDAR, MATCHING WHAT THEY ASKED AMV TO WATCH FOR (' + fresh.length + '). Act on these and only these:\n'
+        trigger = { checked: ((trigger && trigger.checked) || 0) + ev.filter(e => e.id && !seenSet.has(e.id)).length, matched: ((trigger && trigger.matched) || 0) + fresh.length, first: !prevSeen && (!trigger || trigger.first) };
+        watchOut = { seen: (had || []).concat(ev.map(e => e.id).filter(id => id && !seenSet.has(id))).slice(-300), from: [...new Set(known.concat(key))].slice(-12), at: Date.now() };
+        if(!fresh.length) continue;
+        parts.push('NEW ON THEIR CALENDAR' + (several ? ' [' + name + ']' : '') + ', MATCHING WHAT THEY ASKED AMV TO WATCH FOR (' + fresh.length + '). Act on these and only these:\n'
           + fresh.map(e => '- ' + e.start + ' to ' + e.end + ' | ' + e.title + (e.where ? ' | at ' + e.where : '') + (e.guests ? ' | ' + e.guests + ' people' : '')).join('\n'));
       } else if(need === 'repo.read' && item.when && _whenSrc(item.when) === 'github'){
         /* A GITHUB TRIGGER: events new to it on the one repository it names,
@@ -13755,8 +13938,10 @@ async function _autoAccountContext(env, item, email, never){
                 + (e.kind === 'push' ? ' (' + e.count + ' commit' + (e.count === 1 ? '' : 's') + ' to ' + e.ref + ')' : '') + (e.url ? ' ' + e.url : '')).join('\n'));
         }
       } else if(need === 'calendar.read'){
-        const ev = await _fetchCalendar(got.token);
-        parts.push('REAL CALENDAR (next 7 days, ' + ev.length + ' events):\n'
+        const all = await _calendarAhead(got, tz), ev = all.filter(e => !e.id || !told.has(e.id));
+        if(all.length && !ev.length) continue;
+        all.forEach(e => told.add(e.id));
+        parts.push('REAL CALENDAR' + (several ? ' [' + name + ']' : '') + ' (next 7 days, ' + ev.length + ' events' + (got.provider === 'microsoft' && !tz ? ', times in UTC' : '') + '):\n'
           + (ev.length ? ev.map(e => '- ' + e.start + ' to ' + e.end + ' | ' + e.title
               + (e.where ? ' | at ' + e.where : '') + (e.guests ? ' | ' + e.guests + ' people' : '')).join('\n')
             : '(nothing scheduled)'));
@@ -13766,7 +13951,7 @@ async function _autoAccountContext(env, item, email, never){
            not logged somewhere it cannot see. A model handed a partial list
            with no indication it is partial will summarise it as the whole
            week, which is the failure this whole path is shaped around. */
-        parts.push('REAL SCHOOL WORK (' + sc.items.length + ' pieces, read-only - you cannot turn anything in):\n'
+        parts.push('REAL SCHOOL WORK' + (several ? ' [' + name + ']' : '') + ' (' + sc.items.length + ' pieces, read-only - you cannot turn anything in):\n'
           + (sc.items.length
               ? sc.items.map(w => '- ' + (w.due ? 'due ' + w.due : 'NO DUE DATE GIVEN')
                   + ' | ' + w.course + ' | ' + w.title + (w.points ? ' | ' + w.points + ' points' : '')).join('\n')
@@ -13825,7 +14010,8 @@ async function _autoAccountContext(env, item, email, never){
         parts.push(bank);
       }
     }catch(e){
-      (optional ? soft : missing).push({ need, why: 'the provider refused the request (' + String((e&&e.message)||'error').slice(0,90) + ')' });
+      (optional ? soft : missing).push({ need, why: (several && name ? name + ': ' : '') + 'the provider refused the request (' + String((e&&e.message)||'error').slice(0,90) + ')' });
+    }
     }
   }
 
@@ -40083,7 +40269,7 @@ async function pluginFromGitHub(request, env){
      public allowance, which is shared and small. */
   let H = { Accept: 'application/vnd.github+json', 'User-Agent': 'AMV' }, connected = false;
   try{
-    const got = await connUse(env, user.email, 'repo.read', 'plugin', { attended: true });
+    const got = await connUse(env, user.email, 'repo.read', 'plugin', { attended: true, provider: 'github' });
     if(got.ok){ H = _ghHeaders(got.token); connected = true; }
   }catch(e){}
   const limited = (r) => r.status === 403 || r.status === 429;
@@ -47486,8 +47672,19 @@ const AUTO_CAPABILITIES = [
   { id: 'google', label: 'use your Google account (Drive, Docs, Calendar or Gmail)',
     needs: 'your Google account connected to AMV',
     where: 'Connections, then Google',
-    match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides|calendar|meeting|appointment)\b/i,
+    match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides)\b/i,
     has: (c) => !!c.google },
+
+  /* A CALENDAR IS NOT ALWAYS GOOGLE'S (Dec 22). It was one of Google's words, so
+     somebody who had connected Outlook Calendar was told before every run to
+     connect a Google account, and the job never ran. And only their own: "write
+     the agenda for our weekly meeting" opens no calendar, and was held for one.
+     Somebody who says Google Calendar means Google's, which is the row above. */
+  { id: 'calendar', label: 'read your calendar',
+    needs: 'your calendar connected to AMV - Google or Outlook',
+    where: 'Connections, then your calendar',
+    match: /\b((?<!\bgoogle )calendar|my (?:next |upcoming |first |other )?(?:meetings?|appointments?))\b/i,
+    has: (c) => !!c.calendar },
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
@@ -47575,15 +47772,10 @@ const AUTO_CAPABILITIES = [
 ];
 /* The one bridge between a declared `use` and the gate's capabilities.
 
-   Only `bank.read` and `repo.read` are here, on purpose - each has exactly
-   one provider behind it, so the declared use and the row ask the same
-   question. Mapping the others would look tidier
-   and would break them: a calendar granted through Microsoft carries
-   `calendar.read` with no Google connection behind it, and the row that would
-   catch it asks for `c.google` - so the gate would tell somebody to connect an
-   account they do not need and do not have. The text matchers already answer
-   correctly for those. This exists for the one capability that has no text
-   matcher at all. */
+   Only where the declared use and the row ask the same question. Mail is not
+   here: a job that declares `mail.read` still runs with no mailbox connected
+   and says at the top that it could not see one, and the rows about mail ask
+   about more than that one permission. */
 const AUTO_USE_TO_CAPABILITY = { 'bank.read': 'bank', 'repo.read': 'github' };
 
 /* One pass over what this person has, so resolving a run's needs is a fixed
@@ -47638,6 +47830,7 @@ async function _autoConnected(env, email) {
   return {
     google: byProvider.has('google'),
     mail:   scopes.has('mail.read')  || !!(mail && mail.secret),
+    calendar: scopes.has('calendar.read'),
     school: scopes.has('school.read') || !!(school && school.token),
     /* Asked of the record that actually holds the aggregator token, which is
        the same record `_bankUse` opens. One store, one answer - the gate and
