@@ -235,10 +235,8 @@ function _cwConnectNeed(j, need, kind, fromList){
   }
   if(kind === 'profile'){ try{ openJobHunt(need === 'Your CV' ? 'resume' : undefined); }catch(e){} return; }
   if(kind === 'always'){ try{ cwPeek(j.id); }catch(e){} return; }
-  /* An app: the directory, searched for the one it wants, so the thing they
-     came for is the first thing on the screen. */
-  try{ closeOvr(); setTab('integrations'); }catch(e){}
-  try{ if(typeof cdirAll === 'function') cdirAll(_cwAppNameOf(need).toLowerCase()); }catch(e){}
+  /* An app: Connections, already searched for the one it wants. */
+  connFind(_cwAppNameOf(need));
 }
 try{ window.cwNeeds = cwNeeds; }catch(e){}
 

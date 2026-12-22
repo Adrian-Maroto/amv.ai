@@ -22,6 +22,7 @@ import { assetLinks } from './apps/android/assetlinks.mjs';
 import { renderCapabilities } from './tools/capabilities-doc.mjs';
 import { buildGlobalServices } from './scripts/global-services.mjs';
 import { buildServiceFind } from './scripts/service-find.mjs';
+import { buildConnections } from './scripts/connections.mjs';
 import vm from 'vm';
 
 const args = process.argv.slice(2);
@@ -61,6 +62,11 @@ function workerFromSource() {
   return files.map(f => readFileSync(`${WORKER_SRC_DIR}/${f}`, 'utf8')).join('');
 }
 function assembleWorker() {
+  /* What can be connected, in the order the world uses it (scripts/connections.mjs): the server's list of
+     addresses is one of its sources, the page's list a file of its own. Written only when it changed. */
+  { const c = buildConnections('.'), at = WORKER_SRC_DIR + '/12c-connector-list.js';
+    if (!existsSync(at) || readFileSync(at, 'utf8') !== c.worker) writeFileSync(at, c.worker);
+    writeFileSync('connections.json', c.page); }
   const full = workerFromSource();
   const prior = existsSync(WORKER_OUT) ? readFileSync(WORKER_OUT, 'utf8') : '';
   const sha = (t) => createHash('sha256').update(Buffer.from(t, 'utf8')).digest('hex');
@@ -215,10 +221,6 @@ function emitSandbox() {
   writeFileSync('settings-panes.js', readFileSync('src/settings/settings-panes.js'));
   /* Shopping in AMV's browser (docs/BUYING.md), fetched when the browser runs. */
   writeFileSync('shopping.js', readFileSync('src/shopping/shopping.js'));
-  /* How much each app on Integrations is used, worldwide and per country
-     (scripts/app-reach.mjs, Chrome UX Report): fetched with the Integrations
-     screen, which orders each topic by it. */
-  writeFileSync('app-reach.json', readFileSync('data/app-reach.json'));
   writeFileSync('admin.js', readFileSync('src/admin/admin.js'));
   /* Company sign-in settings, fetched when a team's owner opens the team page. */
   writeFileSync('team-sso.js', readFileSync('src/team/team-sso.js'));
@@ -1354,7 +1356,7 @@ const PUBLISH = [
   'geo-countries.json',    // country outlines, fetched only when somebody presses Use my location
   'settings-panes.js',     // what each Settings pane draws, fetched when Settings opens
   'shopping.js',           // shopping in AMV's browser, fetched when the browser runs
-  'app-reach.json',        // how much each app is used, per country - fetched with Integrations
+  'connections.json',      // what can be connected, most used in the world first (scripts/connections.mjs) - fetched with Connections
   'global-services.json',  // the services used worldwide, per Integrations topic - fetched with Integrations
   'service-names.json',    // which country lists a service, for recognising one named from anywhere - fetched on the first lookup
   'admin.js',              // the owner console, fetched when the owner opens it

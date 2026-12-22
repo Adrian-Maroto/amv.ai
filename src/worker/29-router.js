@@ -757,6 +757,12 @@ async function _route(request, env, ctx) {
     return gamePage(request, env, path.slice(3));
   }
 
+  /* Where a listed service sends somebody's browser back to: an address of its own
+     per service, so no path here can name it (remoteBack, 12b-listed-connectors.js). */
+  if (request.method === 'GET' && /^\/v1\/remote\/back\/[a-z0-9-]{1,40}$/.test(path)) {
+    return remoteBack(request, env, path.slice('/v1/remote/back/'.length));
+  }
+
   // The password-reset page must be public too - the whole point is that the
   // user cannot log in. This is what the reset email links to.
   if (request.method === 'GET' && path === '/reset') {

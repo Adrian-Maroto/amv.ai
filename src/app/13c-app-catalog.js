@@ -43,8 +43,9 @@
    AMV does there; rows that do not say what the app is, and nothing more. */
 
 /* Where each national mailbox above is used - the country MAIL_PROVIDERS on
-   the server gives it - so the Email topic leads with the visitor's own. */
-const AMV_MAIL_CC = { qq:'CN', sina:'CN', aliyun:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', ziggo:'NL', xs4all:'NL', libero:'IT', tiscali:'IT', sapo:'PT', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
+   the server gives it - so somebody is offered their own. Inside a country, the
+   most visited there first (data/app-reach.json, Chrome UX Report). */
+const AMV_MAIL_CC = { qq:'CN', aliyun:'CN', sina:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', xs4all:'NL', ziggo:'NL', libero:'IT', tiscali:'IT', sapo:'PT', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
 const AMV_APP_CATS = [
   { id:'email', t:'Email', q:'email', apps:[
     /* Which accounts each covers, in the words of the connect page (Dec 9):
@@ -126,7 +127,7 @@ const AMV_APP_CATS = [
   ]},
   { id:'files', t:'Files &amp; documents', q:'storage', apps:[
     'Google Drive|g|Finds and reads your files. Writes only to copies AMV makes.',
-    'Google Docs|g|Read through your Google connection.', 'Google Sheets|g|Read through your Google connection.',
+    'Google Docs|g|Your documents.', 'Google Sheets|g|Read through your Google connection.',
     'Google Slides|g|Read through your Google connection.',
     'Excel and CSV|file|Attach a workbook - AMV reads every sheet, values and formulas, and can hand back the same workbook with the cells changed.',
     'Word|file|Attach a .docx and AMV reads it, comments included - and can hand back the same document with your changes in it.',

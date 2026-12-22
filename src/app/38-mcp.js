@@ -698,30 +698,34 @@ async function _rmcpLoad(force){
 }
 function rmcpReload(){ _RMCP.tried = ''; return _rmcpLoad(true); }
 
-async function rmcpConnect(slug){
-  if(!(window.AMV_API && AMV_API.live)){
-    toast('This copy of AMV is not connected to its server, so it cannot connect an app.', 'info', 6000);
-    return;
-  }
+/* The service's own sign-in. inPanel: why it did not start is handed back for the window to show;
+   otherwise it is said here. Nothing handed back means the page is leaving for the service. */
+async function rmcpConnect(slug, inPanel){
+  const fail = (m, kind) => { if(inPanel) return m; toast(m, kind || 'error', 8000); return false; };
+  if(!(window.AMV_API && AMV_API.live)) return fail(T('This copy of AMV is not connected to its server, so it cannot connect an app.'), 'info');
   try{
     const r = await AMV_API.remoteStart(slug, _connReturnTo());
-    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab || 'integrations'); try{ _connSavePlace(slug); }catch(e){} journey('connect'); window.location.href = safeUrl(r.url); return; }
-    toast('That connection could not be started.', 'error', 6000);
+    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab || 'integrations'); _connSavePlace(slug); journey('connect'); window.location.href = safeUrl(r.url); return; }
+    return fail(T('That connection could not be started.'));
   }catch(e){
-    toast(String((e && e.message) || 'That connection could not be started.'), 'error', 8000);
+    if(/session expired|sign in again/i.test(String((e && e.message) || ''))){ _askToSignInAgain(() => rmcpConnect(slug), true); return inPanel ? '' : false; }
+    return fail(String((e && e.message) || T('That connection could not be started.')));
   }
 }
-async function _rmcpFinish(code, state){
+/* CONNECTED IS SAID WHEN THE SERVER HAS BEEN IN, and with what there is to do there: a service that
+   answered with nothing is not called ready. */
+async function _rmcpFinish(code, state, iss){
   try{
-    const r = await AMV_API.remoteFinish(code, state);
+    const r = await AMV_API.remoteFinish(code, state, iss), name = (r && r.name) || T('That app');
     journey('connect','ok');
-    toast((r && r.name ? r.name : 'That app') + ' is connected. Ask for it in chat - AMV asks you before each action it takes there.', 'success', 7000);
+    if(r && r.tools === 0) toast(_tf('{0} is connected, but it offers AMV nothing to do there yet.', name), 'info', 9000);
+    else toast(_tf('{0} is connected. Ask for it in chat - AMV asks you before each action it takes there.', name), 'success', 7000);
   }catch(e){
     journey('connect','fail');
-    toast(String((e && e.message) || 'That connection did not complete.'), 'error', 8000);
+    toast(String((e && e.message) || T('That connection did not complete.')), 'error', 9000);
   }
   _connGoBack();
-  try{ await rmcpReload(); if(typeof _paintIntegrations === 'function') _paintIntegrations(); }catch(e){}
+  try{ await rmcpReload(); _paintIntegrations(); }catch(e){ console.warn('[AMV] the connections could not be read again', e); }
 }
 async function rmcpDisconnect(slug){
   const st = _rmcpStateOf(slug), name = (st && st.name) || slug;

@@ -286,10 +286,14 @@ async function publicConfig(request, env) {
   if (_speechListenOn(env) || _speechSpeakOn(env)) out.speech = { listen: _speechListenOn(env), speak: _speechSpeakOn(env) };
   /* Whether searches can score passages by meaning too (79-meaning.js). */
   if (_meaningOn(env)) out.meaning = true;
-  /* WHICH CONNECTIONS ARE OFFERED HERE (Build 26 audit A001, A009): only what
-     is configured and was tested on this deployment. The page draws Connect
-     from this list and nothing else. */
-  try{ const offered = connOffered(env); if (offered.length) out.connect = offered; }catch(e){}
+  /* WHICH CONNECTIONS ARE OFFERED HERE (09c): what is set up on this deployment and not
+     switched off. The page draws Connect from this and nothing else; `connectListed` says
+     whether the services of the list (12b) can be connected too. A server that cannot read
+     its switches offers what is set up - a press asks the switch again. */
+  { let sw = {};
+    try{ sw = await _switches(env); }catch(e){ audit(env, 'offer_switches_unread', { why: String((e && e.message) || '').slice(0, 80) }); }
+    const offered = connOffered(env, sw); if (offered.length) out.connect = offered;
+    if (connListedOffered(env, sw)) out.connectListed = true; }
   /* WHETHER A CUSTOM PLAN CAN BE BOUGHT (Build 26 audit A114, A115). The page
      offers Custom only when checkout would accept it: an offer that ends in
      "unknown plan" is worse than no offer. It turns on by itself once custom

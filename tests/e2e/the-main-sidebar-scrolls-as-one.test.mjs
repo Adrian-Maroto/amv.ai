@@ -25,7 +25,8 @@ section('On a computer');
   const m = await page.evaluate(() => { const sb = document.getElementById('sb'), h = document.getElementById('hist');
     return { w: Math.round(sb.getBoundingClientRect().width), sbScrolls: sb.scrollHeight > sb.clientHeight + 100 && /auto|scroll/.test(getComputedStyle(sb).overflowY),
       histOwn: h.scrollHeight > h.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(h).overflowY) }; });
-  ok(m.w >= 264 && m.w <= 288, 'the sidebar is a little wider than before (250), as the leading assistants\' are', m.w);
+  /* It was 276; the owner, Dec 22: "the sidebar is just a bit too long ... make it a bit smaller". */
+  ok(Math.abs(m.w - 240) <= 4, 'the sidebar is 240 pixels wide', m.w);
   ok(m.sbScrolls, 'the sidebar itself scrolls, entries and chats together', m);
   ok(!m.histOwn, 'not a small scrolling window of chats under a fixed block', m);
   await page.mouse.move(130, 450); await page.mouse.wheel(0, 30000); await page.waitForTimeout(400);
@@ -55,11 +56,11 @@ section('On a computer');
   await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/sidebar-rail.png', clip: { x: 0, y: 0, width: 220, height: 800 } });
   await page.click('#tsb'); await page.waitForTimeout(300);
 
-  section('Coding\'s own sidebar is left as it was');
+  section('Coding\'s own sidebar is as wide as the main one');
   await page.evaluate(() => _wsLibrary('script'));
   await page.waitForSelector('#ws-side .ws-nav-i', { timeout: 45000 });
   const ws = await page.evaluate(() => Math.round(document.getElementById('ws-side').getBoundingClientRect().width));
-  ok(ws >= 248 && ws <= 256, 'its width is unchanged', ws);
+  ok(Math.abs(ws - m.w) <= 4, 'so nothing moves sideways going from one to the other', { main: m.w, coding: ws });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }
