@@ -329,6 +329,29 @@ section('Opened anywhere but AMV’s sandboxed frame, the preview page writes no
   await ctx2.close();
 }
 
+section('A script marked to run after the page still does, once its file is put into the page');
+{
+  /* Coding's preview puts each file where the page names it. A script at the top of
+     the page marked "defer" then ran before the page was there: the button it was
+     written for did not exist yet, and the app looked broken (Dec 22). */
+  const html = await page.evaluate(async () => {
+    await _lazyLoad('workspace.js', () => typeof window._wsPreviewHTML === 'function');
+    const f = c => ({ content: c });
+    return window._wsPreviewHTML({
+      'index.html': f('<!doctype html><html><head><title>T</title><script>window.order=["head"]</scr' + 'ipt><script src="late.js" defer></scr' + 'ipt><script src="later.js" defer></scr' + 'ipt><script src="any.js" async></scr' + 'ipt><script src="now.js"></scr' + 'ipt></head><body><button id="b">Order</button><script>window.order.push("body")</scr' + 'ipt></body></html>'),
+      'late.js': f('window.order.push("late:"+!!document.getElementById("b"));document.getElementById("b").textContent="Ready";'),
+      'later.js': f('window.order.push("later");'), 'any.js': f('window.order.push("any:"+!!document.getElementById("b"));'), 'now.js': f('window.order.push("now:"+!!document.getElementById("b"));'),
+    }, {});
+  });
+  const own = await page.context().browser().newContext(), p2 = await own.newPage(); const bad = []; p2.on('pageerror', e => bad.push(String(e)));
+  await p2.setContent(html || '', { waitUntil: 'load' });
+  const r = await p2.evaluate(() => ({ order: window.order, says: (document.getElementById('b') || {}).textContent }));
+  ok(!!r.order && r.order.indexOf('late:true') > r.order.indexOf('body') && r.says === 'Ready' && !bad.length, 'the late script finds the button it was written for', { r, bad });
+  ok(r.order.indexOf('later') > r.order.indexOf('late:true') && r.order.includes('any:true'), 'two late ones keep their order, and one that may run any time has the page too', r.order);
+  ok(r.order.indexOf('now:false') === 1, 'an ordinary one still runs where it stands', r.order);
+  await own.close();
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 

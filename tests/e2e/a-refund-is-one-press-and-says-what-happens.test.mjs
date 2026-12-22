@@ -89,6 +89,25 @@ section('An open request says so, instead of offering a second');
   ok(/was sent on/.test(r.text) && !r.ask && !r.go, 'it says the request was sent and offers nothing else', r.text);
 }
 
+section('When it fails: the reason if there is one, and "not known" if nobody answered');
+{
+  /* A press with no answer may have gone through. "The refund did not go through" is
+     then a guess, and the person pressing again could be asking twice (Dec 22). */
+  const press = (fail) => page.evaluate(async (fail) => {
+    window.__toasts = []; const real = window.toast; window.toast = (m, k) => { window.__toasts.push([String(m), k]); };
+    AMV_API.refund = async (b) => { window.__rf.calls.push(b); const e = new Error(fail.message); if (fail.server) { e.fromServer = true; e.status = 409; e.serverMessage = fail.message; e.data = { error: fail.message }; } throw e; };
+    document.getElementById('bill-rf-go').click(); await new Promise(r => setTimeout(r, 200));
+    const yes = [...document.querySelectorAll('.ov button, [role=alertdialog] button, #ovr button')].find(b => /Refund and end my plan/.test(b.textContent)); yes.click();
+    for (let i = 0; i < 30 && !window.__toasts.length; i++) await new Promise(r => setTimeout(r, 100));
+    window.toast = real; const b = document.getElementById('bill-rf-go');
+    return { said: window.__toasts, on: !!b && !b.disabled && /Refund/.test(b.textContent), asked: window.__rf.calls.filter(c => typeof c === 'object').length };
+  }, fail);
+  await draw(AUTO);
+  const quiet = await press({ message: 'Failed to fetch' });
+  ok(quiet.said.length === 1 && /not known whether the refund went through/.test(quiet.said[0][0]) && /look before you try/.test(quiet.said[0][0]) && !/did not go through/.test(quiet.said[0][0]), 'no answer at all: it says that it is not known, and to look first', quiet.said);
+  ok(quiet.on && quiet.asked === 1, 'it was asked once, and the button is back', quiet);
+}
+
 section('On a phone');
 {
   await page.setViewportSize({ width: 390, height: 844 });
