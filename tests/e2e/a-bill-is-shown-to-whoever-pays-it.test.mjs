@@ -127,7 +127,7 @@ section('Opened again, before the server has answered');
   /* The page set the plan again as it started and forgot whose it was, so until the
      server answered - or for as long as it was offline - somebody in a seat was
      shown a price and a Cancel button for the owner's plan. */
-  await run(async () => { await bill({ plan: 'team', via: 'team' }); localStorage.setItem('amv_user', JSON.stringify({ name: 'Ann', email: 'ann@x.com', ini: 'A' })); });
+  await run(async () => { await bill({ plan: 'team', via: 'team' }); const u = JSON.stringify({ name: 'Ann', email: 'ann@x.com', ini: 'A' }); localStorage.setItem('amv_user', u); localStorage.setItem(acctKey('ann@x.com'), u); });
   await page.reload(); await page.waitForFunction(() => typeof S === 'object' && S.user && S.user.email === 'ann@x.com' && typeof _planVia === 'function', null, { timeout: 15000 }); await page.waitForTimeout(600);
   const r = await run(async () => { setTab('billing'); await new Promise(r => setTimeout(r, 900)); const t = (s) => { const n = document.querySelector('#vc ' + s); return n && n.offsetParent ? n.textContent.replace(/\s+/g, ' ').trim() : ''; }; return { plan: loadStr('amv_plan'), via: _planVia(), name: t('.bill-sum-n'), price: t('.bill-sum-p'), sub: t('.bill-sum-sub'), cancel: t('#bill-cancel') }; });
   ok(r.plan === 'team' && r.via === 'team' && r.name === 'Team' && !r.price && !r.cancel && /The team’s owner pays for it/.test(r.sub), 'still the team’s plan, and still nothing to pay or cancel', r);
