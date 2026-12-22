@@ -68,6 +68,46 @@ section('What has expired can be read, not approved');
   ok(!c.go && c.read && /Expired\. Run the job again for a fresh one\./.test(c.text), 'no Approve button, and it says why', c);
 }
 
+section('On every screen, every button of it is on the screen');
+{
+  /* On a phone the preview's five buttons stood in one row that ran off the side,
+     with Approve the last of them: it began 63 pixels past the edge, so nobody on a
+     phone could approve from the preview. The editor's ended below the screen. */
+  const now = Date.now();
+  const look = async (lang) => page.evaluate(async ([lang, now]) => {
+    saveStr('amv_lang', lang); if (lang !== 'en') await _i18nLoadPack(lang); _applyDir();
+    const one = (id, left) => ({ id, title: 'A weekly note about the boiler', actionType: 'send', resultType: 'doc', destination: 'somebody.with.a.long.name@a-long-company.example.com', reversible: false, result: { type: 'doc', title: 'A weekly note', body: 'The boiler is fixed. '.repeat(80) }, preview: 'x', readyAt: now, expiresAt: now + left, digest: 'a'.repeat(32), fromJob: 'j', jobSchedule: 'weekly' });
+    window.__server = [one('big', 3 * 864e5), one('old', -1)]; await _crewSyncLive(); renderCrewView(); await new Promise(r => setTimeout(r, 300));
+    return document.querySelectorAll('.apv-card').length;
+  }, [lang, now]);
+  const off = [];
+  for (const lang of ['en', 'de', 'ta', 'ar']) {
+    ok(await look(lang) === 2, lang + ': two of them are waiting', '');
+    for (const [w, h] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 900]]) {
+      await page.setViewportSize({ width: w, height: h });
+      for (const what of ['card', 'preview', 'more', 'expired', 'edit']) {
+        const r = await page.evaluate(async (what) => {
+          closeOvr(); if (what === 'edit') apvEdit('big'); else if (what !== 'card') apvPreview(what === 'expired' ? 'old' : 'big');
+          await new Promise(r => setTimeout(r, 90));
+          const dots = document.querySelector('.pvw-more'); if (what === 'more' && dots && dots.offsetParent) { dots.click(); if (dots.getAttribute('aria-expanded') !== 'true') return ['the dots do not say they are open']; }
+          const root = document.querySelector(what === 'card' ? '.apv-card' : what === 'edit' ? '.ape-foot' : '.pvw-foot'), out = [];
+          for (const b of [...root.querySelectorAll('button')].filter(b => b.offsetParent)) { const q = b.getBoundingClientRect();
+            if (q.left < -0.5 || q.right > innerWidth + 0.5 || (what !== 'card' && (q.top < 0 || q.bottom > innerHeight + 0.5)) || q.height < 40 || b.scrollWidth > b.clientWidth + 1) out.push(b.textContent.trim() + ' at ' + [q.left, q.right, q.top, q.bottom].map(Math.round).join()); }
+          const go = root.querySelector('.pvw-approve, .apv-approve'); if (what !== 'expired' && !(go && go.offsetParent)) out.push('no way to approve');
+          if (what === 'more' && root.querySelectorAll('.pvw-foot-act > .btn').length !== [...root.querySelectorAll('.pvw-foot-act > .btn')].filter(b => b.offsetParent).length) out.push('something is still hidden');
+          return out;
+        }, what);
+        if (r.length) off.push(lang + ' ' + w + 'x' + h + ' ' + what + ': ' + r.slice(0, 2).join(' | '));
+      }
+    }
+  }
+  ok(off.length === 0, 'the card, its preview, what is behind the dots, one that has expired, and the editor', off.slice(0, 6));
+  /* What the job wrote has a margin inside its frame. */
+  await page.evaluate(() => { saveStr('amv_lang', 'en'); _applyDir(); closeOvr(); apvPreview('big'); }); await page.waitForTimeout(200);
+  const gap = await page.evaluate(() => { const f = document.querySelector('.pvw-frame').getBoundingClientRect(), t = document.querySelector('.pvw-doc-body p').getBoundingClientRect(); return Math.round(t.left - f.left); });
+  ok(gap >= 12, 'and the text does not stand against the edge of its frame', gap);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('approving-from-a-card-says-what-happens') > 0) process.exitCode = 1;

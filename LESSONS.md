@@ -17434,3 +17434,14 @@ four fixes already made. Before it reached any of them it found the job that wou
 because it said "email it to me", which no seeded suite could: they all began after that point.
 **Rule:** for each promise, one suite starts where the person starts and is allowed to seed
 nothing. It is slow, there are few of them, and they are the ones that find things.
+
+## 759 (Dec 22) - Approve, sixty-three pixels past the edge
+
+On a phone, the preview of a draft kept three of its five buttons behind three dots. Months
+later one rule for every button in AMV said how a button is shown, with more weight, and it
+showed those three again: five in a row, running off the side, Approve last. Nothing failed.
+Every suite that pressed Approve ran at a computer's width, and a press by a test finds a
+button wherever it is.
+**Rule:** the button a screen exists for is measured on the smallest phone, in the longest
+language, inside the window. And a rule that sets `display` for every button also decides for
+the ones somebody had hidden: look for those before it goes in.

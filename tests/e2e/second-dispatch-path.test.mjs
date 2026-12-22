@@ -67,7 +67,7 @@ section('The shared runner asks before running code the model asked for');
     return { asked: window.__asked.map(a => a.title), ran: window.__ranTool, text: out.text };
   });
   ok(r.asked.length === 1, 'a permission prompt was shown', r.asked);
-  ok(/run js on your device/i.test(r.asked[0] || ''), 'naming what would actually happen', r.asked[0]);
+  ok(/^Run this code on your device\?$/.test(r.asked[0] || ''), 'naming what would actually happen', r.asked[0]);
 }
 
 section('And a denial stops it, rather than being noted and ignored');

@@ -223,7 +223,7 @@ section('A166, A167: editing a schedule keeps its days and its time zone, and ea
     const d = document.createElement('div'); d.innerHTML = _crewNowHTML(); out.rows = [...d.querySelectorAll('.crew-now-row')].map(e => [e.dataset.st, e.querySelector('.crew-now-t').textContent.trim(), e.querySelector('.crew-now-s').textContent.trim(), e.querySelector('.crew-now-ic').innerHTML]);
     _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, ...keepR); _bgQueue.tasks = _bgQueue.tasks.filter(x => !/^q[12]$/.test(x.id)); _AUTOS.splice(_AUTOS.findIndex(x => x.id === 'aw'), 1); saveStr('amv_plan', 'free'); S.plan = 'free'; return out;
   });
-  ok(r.day === 'Mon, Wed, Fri' && r.label.startsWith('Mon, Wed, Fri') && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
+  ok(r.day === 'Mon, Wed, Fri' && /^Every Monday, Wednesday,? and Friday at 7:30/.test(r.label) && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
   ok(r.sent && r.sent.tz === 'Asia/Tokyo' && r.sent.top === 'Asia/Tokyo' && /Asia\/Tokyo/.test(r.tz || ''), 'and the job stays in the time zone it was set up in, which is named', { sent: r.sent, tz: r.tz });
   const st = Object.fromEntries(r.rows.map(x => [x[0], x]));
   ok(['run', 'queue', 'ask', 'fail', 'done'].every(k => st[k]) && new Set(['run', 'queue', 'ask', 'fail', 'done'].map(k => st[k][3])).size === 5 && /approval/.test(st.ask[2]) && /^Failed/.test(st.fail[2]) && /^Queued/.test(st.queue[2]) && /^Running/.test(st.run[2]), 'running, queued, waiting for you, failed and done are five words and five shapes', r.rows.map(x => x.slice(0, 3)));

@@ -62,7 +62,7 @@ const run = async (goal) => {
   await L.worker.scheduled({ cron: '*/5 * * * *' }, env, ctx); await Promise.all(pend);
   return id;
 };
-const show = async () => { await page.evaluate(async () => { closeOvr(); await _crewSyncLive(); setTab('crew'); }); await page.waitForSelector('.apv-card', { timeout: 15000 }); };
+const show = async () => { await page.evaluate(async () => { closeOvr(); await _crewSyncLive(); setTab('crew'); }); await page.waitForSelector('.apv-card', { timeout: 12000 }).catch(() => {}); };
 const card = () => page.evaluate(() => { const c = document.querySelector('.apv-card'); return c && { id: c.dataset.apvId, text: c.innerText.replace(/\s+/g, ' '), go: (c.querySelector('.apv-approve') || {}).textContent }; });
 const toasts = () => page.evaluate(() => window.__toasts.splice(0));
 const confirm = async () => { await page.waitForSelector('#modal-ok', { timeout: 6000 }); const words = await page.evaluate(() => document.getElementById('modal-box').innerText); await page.click('#modal-ok'); return words; };
@@ -134,9 +134,9 @@ section('A draft this device made outlives a look at the server’s list');
   await show(); await toasts();
   const c = await card();
   ok(made.length === 1 && !made[0].srv && c && c.id === made[0].id, 'the sync keeps it: nobody else has a copy', { made, c });
-  ok(c.go === 'Open in your mail app' && /AMV cannot send this one itself/.test(c.text) && !/Approve & send/.test(c.text), 'and it says AMV cannot send it, with the way to', c);
-  await page.click('.apv-card .apv-approve');
-  await page.waitForFunction(() => window.__toasts.length > 0, null, { timeout: 5000 });
+  ok(!!c && c.go === 'Open in your mail app' && /AMV cannot send this one itself/.test(c.text) && !/Approve & send/.test(c.text), 'and it says AMV cannot send it, with the way to', c);
+  await page.click('.apv-card .apv-approve', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => window.__toasts.length > 0, null, { timeout: 5000 }).catch(() => {});
   const r = await page.evaluate(() => ({ mail: window.__mail.slice(), left: _cwApprovals().length, said: window.__toasts.splice(0) }));
   ok(r.mail.length === 1 && r.mail[0].startsWith('mailto:ana') && /stays here until you remove it/.test(r.said[0] || '') && r.left === 1, 'opened in the person’s own mail app, claimed as nothing more, and kept', r);
 }

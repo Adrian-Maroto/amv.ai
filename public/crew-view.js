@@ -2721,12 +2721,12 @@ function apvPreview(id){
         <button class="btn bd2 pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">${escH(_apvNoWord(a))}</button>
         ${_apvGoBtn(a,'pvw-approve','apvApprove')}
       </div>
-      <button class="pvw-more" data-apvmore="1" aria-label="${escH(T('More actions'))}">⋯</button>
+      <button class="pvw-more" data-apvmore="1" aria-expanded="false" aria-label="${escH(T('More actions'))}">⋯</button>
     </footer>
   </div></div>`;
   onBackdrop($('pvw-bg'),apvClose);
   setTimeout(()=>{ try{ document.querySelector('.pvw-back').focus(); }catch(e){} },30);
-  const more=r.querySelector('[data-apvmore]'); if(more) on(more,'click',()=>r.querySelector('.pvw-foot-act')?.classList.toggle('open'));
+  const more=r.querySelector('[data-apvmore]'); if(more) on(more,'click',()=>{ const act=r.querySelector('.pvw-foot-act'); if(act) more.setAttribute('aria-expanded', String(act.classList.toggle('open'))); });
   // Progressive render: paint the skeleton, then mount the real content next frame.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const m=$('pvw-mount'); if(!m) return;
