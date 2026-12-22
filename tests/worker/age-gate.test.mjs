@@ -145,7 +145,7 @@ section('A subscription asks too, and asks rather than refuses');
   const payEnv = Object.assign({}, env, {
     STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_PRO: 'price_pro',
     APP_URL: 'https://amv.test',
-    PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 'sec',
+    PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 'sec', PAYPAL_PLAN_PRO: 'P-1',
   });
   const post = (path, body) => new Request('https://x' + path, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.9' },

@@ -1428,7 +1428,8 @@ function renderBillingView(targetEl){
   /* WHAT IS PAID, NOT WHAT IS LISTED (Dec 22). A team's owner read "$20 per person
      / month" and had to multiply; whoever pays by the year read the month's price. */
   const seats=own==='team'?B.seats||0:0, yearly=!!rn&&rn.cycle==='year', q=plan==='free'||plan==='custom'?null:_planQuote(plan,yearly?'year':'month');
-  const pays=yearly?(q?[_quoteText(q,0,seats||1),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[_seatCost(seats),T('/ month')]:[q?_quoteText(q):'$'+P.price,T(plan==='team'?'per person / month':'/ month')];
+  const round=(t)=>t.replace(/[.,]00(?!\d)/,'');
+  const pays=yearly?(q?[round(_quoteText(q,0,seats||1)),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[round(_seatCost(seats)),T('/ month')]:[q?round(_quoteText(q)):'$'+P.price,T(plan==='team'?'per person / month':'/ month')];
   /* YOUR USAGE, ITS OWN CARD (Nov 23). The owner: "billing - your plan, your
      usage, your payment, and then See plans". The figures the plan allows,
      how much of this window is used and when it resets, extra usage - and a
@@ -1537,7 +1538,7 @@ function renderBillingView(targetEl){
                cannot tell them apart. Somebody who has switched auto-renew off
                is looking for exactly this line to confirm it. */
             : escH(T('Active'))+(nextDate?' \u00b7 '+escH(T(rn && rn.autoRenew===false?'ends {0}':'renews {0}').replace('{0}',()=>fmt(nextDate))):'')+
-              ' \u00b7 '+escH(seats&&!yearly?T('{0} seats at {1} each').replace('{0}',_num(seats)).replace('{1}',()=>_seatCost(1)):T(P.blurb||'')))+
+              ' \u00b7 '+escH(seats&&!yearly?T('{0} seats at {1} each').replace('{0}',_num(seats)).replace('{1}',()=>round(_seatCost(1))):T(P.blurb||'')))+
         '</div>'+
         (via&&own?'<p class="bill-own">'+escH(T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it below.').replace('{0}',()=>ownName))+'</p>':'')+
         (own?

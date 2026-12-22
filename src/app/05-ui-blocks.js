@@ -4048,7 +4048,8 @@ function renderChatMsgs() {
       content='<div class="quota-card"><div class="quota-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>'+
         '<div class="quota-body"><b>'+escH(T('You’re out of usage for now.'))+'</b>'+
         (isFamily
-          ? '<span>'+whenTxt+escH(T('Whoever manages your family can raise this limit. A bigger plan will not lift it.'))+'</span>'+
+          /* The server's own sentence already says who can raise it. */
+          ? '<span>'+(when<=Date.now()&&m._quotaMsg?whenTxt:whenTxt+escH(T('Whoever manages your family can raise this limit. A bigger plan will not lift it.')))+'</span>'+
             '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T('Got it'))+'</button></div>'
           : '<span>'+whenTxt+(m._creditShort?escH(T('Your extra usage balance does not cover this message.'))+' ':'')
               +(m._creditHeld==='stop'?escH(T('You have extra usage, but it is set never to be used. You can change that in Plan & billing.'))+' ':'')

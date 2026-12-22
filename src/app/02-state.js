@@ -810,7 +810,7 @@ function _pageLang(){ const c=_lang(); return c&&c!=='auto'?c:'en'; }
 function _fmtResetIn(ms){
   const h=Math.floor(ms/3600000), m=Math.floor((ms%3600000)/60000);
   const n=(v,unit)=>new Intl.NumberFormat(_pageLang(),{style:'unit',unit,unitDisplay:'long'}).format(v);
-  return h>0 ? n(h,'hour')+' '+n(m,'minute') : m>0 ? n(m,'minute') : T('under a minute');
+  return h>0 ? new Intl.ListFormat(_pageLang(),{type:'unit',style:'narrow'}).format([n(h,'hour'),n(m,'minute')]) : m>0 ? n(m,'minute') : T('under a minute');
 }
 /* WHEN IT COMES BACK, IN ONE SENTENCE (Dec 22). The words around the time were
    English in every language, and a month's wait was counted in hours. `say` is

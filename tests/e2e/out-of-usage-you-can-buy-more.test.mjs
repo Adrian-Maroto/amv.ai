@@ -57,6 +57,33 @@ section('Who is offered what, on the out-of-usage card');
   ok(free.up && !free.credit, 'Free: the upgrade, not a pack', free);
 }
 
+section('Whose allowance it is, when it comes back, and in whose language');
+{
+  /* It is the moment somebody decides to pay, and in every language but English
+     half of it was English; a month's wait was counted in hours (Dec 22). */
+  const say = (lang, plan, via, m) => page.evaluate(async ([lang, plan, via, m]) => {
+    if (_lang() !== lang) { saveStr('amv_lang', lang); _translateUI(); await new Promise(r => setTimeout(r, 900)); }
+    saveStr('amv_plan', plan); saveStr('amv_plan_via', via); const c = newConvObj('t'); S.convs.unshift(c); S.cur = c.id;
+    setMsgs([{ r: 'u', c: 'hi' }, Object.assign({ r: 'a', c: '', _quota: true, _quotaMsg: 'x' }, m, m.in ? { _resetAt: Date.now() + m.in } : {})]); renderChatMsgs();
+    const t = document.querySelector('.quota-card').innerText.replace(/\s+/g, ' ');
+    quotaLock(m.in ? Date.now() + m.in : 0, m._quotaMsg || ''); const n = document.getElementById('quota-notice'), o = { t, note: n.innerText.replace(/\s+/g, ' '), go: n.querySelector('button').dataset.stab || n.querySelector('button').dataset.dact, ph: document.getElementById('mta').placeholder }; quotaUnlock(true); return o;
+  }, [lang, plan, via, m]);
+  const H = 3600000, day = new Date(Date.now() + 9 * 24 * H).toLocaleDateString('en', { month: 'long', day: 'numeric' });
+  const a = await say('en', 'pro', '', { in: 2 * H - 30000, _quotaCode: 'quota_window' }), b = await say('en', 'pro', '', { in: 9 * 24 * H, _quotaCode: 'quota_month' });
+  ok(/Your usage resets in 1 hour 59 minutes\./.test(a.t) && /It resets in 1 hour 59 minutes\./.test(a.note), 'today: how long', a);
+  ok(b.t.includes('Your usage resets on ' + day + '.') && b.note.includes('It resets on ' + day + '.') && !/hours/.test(b.t + b.note), 'next month: the day, not two hundred hours', b);
+  const seat = await say('en', 'team', 'team', { in: 9 * 24 * H, _quotaCode: 'quota_month' }), kid = await say('en', 'family', 'family', { _quotaCode: 'family_cap', _quotaMsg: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.' });
+  ok(/Your team has used its whole allowance\. Its owner can add more\./.test(seat.t) && !/Upgrade/.test(seat.t + seat.note) && seat.go === '_creditOpen', 'in a seat it is the team’s, and nothing is sold that would not help', seat);
+  ok(/whoever manages your family can raise it\. Got it$/.test(kid.t), 'and a child is told once who can raise it', kid);
+  const EN = /\b(your|usage|upgrade|resets?|hours?|minutes?|allowance|raise|for|now)\b/i;
+  for (const l of ['es', 'ar', 'ja']) {
+    const all = [await say(l, 'free', '', { in: 2 * H - 30000, _quotaCode: 'quota_day' }), await say(l, 'pro', '', { _creditShort: true, _quotaMsg: 'You’ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.' }), await say(l, 'team', 'team', { in: 9 * 24 * H, _quotaCode: 'quota_month' }), await say(l, 'family', 'family', { _quotaCode: 'family_cap', _quotaMsg: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.' })];
+    ok(all.every(x => !EN.test(x.t + x.note + x.ph)), l + ': no English left in the card, the notice or the box', all.map(x => x.t + ' / ' + x.note).filter(x => EN.test(x)));
+    if (l === 'ar') ok(/ساعة و59 دقيقة/.test(all[0].t), 'the hours and minutes joined as the language joins them', all[0].t);
+  }
+  await page.evaluate(async () => { saveStr('amv_lang', 'en'); _translateUI(); saveStr('amv_plan_via', ''); await new Promise(r => setTimeout(r, 300)); });
+}
+
 section('The windows reach the card, and the best engine’s week does not lock the composer');
 {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app.js'), 'utf8');

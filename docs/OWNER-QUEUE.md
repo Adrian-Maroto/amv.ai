@@ -566,6 +566,21 @@ payments are off on the live site.
     settings for it are in every language.
 13. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.
+14. **(Done Dec 22.) A seat is worth what is paid for it, on the screen too.** Whoever sat
+    in a team's seat was told they were on Free. And the page had no row for Team or
+    Family in its own table of plans, so everybody on them - the owner who pays as well -
+    was held to Free's engines and eight messages a minute. Both are live until this is
+    published. Billing now says whose plan it is and who pays.
+15. **(Done Dec 22.) Cancel works in one press**, by card and by PayPal, and the plan stays
+    to the day it is paid to. It needed a page of Stripe's that is off until somebody
+    switches it on, and PayPal's customers had no way at all.
+16. **(Done Dec 22.) The out-of-usage card in every language.** It is where somebody decides
+    to pay, and half of it was English in the other seventeen.
+17. **PayPal money sent back is not noticed** (`PAYMENT.SALE.REFUNDED`, `REVERSED`): the plan
+    stays. To do before PayPal is switched on; cards are done.
+18. **Extra usage packs are not in Billing's list of invoices.** The balance is right and the
+    bank shows the charge, but there is no receipt inside AMV. Stripe can make an invoice for
+    each and charges for it; showing AMV's own record costs nothing and is the better way.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
