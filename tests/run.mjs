@@ -3,8 +3,12 @@
    Usage:
      node tests/run.mjs            # everything
      node tests/run.mjs security   # only suites matching "security"
+     node tests/run.mjs --part=2/10 --record=out.json
+                                   # one tenth of everything, and what each suite said
+     AMV_SUITES_PROVED=<folder> node tests/run.mjs
+                                   # run nothing: everything must be in those records, passed
 */
-import { spawn } from 'child_process';
+import { spawn, execFileSync } from 'child_process';
 import { cpus } from 'os';
 import { readdirSync, existsSync, readFileSync, writeFileSync, unlinkSync, rmSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -58,7 +62,9 @@ function lockHeldBy() {
    is holding this lock. Locking it made the runner refuse itself, which read
    as "a substring filter selects nothing". Same reasoning as check.mjs and
    --fast: lock the thing that owns the ports, not the thing that lists. */
-const NEEDS_LOCK = !flags.includes('--list');
+/* Nor the answer read out of ten machines' records: it starts nothing. */
+const PROVED = process.env.AMV_SUITES_PROVED || '';
+const NEEDS_LOCK = !flags.includes('--list') && !PROVED;
 const held = NEEDS_LOCK ? lockHeldBy() : 0;
 if (held) {
   sayErr('\x1b[31mAnother test run is already going (pid ' + held + ').\x1b[0m');
@@ -122,6 +128,37 @@ if (!suites.length) {
   process.exit(1);
 }
 
+/* ── ONE MACHINE'S SHARE (Dec 22) ───────────────────────────────────────────
+
+   The whole set took half an hour on one runner, and an hour on a small
+   machine somebody is also working on, and every push waited for it. Nothing in
+   it needs one machine: each suite is its own process, server and browser. So CI
+   gives each of ten machines a tenth (.github/workflows/test.yml), and the gate
+   then checks that the tenths add up to everything (AMV_SUITES_PROVED, below).
+
+   Every suite is in exactly one part, decided by nothing but the list of suites
+   and tests/suite-times.json: longest first, each to the part with the least to
+   do so far. A suite with no time on record counts as an ordinary one - the times
+   only decide who runs it, never whether. */
+function shareOut(names, of, times) {
+  const load = Array.from({ length: of }, () => 0), parts = Array.from({ length: of }, () => []);
+  const secs = (n) => +times[n] || 8;
+  for (const n of [...names].sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1))) {
+    const i = load.indexOf(Math.min(...load)); load[i] += secs(n); parts[i].push(n);
+  }
+  return parts;
+}
+const partFlag = (flags.find(f => f.startsWith('--part=')) || '').slice(7);
+let part = 0, parts = 0;
+if (partFlag) {
+  const m = /^(\d+)\/(\d+)$/.exec(partFlag); part = m ? +m[1] : 0; parts = m ? +m[2] : 0;
+  if (!m || part < 1 || part > parts || parts > 64) { sayErr(`--part wants 1/10 to 10/10, not "${partFlag}"`); process.exit(1); }
+  let times = {};
+  try { times = JSON.parse(readFileSync(join(__dir, 'suite-times.json'), 'utf8')); } catch (e) { sayErr('no times on record, sharing out evenly: ' + e.message); }
+  const mine = new Set(shareOut(suites.map(s => s.name), parts, times)[part - 1]);
+  for (let i = suites.length - 1; i >= 0; i--) if (!mine.has(suites[i].name)) suites.splice(i, 1);
+}
+
 /* What WOULD run, without running it. The selection is the thing that was
    broken, and a test for it cannot be "run the suite and count" - that is the
    suite. This makes the choice inspectable on its own. */
@@ -183,8 +220,8 @@ const JOBS = (() => {
 /* Say what was selected. A run that quietly covers one file looks exactly like
    a run that covers all of them once the output scrolls. */
 sayLine(`\x1b[2mselected ${suites.length} suite(s)` +
-  (dirFilter ? ` in tests/${dirFilter}/` : nameFilter ? ` matching "${nameFilter}"` : ' (all)') +
-  `, ${JOBS} at a time\x1b[0m`);
+  (dirFilter ? ` in tests/${dirFilter}/` : nameFilter ? ` matching "${nameFilter}"` : part ? '' : ' (all)') +
+  (part ? `, part ${part} of ${parts}` : '') + `, ${JOBS} at a time\x1b[0m`);
 
 /* OUTPUT IS BUFFERED PER SUITE AND PRINTED WHOLE.
 
@@ -259,8 +296,33 @@ const run = (s) => new Promise((resolve) => {
      than leaving a promise nobody settles and a run that hangs for ever with no
      output. */
   p.on('error', (e) => settle({ name: s.name, code: 1, out: Buffer.from(String(e && e.message || e) + '\n') }));
-  p.on('close', (code) => settle({ name: s.name, code, out: Buffer.concat(chunks) }));
+  p.on('close', (code) => settle({ name: s.name, code, out: Buffer.concat(chunks), secs: Math.round((Date.now() - started) / 100) / 10 }));
 });
+
+/* WHICH TREE THIS IS. A record from another commit proves nothing about this one. */
+const treeNow = () => { try { return execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch (e) { return ''; } };
+
+/* ── EVERYTHING, PROVED ELSEWHERE ───────────────────────────────────────────
+
+   The gate asks the same question it always asked - did every suite pass - of the
+   records ten machines wrote instead of running them again. It is answered from
+   the files in tests/ here, never from what the records claim to hold: a suite
+   nobody ran, one that ran twice, a part that never reported and a record made
+   from another tree each fail, by name. */
+function proved(dir) {
+  const bad = [], got = new Map(), seen = new Set(), tree = treeNow(); let of = 0;
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.json') ? [join(d, e.name)] : []);
+  let files = []; try { files = walk(dir); } catch (e) { bad.push(`the records could not be read (${e.message})`); }
+  for (const f of files) {
+    let r = null; try { r = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { bad.push(`${f} is not a record`); continue; }
+    if (!tree || r.tree !== tree) { bad.push(`part ${r.part} was run on another tree (${String(r.tree).slice(0, 12)}, this is ${tree.slice(0, 12)})`); continue; }
+    of = of || r.of; if (r.of !== of || seen.has(r.part)) { bad.push(`part ${r.part} of ${r.of} was reported twice or by another split`); continue; }
+    seen.add(r.part);
+    for (const s of r.suites || []) { if (got.has(s.name)) bad.push(`${s.name} is in two parts`); got.set(s.name, s); }
+  }
+  for (let i = 1; i <= (of || 1); i++) if (!seen.has(i)) bad.push(`part ${i} never reported`);
+  return { bad, results: suites.map(s => { const r = got.get(s.name); return r ? { name: s.name, code: r.code, out: Buffer.from(String(r.out || '')), secs: r.secs } : { name: s.name, code: 1, out: Buffer.from('no part reported this suite\n') }; }) };
+}
 
 /* ── SUITES THAT CANNOT SHARE THE MACHINE ──────────────────────────────────
 
@@ -292,8 +354,14 @@ for (const s of suites) {
   catch (e) { s.exclusive = false; sayErr(`could not read ${s.name} to check isolation: ${e.message}`); }
 }
 
-const results = new Array(suites.length);
-{
+let results = new Array(suites.length);
+if (PROVED) {
+  const p = proved(PROVED); results = p.results;
+  for (const r of results) if (r.code !== 0) { sayLine(`\n\x1b[1m\x1b[36m━━━ ${r.name} ━━━\x1b[0m`); sayLine(r.out.toString()); }
+  for (const b of p.bad) sayErr('\x1b[31m' + b + '\x1b[0m');
+  if (p.bad.length) { sayLine(`\n\x1b[31mThe records do not prove this tree: ${p.bad.join('; ')}\x1b[0m`); process.exit(1); }
+  sayLine(`\x1b[2m${results.length} suite(s) proved in parts, on this tree\x1b[0m`);
+} else {
   let next = 0;
   let printed = 0;
   /* Printed in SELECTION order however they finish, so the transcript of a
@@ -356,7 +424,7 @@ const results = new Array(suites.length);
    ships stays the strict one. This is for iterating on a machine that cannot
    give four browsers a core each. */
 const retried = [];
-if (process.env.AMV_TEST_RETRY_ALONE === '1') {
+if (process.env.AMV_TEST_RETRY_ALONE === '1' && !PROVED) {
   for (let i = 0; i < results.length; i++) {
     if (!results[i] || results[i].code === 0) continue;
     const again = await run(suites[i]);
@@ -364,6 +432,11 @@ if (process.env.AMV_TEST_RETRY_ALONE === '1') {
   }
 }
 const failed = results.filter(r => r.code !== 0);
+/* What each suite said, for the gate and for the next share-out. The whole output of a
+   failure, so one log holds every reason. */
+{ const at = (flags.find(f => f.startsWith('--record=')) || '').slice(9);
+  if (at) writeFileSync(at, JSON.stringify({ tree: treeNow(), part: part || 1, of: parts || 1,
+    suites: results.map(r => ({ name: r.name, code: r.code, secs: r.secs || 0, ...(r.code ? { out: r.out.toString().slice(-60000) } : {}) })) }) + '\n'); }
 sayLine('\n\x1b[1m════════ SUMMARY ════════\x1b[0m');
 results.forEach(r => {
   sayLine(r.code === 0

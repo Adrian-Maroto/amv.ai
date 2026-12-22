@@ -20,6 +20,8 @@ on:
     paths-ignore: ['**.md']
   pull_request:
     paths-ignore: ['**.md']
+  # By hand, on a branch: the whole answer about work that is not on main yet.
+  workflow_dispatch:
 
 # ONE RESULT PER COMMIT.
 #
@@ -34,19 +36,39 @@ concurrency:
   group: tests-${{ github.sha }}
   cancel-in-progress: true
 
-# Least privilege: the workflow only needs to read the repo (AMV-041).
+# Least privilege: the workflow only needs to read the repo (AMV-041), and the
+# records its own parts leave (`actions: read`).
 permissions:
   contents: read
+  actions: read
 
+# TEN MACHINES AND ONE GATE (Dec 22).
+#
+# Everything ran on one runner, one after the other: thirty-six minutes from a
+# push to the Worker going live, and an hour on the machine of whoever wanted the
+# answer first. The suites share nothing - each is its own process, server and
+# browser - so ten runners take a tenth each and coverage takes one of its own.
+# The same suites, the same strictness, no retries: only the waiting is gone.
+#
+# `test` is still the one gate. It runs `npm run check` whole, and where that asks
+# whether every suite passed, the runner answers from the ten records - and refuses
+# if a suite in tests/ is in none of them, or in two, or a part never reported, or
+# a record was made from another tree (AMV_SUITES_PROVED, tests/run.mjs).
 jobs:
-  test:
+  suites:
+    name: suites ${{ matrix.part }}
     # Pinned, not "latest": GitHub moves ubuntu-latest to Ubuntu 26 on 2026-10-19,
     # which would change fonts, the browser and the sandbox under every suite
     # overnight. Move this deliberately, with a full gate on the new image.
     runs-on: ubuntu-24.04
-    # The full suite drives real browsers; the default 6h would let a hung run
-    # sit there burning minutes. This is generous against a ~35 minute gate.
-    timeout-minutes: 75
+    # The suites drive real browsers; the default 6h would let a hung run sit
+    # there burning minutes. Generous against a tenth of a half-hour run.
+    timeout-minutes: 30
+    strategy:
+      # One failing part must not hide what the others would have said.
+      fail-fast: false
+      matrix:
+        part: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', coverage]
     steps:
       # AMV-058: PINNED TO COMMITS, BECAUSE A TAG IS NOT A VERSION.
       #
@@ -73,6 +95,7 @@ jobs:
       # Reproducible install straight from the committed lockfile.
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        if: matrix.part != 'coverage'
       # The bridge's fence is bubblewrap, and two suites measure it rather than
       # trusting it - so the runner needs it, as .claude/session-setup.sh does
       # for a session. Ubuntu 24.04 also restricts unprivileged user namespaces
@@ -95,6 +118,45 @@ jobs:
           ls -d /usr/lib/postgresql/*/bin && /usr/lib/postgresql/*/bin/postgres --version
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bwrap --ro-bind / / --unshare-user true && echo "bubblewrap works"
+      - name: This part of the suites
+        if: matrix.part != 'coverage'
+        run: node tests/run.mjs --part=${{ matrix.part }}/10 --record=suites-${{ matrix.part }}.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        if: always() && matrix.part != 'coverage'
+        with:
+          name: suites-${{ matrix.part }}
+          path: suites-${{ matrix.part }}.json
+          retention-days: 14
+          if-no-files-found: warn
+      # PER-FILE COVERAGE FLOORS (Nov 3 audit TEST-004).
+      #
+      # The whole-Worker figure was 92% while the Postgres modules sat at a
+      # third, so a headline number was hiding exactly the new code it should
+      # have flagged. This runs every Worker suite under V8 coverage (about
+      # three minutes) and fails when any file falls under its floor in
+      # docs/coverage-floors.json, or a function in a trust area - sign-in,
+      # SCIM, teams, money, spending, the action protocol, webhooks - is
+      # called by no suite. A floor only rises: `--update-floors` locally.
+      - name: Coverage floors (per file, trust-area functions all called)
+        if: matrix.part == 'coverage'
+        run: node scripts/coverage.mjs --enforce
+
+  test:
+    needs: suites
+    # Also when a part failed: this is where one log says which suites, and why.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5.0.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: What every part reported
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} --pattern 'suites-*' --dir "$RUNNER_TEMP/proved"
       # THE SAME GATE THAT RUNS LOCALLY.
       #
       # This used to build and then run the suite directly, which is a subset:
@@ -104,6 +166,8 @@ jobs:
       # deploy preflight - so green here means exactly what green on a laptop
       # means, and a commit cannot pass one and fail the other.
       - name: Health gate (build fresh, all suites, preflight)
+        env:
+          AMV_SUITES_PROVED: ${{ runner.temp }}/proved
         run: |
           set -o pipefail
           npm run check 2>&1 | tee gate.log
@@ -122,14 +186,3 @@ jobs:
             gate.log
           retention-days: 90
           if-no-files-found: warn
-      # PER-FILE COVERAGE FLOORS (Nov 3 audit TEST-004).
-      #
-      # The whole-Worker figure was 92% while the Postgres modules sat at a
-      # third, so a headline number was hiding exactly the new code it should
-      # have flagged. This runs every Worker suite under V8 coverage (about
-      # three minutes) and fails when any file falls under its floor in
-      # docs/coverage-floors.json, or a function in a trust area - sign-in,
-      # SCIM, teams, money, spending, the action protocol, webhooks - is
-      # called by no suite. A floor only rises: `--update-floors` locally.
-      - name: Coverage floors (per file, trust-area functions all called)
-        run: node scripts/coverage.mjs --enforce
