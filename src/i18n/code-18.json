@@ -60019,5 +60019,24 @@
   "it": "Non sembra un passaggio di AMV.",
   "ko": "AMV 인계가 아닌 것 같습니다.",
   "ta": "இது AMV கைமாற்று போல் தெரியவில்லை."
+ },
+ "It cannot run yet. It needs: {0}": {
+  "es": "Todavía no puede ejecutarse. Necesita: {0}",
+  "zh": "尚无法运行。需要：{0}",
+  "hi": "यह अभी नहीं चल सकता। इसे चाहिए: {0}",
+  "ar": "لا يمكن أن تعمل بعد. تحتاج إلى: {0}",
+  "pt": "Ainda não pode rodar. Precisa de: {0}",
+  "fr": "Elle ne peut pas encore s’exécuter. Il lui faut : {0}",
+  "de": "Kann noch nicht laufen. Gebraucht wird: {0}",
+  "ja": "まだ実行できません。必要なもの：{0}",
+  "ru": "Пока не может запуститься. Нужно: {0}",
+  "id": "Belum bisa berjalan. Yang diperlukan: {0}",
+  "bn": "এটি এখনও চলতে পারে না। দরকার: {0}",
+  "ur": "یہ ابھی نہیں چل سکتا۔ اسے چاہیے: {0}",
+  "tr": "Henüz çalışamaz. Gerekenler: {0}",
+  "vi": "Chưa chạy được. Cần: {0}",
+  "it": "Non può ancora girare. Serve: {0}",
+  "ko": "아직 실행할 수 없습니다. 필요한 것: {0}",
+  "ta": "இன்னும் இயங்க முடியாது. தேவை: {0}"
  }
 }

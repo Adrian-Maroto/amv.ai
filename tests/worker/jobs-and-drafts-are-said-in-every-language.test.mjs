@@ -1,0 +1,88 @@
+/* EVERY WORD ABOUT A JOB AND A DRAFT IS IN THE PERSON'S LANGUAGE (Dec 22).
+
+   A background job works while nobody is looking, so everything it says is read
+   later, by somebody who was not there: what it needs before it can run, why it
+   stopped, what approving its draft will do, what AMV is offering to change about
+   it. In every language but English, most of that was in English - and the parts
+   that had been translated were glued from pieces, so a German or a Japanese
+   reader got the words in an order no sentence has.
+
+   These screens are read from the code, not opened (tests/lib/sentences.mjs), so a
+   refusal nobody has met yet counts as much as a title. What is left out is named
+   with the reason, and a reason that no longer has its sentence fails too. */
+import { readFileSync } from 'node:fs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+import { reader, lookupFor, LANGS } from '../lib/sentences.mjs';
+
+const read = p => readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8');
+const T = Object.fromEntries(LANGS.map(l => [l, lookupFor(l)]));
+const missing = (text, pattern) => LANGS.filter(l => !(pattern ? T[l].pattern(text) : T[l].has(text.replace(/\u0001/g, '7'))));
+const cut = (src, a, b) => { const i = src.indexOf(a), j = b ? src.indexOf(b, i + 1) : src.length; if (i < 0 || j < 0) throw new Error('no such part: ' + (i < 0 ? a : b)); return src.slice(i, j); };
+
+section('What the server says about a job, a draft and work handed over');
+{
+  const s12 = read('worker/12-app-connectors.js'), s14 = read('worker/14-renewal-finder.js');
+  const PARTS = [
+    ['a job that is set up, or refused', cut(s12, 'const JOB_SAYS_NOTHING', '/* ---- delete / pause an automation ---- */'), ['error', 'message', 'shapedWhy'], {}],
+    ['a job that is changed', read('worker/13-schedules-and-approvals.js'), ['error', 'message'], { 'invalid level': 'to a caller that is not the page', 'not found': 'the page reads this one as a word (_schedServer) and says its own', 'unknown action': 'to a caller that is not the page' }],
+    ['what AMV offers to change about one', cut(s14, 'function _offerFor(', '/* \u2500\u2500 THE CANCELLATION ITSELF'), ['say', 'accept', 'decline'], {}],
+    ['a draft that is approved, edited or rejected, and work handed over', read('worker/26-crew-sync.js'), ['error', 'message'], { 'id required': 'to a caller that is not the page', 'patch required': 'to a caller that is not the page', 'action must be approve, reject, restore or forget': 'to a caller that is not the page', 'title and recipient required': 'the form asks for both before it sends', 'not found': 'to a caller that is not the page' }],
+    ['what a job needs before it can run', read('worker/63-run-needs.js'), ['label', 'needs', 'where'], {}],
+  ];
+  /* A number is looked up like any other number; a name has to travel beside its
+     sentence (`_say`). */
+  const NUMBERS = new Set(['CREW_DETAIL_MAX.toLocaleString(\'en-US\')', 'budget.max', 'items.length', 'AUTO_STEPS_MAX', 'AUTO_STEP_JOIN_MAX', 't.no', 't.yes', 'f.down', 'f.up', 'Number(item.sameRuns)', 'Math.round(bytes / 1024)', 'Math.round(HOITEM_MAX_BYTES / 1024)']);
+  const ELSEWHERE = new Set(['work.error', 'work.message', 'cap.label', 'cap.needs', 'cap.where', 'needs.missing', 'JOB_SAYS_NOTHING', 'JOB_RHYTHM']);   // each read above or below, where it is written
+  for (const [what, src, props, skip] of PARTS) {
+    const { said, unread } = reader(src, what).said({ props, calls: { _say: 0 } });
+    const english = [], names = [];
+    for (const s of said) {
+      if (/^[a-z][a-z0-9_]*$/.test(s.text) || s.text in skip) continue;   // a bare code has a sentence of its own on the page
+      const pattern = s.how === '_say()', no = missing(s.text, pattern);
+      if (no.length) english.push(s.line + ': ' + s.text.replace(/\u0001/g, '\u2026').slice(0, 90) + ' (' + no.slice(0, 3).join(', ') + ')');
+      if (!pattern) for (const h of s.holes) if (!NUMBERS.has(h)) names.push(s.line + ': ' + h);
+    }
+    ok(said.length > 5 && english.length === 0, what + ': ' + said.length + ' answers, all of them', english.slice(0, 6));
+    ok(names.length === 0, what + ': and a name is never glued into one', names.slice(0, 4));
+    ok(unread.every(u => ELSEWHERE.has(u.code)), what + ': none of them could not be read', unread.filter(u => !ELSEWHERE.has(u.code)).slice(0, 4).map(u => u.line + ': ' + u.code));
+    const stale = Object.keys(skip).filter(k => !said.some(s => s.text === k));
+    ok(stale.length === 0, what + ': and nothing is excused that is no longer said', stale);
+  }
+}
+
+section('And what the screens say');
+{
+  const NAME = 'a name';
+  const SCREENS = [
+    ['chat/consent.js', '', {}],
+    ['crew/mission-control.js', '', { Home: 'the key', End: 'the key', Stripe: NAME, Slack: NAME, Gmail: NAME, 'mailto:\u0001?\u0001': 'a link', 'cal_\u0001_\u0001_\u0001': 'an id', 'cal_\u0001_holidays': 'an id',
+      'Calendar, Web research': 'what a job uses, by the names it is kept under; each is looked up where it is drawn', 'every morning at 8': 'read by the engine', 'opacity .2s': 'a style', 'button, input, select, textarea': 'a selector',
+      'Open the sign-in page of this site and hand it to me to sign in myself. Do not type a password, buy, send or change anything. Stop once I am signed in.': 'read by the engine' }],
+    ['handoff/handoff-view.js', '', { '[\u0001\u0001 not handed over]': 'in the text handed to an agent', '[Handoff manifest] \u0001\n[Resume point] Continue from message #\u0001: \u0001\n\n\u0001': 'in the text handed to an agent', 'What was asked for:\n\u0001': 'in the text handed to an agent',
+      'Files (\u0001):\n\u0001\n\n\u0001': 'in the text handed to an agent', '[Code\u0001]\n\u0001Code:\n\u0001': 'in the text handed to an agent', 'What was discussed:\n\u0001': 'in the text handed to an agent' }],
+    ...['_mcWillNeed', '_mcAskRecurring', '_mcNeedsFirst', '_mcSchedule', '_mcAskDetails', '_mcCannot', '_mcWhereItRuns', 'cwToggle', 'cwReject', '_clarifyHeuristic'].map(f => ['app/10b-mission-control-view.js', f, {}]),
+    ['app/10b-mission-control-view.js', '_cwToggleReal', { 'What the user has told you, which is the only information you have about them - use it and do not invent anything beyond it:\n\u0001': 'read by the engine' }],
+    ...['openSchedManager', '_smRow', '_schedEdit', '_schedEditSave', '_schedEditDelete', '_schedTogglePause', '_schedToggleApproval', '_schedCancel', '_schedSaid', '_everySaid', '_coworkScheduleLater'].map(f => ['app/16-palette-sched.js', f, {}]),
+    ['app/14-engine.js', '_scheduleTask', {}],
+  ];
+  let all = 0;
+  for (const [f, within, skip] of SCREENS) {
+    const words = reader(read(f), f).words({ within }), what = within || f; all += words.length;
+    const english = words.filter(w => !(w.text in skip) && missing(w.text).length && missing(w.text, true).length).map(w => w.line + ': ' + w.text.replace(/\u0001/g, '\u2026').slice(0, 90));
+    ok(words.length > 0 && english.length === 0, what + ': ' + words.length + ' texts', english.slice(0, 8));
+    const stale = Object.keys(skip).filter(k => !words.some(w => w.text === k));
+    ok(stale.length === 0, what + ': and nothing is excused that is no longer there', stale);
+  }
+  ok(all > 700, 'that is hundreds of texts, not a handful', all);
+}
+
+section('A schedule has one wording, whoever shows it');
+{
+  /* It had two. One cut each day to three letters: "the, the, the" in Arabic. */
+  const v = read('app/10b-mission-control-view.js');
+  const body = cut(v, 'function _cjWhenLabel(', '\n}\n');
+  ok(/_schedSaid\(/.test(body) && /_everySaid\(/.test(body) && !/T\(_CX_DAYS\[[^\]]+\]\)\.slice/.test(v), 'the cards and the panel use the one the job windows use, and no day is cut short', body.slice(0, 300));
+}
+
+if (report('jobs-and-drafts-are-said-in-every-language') > 0) process.exitCode = 1;
+done();

@@ -27,9 +27,9 @@ function _autonomyPaused(){ try{ return loadStr('amv_autonomy_paused')==='1'; }c
 function _mcWillNeed(item){
   const list = Array.isArray(item && item.willNeed) ? item.willNeed : [];
   if(!list.length) return '';
-  return `<span class="mc-willneed" title="${escH(list.map(n=>String(n.needs||'')).join(' · '))}">
-    Needs ${list.map(n=>escH(String(n.id||n.needs||''))).join(', ')} before this can run
-  </span>`;
+  /* What is needed, in the words the job's own page uses. It named AMV's inside
+     words for them: "Needs recipient, mail before this can run". */
+  return `<span class="mc-willneed">${escH(_tf('It cannot run yet. It needs: {0}', list.map(n=>T(String(n.needs||n.id||''))).join(' \u00b7 ')))}</span>`;
 }
 
 /* ── WHAT THIS JOB ACTUALLY PRODUCES ─────────────────────────────────────────

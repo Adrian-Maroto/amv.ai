@@ -51,7 +51,7 @@ section('In Spanish, the same');
   await page.click('[data-lang="es"]');
   await page.waitForFunction(() => /Todas las pantallas/.test(document.body.textContent), null, { timeout: 15000 });
   const t = await page.evaluate(() => document.body.textContent.replace(/\s+/g, ' '));
-  ok(/Todas las pantallas \(chat, Crew, Studio, Programación, Lab, ajustes\)/.test(t), 'the translation lists the same screens', (t.match(/Todas las pantallas.{60}/) || [''])[0]);
+  ok(/Todas las pantallas \(chat, Crew, Studio, Programación, ajustes\)/.test(t), 'the translation lists the same screens', (t.match(/Todas las pantallas.{60}/) || [''])[0]);
   await page.evaluate(() => { saveStr('amv_lang', 'en'); });
 }
 

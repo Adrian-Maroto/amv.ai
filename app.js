@@ -24249,9 +24249,9 @@ function _autonomyPaused(){ try{ return loadStr('amv_autonomy_paused')==='1'; }c
 function _mcWillNeed(item){
   const list = Array.isArray(item && item.willNeed) ? item.willNeed : [];
   if(!list.length) return '';
-  return `<span class="mc-willneed" title="${escH(list.map(n=>String(n.needs||'')).join(' · '))}">
-    Needs ${list.map(n=>escH(String(n.id||n.needs||''))).join(', ')} before this can run
-  </span>`;
+  /* What is needed, in the words the job's own page uses. It named AMV's inside
+     words for them: "Needs recipient, mail before this can run". */
+  return `<span class="mc-willneed">${escH(_tf('It cannot run yet. It needs: {0}', list.map(n=>T(String(n.needs||n.id||''))).join(' \u00b7 ')))}</span>`;
 }
 
 /* ── WHAT THIS JOB ACTUALLY PRODUCES ─────────────────────────────────────────
@@ -29207,9 +29207,11 @@ function _crewNewSched(item, input){
     : 'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.' };
   return { sched, assumed: input.time ? '' : (had || CREW_DEFAULT_TIME) };
 }
-/* What a watch looks for, from what was asked: the same object the server is sent. */
+/* What a watch looks for, from what was asked: the same object the server is sent,
+   and the one the permission question reads out. A single word is a list of one, as
+   the server takes it. */
 function _crewWatchOf(input){
-  const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
+  const L = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
   const source = ['calendar', 'page', 'hook', 'github'].includes(input.source) ? input.source : 'mail';
   return source === 'page' ? { source, url: String(input.url || '').trim(), appears: L(input.appears), disappears: L(input.disappears) }
        : source === 'github' ? { source, repo: String(input.repo || '').trim(), events: L(input.events), words: L(input.words) }

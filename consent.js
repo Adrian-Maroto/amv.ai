@@ -217,19 +217,19 @@ async function _consentAsk(name, input, origin){
                : 'The final result waits for your approval before anything is sent.');
   }
   else if(name==='crew_watch'){
-    const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x||'').trim()).filter(Boolean).slice(0,5).join(', ');
     /* One condition a line, each with its own words. All of them have to hold for
-       mail, any one for a page - the server's rule, so it is said. */
-    const line = (s, v) => L(v) ? '\n' + _tf(s, L(v)) : '';
+       mail, any one for a page - the server's rule, so it is said. Read from what
+       will be sent (_crewWatchOf), so no condition can be left out of the question. */
+    const line = (s, v) => (v && v.length) ? '\n' + _tf(s, v.join(', ')) : '';
     /* Its result comes straight back unless it was asked to wait: the default is the server's. */
     const w = _crewWatchOf(input), src = w.source || 'mail', does = '\n' + String(input.detail||'').slice(0,500) + '\n\n' + far(input.approval === 'require' ? 'require' : 'auto') + '\n\n';
     if(src === 'page')
-      detail = _tf('Every ten minutes it looks at this page: {0}', String(input.url || '').slice(0, 200))
-             + line('It acts when the page starts to say: {0}', input.appears) + line('It acts when the page no longer says: {0}', input.disappears)
+      detail = _tf('Every ten minutes it looks at this page: {0}', w.url.slice(0, 200))
+             + line('It acts when the page starts to say: {0}', w.appears) + line('It acts when the page no longer says: {0}', w.disappears)
              + '\n\n' + T('When that happens, it will:') + does
              + T('Checks that find no change cost nothing. It only reads the public page; it never signs in or fills anything in.');
     else if(src === 'calendar')
-      detail = T('Every ten minutes it checks your calendar for new events.') + line('It acts on one that mentions: {0}', input.words)
+      detail = T('Every ten minutes it checks your calendar for new events.') + line('It acts on one that mentions: {0}', w.words)
              + '\n\n' + T('When one is added, it will:') + does
              + T('Checks that find nothing cost nothing. It reads your calendar; it never changes it.');
     /* These two read "it checks your new mail", which neither of them does. */
@@ -243,7 +243,7 @@ async function _consentAsk(name, input, origin){
              + T('AMV gives this job an address of its own. Anybody who has the address can start it, so keep it private.');
     else
       detail = T('Every ten minutes it checks your new mail for a message that matches all of this:')
-             + line('Sender: {0}', input.from) + line('Subject contains: {0}', input.subject) + line('It mentions: {0}', input.words)
+             + line('Sender: {0}', w.from) + line('Subject contains: {0}', w.subject) + line('It mentions: {0}', w.words)
              + '\n\n' + T('When something matches, it will:') + does
              + T('Checks that find nothing cost nothing. It reads your mail; it never sends or replies.');
   }

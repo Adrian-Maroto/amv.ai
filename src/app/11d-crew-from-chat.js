@@ -122,9 +122,11 @@ function _crewNewSched(item, input){
     : 'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.' };
   return { sched, assumed: input.time ? '' : (had || CREW_DEFAULT_TIME) };
 }
-/* What a watch looks for, from what was asked: the same object the server is sent. */
+/* What a watch looks for, from what was asked: the same object the server is sent,
+   and the one the permission question reads out. A single word is a list of one, as
+   the server takes it. */
 function _crewWatchOf(input){
-  const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
+  const L = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
   const source = ['calendar', 'page', 'hook', 'github'].includes(input.source) ? input.source : 'mail';
   return source === 'page' ? { source, url: String(input.url || '').trim(), appears: L(input.appears), disappears: L(input.disappears) }
        : source === 'github' ? { source, repo: String(input.repo || '').trim(), events: L(input.events), words: L(input.words) }
