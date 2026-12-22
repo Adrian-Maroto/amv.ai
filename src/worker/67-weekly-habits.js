@@ -165,7 +165,7 @@ const EVERYDAY_BY_COUNTRY = {
 
   DE: [
     { id: 'de_kuendigung', icon: '✂️', title: 'Kündigungsfristen before they auto-renew', needs: 'Email',
-      desc: 'A contract that is not cancelled inside its notice period renews for another full term. This finds the last day.',
+      desc: 'A contract that is not cancelled inside its notice period simply goes on. This finds the last day.',
       prompt: 'Find contracts and subscriptions in mail: mobile, internet, electricity, gas, gym, insurance, streaming and memberships. For each: the provider, the contract start, the minimum term, the notice period stated, the automatic renewal term, and therefore the LAST DAY on which notice can be given. Order by that last day, soonest first, and flag anything inside the next six weeks. State the required form of notice where the contract gives it. This is the single date that matters, so give it explicitly for each contract rather than describing the period.' },
     { id: 'de_nebenkosten', icon: '🏠', title: 'Nebenkostenabrechnung and rent changes', needs: 'Email',
       desc: 'The annual settlement can be a refund or a demand, and both have a window in which they can be questioned.',
@@ -1795,9 +1795,9 @@ const EVERYDAY_BY_COUNTRY = {
   ],
 
   PY: [
-    { id: 'py_set', icon: '🧾', title: 'SET declarations and the calendar by RUC', needs: 'Email',
+    { id: 'py_set', icon: '🧾', title: 'DNIT declarations and the calendar by RUC', needs: 'Email',
       desc: 'Filing dates are set by the last digit of the RUC.',
-      prompt: 'Find Subsecretaría de Estado de Tributación correspondence in mail. Report declarations due with the period and the deadline, noting the date is set by the last digit of the RUC so it differs per taxpayer, and give days remaining. Collect facturas with issuer, RUC and amount and total them. Flag any notice requiring a response with the penalty it states. Report documents and dates only.' },
+      prompt: 'Find correspondence from the Dirección Nacional de Ingresos Tributarios (DNIT, formerly the SET) in mail. Report declarations due with the period and the deadline, noting the date is set by the last digit of the RUC before its check digit, so it differs per taxpayer, and give days remaining. Collect facturas with issuer, RUC and amount and total them. Flag any notice requiring a response with the penalty it states. Report documents and dates only.' },
     { id: 'py_ips', icon: '🏦', title: 'IPS contributions and cover', needs: 'Email',
       desc: 'Contributions that carry medical cover as well as a pension record.',
       prompt: 'Find IPS correspondence and statements in mail. Report contributions by month with the base and the employee and employer portions, and flag any month where a deduction appears on a payslip in the mail but no matching contribution appears in the statement, since cover depends on the record. Report any change to the rate with its effective month.' },

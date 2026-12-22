@@ -23198,7 +23198,7 @@ function _cwRemitHere(isReceiver, C, f, job){
   const cur = String((f && f.cur) || '');
   return Object.assign(job, {
     title: 'Money from family abroad, for less',
-    desc: 'Which transfer app, bank or agent gets the most ' + (cur || 'money') + ' to you here, after the fee and the exchange rate - and how fast it lands.',
+    desc: _en('Which transfer app, bank or agent gets the most {0} to you here, after the fee and the exchange rate - and how fast it lands.', cur || 'money'),
     asks: { q: 'Where is it sent from, and how much usually?', ph: 'e.g. "from the US, about 300 dollars a month"' },
     prompt: 'Compare the main ways to receive the amount named from the country named into ' + _cwThe(C) + ': money-transfer apps, banks and agents, and how it can arrive (bank account, mobile wallet, cash pickup). For each: the fee the sender pays, the exchange rate against the mid-market rate, the amount that arrives in ' + (cur || 'local currency') + ', and how long it takes. Name the cheapest and the fastest, with links. Only current published rates. The user is in ' + C + '. Only real, current information with sources; never invent listings, prices or dates.',
   });
@@ -23240,6 +23240,7 @@ function _cwMadeMore(cc){
   const C = row[1], low = cc.toLowerCase();
   const key = m => (m[0] && m[0].charAt(0) !== '@') ? m[0] : '';
   const cyc = { cycle: CW_FUEL_CYCLE[cc] || 'at its next review' };
+  _sayAs(cyc.cycle, () => T(cyc.cycle));
   _cwSayCountry(cc, C);
   const receives = (CW_POP_BOOST.find(b => b[0] === 'REMIT') || ['', ''])[1].split(' ').indexOf(cc) >= 0;
   return _cwMadeMoreList().filter(m => _cwRowFor(m, f, cc)).map(m => _cwRemitHere(m[1] === 'remit' && receives, C, f, {

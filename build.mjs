@@ -350,6 +350,7 @@ function splitI18n(full) {
   }
   const dict = mergeI18n(full.slice(a, b));
   foldI18nFiles(dict);
+  foldLocalI18n(dict);
   const packs = {};
   for (const k of Object.keys(dict).sort()) {
     for (const c of Object.keys(dict[k]).sort()) (packs[c] || (packs[c] = {}))[k] = dict[k][c];
@@ -425,6 +426,31 @@ function foldI18nFiles(dict) {
     }
   }
   if (bad.length) throw new Error('i18n: ' + bad.length + ' broken translation(s):\n  ' + bad.slice(0, 25).join('\n  '));
+}
+/* A COUNTRY'S OWN JOBS, IN THE LANGUAGES SPOKEN THERE.
+
+   src/i18n/local/<code>.json says the jobs written by hand for one country
+   (EVERYDAY_BY_COUNTRY, src/worker/67-weekly-habits.js) in the languages people
+   there read. Nobody needs a Brazilian boleto explained in Korean, so these go
+   into the one pack they are for and are not held to all seventeen. Which
+   country needs which language is src/i18n/local/spoken.json, and
+   a-countrys-own-jobs-are-in-its-language holds the two together. */
+const I18N_LOCAL_DIR = I18N_SRC_DIR + '/local';
+function foldLocalI18n(dict) {
+  const bad = [];
+  for (const c of I18N_LANGS) {
+    const f = I18N_LOCAL_DIR + '/' + c + '.json';
+    if (!existsSync(f)) continue;
+    let data;
+    try { data = JSON.parse(readFileSync(f, 'utf8')); }
+    catch (e) { throw new Error('i18n: ' + f + ' is not valid JSON - ' + e.message); }
+    for (const [k, v] of Object.entries(data)) {
+      if (typeof v !== 'string' || !v.trim() || v !== v.trim()) { bad.push(f + ': "' + k.slice(0, 60) + '" is empty or has a space at an end'); continue; }
+      const e = dict[k] || (dict[k] = {});
+      if (!e[c]) e[c] = v;
+    }
+  }
+  if (bad.length) throw new Error('i18n: ' + bad.length + ' broken local sentence(s):\n  ' + bad.slice(0, 25).join('\n  '));
 }
 const I18N_DIR = 'i18n';
 let I18N_FILES = [];
