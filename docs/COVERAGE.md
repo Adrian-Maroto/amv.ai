@@ -2,14 +2,14 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-12-22 from 509 suites (1 exited non-zero: every-worker-file-has-a-coverage-floor.test.mjs).
+2026-12-22 from 511 suites (1 exited non-zero: every-worker-file-has-a-coverage-floor.test.mjs).
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
 this is branch coverage in bytes. Browser suites (tests/e2e) are not counted here: they drive
 the Worker too, so these numbers are a floor.
 
-**Whole Worker:** functions 1530/1530 (100.0%), code 93.2%.
+**Whole Worker:** functions 1554/1554 (100.0%), code 93.3%.
 
 ## The trust areas
 
@@ -32,7 +32,7 @@ Functions 58/58 (100.0%), code 90.7%.
 
 ### Money: subscriptions, payments, credit, payouts, marketplace
 
-Functions 94/94 (100.0%), code 94.8%.
+Functions 96/96 (100.0%), code 94.9%.
 
 
 ### Spending limits and usage
@@ -85,7 +85,7 @@ Functions 52/52 (100.0%), code 93.4%.
 | `19-outbound-requests.js` | 5/5 | 92.2% |
 | `20-school.js` | 10/10 | 85.6% |
 | `21-web-agent-secrets.js` | 13/13 | 98.3% |
-| `22-subscribe.js` | 4/4 | 91.6% |
+| `22-subscribe.js` | 4/4 | 91.7% |
 | `23-consent.js` | 1/1 | 95.7% |
 | `24-bank-data.js` | 19/19 | 84.2% |
 | `25-linked-accounts.js` | 22/22 | 76.6% |
@@ -95,11 +95,11 @@ Functions 52/52 (100.0%), code 93.4%.
 | `28-password-reset.js` | 8/8 | 93.2% |
 | `29-router.js` | 14/14 | 93.0% |
 | `30-accounts-and-sync.js` | 26/26 | 97.5% |
-| `31-sign-in-codes.js` | 38/38 | 90.0% |
+| `31-sign-in-codes.js` | 38/38 | 89.9% |
 | `32-teams.js` | 13/13 | 95.8% |
 | `33-team-roles.js` | 45/45 | 89.5% |
-| `33a-team-join-link.js` | 9/9 | 86.8% |
-| `33b-who-gets-a-seat.js` | 9/9 | 98.2% |
+| `33a-team-join-link.js` | 9/9 | 87.0% |
+| `33b-who-gets-a-seat.js` | 9/9 | 96.4% |
 | `34-chat-sync.js` | 22/22 | 96.8% |
 | `34a-retention.js` | 11/11 | 97.7% |
 | `35-batches.js` | 21/21 | 93.0% |
@@ -111,17 +111,19 @@ Functions 52/52 (100.0%), code 93.4%.
 | `41-signed-tokens.js` | 32/32 | 94.7% |
 | `42-deploy-routes.js` | 0/0 | 100.0% |
 | `43-sms-agent.js` | 9/9 | 89.7% |
-| `44-payments.js` | 4/4 | 99.5% |
-| `44a-stripe-shapes.js` | 7/7 | 99.7% |
+| `44-payments.js` | 5/5 | 99.5% |
+| `44a-stripe-shapes.js` | 8/8 | 99.7% |
 | `45-abuse-and-activity.js` | 6/6 | 97.9% |
-| `46-referrals.js` | 28/28 | 96.8% |
+| `46-referrals.js` | 28/28 | 97.0% |
 | `47-renewal-sweep.js` | 14/14 | 95.3% |
 | `48-other-calendars.js` | 10/10 | 80.1% |
-| `49-renewals-and-ledger.js` | 15/15 | 94.0% |
-| `50-extra-usage.js` | 21/21 | 95.3% |
+| `49-renewals-and-ledger.js` | 15/15 | 94.5% |
+| `50-extra-usage.js` | 22/22 | 95.4% |
 | `50a-plan-change.js` | 11/11 | 98.1% |
 | `50b-seats.js` | 5/5 | 98.4% |
-| `50c-cancelling.js` | 6/6 | 96.4% |
+| `50c-cancelling.js` | 7/7 | 97.2% |
+| `50d-paypal-events.js` | 6/6 | 98.1% |
+| `50e-money-sent-back.js` | 6/6 | 95.8% |
 | `51-marketplace.js` | 3/3 | 93.4% |
 | `52-marketplace-trust.js` | 11/11 | 92.9% |
 | `52b-plugin-from-github.js` | 4/4 | 81.4% |
@@ -130,10 +132,10 @@ Functions 52/52 (100.0%), code 93.4%.
 | `55-listing-reports.js` | 14/14 | 88.3% |
 | `56-admin.js` | 21/21 | 97.3% |
 | `57-public-api.js` | 7/7 | 94.9% |
-| `58-public-config-and-funnel.js` | 8/8 | 98.0% |
+| `58-public-config-and-funnel.js` | 10/10 | 98.0% |
 | `59-support.js` | 3/3 | 98.3% |
-| `60-readiness.js` | 9/9 | 96.7% |
-| `61-owner-digest.js` | 35/35 | 88.4% |
+| `60-readiness.js` | 9/9 | 96.4% |
+| `61-owner-digest.js` | 35/35 | 89.7% |
 | `62-global-mail.js` | 28/28 | 89.8% |
 | `63-run-needs.js` | 4/4 | 99.5% |
 | `64-job-boards.js` | 2/2 | 95.6% |
@@ -141,7 +143,7 @@ Functions 52/52 (100.0%), code 93.4%.
 | `66-telegram.js` | 5/5 | 75.7% |
 | `67-weekly-habits.js` | 2/2 | 100.0% |
 | `68-cloud-library.js` | 22/22 | 90.5% |
-| `68-refunds.js` | 13/13 | 89.1% |
+| `68-refunds.js` | 19/19 | 91.2% |
 | `69-buying.js` | 9/9 | 93.1% |
 | `69-speech.js` | 8/8 | 93.8% |
 | `70-hooks.js` | 22/22 | 94.7% |
@@ -155,7 +157,7 @@ Functions 52/52 (100.0%), code 93.4%.
 | `77a-agent-signins.js` | 25/25 | 88.2% |
 | `78-teach-replay.js` | 5/5 | 87.0% |
 | `79-meaning.js` | 3/3 | 98.1% |
-| `80-switches.js` | 10/10 | 91.5% |
+| `80-switches.js` | 10/10 | 93.2% |
 | `81-web-push.js` | 15/15 | 94.8% |
 | `82-tasks.js` | 4/4 | 94.0% |
 | `83-support.js` | 4/4 | 84.6% |
