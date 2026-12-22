@@ -31,6 +31,12 @@ function _renderSpendingPaneNow(pane, redraw){
   const needTerms = !!(comp && !accepted), needAge = !!(comp && accepted && !ageKnown), minor = !!(comp && accepted && ageKnown && !adult);
   const inSettings = typeof redraw !== 'function';
   const money = (n) => _mfMoney(n);
+  /* NO LIMITS WHERE NOTHING IS SPENT (Dec 22, the owner: "when I turn off spending,
+     limits should hide, and then when I turn it on again, limits should show again").
+     "AMV will not pay for anything" stood over "Buy without asking, under $50" and
+     "$500 left this month". With it off, what is left on the page is what was spent. */
+  const hid = c.enabled ? '' : ' hidden';
+  const showLimits = (on) => { ['spx-limits', 'spx-of', 'spx-meter', 'spx-max'].forEach(id => { const e = $(id); if(e) e.hidden = !on; }); if(!on) _mfSay('mf-limits-say', '', ''); };
   const stateLine = (on) => on ? T('AMV may buy within your limits') : T('AMV will not pay for anything');
   const consentBox = needTerms
     ? '<div class="mf-gate spx-consent" id="mf-consent" role="group" aria-labelledby="mf-gate-h" hidden>'+
@@ -56,12 +62,12 @@ function _renderSpendingPaneNow(pane, redraw){
     /* This month: what is spent, of the most AMV may spend. */
     '<div class="spx-card spx-month" id="spv-money-facts">'+
       '<h3 class="spx-l">'+escH(T('Spent this month'))+'</h3>'+
-      '<div class="spx-big"><b id="spx-spent">'+escH(money(spent))+'</b> <span id="spx-of">/ '+escH(money(cap))+'</span></div>'+
+      '<div class="spx-big"><b id="spx-spent">'+escH(money(spent))+'</b> <span id="spx-of"'+hid+'>/ '+escH(money(cap))+'</span></div>'+
       /* A meter that says what it shows, now and after every refresh (Build
          21 audit AMV21-62): it was an image whose name was written once, so
          a screen reader kept the amounts from when the screen was drawn. */
-      '<div class="mf-bar" id="spx-meter" role="meter" aria-label="'+escH(T('Spent this month'))+'" aria-valuemin="0" aria-valuemax="'+escH(String(+cap || 0))+'" aria-valuenow="'+escH(String(Math.min(+spent || 0, +cap || 0)))+'" aria-valuetext="'+escH(money(spent)+' / '+money(cap))+'"><span id="spx-bar" style="width:'+pct+'%"></span></div>'+
-      '<div class="spx-s"><span>'+escH(T('Monthly maximum'))+': <b id="spx-cap">'+escH(money(cap))+'</b></span><span>'+escH(T('Left this month'))+': <b id="spx-left">'+escH(money(AMVSpend.remaining()))+'</b></span></div>'+
+      '<div class="mf-bar" id="spx-meter"'+hid+' role="meter" aria-label="'+escH(T('Spent this month'))+'" aria-valuemin="0" aria-valuemax="'+escH(String(+cap || 0))+'" aria-valuenow="'+escH(String(Math.min(+spent || 0, +cap || 0)))+'" aria-valuetext="'+escH(money(spent)+' / '+money(cap))+'"><span id="spx-bar" style="width:'+pct+'%"></span></div>'+
+      '<div class="spx-s" id="spx-max"'+hid+'><span>'+escH(T('Monthly maximum'))+': <b id="spx-cap">'+escH(money(cap))+'</b></span><span>'+escH(T('Left this month'))+': <b id="spx-left">'+escH(money(AMVSpend.remaining()))+'</b></span></div>'+
     '</div>'+
     /* The switch. */
     '<div class="spx-card spx-auto">'+
@@ -69,14 +75,14 @@ function _renderSpendingPaneNow(pane, redraw){
         '<div class="spx-auto-s" id="spx-auto-s" role="status" aria-live="polite">'+escH(minor ? T('Money features are for adults.') : stateLine(c.enabled))+'</div>'+
         '<div class="mf-say" id="mf-auto-say" aria-live="assertive"></div></div>'+
       '<label class="sw"><input type="checkbox" id="mf-enabled" '+(c.enabled?'checked':'')+(minor?' disabled':'')+
-        ' aria-label="'+escH(T('Let AMV spend money for me'))+'" aria-describedby="spx-auto-s"><span class="sw-sl"></span></label>'+
+        ' aria-label="'+escH(T('Let AMV spend money for me'))+'" aria-describedby="spx-auto-s" aria-controls="spx-limits"><span class="sw-sl"></span></label>'+
     '</div>'+
     consentBox +
     (minor ? '<div class="mf-gate warn" role="note"><h3>' + escH(_tf('Money features are for people of {0} and over', comp.ADULT_AGE)) + '</h3>'+
       '<p>' + escH(T('Everything else in AMV keeps working.')) + '</p></div>' : '')+
     /* The limits, and the one button that saves them - not offered to
        somebody the account would refuse to spend for. */
-    (minor ? '' : '<div class="spx-card spx-limits"><h3>'+escH(T('Limits'))+'</h3>'+
+    (minor ? '' : '<div class="spx-card spx-limits" id="spx-limits"'+hid+'><h3>'+escH(T('Limits'))+'</h3>'+
       '<div class="mf-grid">'+
         '<div><label class="lbl" for="mf-auto">Buy without asking, under</label>'+
           '<input class="inp" id="mf-auto" type="number" inputmode="decimal" min="0" step="1" value="'+escH(String(c.autoUnder))+'" '+
@@ -133,7 +139,7 @@ function _renderSpendingPaneNow(pane, redraw){
         '<li><b>What it does not do</b> - it does not move money between your accounts or send money '+
           'to people. Switching this off stops any new purchase being approved; one you already paid for '+
           'at the store is between you and the store.</li>'+
-        '<li><b>Why the limits matter</b> - the three numbers above are checked on your account before '+
+        '<li><b>Why the limits matter</b> - the three limits are checked on your account before '+
           'each purchase is approved, and the amount is held against the month first. A store can still '+
           'charge more than it showed; when that happens it is booked and said on the receipt. The '+
           'monthly ceiling decides the most AMV can approve in a month, so set it to a number you would '+
@@ -154,7 +160,8 @@ function _renderSpendingPaneNow(pane, redraw){
     const bar = $('spx-bar'); if(bar) bar.style.width = (cp ? Math.min(100, Math.round(sp / cp * 100)) : 0) + '%';
     const mt = $('spx-meter'); if(mt){ mt.setAttribute('aria-valuemax', String(cp)); mt.setAttribute('aria-valuenow', String(Math.min(sp, cp))); mt.setAttribute('aria-valuetext', money(sp) + ' / ' + money(cp)); }
     const sw = $('mf-enabled'); if(sw && !sw.disabled && !sw.dataset.busy) sw.checked = !!cc.enabled;
-    const st = $('spx-auto-s'); if(st && !minor) st.textContent = stateLine(!!(sw ? sw.checked : cc.enabled));
+    const st = $('spx-auto-s'), on = !!(sw ? sw.checked : cc.enabled); if(st && !minor) st.textContent = stateLine(on);
+    showLimits(on && !minor);
   };
 
   /* EVERY STATE SAID, AND EVERY RECEIPT REACHABLE (Build 16 audit D16-02).
@@ -239,6 +246,7 @@ function _renderSpendingPaneNow(pane, redraw){
     const box = $('mf-enabled'); if(!box) return;
     box.checked = want; box.dataset.busy = '1';
     const st = $('spx-auto-s'); if(st) st.textContent = stateLine(want);
+    showLimits(want);
     try{
       const cur = AMVSpend.cfg();
       /* The state line above has already said it; nothing else moves. */
@@ -247,7 +255,7 @@ function _renderSpendingPaneNow(pane, redraw){
     }catch(e){
       /* Leaving the switch showing "off" while the account still allows spending
          is the one outcome worth reverting the control for. */
-      box.checked = !want; if(st) st.textContent = stateLine(!want);
+      box.checked = !want; if(st) st.textContent = stateLine(!want); showLimits(!want);
       _mfSay('mf-auto-say', (e && e.message) || T('Could not change that on your account. It is unchanged.'), 'err');
     }finally{ delete box.dataset.busy; paintMonth(); }
   };

@@ -3839,7 +3839,7 @@ html.reduce-motion #cv.cv-home .chome-greet{
   background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);color:var(--tx);
   cursor:pointer;font-family:inherit;transition:background .14s,border-color .14s;
 }
-.lab-lang-sel:hover,#lab-model:hover{background:var(--s3);border-color:var(--bdl)}
+.lab-lang-sel:hover,#lab-model:hover{background-color:var(--s3);border-color:var(--bdl)}
 
 /* Two clear primary actions */
 .lab-run-btn,.lab-fix-btn{
@@ -19632,3 +19632,8 @@ html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
   body.art-open #cv:not(.cv-home) #cm{-webkit-mask-image:linear-gradient(to bottom,transparent 44px,#000 64px);mask-image:linear-gradient(to bottom,transparent 44px,#000 64px)}
   body.art-open .cv-modes{background:none;inset-inline-end:calc(min(560px,46vw) + var(--sp-4))}
 }
+
+/* ══ LAYER A585 - WHAT IS SWITCHED OFF IS NOT THERE ══ (Dec 22)
+   The limits hide with the switch that makes them mean something. Each is a flex or a
+   grid box, which beats the browser's own rule for [hidden]. */
+.spx [hidden]{display:none!important}

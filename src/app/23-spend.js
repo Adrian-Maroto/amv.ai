@@ -182,6 +182,9 @@ try{
       actions:{
         limits:{ desc:'Your spending limits, what you have spent this month, and what is left.',
           async run(){ const c=AMVSpend.cfg();
+            /* Switched off, there are no limits to tell: an answer naming "$50 without
+               asking" was wrong for as long as nothing may be bought at all (Dec 22). */
+            if(!c.enabled) return { enabled:false, says:'Spending is switched off, so AMV will not pay for anything.', spentThisMonth:AMVSpend.spentThisMonth(), terms:AMVSpend.TERMS };
             return { enabled:c.enabled, autoUnder:c.autoUnder, perPurchase:c.perPurchase,
               monthlyCap:c.monthlyCap, spentThisMonth:AMVSpend.spentThisMonth(),
               remaining:AMVSpend.remaining(), terms:AMVSpend.TERMS }; } },
