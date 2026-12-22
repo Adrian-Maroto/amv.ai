@@ -17,7 +17,7 @@ async function stripeSubscribe(request, env){
 
   const body = await request.json().catch(() => ({}));
   const plan = String(body.plan || '').toLowerCase();
-  { const closed = _familyClosed(user, plan); if(closed) return closed; }
+  { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if(no) return no; }
   const pm = String(body.payment_method || '');
   /* The same question the hosted checkout asks, answered by the same function -
      see _planUnsellable. This route used to carry its own copy of the wording,

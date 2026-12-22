@@ -115,19 +115,21 @@ places, and they drift.
 npx wrangler secret put STRIPE_PRICE_PRO_YEAR       # the Pro yearly price id
 npx wrangler secret put STRIPE_PRICE_ELITE_YEAR     # the Elite yearly price id
 npx wrangler secret put STRIPE_PRICE_ULTRA_YEAR     # the Ultra yearly price id
-npx wrangler secret put STRIPE_PRICE_TEAM_SEAT_YEAR # the Teams per-seat yearly price id
+npx wrangler secret put STRIPE_PRICE_TEAM_SEAT_YEAR # the Team per-seat yearly price id
 ```
 
 Leave them out and nothing breaks: the Monthly/Yearly choice is simply not
 drawn for a plan with no yearly price, so nobody is offered an option that
 checkout would refuse. Add one later and it appears on its own.
 
-#### Leave Stripe's customer portal as it comes
+#### Switch on Stripe's customer portal, and leave its settings as they come
 
-Manage billing opens Stripe's own page to change a card, download a receipt or
-cancel. Its default settings are the right ones: cancelling takes effect at the
-end of the paid period, and customers cannot switch plans or change quantities
-there. Do not turn those two on. AMV changes plans and seats itself, giving back
+Manage billing opens Stripe's own page to change a card or download a receipt. It
+does not exist until you save it once: Dashboard > Settings > Billing > Customer
+portal > Save, in live mode. Cancelling does not need it: that is one press on
+AMV's own Billing page, for a card and for PayPal. The portal's default settings
+are the right ones: cancelling there takes effect at the end of the paid period,
+and customers cannot switch plans or change quantities. Do not turn those two on. AMV changes plans and seats itself, giving back
 only what was not used; Stripe's page credits the days whatever was used, and
 somebody could then spend a whole allowance and take the money back.
 
@@ -162,10 +164,12 @@ against a stand-in that refuses what Stripe's own definitions refuse. With
    cancelled in Stripe, the customer has that credit, and Billing shows it.
 4. Try to buy with the card 4000 0000 0000 0341 (it attaches, then declines).
    The plan you have is untouched a week later (use a Stripe test clock).
-5. Buy Teams for three people, then add two on the Team page. The charge is the
+5. Buy Team for three people, then add two on the Team page. The charge is the
    one the button said, and Stripe shows five seats. Go down to three: Billing
    shows the day it starts, and nothing is charged or credited.
-6. Refund from Billing. The money goes back and the plan ends.
+6. Press Cancel subscription in Billing. It says the day the plan ends, Stripe shows
+   the same day, and auto-renew can be turned back on until then.
+7. Refund from Billing. The money goes back and the plan ends.
 
 The webhook secret is the one that is BLOCKING once payments are on: nothing
 else grants a plan when somebody pays, and nothing else revokes one when they

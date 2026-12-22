@@ -814,7 +814,7 @@ async function reconcilePayments(env) {
           const tier = _paypalTierOf(env, d.plan_id, p.plan);
           if (tier) {
             /* The row is named by the subscription, so the plan is too. */
-            await setEntitlement(env, p.email, tier, { source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() });
+            await setEntitlement(env, p.email, tier, Object.assign({ source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() }, _paypalRenews(d, Date.now())));
             rescued++;
             audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: tier });
             await alertOnce(env, 'pay_reconciled',

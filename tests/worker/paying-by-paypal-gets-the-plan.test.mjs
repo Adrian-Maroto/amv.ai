@@ -186,13 +186,16 @@ section('And paying again clears it');
   ok(ent.plan === 'pro', 'still on their plan throughout', ent.plan);
 }
 
-section('Cancelling still ends it');
+section('Cancelling still ends it - on the day it is paid to (Dec 22)');
 {
   const env = mkEnv();
   await hook(env, 'BILLING.SUBSCRIPTION.ACTIVATED', { id: 'I-SUB7', plan_id: PLAN_ELITE, custom_id: USER + '|elite' });
   ok((await planOf(env)) === 'elite', 'on Elite', await planOf(env));
   await hook(env, 'BILLING.SUBSCRIPTION.CANCELLED', { id: 'I-SUB7', custom_id: USER + '|elite' });
-  ok((await planOf(env)) === 'free', 'back to free when they cancel', await planOf(env));
+  /* It used to be gone the same minute, with weeks paid for. The day itself is
+     in cancelling-works-whatever-it-is-paid-with. */
+  const kept = await W.DB.get(env, 'ent', USER);
+  ok(kept.plan === 'elite' && kept.autoRenew === false && kept.renewsAt > Date.now() + 26 * 86400000 && kept.renewsAt < Date.now() + 32 * 86400000, 'nothing more is taken, and what was paid for goes on to its day', kept);
 }
 
 section('A refund takes the plan back too');

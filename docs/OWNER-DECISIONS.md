@@ -103,6 +103,18 @@ Stripe account (GO-LIVE.md has the twenty-minute test).
 - An allowance starts when a paid month does, not when Stripe sends a message;
   a yearly plan is kept for its year; a declined upgrade costs nothing already
   paid for; a payment a bank takes back takes its credit with it.
+- **Cancelling is one press in Billing**, for a card and for PayPal alike. It asks
+  once, tells whoever takes the payment, reads what they answer and says that: the
+  plan stays to the day it is paid to, and can be taken back until then with a card.
+  After a payment that failed it ends at once, so the card is not tried again. Taken
+  off the table: sending people to the payment company's own page to leave.
+- **Nobody with a seat is sold a plan they could not use.** Somebody covered by a
+  team or a family is measured by that plan, so a Pro of their own would be paid for
+  every month and never applied. The Plans page does not offer it and the server
+  refuses it; a bigger one (Ultra) works and can be bought. Whoever already paid for
+  one of their own when they joined is told so, with the way to cancel it.
+- **Extra usage bought in a team goes to the team**, whoever's card it was. That was
+  always so and was not said; it is said now, before the payment.
 
 ## FIRST: the AI is off on production (read on 2026-10-31, again on 2026-12-08)
 

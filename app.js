@@ -1798,6 +1798,8 @@ const AMV_API = {
   async calFeedAdd(url,label){ const r=await this._fetch('/v1/cal/feeds/add',{method:'POST',body:JSON.stringify({url,label})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not add that calendar.')),{code:d.code}); return d; },
   async calFeedRemove(id){ const r=await this._fetch('/v1/cal/feeds/remove',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not remove that calendar.')),{code:d.code}); return d; },
   async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your week.')),{code:d.code}); return d; },
+  /* Ends what this account pays for, whoever takes the payment (50c-cancelling.js). */
+  async cancelPlan(){ const r=await this._fetch('/v1/billing/cancel',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw Object.assign(new Error(_refusalText(d)),{code:d.code}); return d; },
   async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'Could not open billing.')); return d.url; },
 };
 window.AMV_API = AMV_API;
@@ -4102,12 +4104,25 @@ const AMVUsage = {
   }
 };
 // Human wording for a reset countdown: "3 hours 12 minutes", "14 minutes", "under a minute".
+/* In the reader's own language: "1 hour 59 minutes", "1 hora 59 minutos". */
+function _pageLang(){ const c=_lang(); return c&&c!=='auto'?c:'en'; }
 function _fmtResetIn(ms){
   const h=Math.floor(ms/3600000), m=Math.floor((ms%3600000)/60000);
-  if(h>0) return h+(h===1?' hour ':' hours ')+m+(m===1?' minute':' minutes');
-  if(m>0) return m+(m===1?' minute':' minutes');
-  return 'under a minute';
+  const n=(v,unit)=>new Intl.NumberFormat(_pageLang(),{style:'unit',unit,unitDisplay:'long'}).format(v);
+  return h>0 ? new Intl.ListFormat(_pageLang(),{type:'unit',style:'narrow'}).format([n(h,'hour'),n(m,'minute')]) : m>0 ? n(m,'minute') : T('under a minute');
 }
+/* WHEN IT COMES BACK, IN ONE SENTENCE (Dec 22). The words around the time were
+   English in every language, and a month's wait was counted in hours. `say` is
+   the sentence for today, `day` the one for a later date. Returns HTML; the part
+   a clock keeps up to date is marked. */
+function _resetsHTML(at, say, day){
+  const ms=at-Date.now();
+  return ms<86400000
+    ? escH(T(say)).replace('{0}',()=>'<b class="quota-reset-live">'+escH(_fmtResetIn(ms))+'</b>')
+    : escH(T(day)).replace('{0}',()=>'<b>'+escH(new Date(at).toLocaleDateString(_pageLang(),{month:'long',day:'numeric'}))+'</b>');
+}
+/* A plan with nothing above it to buy: more usage is bought on its own. */
+function _planTop(){ const p=loadStr('amv_plan')||'free'; return p==='ultra'||p==='custom'||p==='team'; }
 try{ window.AMVUsage = AMVUsage; }catch(e){}
 
 /* WHO DECIDES WHETHER YOU MAY SEND: THE SERVER, WHEN THERE IS ONE.
@@ -4210,14 +4225,22 @@ function quotaUnlock(quiet){
   _quotaLockUntil=0; _quotaLocked=false; _quotaMsg='';
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
-  const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
-  if(!quiet) toast('Your usage has reset - you\u2019re good to go.','success',3500);
+  const ta=$('mta'); if(ta){ ta.disabled=false; if(ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; } }
+  if(!quiet) toast(T('Your usage has reset. You can go on.'),'success',3500);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
 function quotaLocked(){
   if(!_quotaLocked) return false;
   return _quotaLockUntil<=0 || Date.now()<_quotaLockUntil;
+}
+/* What a box says while it is empty. The page's translator remembers the English
+   of each and writes it back, so a closed box went back to "Ask anything" in
+   every other language: it is told which English this one is now. Returns the
+   one before. */
+function _boxHint(ta,en){
+  const was=ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder;
+  ta.dataset.i18nPhSrc=ta._i18nPhSrc=ta._i18nKey=en; ta.placeholder=T(en); return was;
 }
 function _renderQuotaNotice(){
   const cia=$('cia'); if(!cia) return;
@@ -4230,16 +4253,15 @@ function _renderQuotaNotice(){
   /* A countdown only when there is something to count down to. Otherwise the
      server's own sentence, which is what it was written for. */
   const known=_quotaLockUntil>Date.now();
-  const tail=known
-    ? 'resets in <b class="quota-reset-live">'+escH(_fmtResetIn(_quotaLockUntil-Date.now()))+'</b>'
-    : escH(_quotaMsg||'your allowance returns at the start of your next billing period.');
-  n.innerHTML='<span class="quota-notice-dot"></span>You\u2019re out of usage - '+tail+
-    '<button class="quota-notice-up" data-stab="plans">Upgrade</button>';
+  const say=known
+    ? _resetsHTML(_quotaLockUntil,'You\u2019re out of usage. It resets in {0}.','You\u2019re out of usage. It resets on {0}.')
+    : escH(T('You\u2019re out of usage for now.')+' '+T(_quotaMsg||'Your allowance returns at the start of your next billing period.'));
+  n.innerHTML='<span class="quota-notice-dot"></span><span>'+say+'</span>'+(_planTop()
+    ? '<button class="quota-notice-up" data-dact="_creditOpen">'+escH(T('Add extra usage'))+'</button>'
+    : '<button class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
   const ta=$('mta');
   if(ta && !ta.disabled){
-    ta.dataset.ph=ta.placeholder; ta.disabled=true;
-    ta.placeholder=known ? 'Out of usage - resets in '+_fmtResetIn(_quotaLockUntil-Date.now())
-                         : 'Out of usage for this billing period';
+    ta.disabled=true; ta.dataset.ph=_boxHint(ta,'Out of usage');
   }
 }
 try{ window.quotaLock=quotaLock; window.quotaLocked=quotaLocked; }catch(e){}
@@ -7581,7 +7603,7 @@ function _wipeAccountState(){
        in on the same browser, and the billing screen shows him her renewal date
        and her auto-renew state until a sync happens to correct it. One
        account's billing is not a thing to leave lying about for the next. */
-    S.renewal=null;
+    S.renewal=null; S.bill=null;
     S._admFinance=null; S._admStats=null; S._admStatsError=null;
     S._admFinanceLoading=false; S._admStatsLoading=false;
     S._hoPulledConv=null;
@@ -13217,12 +13239,12 @@ function renderChatMsgs() {
       const plan=(loadStr('amv_plan')||'free');
       /* The key and the label come off the same rung, so the button cannot end
          up named after one plan and wired to another. */
-      const nextKey=plan==='free'?'pro':plan==='pro'?'elite':'ultra';
-      const nextPlan=(typeof PLANS!=='undefined'&&PLANS[nextKey]&&PLANS[nextKey].name)||'Pro';
+      const nextKey=plan==='free'?'pro':_planRank(plan)===1?'elite':'ultra';
+      const nextPlan=_planName(nextKey);
       /* A paid plan can also buy extra usage, here, at the moment it is needed.
          The top plan has nothing to upgrade to, so it is offered only that. */
       const paidPlan = plan!=='free';
-      const topPlan = plan==='ultra' || plan==='custom' || plan==='team';
+      const topPlan = _planTop(), via = _planVia();
       /* THREE THINGS THIS CARD USED TO GET WRONG, ALL AT ONCE.
 
          It always drew a countdown, falling back to `Date.now()` when no reset
@@ -13236,18 +13258,22 @@ function renderChatMsgs() {
          for this and was being discarded. */
       const isFamily = m._quotaCode === 'family_cap';
       const when = +m._resetAt || 0;
+      /* Whoever is in a seat is told whose allowance it is: a plan of their own
+         is not what ran out. */
       const whenTxt = when > Date.now()
-        ? 'Your usage resets in <b class="quota-reset-live">' + escH(_fmtResetIn(when - Date.now())) + '</b>. '
-        : (m._quotaMsg ? escH(m._quotaMsg) + ' ' : '');
+        ? (via && m._quotaCode === 'quota_month' ? escH(T(via === 'team' ? 'Your team has used its whole allowance. Its owner can add more.' : 'Your family has used its whole allowance.')) + ' ' : '')
+          + _resetsHTML(when, 'Your usage resets in {0}.', 'Your usage resets on {0}.') + ' '
+        : (m._quotaMsg ? escH(T(m._quotaMsg)) + ' ' : '');
       content='<div class="quota-card"><div class="quota-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>'+
         '<div class="quota-body"><b>'+escH(T('You’re out of usage for now.'))+'</b>'+
         (isFamily
-          ? '<span>'+whenTxt+'Whoever manages your family can raise this limit - a bigger plan will not lift it.</span>'+
-            '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">Got it</button></div>'
-          : '<span>'+whenTxt+(m._creditShort?'Your extra usage balance does not cover this message. ':'')
+          /* The server's own sentence already says who can raise it. */
+          ? '<span>'+(when<=Date.now()&&m._quotaMsg?whenTxt:whenTxt+escH(T('Whoever manages your family can raise this limit. A bigger plan will not lift it.')))+'</span>'+
+            '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T('Got it'))+'</button></div>'
+          : '<span>'+whenTxt+(m._creditShort?escH(T('Your extra usage balance does not cover this message.'))+' ':'')
               +(m._creditHeld==='stop'?escH(T('You have extra usage, but it is set never to be used. You can change that in Plan & billing.'))+' ':'')
-              +(topPlan?'Add extra usage to keep going right now.':paidPlan?'Upgrade to '+nextPlan+' for much higher limits, or add extra usage, and keep going right now.':'Upgrade to '+nextPlan+' for much higher limits and keep going right now.')+'</span>'+
-            '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">Upgrade to '+nextPlan+'</button>')+
+              +escH(T(topPlan?'Add extra usage to keep going right now.':paidPlan?'Upgrade to {0} for much higher limits, or add extra usage, and keep going right now.':'Upgrade to {0} for much higher limits and keep going right now.').replace('{0}',()=>nextPlan))+'</span>'+
+            '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">'+escH(T('Upgrade to {0}').replace('{0}',()=>nextPlan))+'</button>')+
             (m._creditHeld==='ask'?'<button class="quota-upgrade quota-credit" data-action="credit-use" data-idx="'+i+'">'+escH(T('Use extra usage'))+'</button>'
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
             (m._quotaCode!=='quota_top_week' && !quotaLocked() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
@@ -14282,10 +14308,10 @@ function _teamPlanBanner(inApp){
   const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up Teams \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up Teams \u2192</button>';
+    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
+    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
   return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Teams \u00b7 $'+P.price+' per person / mo</div>'+
+    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
       '<div class="cpb-t">Working with other people?</div>'+
       '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
         'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
@@ -14640,7 +14666,7 @@ function _usageResetWords(at){
   const ms = (+at || 0) - Date.now();
   if(!(+at) ) return '';
   if(ms < 86400000) return T('Resets in {0}').replace('{0}', _fmtResetIn(Math.max(0, ms)));
-  try{ return T('Resets {0}').replace('{0}', new Date(+at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })); }catch(e){ return ''; }
+  try{ return T('Resets {0}').replace('{0}', new Date(+at).toLocaleDateString(_pageLang(), { weekday: 'short', month: 'short', day: 'numeric' })); }catch(e){ return ''; }
 }
 function _renderSbUsage(){
   const el=$('sb-usage'); if(!el) return;
@@ -14660,7 +14686,7 @@ function _renderSbUsage(){
       '<div class="sb-usage-top"><span>'+escH(m.label)+'</span><span class="sb-usage-pct">'+m.pct+'%</span></div>'+
       '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':near?'var(--gold)':'var(--accent)')+'"></div></div>'+
       '<div class="sb-usage-reset">'+escH(_usageResetWords(m.at))+'</div>'+
-      (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
+      (near&&plan!=='ultra'&&!_planVia() ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
     const up=el.querySelector('[data-sb-upgrade]');
     if(up) up.addEventListener('click',()=>{ setTab('plans'); });
     return;
@@ -16905,7 +16931,7 @@ const AMVTeam = {
   /* A refusal, as the error a screen shows. Somebody taken out of the team while
      its screen is open is told so, and the screen is drawn as it is for them now. */
   _no(d,say){ const e=new Error(_refusalText(d,say)); e.code=d&&d.code; e.seats=d&&d.seats;
-    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); } return e; },
+    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); syncEntitlement(); } return e; },
   enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession); }catch(e){ return false; } },
   /* Throws rather than returning null on failure. A network error is NOT "you
      have no team" - answering it that way showed an existing team's owner a
@@ -16987,7 +17013,7 @@ function renderTeamView(){
      they are written down here exactly as the worker enforces them rather than
      described loosely. */
   const teamHowItWorks=
-    '<div class="ss2 team-how"><h3>How Teams works</h3>'+
+    '<div class="ss2 team-how"><h3>How it works</h3>'+
       '<ol class="team-steps">'+
         '<li><b>Pick how many seats you need.</b> One seat per person, billed monthly. '+
           'Each seat brings its own full allowance into one shared pool, so five people have '+
@@ -17213,12 +17239,12 @@ function _renderTeamSettingsPane(pane){
           '<div class="set-fact-s">Ten people sharing that one plan\u2019s allowance</div></div>'+
         '<div class="set-fact"><div class="set-fact-k">Ultra</div><div class="set-fact-v">25</div>'+
           '<div class="set-fact-s">Same idea, twenty-five of them</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
+        '<div class="set-fact"><div class="set-fact-k">Team</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
           '<div class="set-fact-s">From '+min+' people. Every seat adds its OWN allowance to the shared pool</div></div>'+
       '</div>'+
       '<p class="set-fact-s" style="margin-top:12px">The difference that matters: on Elite and Ultra a bigger '+
-      'team divides one allowance, so each person gets less as you grow. On Teams each seat brings its own, '+
-      'so ten people have ten plans\u2019 worth of capacity. That is why Teams is the one to buy if you are '+
+      'team divides one allowance, so each person gets less as you grow. On Team each seat brings its own, '+
+      'so ten people have ten plans\u2019 worth of capacity. That is why Team is the one to buy if you are '+
       'actually a team.</p>'+
     '</div>'+
     (seats?
@@ -19559,6 +19585,12 @@ const PLAN_TIERS={
      limit they were shown. */
   /* Apex on every paid plan (owner, Dec 15), within its weekly allowance. */
   pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
+  /* These two had no row (Dec 22), so whoever had one was read as Free: Forge,
+     Swift and Apex shut, eight messages a minute and Core at most, on plans
+     that include every engine. Each person's minute is Pro's; the day is the
+     shared one - a family's is twice Pro's, a team's at least three seats'. */
+  family:{ dailyTokenCap:650000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
+  team:  { dailyTokenCap:975000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
   elite: { dailyTokenCap:1170000,  rpmMax:40, models:['fast','core','swift','coding','smart'] },
   ultra: { dailyTokenCap:2860000,  rpmMax:80, models:['fast','core','swift','coding','smart'] },
   /* The server's fallback for a custom plan with no explicit dayTokens is
@@ -19569,14 +19601,28 @@ const PLAN_TIERS={
      after changing it, not by looking for it. */
   custom:{ dailyTokenCap:65000,    rpmMax:16, models:['fast','core','swift','coding','smart'] }, // overridden per-user below
 };
-function _setPlan(plan){
+/* '' when this account pays for its own plan; 'team' or 'family' when the plan
+   comes with somebody else's, as the server says (/v1/entitlement). */
+function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
+/* A plan's name as this screen writes it: "Team" is "Equipo" in its own heading,
+   so a sentence about it says Equipo too. */
+function _planName(p){ return T((PLANS[p]||PLANS.free).name); }
+/* The plan this account pays for itself, which a seat stands in front of. */
+function _planPaid(){ return _planVia() ? ((S.bill&&S.bill.own)||'free') : (loadStr('amv_plan')||'free'); }
+/* How high a plan stands, as the server ranks it (_planRankOf). */
+function _planRank(p){ p=p||loadStr('amv_plan')||'free'; return p==='custom' ? _customRank() : (PLAN_RANK[p]||0); }
+/* A plan that would be paid for and never used: whoever has a seat in a team or
+   a family is on that plan, unless their own ranks higher. The Worker refuses
+   to sell it (_seatCovers); here it is simply not offered. */
+function _planCovered(p){ return !!_planVia() && p!=='free' && _planRank(p)<=_planRank(); }
+/* Said when somebody joins with a plan of their own still being paid for. */
+function _planTwiceSay(){ const own=_planVia()&&_planPaid(); return own&&own!=='free'&&PLANS[own] ? ' '+T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it in Billing.').replace('{0}',()=>_planName(own)) : ''; }
+function _setPlan(plan, via){
   if(!PLANS[plan]) plan='free';
   const prev=loadStr('amv_plan')||'free';
-  saveStr('amv_plan',plan);
+  saveStr('amv_plan',plan); saveStr('amv_plan_via',via||'');
   /* The "Free plan · Upgrade" line on the chat screen follows the plan. */
   try{ _cvPlanPaint(); }catch(e){ console.error('AMV: the plan line could not be drawn', e); }
-  // record start date when the plan actually changes
-  if(prev!==plan) saveStr('amv_plan_since',String(Date.now()));
   if(prev!==plan && plan!=='free' && prev==='free'){ try{ AEGIS.log('plan_upgrade',{plan}); }catch(e){} }
   /* A PLAN IS ACCESS. A PAYMENT IS MONEY. THIS FUNCTION ONLY KNOWS ABOUT ONE.
 
@@ -19633,7 +19679,7 @@ function _setPlan(plan){
    a capability, so it waits for the server. */
 function _planAllowsModel(mk){ if(mk==='auto') return true; const plan=(typeof verifiedPlan==='function'?verifiedPlan():(loadStr('amv_plan')||'free')); if(plan==='custom') return true;
   /* A partner engine carries its own plan floor; the server enforces it regardless. */
-  if(MODELS[mk] && MODELS[mk].partner){ const R={free:0,pro:1,elite:2,ultra:3}; return (R[plan]||0) >= (R[MODELS[mk].rec]||1); }
+  if(MODELS[mk] && MODELS[mk].partner) return _planRank(plan) >= (PLAN_RANK[MODELS[mk].rec]||1);
   const t=PLAN_TIERS[plan]||PLAN_TIERS.free; return t.models.indexOf(mk)>=0; }
 
 /* WHAT THE PERSON'S TEAM HAS TURNED ON.
@@ -19664,11 +19710,11 @@ async function syncEntitlement(){
       // store says (set only by a verified payment webhook). If a user spoofed
       // a paid plan in the console, this corrects it back down.
       const serverPlan = d.entitlement.plan || 'free';
-      const localPlan = loadStr('amv_plan')||'free';
-      if(localPlan !== serverPlan){
-        _setPlan(serverPlan);
+      const localPlan = loadStr('amv_plan')||'free', e = d.entitlement, via = e.via||'', drawn = JSON.stringify([localPlan, _planVia(), S.bill, S.renewal]);
+      if(localPlan !== serverPlan || via !== _planVia()){
+        _setPlan(serverPlan, via);
         if(serverPlan!=='free' && PLAN_RANK[serverPlan] > PLAN_RANK[localPlan]){
-          try{ toast('Your '+(PLANS[serverPlan]?PLANS[serverPlan].name:serverPlan)+' plan is active.','success',4000); }catch(e){}
+          toast(T('Your {0} plan is active.').replace('{0}',()=>_planName(serverPlan)),'success',4000);
           /* A bigger plan is a new allowance: the box is opened, and a message
              refused for usage can be sent again (Build 26 audit A138). The
              server still decides what this plan allows. */
@@ -19683,7 +19729,10 @@ async function syncEntitlement(){
          relationship to the subscription, wrong on any second device and wrong
          by eleven months on a yearly plan. `renewal` is the processor's own
          answer, or null, and null means the screen says nothing. */
-      try{ S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null; }catch(e){}
+      S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null;
+      /* What this account pays for itself, who takes the payment, and whether the last one failed. */
+      S.bill = { own: e.own||'', sold: e.sold||'', by: e.lastEventSrc||'', state: (d.billing&&d.billing.state)||'', seats: (e.custom&&+e.custom.seats)||0 };
+      if(drawn !== JSON.stringify([serverPlan, _planVia(), S.bill, S.renewal]) && (S.tab==='billing' || (S.tab==='settings' && S.settingsPane==='billing'))) renderBillingView();
       /* A failed renewal is the one billing problem the user MUST hear about,
          and the only person who can fix it. Silence here means they lose the
          plan they wanted to keep and we lose the subscription. */
@@ -19805,12 +19854,7 @@ function _customRank(){
   for(const t of _CUSTOM_TIERS) if(price>=t[0]) return t[1];
   return 0;
 }
-function _planAllowsTeams(){
-  const plan=loadStr('amv_plan')||'free';
-  const need=PLAN_RANK[TEAM_REQUIRED_PLAN]||2;
-  if(plan==='custom') return _customRank() >= need;
-  return (PLAN_RANK[plan]||0) >= need;
-}
+function _planAllowsTeams(){ return _planRank() >= (PLAN_RANK[TEAM_REQUIRED_PLAN]||2); }
 window._planAllowsTeams=_planAllowsTeams;
 
 /* === SUPPORT EMAIL (Task #5) ===
@@ -19869,7 +19913,7 @@ function openUpgradeModal(lockedModel){
       '<div class="pl2-top"><div class="pl2-name">'+escH(pl.name)+(isNeed?'<span class="pl2-tag">'+escH(T('Unlocks {model}').replace('{model}',()=>m.label))+'</span>':'')+'</div>'+
       '<div class="pl2-price"><span class="pl2-amt">$'+pl.price+'</span><span class="pl2-per">'+escH(T('/ month'))+'</span></div>'+
       '<p class="pl2-line">'+escH(T(pl.blurb||''))+'</p></div>'+
-      '<button type="button" class="btn '+(isNeed?'bp':'bs')+' pl2-cta" data-upg="'+k+'">'+escH(T('Get {plan}').replace('{plan}',()=>pl.name))+'</button>'+
+      '<button type="button" class="btn '+(isNeed?'bp':'bs')+' pl2-cta" data-upg="'+k+'">'+escH(T('Get {plan}').replace('{plan}',()=>_planName(k)))+'</button>'+
     '</div>';
   };
   const lock='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -19877,7 +19921,7 @@ function openUpgradeModal(lockedModel){
     '<button class="dna-x upg2-x" id="upg-x" aria-label="'+escH(T('Close'))+'">✕</button>'+
     '<div class="upg2-head"><span class="upg2-ic">'+lock+'</span>'+
       '<h2 id="upg2-t">'+escH(T('Upgrade to use {model}').replace('{model}',()=>m.label))+'</h2>'+
-      '<p>'+escH(T('{model} is included from {plan} up. Cancel anytime.').replace('{model}',()=>m.label).replace('{plan}',()=>PLANS[needPlan].name))+'</p>'+
+      '<p>'+escH(T('{model} is included from {plan} up. Cancel anytime.').replace('{model}',()=>m.label).replace('{plan}',()=>_planName(needPlan)))+'</p>'+
     '</div>'+
     '<div class="upg2-grid">'+order.map(card).join('')+'</div>'+
     '<div class="upg2-foot"><button type="button" class="pl2-link" id="upg-compare">'+escH(T('Compare all plans'))+'</button>'+
@@ -19905,19 +19949,6 @@ function _plansLazy(name, stand, args){
     if(ok) window[name].apply(null, args);
     else toast(T('That could not be loaded. Check your connection and try again.'), 'error', 5000);
   });
-}
-function _switchPlan(target){
-  if(target==='free'){
-    showConfirmAsync('Cancel your subscription and switch to Free? You\u2019ll keep access until the end of your billing period.').then(confirmed=>{
-      if(!confirmed) return;
-      _setPlan('free');
-      toast('Switched to Free','info');
-      renderBillingView();
-    });
-    return;
-  }
-  // downgrade to a lower paid plan → run checkout for that plan
-  openCheckout(target);
 }
 /* THE PAYMENT-METHOD CARD IS GONE, AND IT NEVER RENDERED ANYWAY.
 
@@ -19957,7 +19988,7 @@ const PLANS={
      Pro for each, one shared allowance of twice Pro's (the server's
      _baseLimits and _billingSubjectOf). */
   family:{name:'Family',price:30,blurb:'Up to six people, Pro for everyone, one shared allowance',allowance:''},
-  team:{name:'Teams',price:20,perSeat:true,blurb:'Apex and a full Pro allowance for every person, pooled and shared',allowance:''},
+  team:{name:'Team',price:20,perSeat:true,blurb:'Apex and a full Pro allowance for every person, pooled and shared',allowance:''},
   custom:{name:'Custom',price:0,blurb:'A plan sized exactly to your usage',allowance:''},
 };
 const TEAM_SEAT_MIN=3, TEAM_SEAT_MAX=500;
@@ -20311,7 +20342,9 @@ function openCheckout(plan, customPrice, cycle){
     try{ toast('Create a free account first - your plan needs somewhere to live. It takes a moment and you will come straight back here.','info',6000); }catch(e){}
     return;
   }
-  if(plan==='free'){ _setPlan('free'); renderBillingView(); toast('Switched to Free','info'); return; }
+  /* Moving to Free is cancelling, and that is Billing's. This changed the plan on
+     the screen and said so, with the card still being charged. */
+  if(plan==='free'){ S.settingsPane='billing'; setTab('settings'); return; }
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
@@ -21006,7 +21039,7 @@ function _checkPayReturn(){
              read by nothing; it is not a field that exists. */
           const ent=(d&&d.entitlement)||null;
           if(ent&&ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'){
-            _setPlan(ent.plan);
+            _setPlan(ent.plan, ent.via);
             toast('Payment complete - welcome to '+PLANS[ent.plan].name+'!','success',5000);
             try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
             if(S.tab==='billing') renderBillingView();
@@ -21047,7 +21080,7 @@ async function _verifyEntitlement(){
     const ent=(d&&d.entitlement)||null;
     if(ent&&ent.plan&&PLANS[ent.plan]){
       const cur=loadStr('amv_plan')||'free';
-      if(ent.plan!==cur){ _setPlan(ent.plan); if(S.tab==='billing') renderBillingView(); }
+      if(ent.plan!==cur){ _setPlan(ent.plan, ent.via); if(S.tab==='billing') renderBillingView(); }
       try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
     }
   }catch(e){}
@@ -21180,7 +21213,7 @@ const HABIT_FEATURES = {
      for a feature that no longer exists - so the one nudge that asks somebody
      for money was ready to ask for it on the strength of something they could
      never receive. */
-  team:   { label:'Teams',  plan:'elite', counts:'opens', gain:'shared projects, roles and one bill for everyone' },
+  team:   { label:'Team',   plan:'elite', counts:'opens', gain:'shared projects, roles and one bill for everyone' },
 };
 
 /* Already per-account: `store`/`load` route every key that is not in
@@ -21219,14 +21252,12 @@ function _habitAction(tab){
 try{ window._habitTouch=_habitTouch; window._habitAction=_habitAction; }catch(e){}
 
 function _habitCandidate(){
-  const plan = loadStr('amv_plan') || 'free';
-  const rank = { free:0, pro:1, elite:2, ultra:3, team:2, custom:2 };
-  const mine = rank[plan] === undefined ? 0 : rank[plan];
+  const mine = _planRank();
   const h=_habitLog(); const now=Date.now();
   let best=null;
   for(const tab in HABIT_FEATURES){
     const f=HABIT_FEATURES[tab];
-    if((rank[f.plan]||0) <= mine) continue;              // already have it
+    if((PLAN_RANK[f.plan]||0) <= mine) continue;              // already have it
     const uses=(h[tab]||[]).filter(t=>now-t < HABIT_WINDOW_MS).length;
     if(uses < HABIT_MIN_OPENS) continue;
     if(!best || uses > best.uses) best={ tab, uses, ...f };
@@ -25035,7 +25066,6 @@ function _mcGoConnect(){ try{ S.settingsPane='integrations'; setTab('settings');
    browser is not a gate, and one that only exists on the server is a dead end
    the user hits with no explanation. */
 const CREW_REQUIRED_PLAN='pro';
-const CREW_JOBS_BY_PLAN={free:0,pro:5,elite:25,ultra:100};
 function _mcQuiet(){
   try{ const q = load('amv_auto_quiet'); return (q && Number.isInteger(q.from)) ? q : null; }catch(e){ return null; }
 }
@@ -25093,17 +25123,11 @@ function _mcQuietEndsAt(atMs, q){
   return atMs + 3600000;
 }
 
-function _planAllowsCrew(){
-  const plan=loadStr('amv_plan')||'free';
-  const need=PLAN_RANK[CREW_REQUIRED_PLAN]||1;
-  if(plan==='team') return true;
-  if(plan==='custom') return (typeof _customRank==='function'?_customRank():0)>=need;
-  return (PLAN_RANK[plan]||0)>=need;
-}
+function _planAllowsCrew(){ return _planRank() >= (PLAN_RANK[CREW_REQUIRED_PLAN]||1); }
 function _crewJobAllowance(){
   const plan=loadStr('amv_plan')||'free';
   if(plan==='team'||plan==='custom') return null;   // depends on seats or price
-  return CREW_JOBS_BY_PLAN[plan]||0;
+  return AUTO_MAX_BY_PLAN[plan]||0;
 }
 
 function cwToggle(id){
@@ -30726,7 +30750,7 @@ function renderView(){
    month. */
 function _planAllowsApex(p){
   if(p==='custom') return true;
-  const t=PLAN_TIERS[p==='team'?'pro':p]; return !!(t && t.models.indexOf('smart')>=0);
+  const t=PLAN_TIERS[p]; return !!(t && t.models.indexOf('smart')>=0);
 }
 function _usageShapeBand(){
   const plan=(typeof loadStr==='function' && loadStr('amv_plan')) || 'free';
@@ -33036,7 +33060,7 @@ try {
   } else {
     try{ console.error('AMV: checkOAuthCallback is missing - account connections cannot complete'); }catch(_){}
   }
-  try{ _setPlan(loadStr('amv_plan')||'free'); }catch(e){}
+  try{ _setPlan(loadStr('amv_plan')||'free', _planVia()); }catch(e){}
   // deferred: not needed for first interaction - run when idle
   _idle(()=>{ try{ _initReveal(); }catch(e){} });
   /* Where somebody is, asked as AMV loads rather than when Crew first opens,
@@ -44355,6 +44379,7 @@ const ACT_LABEL = {
      a subscription - and the person it belongs to finds out when their plan
      stops. The row says which way it went, below. */
   autorenew_changed:      ['Auto-renew changed', 'warn'],
+  plan_cancelled:         ['Subscription cancelled', 'warn'],
   refund_auto:            ['Refunded', 'warn'],
   purchase:               ['AMV bought something for you', 'warn'],
   /* The rest of what the server actually records. These were absent, so they
@@ -45981,13 +46006,13 @@ function _devSetEffort(v){
    than letting somebody choose it and quietly getting something else. The
    server clamps regardless - this is the courtesy, not the enforcement. */
 function _devCanRaiseEffort(){
-  try{ const p = loadStr('amv_plan') || 'free'; return p === 'elite' || p === 'ultra' || p === 'custom'; }catch(e){ return false; }
+  try{ return _planRank() >= PLAN_RANK.elite; }catch(e){ return false; }
 }
 /* Whether this plan may pick that step at all. */
 function _devEffortAllowed(v){
   const need = _DEV_EFFORT_PLAN[v];
   if(!need) return true;
-  if(need === 'Ultra'){ try{ return (loadStr('amv_plan') || '') === 'ultra'; }catch(e){ return false; } }
+  if(need === 'Ultra'){ try{ return _planRank() >= PLAN_RANK.ultra; }catch(e){ return false; } }
   return _devCanRaiseEffort();
 }
 try{ window._devApplyMode=_devApplyMode; window._devSetApplyMode=_devSetApplyMode;

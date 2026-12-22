@@ -17147,3 +17147,52 @@ DNS record was the verb. Every one of them passes "is there a translation?".
 **Rule:** before a one-word text is used in a new place, read what it already
 says in three languages. When the meaning differs, write a phrase that can only
 mean this ("Low priority", "Record type").
+
+## 731 (Dec 22) - a plan that is missing from one table is Free in that table
+
+The page keeps its own copy of what each plan allows, and falls back to Free for a
+name it does not know. Team and Family were never added to it. So everybody on
+them, the owner who pays included, saw Forge, Swift and Apex locked, was held to
+eight messages a minute, and had Auto pick only the small engines - while the
+server allowed all of it. A check compared the two tables, for the four plan
+names somebody had typed into the check.
+**Rule:** a list of plans, countries, roles or engines is compared against the
+place that decides it, never against names written in the test. A fallback for a
+name nobody expected is for names that cannot happen; when it can be reached by a
+paying customer it is a wrong answer with no error.
+
+## 732 (Dec 22) - ask what somebody has, not what their record says
+
+Somebody sitting in a paid team seat was told they were on Free, because the
+answer was read off their own account and a seat is not written there. Every
+request they sent was measured by the team's plan; only the screen was wrong, so
+nothing failed and nobody could have reported it as a bug - it looked like the
+seat did not work. Joining even said "your plan shows here as soon as AMV
+confirms it", for ever.
+**Rule:** one function decides which plan somebody is on, and whatever SHOWS a
+plan calls the same one. With it goes who pays: a price, a card and a Cancel
+button are shown to whoever is charged, and to nobody else. And nothing is sold to
+somebody whom it could not help.
+
+## 733 (Dec 22) - leaving works without anybody else's page
+
+"Cancel subscription" opened the payment company's page. Stripe's is not there
+until it is switched on, and PayPal's customers never had one; cancelling at PayPal
+itself ended the plan the same minute, though the screen and the Terms say it is
+kept to the end of what was paid for. A person who cannot leave asks their bank,
+and that costs more than the plan.
+**Rule:** cancelling is one press here, whatever it is paid with. Whoever takes the
+money is told to stop, what they answer is read, and only that is said. A plan
+ends on the day it is paid to. When the last payment failed it ends at once,
+because until the period is over the bank would go on being asked.
+
+## 734 (Dec 22) - a sentence on a money screen names only what is there
+
+Billing said "Recent transactions above is the full record, and anything bought is
+in Purchases": one had been renamed and the other was a screen that had gone. It
+said "we keep the last four digits so you can tell which card is on file", and AMV
+keeps none. It said "Started Dec 22" on any computer that was new that day. Each
+had been true, or nearly, when it was written.
+**Rule:** when a screen or a feature goes, search for every sentence that sends
+somebody to it. A sentence about what AMV stores is checked against the store. A
+date is shown only when whoever knows it said it.

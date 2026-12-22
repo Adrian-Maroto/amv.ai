@@ -455,25 +455,6 @@
   "ko": "언제든 해지할 수 있습니다. 변경은 일할 계산되어 차액만 냅니다.",
   "ta": "எப்போது வேண்டுமானாலும் ரத்துசெய்யலாம். மாற்றங்கள் விகிதாசாரமாகக் கணக்கிடப்படும், வித்தியாசத்தை மட்டும் செலுத்துவீர்கள்."
  },
- "Card details are held by our payment processor, never by AMV. We keep the last four digits so you can tell which card is on file.": {
-  "es": "Los datos de la tarjeta los guarda nuestro procesador de pagos, nunca AMV. Guardamos los cuatro últimos dígitos para que sepas qué tarjeta está registrada.",
-  "zh": "卡片信息由我们的支付服务商保管,AMV 绝不保存。我们只保留后四位,方便你识别所用的卡。",
-  "hi": "कार्ड की जानकारी हमारे भुगतान प्रोसेसर के पास रहती है, AMV के पास कभी नहीं। हम आख़िरी चार अंक रखते हैं ताकि आप जान सकें कौन-सा कार्ड जुड़ा है।",
-  "ar": "يحتفظ بمعالج الدفع لدينا بتفاصيل البطاقة، ولا يحتفظ بها AMV أبدًا. نحتفظ بآخر أربعة أرقام لتعرف البطاقة المسجّلة.",
-  "pt": "Os dados do cartão ficam com nosso processador de pagamentos, nunca com a AMV. Guardamos os quatro últimos dígitos para você saber qual cartão está cadastrado.",
-  "fr": "Les données de carte sont conservées par notre prestataire de paiement, jamais par AMV. Nous gardons les quatre derniers chiffres pour que vous sachiez quelle carte est enregistrée.",
-  "de": "Kartendaten liegen bei unserem Zahlungsdienstleister, nie bei AMV. Wir speichern die letzten vier Ziffern, damit Sie sehen, welche Karte hinterlegt ist.",
-  "ja": "カード情報は決済代行会社が保管し、AMVが持つことはありません。登録カードがわかるよう下4桁だけ保持します。",
-  "ru": "Данные карты хранит наш платёжный провайдер, а не AMV. Мы храним последние четыре цифры, чтобы вы видели, какая карта привязана.",
-  "id": "Detail kartu disimpan oleh pemroses pembayaran kami, tidak pernah oleh AMV. Kami menyimpan empat digit terakhir agar Anda tahu kartu mana yang terdaftar.",
-  "bn": "কার্ডের তথ্য রাখে আমাদের পেমেন্ট প্রসেসর, AMV কখনো নয়। কোন কার্ড যুক্ত আছে বোঝাতে আমরা শেষ চার অঙ্ক রাখি।",
-  "ur": "کارڈ کی تفصیلات ہمارے ادائیگی پروسیسر کے پاس رہتی ہیں، AMV کے پاس کبھی نہیں۔ ہم آخری چار ہندسے رکھتے ہیں تاکہ آپ جان سکیں کون سا کارڈ درج ہے۔",
-  "tr": "Kart bilgileri AMV’de değil, ödeme işlemcimizde tutulur. Hangi kartın kayıtlı olduğunu bilmeniz için son dört haneyi saklarız.",
-  "vi": "Thông tin thẻ do đơn vị xử lý thanh toán giữ, AMV không bao giờ giữ. Chúng tôi chỉ lưu bốn số cuối để bạn biết thẻ nào đang dùng.",
-  "it": "I dati della carta sono custoditi dal nostro processore di pagamento, mai da AMV. Conserviamo le ultime quattro cifre per farti capire quale carta è registrata.",
-  "ko": "카드 정보는 결제 대행사가 보관하며 AMV는 절대 보관하지 않습니다. 어떤 카드가 등록됐는지 알 수 있게 끝 네 자리만 저장합니다.",
-  "ta": "அட்டை விவரங்கள் எங்கள் பணம் செலுத்தும் செயலியிடம் இருக்கும், AMV-யிடம் ஒருபோதும் இல்லை. எந்த அட்டை பதிவில் உள்ளது என்று அறிய கடைசி நான்கு இலக்கங்களை மட்டும் வைத்திருக்கிறோம்."
- },
  "Career": {
   "es": "Carrera",
   "zh": "职业",

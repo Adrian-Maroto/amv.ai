@@ -665,7 +665,7 @@ try {
   } else {
     try{ console.error('AMV: checkOAuthCallback is missing - account connections cannot complete'); }catch(_){}
   }
-  try{ _setPlan(loadStr('amv_plan')||'free'); }catch(e){}
+  try{ _setPlan(loadStr('amv_plan')||'free', _planVia()); }catch(e){}
   // deferred: not needed for first interaction - run when idle
   _idle(()=>{ try{ _initReveal(); }catch(e){} });
   /* Where somebody is, asked as AMV loads rather than when Crew first opens,

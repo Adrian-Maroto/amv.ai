@@ -202,7 +202,7 @@ section('A payment nobody told AMV about is found, and is the whole of it');
   await W.stripeAutoRenew(post('/v1/stripe/auto-renew', { on: false }), env); ok(S.subs.sub_lost.off === true, 'so auto-renew can be turned off', S.subs.sub_lost.off);
   fresh(); S.paypal.subs = { 'I-LOST': { id: 'I-LOST', status: 'ACTIVE', create_time: new Date().toISOString() } }; await W._pendStart(env, 'I-LOST', { provider: 'paypal', email: ME, plan: 'pro' });
   clock.mins(20); await W.reconcilePayments(env); ok((await ent()).plan === 'pro' && (await ent()).subId === 'I-LOST', 'the same at PayPal', await ent());
-  await paypal('BILLING.SUBSCRIPTION.CANCELLED', 'I-LOST', 'pro'); ok(await inForce() === 'free', 'and ending it there ends it here', await inForce());
+  await paypal('BILLING.SUBSCRIPTION.CANCELLED', 'I-LOST', 'pro'); const said = [await inForce(), (await ent()).autoRenew]; clock.days(32); ok(said.join() === 'pro,false' && await inForce() === 'free', 'and ending it there ends it here, on the day it is paid to', [said, await inForce()]);
 }
 
 section('A pack is worth what was sold, whatever the total says');

@@ -112,7 +112,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass = { day, cursor: null, paid: 0, stale: [], staleCount: 0 };
     }
     let read = 0;
-    const unsettled = [];
+    const unsettled = [], ended = [];
     /* Within the storage calls one run may make (_opsPerRun, Build 16 audit
        OPS-07): a record read is one call, and a fifth is left for the claims,
        the pass and what the decision writes. The pass carries on next tick. */
@@ -131,6 +131,7 @@ async function runRenewalSweep(env, now = Date.now()) {
         const e = row.value || {};
         /* A change of plan whose old half is still open (50a-plan-change.js). */
         if (unsettled.length < 10 && _planLeftWaiting(e, now - 3600000)) unsettled.push(row.id);
+        if (_paidOut(e)) { if (ended.length < 200) ended.push(row.id); continue; }      // cancelled, and its day has come: not a payment that failed
         if (_planPriceUSD(e.plan, e.custom) <= 0) continue;   // nothing is being paid for
         /* Comped, negotiated and owner accounts are granted by a person, not by a
            subscription, so there is no renewal to wait for and never will be. */
@@ -157,6 +158,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       if (!pg.next) break;
     }
     for (const em of unsettled) await _settlePlanLeft(env, em);
+    for (const em of ended) await setEntitlement(env, em, 'free', { source: 'paid_out', canceled: true });
     if (pass.cursor) {
       await env.AMV_KV.put('renewsweep:pass', JSON.stringify(pass), { expirationTtl: 7 * 86400 });
       return { ran: true, partial: true, paid: pass.paid, stale: pass.staleCount, truncated: false };
@@ -245,9 +247,16 @@ async function getEntitlement(request, env) {
   const ent0 = (await DB.get(env, 'ent', user.email)) || { plan: 'free' };
   if (ent0.refPending) { try { converted = await _referralMaybeConvert(env, user.email); } catch (e) { /* a count for the owner's figures: never decides access or money */ } }
   const ent = converted ? ((await DB.get(env, 'ent', user.email)) || { plan: 'free' }) : ent0;
-  // The effective plan is what the client must reflect; `sold` and `billing`
-  // explain a mismatch so the app can ask them to fix their card.
-  const shown = Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' });
+  /* THE PLAN THIS PERSON IS ON, which is not always one they bought (Dec 22).
+     Somebody sitting in a team's paid seat was told their own record's plan -
+     Free - so their screen offered them upgrades and locked the engines the seat
+     includes, while the server gave them the team's. It is the plan every request
+     is measured by (_billingSubjectOf), with who pays for it (`via`: '' is
+     themselves) and what they still pay for on their own (`own`). `sold`,
+     `billing` and `renewal` are about that last one. */
+  const on = await _billingSubjectOf(env, user.email, ent);
+  const via = on.subject === user.email || on.subject === 'family:' + user.email || on.teamRole === 'owner' ? '' : on.subject.split(':')[0];
+  const shown = Object.assign({}, ent, { plan: on.plan, via, own: _planOf(ent), sold: ent.plan || 'free' });
   delete shown.planLeft;                          // the server's own notes on an old plan
   return json({ ok: true, entitlement: shown,
                 billing: _billingState(ent),
@@ -290,7 +299,7 @@ async function stripeCheckout(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
-  { const closed = _familyClosed(user, plan); if (closed) return closed; }
+  { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if (no) return no; }
   /* Anything that is not the word "year" is a month. A cycle arriving from a
      browser decides only WHICH configured price is used, never an amount, so
      the worst a bad value can do is sell the monthly plan. */

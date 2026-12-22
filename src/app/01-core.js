@@ -1798,6 +1798,8 @@ const AMV_API = {
   async calFeedAdd(url,label){ const r=await this._fetch('/v1/cal/feeds/add',{method:'POST',body:JSON.stringify({url,label})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not add that calendar.')),{code:d.code}); return d; },
   async calFeedRemove(id){ const r=await this._fetch('/v1/cal/feeds/remove',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not remove that calendar.')),{code:d.code}); return d; },
   async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your week.')),{code:d.code}); return d; },
+  /* Ends what this account pays for, whoever takes the payment (50c-cancelling.js). */
+  async cancelPlan(){ const r=await this._fetch('/v1/billing/cancel',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw Object.assign(new Error(_refusalText(d)),{code:d.code}); return d; },
   async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'Could not open billing.')); return d.url; },
 };
 window.AMV_API = AMV_API;

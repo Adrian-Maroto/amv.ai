@@ -252,7 +252,7 @@ function _renderTeamManageNow(vc, team){
         T('You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.'),
         T('Leave team'))) return;
     const btn=$('team-leave'); if(btn) btn.disabled=true;
-    try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); }
+    try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); syncEntitlement(); }
     catch(e){ if(btn) btn.disabled=false; toast(e.message||T('That did not work. Try again.'),'error',6000); }
   });
   /* Who is here now: a dot on their own row, and the words for whoever cannot see it. */
@@ -727,9 +727,9 @@ window._teamJoinLinkAsk = async function(token){
         /* The page's own idea of the team, as an invitation's join sets it. */
         if(joined.team) AMVTeam._cache = joined.team;
         try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
-        const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
+        const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? _planName(v.plan) : '';
         h.textContent = T('Welcome to {0}').replace('{0}', name);
-        p.textContent = planNow ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow)
+        p.textContent = planNow ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow) + _planTwiceSay()
                                 : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
         const go = mk('button', 'btn bp', T('Go to AMV')); go.type = 'button'; go.id = 'tjl-go';
         go.addEventListener('click', () => { closeOvr(); try{ setTab('chat'); }catch(e){} });
@@ -1065,10 +1065,10 @@ window._teamInviteAsk = async function(token){
          Dec 11). The plan is named only when the server's entitlement says
          so after this join; otherwise it says it will show once confirmed. */
       try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
-      const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
+      const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? _planName(v.plan) : '';
       h.textContent = T('Welcome to {0}').replace('{0}', name);
       p.textContent = planNow
-        ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow)
+        ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow) + _planTwiceSay()
         : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
       const goAmv = mk('button', 'btn bp', T('Go to AMV')); goAmv.type = 'button'; goAmv.id = 'ti-go';
       goAmv.addEventListener('click', () => { closeOvr(); try{ setTab('chat'); }catch(e){} });

@@ -100,9 +100,11 @@ section('The reads that were fixed still refuse to fabricate');
     const f = fns.find(x => x.name === n && NETWORK.test(x.body));
     ok(!!f, n + ' is present and reads over the network', !!f);
     if(!f) return;
-    ok(/throw new Error\(/.test(f.body),
+    ok(/throw (?:new Error|this\._no)\(/.test(f.body),
        n + ' throws rather than answering with an empty result', n);
   });
+  /* The team's refusals are made in one place, which has to make an error. */
+  ok(/_no\(d,say\)\{ const e=new Error\(/.test(bundle), 'and what the team screen throws is an error', 1);
 }
 
 section('And a genuinely local read is left alone');

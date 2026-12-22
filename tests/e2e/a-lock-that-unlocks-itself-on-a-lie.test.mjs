@@ -67,7 +67,7 @@ try {
     ok(/billing cycle|next month/i.test(st.notice),
        'it repeats what the server actually said instead', st.notice);
     ok(st.disabled === true, 'the composer is closed');
-    ok(/billing period/i.test(st.ph), 'and says why, rather than counting', st.ph);
+    ok(/out of usage/i.test(st.ph) && !/reset|\d/.test(st.ph), 'and says why, rather than counting', st.ph);
   }
 
   section('And it does not let itself back in');

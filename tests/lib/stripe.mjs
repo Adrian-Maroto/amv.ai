@@ -123,7 +123,12 @@ export function strictStripe() {
       if (g) return S.paypal.subs && S.paypal.subs[g[1]] ? J(S.paypal.subs[g[1]]) : J({}, 404);
       const c = /^\/v1\/billing\/subscriptions\/([^/]+)\/cancel$/.exec(u.pathname);
       if (!c) return J({}, 404);
-      if (S.paypal.cancel === 204) S.paypal.ended.push(c[1]);
+      /* Over is over: PayPal answers 422 to a second cancellation, and the next
+         payment's date goes with the subscription. */
+      const rec = S.paypal.subs && S.paypal.subs[c[1]]; if (S.paypal.lose === 'before') throw new TypeError('network lost');
+      if (rec && rec.status === 'CANCELLED') return J({ name: 'UNPROCESSABLE_ENTITY' }, 422);
+      if (S.paypal.cancel === 204) { S.paypal.ended.push(c[1]); if (rec) { rec.status = 'CANCELLED'; if (rec.billing_info) delete rec.billing_info.next_billing_time; } }
+      if (S.paypal.lose === 'after') throw new TypeError('network lost');
       return J(S.paypal.cancel === 204 ? null : {}, S.paypal.cancel);
     }
     if (u.host !== 'api.stripe.com') return J({});

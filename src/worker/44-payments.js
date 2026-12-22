@@ -83,6 +83,19 @@ function _familyClosed(user, plan) {
   return json({ error: 'The Family plan is no longer open to new members. Families already on it keep it. Nothing has been charged.',
                 code: 'plan_retired' }, 410);
 }
+/* A PLAN THAT WOULD BE PAID FOR AND NEVER USED (Dec 22). Whoever has a seat in a
+   team, or a place in a family, is measured by that plan for as long as their own
+   ranks no higher (_billingSubjectOf) - so buying one would cost them every month
+   and change nothing. Refused by all three ways a plan is sold, before anything
+   is charged, with what to do instead. */
+function _seatCovers(user, plan) {
+  const from = String((user && user.billingSubject) || ''), p = String(plan || '').toLowerCase();
+  const seat = from.startsWith('team:') && user.teamRole !== 'owner', family = from.startsWith('family:') && from !== 'family:' + user.email;
+  if (!(seat || family) || !SELLABLE_PLANS.has(p) || _planRankOf(p) > _planRankOf(user.plan, user.customCfg)) return null;
+  return json({ error: seat ? 'Your seat in the team would be used instead of this plan, so you would be paying for something you could not use. To buy it for yourself, leave the team first.'
+      : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family group first.',
+    code: 'covered' }, 409);
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own
@@ -96,7 +109,7 @@ function _planUnsellable(plan, cycle) {
   }
   if (!SELLABLE_PLANS.has(p)) return json({ error: 'unknown plan', code: 'unknown_plan' }, 400);
   if (p === 'team')
-    return json({ error: 'Teams checkout is not switched on yet. Set STRIPE_PRICE_TEAM_SEAT to a per-seat recurring price and it starts working with no other change.',
+    return json({ error: 'Team checkout is not switched on yet. Set STRIPE_PRICE_TEAM_SEAT to a per-seat recurring price and it starts working with no other change.',
                   code: 'not_configured' }, 503);
   /* 503, not 400. The request was fine; the deployment is not finished. A 400
      tells the browser the customer sent something wrong, which is the same

@@ -82,7 +82,8 @@ section('Accept joins, congratulates, and names the plan the server confirmed');
     try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true }); Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true }); } catch (e) {}
     const f0 = AMV_API._fetch;
     AMV_API._fetch = async (path, init) => path === '/v1/entitlement'
-      ? new Response(JSON.stringify({ ok: true, entitlement: { plan: 'elite' } }), { status: 200 }) : f0(path, init);
+      ? new Response(JSON.stringify({ ok: true, entitlement: window.__ent }), { status: 200 }) : f0(path, init);
+    window.__ent = { plan: 'elite', via: 'team', own: 'free' };
     _checkTeamInvite();
   });
   await page.waitForSelector('#ti-yes', { timeout: 5000 });
@@ -90,9 +91,16 @@ section('Accept joins, congratulates, and names the plan the server confirmed');
   await page.waitForSelector('#ti-go', { timeout: 5000 });
   const r = await page.evaluate(() => ({ calls: window.__calls.slice(), h: document.getElementById('ti-t').textContent, p: document.querySelector('.ti-ob .ob-sub').textContent }));
   ok(r.calls.includes('join:tok2'), 'joined', r.calls);
-  ok(r.h === 'Welcome to Acme' && /Congratulations - you are in\. Your account is now on Elite, through the team\./.test(r.p), 'congratulations, with the plan the server now has', r);
+  ok(r.h === 'Welcome to Acme' && /Congratulations - you are in\. Your account is now on Elite, through the team\.$/.test(r.p), 'congratulations, with the plan the server now has', r);
   await page.click('#ti-go');
   ok(await page.evaluate(() => S.tab === 'chat' && !document.getElementById('ti-t')), 'Go to AMV closes it and opens AMV');
+  /* Whoever had a plan of their own goes on paying for it, and it is not used
+     while they have the seat (Dec 22). It is said the moment that starts. */
+  await page.evaluate(() => { window.__ent = { plan: 'team', via: 'team', own: 'pro' }; saveStr('amv_pending_invite', 'tok3'); _checkTeamInvite(); });
+  await page.waitForSelector('#ti-yes', { timeout: 5000 }); await page.click('#ti-yes'); await page.waitForSelector('#ti-go', { timeout: 5000 });
+  const own = await page.evaluate(() => document.querySelector('.ti-ob .ob-sub').textContent);
+  ok(/now on Team, through the team\. You also pay for Pro yourself, but it is not used while you have this plan\. You can cancel it in Billing\.$/.test(own), 'somebody who pays for a plan of their own is told it is not used now', own);
+  await page.click('#ti-go');
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

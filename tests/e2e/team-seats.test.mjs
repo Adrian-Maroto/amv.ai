@@ -431,22 +431,24 @@ section('A paying customer can reach their own billing');
     S.tab = 'billing'; setTab('billing');
     const btn = document.getElementById('bill-cancel');
     if (!btn) return { there: false };
-    let openedPortal = false;
-    window.AMV_API.portal = async () => { openedPortal = true; return 'https://billing.test/x'; };
-    const realOpen = window.open; window.open = () => {};
-    btn.click();
-    await new Promise(r => setTimeout(r, 60));
-    window.open = realOpen;
-    return { there: true, openedPortal, plan: loadStr('amv_plan'),
-             say: (document.getElementById('bill-cancel-say') || {}).textContent || '' };
+    let portal = 0, told = 0; const f0 = AMV_API._fetch;
+    window.AMV_API.portal = async () => { portal++; return 'https://billing.test/x'; };
+    AMV_API._fetch = async (p, o) => { if (p === '/v1/billing/cancel') { told++; return new Response(JSON.stringify({ ok: true, ended: false, renewal: { autoRenew: false, renewsAt: Date.UTC(2027, 0, 5, 12), cycle: 'month', manageable: true } }), { status: 200 }); } return f0.call(AMV_API, p, o); };
+    btn.click(); await new Promise(r => setTimeout(r, 120));
+    const asked = document.getElementById('ovr').textContent, before = told;
+    [...document.querySelectorAll('#ovr button')].find(b => /cancel plan/i.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 400));
+    AMV_API._fetch = f0; S.renewal = null;
+    return { there: true, portal, before, told, asked, plan: loadStr('amv_plan'), again: !!document.getElementById('bill-cancel'), say: (document.querySelector('.bill-leave-s') || {}).textContent || '' };
   });
   ok(cancel.there, 'there is a cancel control at all');
   ok(cancel.plan === 'pro',
      'clicking it does NOT quietly flip the local plan while the card keeps being charged', cancel.plan);
-  ok(cancel.openedPortal,
-     'it goes to the processor, the only place a subscription actually ends', cancel);
-  ok(/nothing has changed yet/i.test(cancel.say),
-     'and it says plainly that nothing has been cancelled yet', cancel.say);
+  /* It opened the payment company's page until Dec 22 - which is not there until
+     somebody switches it on, and never was for PayPal. */
+  ok(cancel.before === 0 && /Nothing more will be charged/.test(cancel.asked) && cancel.told === 1 && cancel.portal === 0,
+     'it asks once, then whoever takes the payment is told - here, with no other window', cancel);
+  ok(/^Cancelled\. You keep Pro until Jan 5, 2027, and nothing more will be charged\.$/.test(cancel.say) && !cancel.again,
+     'and it says what the server read back, with nothing left to press', cancel);
 
   const free = await page.evaluate(() => {
     saveStr('amv_plan', 'free'); S.plan = 'free';

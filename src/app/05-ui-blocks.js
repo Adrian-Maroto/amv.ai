@@ -4020,12 +4020,12 @@ function renderChatMsgs() {
       const plan=(loadStr('amv_plan')||'free');
       /* The key and the label come off the same rung, so the button cannot end
          up named after one plan and wired to another. */
-      const nextKey=plan==='free'?'pro':plan==='pro'?'elite':'ultra';
-      const nextPlan=(typeof PLANS!=='undefined'&&PLANS[nextKey]&&PLANS[nextKey].name)||'Pro';
+      const nextKey=plan==='free'?'pro':_planRank(plan)===1?'elite':'ultra';
+      const nextPlan=_planName(nextKey);
       /* A paid plan can also buy extra usage, here, at the moment it is needed.
          The top plan has nothing to upgrade to, so it is offered only that. */
       const paidPlan = plan!=='free';
-      const topPlan = plan==='ultra' || plan==='custom' || plan==='team';
+      const topPlan = _planTop(), via = _planVia();
       /* THREE THINGS THIS CARD USED TO GET WRONG, ALL AT ONCE.
 
          It always drew a countdown, falling back to `Date.now()` when no reset
@@ -4039,18 +4039,22 @@ function renderChatMsgs() {
          for this and was being discarded. */
       const isFamily = m._quotaCode === 'family_cap';
       const when = +m._resetAt || 0;
+      /* Whoever is in a seat is told whose allowance it is: a plan of their own
+         is not what ran out. */
       const whenTxt = when > Date.now()
-        ? 'Your usage resets in <b class="quota-reset-live">' + escH(_fmtResetIn(when - Date.now())) + '</b>. '
-        : (m._quotaMsg ? escH(m._quotaMsg) + ' ' : '');
+        ? (via && m._quotaCode === 'quota_month' ? escH(T(via === 'team' ? 'Your team has used its whole allowance. Its owner can add more.' : 'Your family has used its whole allowance.')) + ' ' : '')
+          + _resetsHTML(when, 'Your usage resets in {0}.', 'Your usage resets on {0}.') + ' '
+        : (m._quotaMsg ? escH(T(m._quotaMsg)) + ' ' : '');
       content='<div class="quota-card"><div class="quota-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>'+
         '<div class="quota-body"><b>'+escH(T('You’re out of usage for now.'))+'</b>'+
         (isFamily
-          ? '<span>'+whenTxt+'Whoever manages your family can raise this limit - a bigger plan will not lift it.</span>'+
-            '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">Got it</button></div>'
-          : '<span>'+whenTxt+(m._creditShort?'Your extra usage balance does not cover this message. ':'')
+          /* The server's own sentence already says who can raise it. */
+          ? '<span>'+(when<=Date.now()&&m._quotaMsg?whenTxt:whenTxt+escH(T('Whoever manages your family can raise this limit. A bigger plan will not lift it.')))+'</span>'+
+            '<div class="quota-actions"><button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T('Got it'))+'</button></div>'
+          : '<span>'+whenTxt+(m._creditShort?escH(T('Your extra usage balance does not cover this message.'))+' ':'')
               +(m._creditHeld==='stop'?escH(T('You have extra usage, but it is set never to be used. You can change that in Plan & billing.'))+' ':'')
-              +(topPlan?'Add extra usage to keep going right now.':paidPlan?'Upgrade to '+nextPlan+' for much higher limits, or add extra usage, and keep going right now.':'Upgrade to '+nextPlan+' for much higher limits and keep going right now.')+'</span>'+
-            '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">Upgrade to '+nextPlan+'</button>')+
+              +escH(T(topPlan?'Add extra usage to keep going right now.':paidPlan?'Upgrade to {0} for much higher limits, or add extra usage, and keep going right now.':'Upgrade to {0} for much higher limits and keep going right now.').replace('{0}',()=>nextPlan))+'</span>'+
+            '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">'+escH(T('Upgrade to {0}').replace('{0}',()=>nextPlan))+'</button>')+
             (m._creditHeld==='ask'?'<button class="quota-upgrade quota-credit" data-action="credit-use" data-idx="'+i+'">'+escH(T('Use extra usage'))+'</button>'
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
             (m._quotaCode!=='quota_top_week' && !quotaLocked() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
@@ -5085,10 +5089,10 @@ function _teamPlanBanner(inApp){
   const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up Teams \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up Teams \u2192</button>';
+    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
+    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
   return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Teams \u00b7 $'+P.price+' per person / mo</div>'+
+    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
       '<div class="cpb-t">Working with other people?</div>'+
       '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
         'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
@@ -5443,7 +5447,7 @@ function _usageResetWords(at){
   const ms = (+at || 0) - Date.now();
   if(!(+at) ) return '';
   if(ms < 86400000) return T('Resets in {0}').replace('{0}', _fmtResetIn(Math.max(0, ms)));
-  try{ return T('Resets {0}').replace('{0}', new Date(+at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })); }catch(e){ return ''; }
+  try{ return T('Resets {0}').replace('{0}', new Date(+at).toLocaleDateString(_pageLang(), { weekday: 'short', month: 'short', day: 'numeric' })); }catch(e){ return ''; }
 }
 function _renderSbUsage(){
   const el=$('sb-usage'); if(!el) return;
@@ -5463,7 +5467,7 @@ function _renderSbUsage(){
       '<div class="sb-usage-top"><span>'+escH(m.label)+'</span><span class="sb-usage-pct">'+m.pct+'%</span></div>'+
       '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':near?'var(--gold)':'var(--accent)')+'"></div></div>'+
       '<div class="sb-usage-reset">'+escH(_usageResetWords(m.at))+'</div>'+
-      (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
+      (near&&plan!=='ultra'&&!_planVia() ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
     const up=el.querySelector('[data-sb-upgrade]');
     if(up) up.addEventListener('click',()=>{ setTab('plans'); });
     return;

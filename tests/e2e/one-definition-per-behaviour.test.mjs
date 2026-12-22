@@ -53,8 +53,6 @@ const ALLOWED = [
     match: /AMVConnectors\.register/ },
   { why: 'copy-to-clipboard then confirm on the button: two lines of wiring, no logic to drift',
     match: /_copyText\(/ },
-  { why: 'the same toast-on-failure wiring around two different actions',
-    match: /toast\(e\.message/ },
 ];
 
 const seen = new Map();

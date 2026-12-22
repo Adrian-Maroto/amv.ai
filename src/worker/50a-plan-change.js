@@ -213,11 +213,14 @@ async function _planLeftMove(env, email, sub, to) {
 async function planLeft(request, env) {
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
-  const none = (why) => json({ ok: true, credit: null, why });
-  if (user.teamId && user.teamRole !== 'owner' && String(user.billingSubject || '').startsWith('team:')) return none('team_member');
+  /* How many people are on this plan with them: the others lose it when it ends. */
+  const team = user.teamId && user.teamRole === 'owner' ? await DB.get(env, 'team', user.teamId) : null;
+  const people = team ? (team.members || []).length : 1;
+  const none = (why) => json({ ok: true, credit: null, why, people });
   const ent = (await DB.get(env, 'ent', user.email)) || {};
   const subId = String(ent.subId || '');
-  if (!subId || !(_planPriceUSD(_planOf(ent), ent.custom) > 0)) return none('no_plan');
+  /* A seat-holder may be paying for a plan of their own as well. */
+  if (!subId || !(_planPriceUSD(_planOf(ent), ent.custom) > 0)) return none(user.teamId && user.teamRole !== 'owner' ? 'team_member' : 'no_plan');
   if (ent.lastEventSrc === 'paypal') return none('paypal');
   if (!env.STRIPE_SECRET_KEY) return none('needs_service');
   const blocked = await guardAction(env, `planleft:${user.email}`, 20, 200, 'plan quotes');

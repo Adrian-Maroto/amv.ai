@@ -1331,8 +1331,8 @@ try{ window._billRefundFill = _billRefundFill; }catch(e){}
 
    It says that instead. Nothing is lost: there was never any information
    here, only arithmetic on a price. */
-function _invoiceTableHTML(plan, P, sinceDate){
-  if(plan==='free') return '<div class="bill-inv-empty">No invoices yet. Your first payment will show up here.</div>';
+function _invoiceTableHTML(plan){
+  if(plan==='free') return '<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>';
   return '<div class="bill-inv-empty">'+escH(T('Invoices come from the payment processor, and this deployment is not '+
     'connected to one - so there is nothing to show and nothing has been charged. Connect a backend and every '+
     'real invoice appears here, with its number, amount and a PDF.'))+'</div>';
@@ -1340,49 +1340,25 @@ function _invoiceTableHTML(plan, P, sinceDate){
 try{ window._invoiceTableHTML=_invoiceTableHTML; }catch(e){}
 
 
-/* WHAT THIS LIST ACTUALLY IS, WHICH IS NOT WHAT IT SAID.
+/* WHAT THIS LIST IS, AND WHEN IT IS THERE.
 
-   `amv_txns` is written to localStorage and appears in neither `_SYNC_KEYS`
-   nor `_SYNC_EXTRA`, so it never leaves the browser that made the purchase.
-   The heading said "Every payment you've made on AMV". On a second device, in
-   a private window, or after clearing site data, that same heading sat above a
-   list containing none of them - and because the function returned '' when the
-   list was empty, the section did not appear at all. Somebody who paid on a
-   laptop and opened Billing on their phone to check a charge found no
-   transactions section on the screen, with nothing saying why.
+   `amv_txns` is in localStorage and in neither `_SYNC_KEYS` nor `_SYNC_EXTRA`, so
+   it never leaves the browser that made the purchase. It once called itself
+   "every payment you've made"; it says where the record comes from instead.
 
-   Two changes. It says where the record comes from, so "I do not see my
-   purchase" has an answer on the screen instead of being a support ticket. And
-   an empty list on a connected account says so and points at the invoice list
-   above, which IS the authoritative record of subscription payments, rather
-   than vanishing. */
+   Its only writer was the marketplace, which was retired in November. An empty
+   one went on telling everybody that "Recent transactions above is the full
+   record, and anything bought is in Purchases" - a heading renamed since, and a
+   screen that is gone (Dec 22). What is paid for AMV is in the invoices above, on
+   every device, from the processor. So this is shown to whoever has something in
+   it, and to nobody else. */
 function _billingTxnsHTML(){
   const txns=(typeof _loadTxns==='function')?_loadTxns():[];
-  const live=!!(window.AMV_API&&AMV_API.live);
-  /* SHORTER, NOT GONE - AND DELETING IT WAS A MISTAKE WORTH RECORDING.
-
-     I took this out as a section whose only content was an excuse for its own
-     existence. It is not. It is what somebody sees ON THEIR PHONE AFTER PAYING
-     ON A LAPTOP, and it used to be absent: they found no record of the money
-     they had just spent and nothing telling them where to look. That is the
-     defect this block was written for, and hiding it again brings it straight
-     back.
-
-     So it stays and says the same four things - the record is local, another
-     device will not be here, Recent transactions above is the real one, bought items are
-     in Purchases - in one sentence instead of sixty words. The complaint was
-     that this page reads as a wall of text, and that is answered by saying it
-     shorter, not by not saying it. */
-  if(!txns.length){
-    if(!live) return '';
-    return '<div class="ss2 bill-txns"><h3>Payments recorded on this device</h3>'+
-      '<p class="bill-txns-sub">Nothing in this browser yet. Paid on another device? '+
-      'It will not be here - Recent transactions above is the full record, and anything bought is in Purchases.</p></div>';
-  }
+  if(!txns.length) return '';
   const money=n=>'$'+(Number(n)||0).toFixed(2);
   return '<div class="ss2 bill-txns"><h3>Payments recorded on this device</h3>'+
     '<p class="bill-txns-sub">Kept in this browser, so a purchase made on another device will not be here. '+
-    'Recent transactions above is the full record of your subscription payments. Only you can see this.</p>'+
+    'The invoices above are the full record of what you pay for your plan. Only you can see this.</p>'+
     '<div class="bill-txn-list">'+txns.slice(0,60).map(t=>{
       let d=''; try{ d=new Date(t.ts).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){}
       const kind=t.type==='subscription'?'Subscription':t.type==='marketplace'?'Marketplace':'Payment';
@@ -1398,7 +1374,7 @@ function _billingTxnsHTML(){
         :t.status==='pending'?'<span class="bill-txn-st pending">Pending</span>'
         :t.status==='refunded'?'<span class="bill-txn-st refunded">Refunded</span>'
         :'<span class="bill-txn-st paid">Paid</span>';
-      const note=stale?'<div class="bill-txn-note">Checkout was opened but never confirmed here. If it went through, the item is in your Purchases - nothing is charged twice.</div>':'';
+      const note=stale?'<div class="bill-txn-note">Checkout was opened but never confirmed here. Your bank has the last word on whether it went through.</div>':'';
       return '<div class="bill-txn-row"><div class="bill-txn-b"><div class="bill-txn-t">'+escH(t.title||kind)+'</div><div class="bill-txn-m">'+kind+' · '+escH(d)+'</div>'+note+'</div><div class="bill-txn-amt">'+money(t.amount)+'</div>'+st+'</div>';
     }).join('')+'</div></div>';
 }
@@ -1425,13 +1401,10 @@ function renderBillingView(targetEl){
     customSummary=_customPlanSummary(price);
     P={name:'Custom',price:price,allowance:'',blurb:'Your custom plan - '+_num(customSummary.monthlyTokens)+' tokens/mo of usage'};
   }
-  const since=loadStr('amv_plan_since');
-  const sinceDate=since?new Date(parseInt(since,10)):null;
   /* A RENEWAL DATE IS A FACT ABOUT A SUBSCRIPTION, NOT ARITHMETIC ON A DEVICE.
 
-     This was `sinceDate + 30 days`: the day THIS browser happened to record a
-     payment, plus a month. It is wrong on a second device (which has no
-     `amv_plan_since` at all), wrong after any plan change, wrong by a day in
+     This was the day THIS browser happened to record a payment, plus a month.
+     It is wrong on a second device, wrong after any plan change, wrong by a day in
      half the months of the year, and - now that a plan can be bought by the
      year - wrong by eleven months for anybody who chose Yearly.
 
@@ -1441,18 +1414,22 @@ function renderBillingView(targetEl){
      not known. */
   const rn=(typeof S!=='undefined' && S.renewal && typeof S.renewal==='object') ? S.renewal : null;
   const nextDate=(rn && +rn.renewsAt) ? new Date(+rn.renewsAt) : null;
-  const fmt=(d)=>d?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'-';
-  const ic={free:'⚡',pro:'✦',elite:'★',ultra:'◆',custom:'⚙'}[plan]||'⚡';
+  const fmt=(d)=>d?d.toLocaleDateString(_pageLang(),{year:'numeric',month:'short',day:'numeric'}):'-';
+  /* WHOSE PLAN THIS IS (Dec 22). A seat in a team or a family comes with a plan
+     its holder does not pay for: no price, no card, nothing to cancel. Whoever
+     had a plan of their own when they joined goes on paying for it, and that is
+     said, because it is the one charge here they may not want. And a plan that
+     has fallen to Free after a failed payment is still being tried at the bank:
+     it is there to be cancelled until that stops. */
+  const B=S.bill||{}, via=_planVia(), sold=(k)=>PLANS[k]&&k!=='free'?k:'';
+  const own=via?sold(B.own):plan!=='free'?plan:/^(past_due|lapsed)$/.test(B.state)?sold(B.sold):'';
+  const ownName=own?T((own===plan?P:PLANS[own]).name):'', late=!!own&&/^(past_due|lapsed)$/.test(B.state), ending=!!own&&!!rn&&rn.autoRenew===false&&!!nextDate, byPaypal=B.by==='paypal';
   const email=(S.user&&S.user.email)||'-';
-  /* Teams is priced per seat, so it is not a step on this ladder - it has no
-     single price to put on a button, and buying it means choosing how many
-     people are on it. Excluded here and sold from its own screen, exactly as
-     Custom is. Listing it with "$20/mo" on it would be a lie the moment anybody
-     clicked it. */
-  const LADDER=k=>k!=='custom'&&k!=='team';
-  const upTargets=Object.keys(PLANS).filter(k=>LADDER(k)&&PLAN_RANK[k]>PLAN_RANK[plan]);
-  const downTargets=Object.keys(PLANS).filter(k=>LADDER(k)&&PLAN_RANK[k]<PLAN_RANK[plan]);
-
+  /* WHAT IS PAID, NOT WHAT IS LISTED (Dec 22). A team's owner read "$20 per person
+     / month" and had to multiply; whoever pays by the year read the month's price. */
+  const seats=own==='team'?B.seats||0:0, yearly=!!rn&&rn.cycle==='year', q=plan==='free'||plan==='custom'?null:_planQuote(plan,yearly?'year':'month');
+  const round=(t)=>t.replace(/[.,]00(?!\d)/,'');
+  const pays=yearly?(q?[round(_quoteText(q,0,seats||1)),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[round(_seatCost(seats)),T('/ month')]:[q?round(_quoteText(q)):'$'+P.price,T(plan==='team'?'per person / month':'/ month')];
   /* YOUR USAGE, ITS OWN CARD (Nov 23). The owner: "billing - your plan, your
      usage, your payment, and then See plans". The figures the plan allows,
      how much of this window is used and when it resets, extra usage - and a
@@ -1526,11 +1503,10 @@ function renderBillingView(targetEl){
          figures on a custom plan - is still here. What is gone is the second
          copy of the first three rows and the heading over it.
 
-         A DATE NOBODY HAS IS NOT A DASH. `amv_plan_since` is written by the
-         browser that took the payment, so opening billing on a second device
-         showed "Started -" and "Renews -" to a paying customer, which reads as
-         a broken page rather than as a fact this device does not hold. It says
-         what is true instead, and points at the one place that does know. */
+         A DATE NOBODY HAS IS NOT SHOWN. "Started" was the day THIS browser first
+         saw the plan, so a second computer said a plan paid for since October had
+         started today (gone Dec 22). The processor knows when; its invoices are
+         listed below, each with its day. */
       '<div class="ss2 bill-sum">'+
         /* The heading stays. Merging the two sections took it away with the
            second one, and a suite that pins the READING ORDER of this page -
@@ -1548,21 +1524,24 @@ function renderBillingView(targetEl){
              price rendered the same word again on the same line - the exact
              duplication this page was rebuilt to remove, reintroduced at one
              word. A free plan has no price to state, so it states none. */
-          (plan==='free'?'':'<div class="bill-sum-p">$'+P.price+' <span>/ month</span></div>')+
+          (plan==='free'||via?'':'<div class="bill-sum-p">'+escH(pays[0])+' <span>'+escH(pays[1])+'</span></div>')+
           /* The way to another plan sits beside the one you are on, as it does
              in every billing screen people already know. */
         '</div>'+
         '<div class="bill-sum-sub">'+
-          '<span class="bill-dot'+(plan==='free'?' free':'')+'"></span>'+
-          (plan==='free'
-            ? 'You are not paying for anything. Nothing is on file and nothing renews.'
+          '<span class="bill-dot'+(late?' late':plan==='free'?' free':'')+'"></span>'+
+          (via
+            ? escH(T(via==='team'?'It comes with your seat in the team. The team’s owner pays for it, so there is nothing for you to pay.':'It comes with your family’s plan, so there is nothing for you to pay.'))
+            :plan==='free'||late
+            ? escH(own?T('The last payment for {0} did not go through.').replace('{0}',()=>ownName):T('You are not paying for anything. Nothing is on file and nothing renews.'))
             /* "renews" and "ends" are opposite facts and the date alone
                cannot tell them apart. Somebody who has switched auto-renew off
                is looking for exactly this line to confirm it. */
-            : 'Active'+(nextDate?' \u00b7 '+(rn && rn.autoRenew===false?'ends ':'renews ')+escH(fmt(nextDate)):'')+
-              ' \u00b7 '+escH(T(P.blurb||'')))+
+            : escH(T('Active'))+(nextDate?' \u00b7 '+escH(T(rn && rn.autoRenew===false?'ends {0}':'renews {0}').replace('{0}',()=>fmt(nextDate))):'')+
+              ' \u00b7 '+escH(seats&&!yearly?T('{0} seats at {1} each').replace('{0}',_num(seats)).replace('{1}',()=>round(_seatCost(1))):T(P.blurb||'')))+
         '</div>'+
-        (plan!=='free'?
+        (via&&own?'<p class="bill-own">'+escH(T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it below.').replace('{0}',()=>ownName))+'</p>':'')+
+        (own?
         /* Renewal moved up into the line under the plan, where somebody looks
            for it, so it is not repeated here. */
         '<dl class="bill-facts">'+
@@ -1593,7 +1572,6 @@ function renderBillingView(targetEl){
              there is not. Nothing is hidden by this - the renewal date is on
              the status line above when it is known, and the processor's own
              portal is one button away and is the authority on both. */
-          (sinceDate?_bfact('Started', escH(fmt(sinceDate))):'')+
         '</dl>'+
         /* AUTO-RENEW, ANSWERED AND CHANGEABLE IN ONE PLACE.
 
@@ -1619,10 +1597,11 @@ function renderBillingView(targetEl){
             + '</div>'
             + '<p class="bill-ar-w">' + escH(rn.autoRenew===false
                 ? (nextDate
-                    ? T('Your plan stays fully active until') + ' ' + fmt(nextDate) + ', ' + T('then moves to Free. Nothing more will be charged.')
+                    ? via ? T('Cancelled. You keep {0} until {1}, and nothing more will be charged.').replace('{0}', () => ownName).replace('{1}', () => fmt(nextDate))
+                      : T('Your plan stays fully active until {0}, then moves to Free. Nothing more will be charged.').replace('{0}', () => fmt(nextDate))
                     : T('Your plan stays active to the end of the period you have paid for. Nothing more will be charged.'))
                 : (nextDate
-                    ? T('You will be charged again on') + ' ' + fmt(nextDate) + '.'
+                    ? T('You will be charged for {0} again on {1}.').replace('{0}', () => ownName).replace('{1}', () => fmt(nextDate))
                     : T('Your plan renews automatically at the end of each period.'))) + '</p>'
             + '<button class="btn ' + (rn.autoRenew===false?'bp':'bs') + ' bill-ar-b" type="button" id="bill-ar-go" data-on="' + (rn.autoRenew===false?'1':'0') + '">'
               + escH(rn.autoRenew===false ? T('Turn auto-renew back on') : T('Turn off auto-renew')) + '</button>'
@@ -1683,11 +1662,12 @@ function renderBillingView(targetEl){
          directly underneath. Anything else here would be a picture of a card. */
       '<div class="ss2 bill-pm"><h3>'+escH(T('Payment'))+'</h3>'+
         '<div id="bill-pm-body">'+
-          (plan==='free'
-            ? '<p class="bill-pm-none">No card on file. You are on Free, so there is nothing to pay and nothing stored.</p>'
-            : '<p class="bill-pm-none">'+escH(T('Your card is held by our payment processor. Open billing to see it, change it, or download a receipt.'))+'</p>')+
+          '<p class="bill-pm-none">'+escH(T(!own
+            ? (via?'There is nothing for you to pay, so there is no card here.':'No card on file. You are on Free, so there is nothing to pay and nothing stored.')
+            : byPaypal?'You pay through PayPal. How you pay, and your receipts, are in your PayPal account.'
+            : 'Your card is held by our payment processor. Open billing to see it, change it, or download a receipt.'))+'</p>'+
         '</div>'+
-        (plan!=='free'?'<div class="bill-acts">'+
+        (own&&!byPaypal?'<div class="bill-acts">'+
           '<button class="btn bp" id="portal-open-btn">'+escH(T('Manage billing'))+'</button>'+
           (plan==='custom'?'<button class="btn bs" id="bill-resize">Resize my plan</button>':'')+
         '</div>':'')+
@@ -1698,10 +1678,10 @@ function renderBillingView(targetEl){
       /* Invoices and leaving are part of how you pay (Nov 23: "your plan,
          your usage, your payment") - inside the Payment card, not two more
          sections of their own. */
-        '<div class="bill-tx"><h4 class="bill-sub">'+escH(T('Invoices'))+'</h4>'+
+        '<div class="bill-tx"'+(via&&!own||byPaypal?' hidden':'')+'><h4 class="bill-sub">'+escH(T('Invoices'))+'</h4>'+
         '<div id="bill-invoices">'+(plan==='free'
-          ? _invoiceTableHTML(plan,P,sinceDate)
-          : (liveBackend?'<div class="bill-inv-loading">Loading your invoices\u2026</div>':_invoiceTableHTML(plan,P,sinceDate)))+'</div>'+
+          ? _invoiceTableHTML(plan)
+          : (liveBackend?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan)))+'</div>'+
         '</div>'+
       /* REFUNDS: filled from the server's answer (_billRefundFill), which
          decides whether this charge can come back in one press. Hidden until
@@ -1711,22 +1691,24 @@ function renderBillingView(targetEl){
          it. It sat under the plan, and its arrival pushed the whole Usage card
          down 170px a third of a second after the page had appeared (owner,
          Nov 24: "it shows something and then quickly changes"). */
-      (plan!=='free'?'<div class="bill-rf" id="bill-refund" hidden></div>':'')+
-      (plan!=='free'?
+      (own?'<div class="bill-rf" id="bill-refund" hidden></div>':'')+
+      (own?
       /* Cancelling is one line at the foot of the page, not a panel of its own
          with a red-outlined button in it. A product that frames leaving as a
          section with a warning colour is a product that thinks about leaving
          more than the person does - and the promise on the pricing page is that
-         it takes one click. It still says exactly what happens, and it still
-         goes through the processor, which is the only thing that can really end
-         a subscription. */
+         it takes one click. It is done here (Dec 22): whoever takes the payment
+         is told to stop, and what they answer is what this says. */
         '<div class="bill-leave">'+
-        '<button class="bill-cancel-link" id="bill-cancel">'+escH(T('Cancel subscription'))+'</button>'+
+        (ending?'':'<button class="bill-cancel-link" id="bill-cancel">'+escH(T('Cancel subscription'))+'</button>')+
         /* The date it would end, when the processor has said (A134): somebody
            deciding whether to cancel is deciding about a day, not a period. */
-        '<p class="bill-leave-s">'+escH(nextDate
-          ? T('If you cancel, you keep {0} until {1}, and nothing you have made is deleted.').replace('{0}', () => P.name).replace('{1}', () => fmt(nextDate))
-          : T('You keep {0} until the end of the period you have already paid for, and nothing you have made is deleted.').replace('{0}', () => P.name))+'</p>'+
+        '<p class="bill-leave-s">'+escH((ending
+          ? T('Cancelled. You keep {0} until {1}, and nothing more will be charged.')
+          : late ? T('If you cancel, {0} ends now, your card is not tried again, and nothing you have made is deleted.')
+          : nextDate
+          ? T('If you cancel, you keep {0} until {1}, and nothing you have made is deleted.')
+          : T('You keep {0} until the end of the period you have already paid for, and nothing you have made is deleted.')).replace('{0}', () => ownName).replace('{1}', () => fmt(nextDate)))+'</p>'+
         '<div class="seat-say" id="bill-cancel-say" role="status" aria-live="polite"></div>'+
         '</div>':'')+
       '</div>'+
@@ -1756,8 +1738,10 @@ function renderBillingView(targetEl){
          payment, invoices, cancel - and what has been used follows it. The one-line
          note about the card stays last. */
 
-      '<p class="bill-sec-line">Card details are held by our payment processor, never by AMV. '+
-        'We keep the last four digits so you can tell which card is on file.</p>'+
+      /* It went on "We keep the last four digits so you can tell which card is on
+         file". AMV keeps none of them, and shows none (Dec 22). Said to whoever
+         pays by card, or might. */
+      (via&&!own||byPaypal?'':'<p class="bill-sec-line">'+escH(T('Card details are held by our payment processor, never by AMV.'))+'</p>')+
       (isAdmin()?(
       '<div class="ss2" style="border:1px dashed var(--bd);border-radius:var(--r-md);padding:14px 16px">'+
         '<h3 style="margin-top:0">Payment test mode <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(only you see this)</span></h3>'+
@@ -1808,6 +1792,7 @@ function renderBillingView(targetEl){
     /* The last balance this tab read, shown at once and refreshed in place,
        instead of an ellipsis that becomes a sentence a moment later. */
     const credTxt=d=>'$'+(+d.balance||0).toFixed(2)+' '+T('balance, used only after your plan\u2019s allowance')
+        +(d.shared?' \u00b7 '+T(d.shared==='team'?'shared with your team':'shared with your family'):'')
         +(d.mode==='ask'?' \u00b7 '+T('asks first'):d.mode==='stop'?' \u00b7 '+T('set never to be used'):'');
     if(_billCreditLast && _billCreditLast.who===email) $('bill-credit').textContent=credTxt(_billCreditLast.d);
     AMV_API._fetch('/v1/credit',{method:'GET',timeout:10000}).then(r=>r.json()).then(d=>{
@@ -1862,28 +1847,29 @@ function renderBillingView(targetEl){
        destructive action is the thing the confirm was for. */
     if(!asked) toast(T('Could not open the confirmation, so nothing was changed.'),'error',5000);
   });
-  on($('bill-cancel'),'click',async()=>{
-    const say=t=>{ const el=$('bill-cancel-say'); if(el) el.textContent=t||''; };
-    if(liveBackend){
-      /* The processor is the only thing that can actually stop the billing, so
-         that is where this goes. Never a local flag pretending it worked. */
-      say('Opening your billing to cancel\u2026');
-      /* Same activation rule as Manage billing above. A cancel button the
-         browser blocks is the shortest path to a chargeback. */
-      const pre=(typeof _preopenPay==='function')?_preopenPay():null;
+  /* One question, then it is done: no window, no other company's page. What is
+     on the screen afterwards is what the server read back. */
+  on($('bill-cancel'),'click',()=>{
+    const say=t=>{ const el=$('bill-cancel-say'); if(el) el.textContent=t||''; }, fill=t=>t.replace('{0}',()=>ownName).replace('{1}',()=>fmt(nextDate));
+    /* No backend: there is no subscription, so this screen is the whole of it. */
+    if(!liveBackend){ _setPlan('free'); renderBillingView(targetEl); return; }
+    const go=async()=>{
+      const b=$('bill-cancel'); if(b) b.disabled=true; say(T('Cancelling\u2026'));
       try{
-        const url=await AMV_API.portal(loadStr('amv_stripe_customer')||email);
-        _openExternalPay(url,null,'portal',pre);
-        say('Cancel it in the window that just opened. Nothing has changed yet.');
-      }catch(e){
-        if(typeof _closePay==='function') _closePay(pre);
-        say('Could not open billing, so nothing was cancelled. Try again, or email support and we will do it for you.');
-      }
-      return;
-    }
-    /* No backend: there is no subscription to cancel, so switching locally is
-       the whole truth rather than a pretence. */
-    _switchPlan('free');
+        const d=await AMV_API.cancelPlan(), day=d.renewal&&+d.renewal.renewsAt?new Date(+d.renewal.renewsAt):null;
+        S.renewal=d.renewal||null; if(d.ended) await syncEntitlement();
+        renderBillingView(targetEl);
+        toast(d.ended||!day?T('Cancelled. {0} has ended, and nothing more will be charged.').replace('{0}',()=>ownName)
+          :T('Cancelled. You keep {0} until {1}, and nothing more will be charged.').replace('{0}',()=>ownName).replace('{1}',()=>fmt(day)),'success',6000);
+      }catch(e){ if(b) b.disabled=false; say(T((e&&e.message)||'That did not work. Try again.')); }
+    };
+    const asked=confirmModal(fill(T('Cancel your {0} plan?')),
+      fill(late?T('If you cancel, {0} ends now, your card is not tried again, and nothing you have made is deleted.')
+        :nextDate?T('Nothing more will be charged. You keep {0} until {1}, and nothing you have made is deleted.')
+        :T('Nothing more will be charged. You keep {0} to the end of what you have paid for, and nothing you have made is deleted.'))
+        +(own==='team'?' '+T('Everybody in your team goes back to their own plan that day.'):''),
+      go,{ confirm:T('Cancel plan'), cancel:T('Keep my plan') });
+    if(!asked) say(T('Could not open the confirmation, so nothing was changed.'));
   });
   vc.querySelectorAll('[data-simpay]').forEach(b=>on(b,'click',()=>{
     const pl=b.dataset.simpay;
@@ -1895,7 +1881,7 @@ function renderBillingView(targetEl){
      invoice table and are gone with it. A real invoice carries its own PDF
      link from the processor, rendered by `_loadInvoices`. */
   // load real invoice history when the backend is connected
-  if(plan!=='free' && liveBackend){ _loadInvoices(); }
+  if((plan!=='free'||own) && liveBackend && !byPaypal){ _loadInvoices(); }
 }
 /* Fetch and render the user's invoice history into the billing view. */
 async function _loadInvoices(){
@@ -1908,12 +1894,14 @@ async function _loadInvoices(){
     if(!el) return;
     const inv=(d&&d.invoices)||[];
     /* What a change of plan gave back, for as long as it is there to be spent. */
-    const cr=d&&d.credit, had=$('bill-credit'); if(had) had.remove();
+    const cr=d&&d.credit, had=$('bill-given'); if(had) had.remove();
     if(cr && Number.isInteger(cr.amount) && cr.amount>0){
-      const p=document.createElement('p'); p.id='bill-credit'; p.className='bill-credit'; p.setAttribute('role','status');
+      const p=document.createElement('p'); p.id='bill-given'; p.className='bill-given'; p.setAttribute('role','status');
       p.textContent=T('Credit on your account: {0}. It comes off your next payment.').replace('{0}',()=>_quoteText(cr)); el.before(p);
     }
-    if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">No invoices yet. Your first payment will show up here.</div>'; return; }
+    if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>'; return; }
+    /* Paid for once, and covered by somebody else's plan now: the receipts stay. */
+    if(el.parentNode) el.parentNode.hidden=false;
     /* THE PRICE YOU PAY, NOT THE LIST PRICE (Dec 15: Pro $20, Elite $100, and
        people already paying keep their price). The newest full monthly
        charge, in dollars, is what this subscription costs - a prorated
@@ -1922,20 +1910,21 @@ async function _loadInvoices(){
     try{
       const full=inv.find(v=>v.status==='paid' && v.interval==='month' && /^subscription_(cycle|create)$/.test(v.reason||'') && v.currency==='USD' && (v.total||v.amount)>0), cost=full&&(full.total||full.amount);
       const pe=document.querySelector('.bill-sum-p');
-      if(full && pe && Math.abs(cost-(+(PLANS[loadStr('amv_plan')]||{}).price||0))>=0.01)
-        { const per=document.createElement('span'); per.textContent='/ month'; pe.replaceChildren(document.createTextNode('$'+String(+cost.toFixed(2))+' '), per); }
+      /* A team's is its seats now, which the last full month may not have had. */
+      if(full && pe && _planPaid()!=='team' && Math.abs(cost-(+(PLANS[_planPaid()]||{}).price||0))>=0.01)
+        { const per=document.createElement('span'); per.textContent=T('/ month'); pe.replaceChildren(document.createTextNode('$'+String(+cost.toFixed(2))+' '), per); }
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
-      const dt=new Date(v.date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+      const dt=new Date(v.date).toLocaleDateString(_pageLang(),{year:'numeric',month:'short',day:'numeric'});
       const paid=v.status==='paid';
       return '<div class="bill-inv-row">'+
         '<div class="bill-inv-main"><span class="bill-inv-num">'+escH(v.number)+'</span><span class="bill-inv-date">'+dt+'</span></div>'+
         '<div class="bill-inv-right"><span class="bill-inv-amt">'+v.currency+' '+v.amount.toFixed(Number.isInteger(v.exp)?v.exp:2)+'</span>'+
-        '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(v.status)+'</span>'+
-        (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">Download</a>':'')+
+        '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(T({ paid:'Paid', open:'Not paid yet', uncollectible:'Not paid', void:'Not charged' }[v.status]||v.status))+'</span>'+
+        (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">'+escH(T('Download'))+'</a>':'')+
         '</div></div>';
     }).join('')+'</div>';
-  }catch(e){ if(el) el.innerHTML='<div class="bill-inv-empty">Couldn\u2019t load invoices right now.</div>'; _logErr('loadInvoices',e); }
+  }catch(e){ if(el) el.innerHTML='<div class="bill-inv-empty">'+escH(T('Your invoices could not be loaded just now.'))+'</div>'; _logErr('loadInvoices',e); }
 }
 /* A real definition list rather than rows of spans, because that is what these
    are and because a screen reader then reads the label with its value instead
@@ -2001,7 +1990,7 @@ function openPlanCompare(highlight){
        order, whatever the plan. It comes back when that is no longer true. */
     ['Hard cap (no overage)', p=>p==='free'?'-':'\u2713'],
   ];
-  const colName=p=>isC(p)?T('Custom'):p==='free'?T('Free'):(PLANS[p]||{}).name;
+  const colName=p=>isC(p)?T('Custom'):_planName(p);
   /* ON A PHONE, TWO PLANS SIDE BY SIDE (Build 26 A110): five columns in 390px
      were a table scrolled sideways with the row names gone. Both choices are
      labelled, and each opens on the plan you have and the next one up. */
@@ -2013,7 +2002,8 @@ function openPlanCompare(highlight){
   /* Every button names its plan and says its price aloud (A111). */
   const go=p=>{
     if(p===now) return '<button type="button" class="btn bs pc-go" disabled>'+escH(T('Your plan'))+'</button>';
-    const say=isC(p)?T('Build a custom plan'):T((p==='free'||plans.indexOf(p)<nowR)?'Switch to {plan}':'Get {plan}').replace('{plan}',()=>colName(p));
+    if(_planVia()&&(p==='free'||_planCovered(p))) return '<button type="button" class="btn bs pc-go" disabled>'+escH(T(_planVia()==='team'?'Your team covers you':'Your family covers you'))+'</button>';
+    const say=isC(p)?T('Build a custom plan'):T(_planRank(p)<=_planRank(now)?'Switch to {plan}':'Get {plan}').replace('{plan}',()=>colName(p));
     return '<button type="button" class="btn '+(p===highlight?'bp':'bs')+' pc-go" data-pcgo="'+p+'"'+(isC(p)?'':' aria-label="'+escH(say+', '+quote(p)+' '+T('/ month'))+'"')+'>'+escH(say)+'</button>';
   };
   const cta='<tr class="pc-cta"><td></td>'+plans.map(p=>'<td '+cls(p)+'>'+go(p)+'</td>').join('')+'</tr>';
@@ -2323,7 +2313,7 @@ function renderUpgradeView(){
   const pitch = (typeof _planPitch === 'function' && _planPitch(key)) || { anchor:'', feats:[], reassure:'' };
   const jobs = (typeof AUTO_MAX_BY_PLAN !== 'undefined') ? AUTO_MAX_BY_PLAN[key] : null;
   const now = (typeof S !== 'undefined' && S.plan) ? S.plan : (loadStr('amv_plan') || 'free');
-  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
+  const nowName = _planName(now);
 
   /* ALL THE PLANS, ON THE SCREEN WHERE ONE IS BEING CHOSEN.
 
@@ -2383,7 +2373,10 @@ function renderUpgradeView(){
      the same one path, openCheckout, as before. */
   const yearly = _upgradeCycle === 'year';
   const money = (n) => '$' + Number(n || 0).toFixed(2);
-  const nowPaid = !!(PLANS[now] && PLANS[now].price) && now !== key;
+  /* What they pay for themselves ends when this one starts; a plan that comes
+     with a seat is not theirs to end (Dec 22). */
+  const paid = _planPaid(), nowPaid = !!(PLANS[paid] && PLANS[paid].price) && paid !== key;
+  const covered = _planCovered(key);
   /* THE RENEWAL DATE (Build 24 audit A31). Somebody already on this plan is
      told the processor's own date (S.renewal), or that it ends there when
      auto-renew is off - never one projected from this device's clock. For a
@@ -2419,7 +2412,7 @@ function renderUpgradeView(){
   /* Already on this plan: nothing to buy here. Changing cadence or cancelling
      is done where the subscription lives, which shows the change and its
      price before anything is charged - never a second subscription. */
-  const current = now === key;
+  const current = now === key && !_planVia();
   const cycleCard = (c, title, price, sub) =>
     '<button type="button" class="upg2-cyc' + (_upgradeCycle === c ? ' on' : '') + '" data-cyc="' + c + '" role="radio" aria-checked="' + (_upgradeCycle === c ? 'true' : 'false') + '">'
       + '<span class="upg2-dot" aria-hidden="true"></span>'
@@ -2479,25 +2472,28 @@ function renderUpgradeView(){
                (A30): this page cannot know the tax, so it does not call
                the amount the total. */
             + '<div class="upg2-row upg2-total"><dt>' + escH(T('Estimated today, before tax')) + '</dt><dd>' + escH(due) + '</dd></div>'
-            + (nowPaid ? '<div class="upg2-row" id="upg2-left"><dt>' + escH(T('Left on {0}').replace('{0}', PLANS[now].name)) + '</dt><dd>' + escH(T('Off your next payment')) + '</dd></div>' : '')
+            + (nowPaid ? '<div class="upg2-row" id="upg2-left"><dt>' + escH(T('Left on {0}').replace('{0}', () => _planName(paid))) + '</dt><dd>' + escH(T('Off your next payment')) + '</dd></div>' : '')
           + '</dl>'
-          + (nowPaid ? '<p class="upg2-left-say" id="upg2-left-say" role="status">' + escH(_planLeftWords('', now, key)) + '</p>' : '')
-          + '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>'
+          + (nowPaid ? '<p class="upg2-left-say" id="upg2-left-say" role="status">' + escH(_planLeftWords('', paid, key)) + '</p>' : '')
+          + (covered ? '' : '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>')
           + (current
             ? '<p class="upg2-current" id="upg-current">' + escH(T('You are already on this plan. To change how often you are billed, or to cancel, use Manage billing - it shows any change and its price before anything is charged.')) + '</p>'
               + '<button class="btn bp upg-cta upg2-cta" id="upg-manage" type="button" data-stab="billing">' + escH(T('Manage billing')) + '</button>'
+            : covered
+            ? '<p class="upg2-current" id="upg-covered">' + escH(paid === key ? _planTwiceSay().trim() : T(_planVia() === 'team' ? 'Your seat in the team would be used instead of this plan, so you would be paying for something you could not use. To buy it for yourself, leave the team first.'
+                : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family group first.')) + '</p>'
             : '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
           + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
           + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'
             + escH(T('Continue to payment')) + '</button>')
           + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
-          + '<p class="upg2-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
-            + escH(T('Card details go into our payment processor’s secure form - AMV never sees them.')) + '</p>'
+          + (covered ? '' : '<p class="upg2-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+            + escH(T('Card details go into our payment processor’s secure form - AMV never sees them.')) + '</p>')
         + '</section></aside>'
       + '</div>'
     + '</div></div>';
 
-  if (nowPaid) _planLeftSay(now, key);
+  if (nowPaid) _planLeftSay(paid, key);
   /* Back to Main Chat, wherever the upgrade began (A122). */
   on($('upg-back'), 'click', () => { _upgradeFor = ''; setTab('chat'); });
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
@@ -2548,7 +2544,16 @@ function _planLeftWords(why, now, key){
     : why === 'used' ? 'You have used all of what {0} includes this month, so nothing is left to carry over. It ends when {1} starts.'
     : why === 'none' ? 'Your {0} plan ends when {1} starts.'
     : 'Your {0} plan ends when {1} starts. What you have not used of it comes off your next payment.';
-  return T(say).replace('{0}', () => PLANS[now].name).replace('{1}', () => PLANS[key].name);
+  return T(say).replace('{0}', () => _planName(now)).replace('{1}', () => _planName(key)) + _planLeftTeam(now === 'team' ? 2 : 1, key);
+}
+/* WHO ELSE IT IS (Dec 22). The people in a team are on its owner's plan, and
+   seats end with it: a plan for one person takes the plan from everybody else,
+   and one with room for ten from whoever joined last. `people` with the owner. */
+const _PLAN_FITS = { pro: 1, elite: 10, ultra: 25 };
+function _planLeftTeam(people, key){
+  const fits = _PLAN_FITS[key] || 1;
+  return people <= fits ? '' : ' ' + (fits === 1 ? T('Everybody in your team goes back to their own plan that day.')
+    : T('{0} has room for {1} people. Whoever joined last goes back to their own plan.').replace('{0}', () => _planName(key)).replace('{1}', String(fits)));
 }
 let _planLeftAsk = 0;
 async function _planLeftSay(now, key){
@@ -2559,13 +2564,15 @@ async function _planLeftSay(now, key){
   const row = $('upg2-left'), words = $('upg2-left-say');
   /* The page may have been drawn again, for this plan or another, since. */
   if (!row || !words || mine !== _planLeftAsk || !d) return;
+  const team = _planLeftTeam(+d.people || 1, key);
+  if (team && !words.textContent.includes(team.trim())) words.textContent += team;
   const c = d.credit, some = c && Number.isInteger(c.amount) && c.amount > 0;
   if (some) { row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c)); return; }
   /* An amount that cannot be read is not "nothing left". */
   if (c || d.why === 'unreadable' || d.why === 'needs_service') return;
   row.remove();
   if (d.why === 'team_member' || d.why === 'no_plan') words.remove();
-  else words.textContent = _planLeftWords(d.why || 'none', now, key);
+  else { words.textContent = _planLeftWords(d.why || 'none', now, key); if (team && !words.textContent.includes(team.trim())) words.textContent += team; }
 }
 
 /* THE PAYMENT STEP (owner, Dec 11: "Continue to payment shows the payment
@@ -2740,10 +2747,10 @@ function renderPlansView() {
      one tap away rather than on the page. */
   const vc = $('vc'); if (!vc) return;
   const now = (typeof S !== 'undefined' && S.plan) ? S.plan : ((typeof loadStr === 'function' && loadStr('amv_plan')) || 'free');
-  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
+  const nowName = _planName(now);
   const ladder = ['free', 'pro', 'elite', 'ultra'];
   const rank = k => ladder.indexOf(k);
-  const nowR = rank(now);
+  const nowR = rank(now), via = _planVia();
   const lead = (nowR >= 0 && nowR < ladder.length - 1) ? ladder[nowR + 1] : '';
   const pitch = k => (typeof _planPitch === 'function' && _planPitch(k)) || { anchor: '', feats: [] };
   /* THREE DIFFERENCES, THEN THE REST ON REQUEST (Build 26 A108). Seven bullets
@@ -2754,16 +2761,19 @@ function renderPlansView() {
     const has = pitch(k).feats.filter(f => f && f[0]), plus = has.find(f => /^<b>[^<]*<\/b>[^<]*[:\uff1a]$/.test(f[1]));
     const rest = has.filter(f => !f[2] && f !== plus);
     return '<div class="pl2-has">' + (plus ? '<p class="pl2-plus">' + plus[1] + '</p>' : '') + '<ul class="pl2-feats">' + has.filter(f => f[2]).map(li).join('') + '</ul>'
-      + (rest.length ? '<details class="pl2-rest"><summary>' + escH(T('Everything else in {plan}').replace('{plan}', () => k === 'free' ? T('Free') : (PLANS[k] || {}).name)) + '</summary><ul class="pl2-feats">' + rest.map(li).join('') + '</ul></details>' : '') + '</div>';
+      + (rest.length ? '<details class="pl2-rest"><summary>' + escH(T('Everything else in {plan}').replace('{plan}', () => _planName(k))) + '</summary><ul class="pl2-feats">' + rest.map(li).join('') + '</ul></details>' : '') + '</div>';
   };
   const cta = k => {
     const P = PLANS[k] || { name: 'Free' };
     if (k === now) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T('Your current plan')) + '</button>';
+    /* A seat comes with a plan: Free is where it goes without one, and a plan of
+       their own that is no bigger would be paid for and never used. */
+    if (via && (k === 'free' || _planCovered(k))) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T(via === 'team' ? 'Your team covers you' : 'Your family covers you')) + '</button>';
     /* Moving to Free is cancelling, and cancelling goes through Billing. */
     if (k === 'free') return '<button type="button" class="btn bs pl2-cta" data-gs="billing">' + escH(T('Switch to {plan}').replace('{plan}', () => T('Free'))) + '</button>';
-    const up = nowR < 0 || rank(k) > nowR;
+    const up = _planRank(k) > _planRank(now);
     return '<button type="button" class="btn ' + (k === lead ? 'bp' : 'bs') + ' pl2-cta" data-dact="openUpgrade" data-darg="' + escH(k) + '">'
-      + escH((up ? T('Get {plan}') : T('Switch to {plan}')).replace('{plan}', () => P.name)) + '</button>';
+      + escH((up ? T('Get {plan}') : T('Switch to {plan}')).replace('{plan}', () => _planName(k))) + '</button>';
   };
   const card = k => {
     const P = PLANS[k] || { name: 'Free', price: 0 };
@@ -2800,10 +2810,12 @@ function renderPlansView() {
         /* What each step buys, as PLAN_TIERS and the server have it: every paid
            plan has Forge and Apex since Dec 15; what grows is how much. */
         + '<p class="pl2-sub">' + escH(T('You are on {plan}').replace('{plan}', () => nowName)) + '. '
-          + escH(T('Every paid plan includes AMV Forge and Apex, and each step up gives you more usage.')) + '</p>'
+          + escH(T(via === 'team' ? 'It comes with your seat in the team, so there is nothing for you to pay. A bigger plan of your own would be used instead.'
+              : via ? 'It comes with your family’s plan, so there is nothing for you to pay. A bigger plan of your own would be used instead.'
+              : 'Every paid plan includes AMV Forge and Apex, and each step up gives you more usage.')) + '</p>'
         /* Managing what you pay for is its own action, not a plan card's
            button (A112): payment method, invoices and cancelling live in Billing. */
-        + (now !== 'free' ? '<button type="button" class="pl2-link pl2-manage" data-gs="billing">' + escH(T('Manage your subscription in Billing')) + '</button>' : '')
+        + (now !== 'free' && !_planVia() ? '<button type="button" class="pl2-link pl2-manage" data-gs="billing">' + escH(T('Manage your subscription in Billing')) + '</button>' : '')
       + '</div>'
       + '<div class="pl2-grid">' + ladder.map(card).join('') + '</div>'
       + '<div class="pl2-more">'
@@ -2812,7 +2824,7 @@ function renderPlansView() {
         + (now === 'family' ? '<button type="button" class="pl2-row" id="pl2-family" disabled aria-disabled="true"><span class="pl2-row-t"><b>' + escH(T('Family')) + '</b> · $' + PLANS.family.price + ' ' + escH(T('/ month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('Your current plan')) + '</span></button>' : '')
         + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · ' + escH(_seatCost(1)) + ' ' + escH(T('per person / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('One bill and a shared pool for everyone you work with')) + ' →</span></button>'
+          + '<span class="pl2-row-d">' + escH(T(now === 'team' ? 'Your current plan' : 'One bill and a shared pool for everyone you work with')) + ' →</span></button>'
         + (_CUSTOM_SOLD || now === 'custom' ? '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>' : '')
       + '</div>'

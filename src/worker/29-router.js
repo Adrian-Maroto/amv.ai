@@ -1222,6 +1222,7 @@ async function _route(request, env, ctx) {
     case '/v1/stripe/portal':   return stripePortal(request, env);
     case '/v1/stripe/auto-renew': return stripeAutoRenew(request, env);
     case '/v1/billing/left':    return planLeft(request, env);
+    case '/v1/billing/cancel':  return billingCancel(request, env);      // whatever it is paid with (50c-cancelling.js)
     case '/v1/billing/refund':  return request.method === 'POST' ? billingRefund(request, env) : billingRefundState(request, env);
     case '/v1/stripe/invoices': return stripeInvoices(request, env);
     case '/v1/stripe/webhook':  return stripeWebhook(request, env, ctx);

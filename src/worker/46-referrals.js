@@ -755,7 +755,7 @@ async function setEntitlement(env, email, plan, extra = {}) {
   }
   await DB.put(env, 'ent', em, ent);
   // Keep the population counters true at the one place a plan can change.
-  await _planPopShift(env, prev.plan ? _planOf(prev) : null, _planOf(ent),
+  await _planPopShift(env, prev.plan ? (_paidOut(prev) ? prev.plan : _planOf(prev)) : null, _planOf(ent),
     /* The number last counted, not the number now: a smaller one may have come
        into force by its date since. */
     _planOf(prev) === 'team' ? _teamSeatCount({ seats: (prev.custom || {}).seats }) : 0,
@@ -824,6 +824,7 @@ const PAST_DUE_RECOVER_MS = 21 * 24 * 60 * 60 * 1000;
 function _planOf(ent) {
   if (!ent || !ent.plan) return 'free';
   if (ent.pastDueSince && Date.now() > ent.pastDueSince + PAST_DUE_GRACE_MS) return 'free';
+  if (_paidOut(ent)) return 'free';      // cancelled, and its last paid day has come (50c-cancelling.js)
   return ent.plan;
 }
 /* What the app should tell the user about their billing, if anything.
@@ -876,8 +877,9 @@ function _renewalState(ent) {
     cycle: ent.cycle === 'year' ? 'year' : (ent.cycle === 'month' ? 'month' : ''),
     /* Whether the app may offer the switch at all. Without a subscription id
        there is nothing to write to, and a control that cannot act is one that
-       fails at the moment somebody presses it. */
-    manageable: !!ent.subId,
+       fails at the moment somebody presses it. PayPal has no such switch: a
+       subscription cancelled there is over for good. */
+    manageable: !!ent.subId && ent.lastEventSrc !== 'paypal',
   };
 }
 

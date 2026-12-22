@@ -141,7 +141,7 @@ section('The account menu has Team beside Settings, and Team works');
   });
   ok(!r.apps && r.ids.indexOf('pm-apps') < 0, 'no Apps & Extensions item', r.ids);
   ok(r.ids.indexOf('pm-team') === r.ids.indexOf('pm-settings') + 1, 'Team sits right after Settings', r.ids);
-  ok(r.tab === 'team' && /How Teams works/.test(r.view) && /Invite/i.test(r.view), 'and opens the Team screen: seats, invites, roles', { tab: r.tab, view: r.view.slice(0, 120) });
+  ok(r.tab === 'team' && /How it works/.test(r.view) && /Invite/i.test(r.view), 'and opens the Team screen: seats, invites, roles', { tab: r.tab, view: r.view.slice(0, 120) });
 }
 
 section('On a phone it takes the whole screen');

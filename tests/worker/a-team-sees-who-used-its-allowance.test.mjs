@@ -110,7 +110,7 @@ section('Only the people who pay can see it');
 {
   ok((await usage(admin)).status === 200, 'an admin can');
   const r = await usage(member);
-  ok(r.status === 403 && /owner and admins/.test(r.d.error), 'a member is refused, in a sentence', r);
+  ok(r.status === 403 && /owner or an admin/.test(r.d.error), 'a member is refused, in a sentence', r);
   const out = await account('outsider-tu@example.com', 'pro');
   ok((await usage(out)).status === 404, 'and somebody on no team has nothing to see');
 }

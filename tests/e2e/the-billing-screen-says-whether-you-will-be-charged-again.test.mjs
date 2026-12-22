@@ -72,8 +72,8 @@ section('When the processor has answered, the screen says what it said');
      'the renewal date on the screen is the processor’s, to the day', { status: r.status, day });
   ok(/renews/i.test(r.status), 'and it is called a renewal, which it is', r.status);
   ok(r.hasRow && /on/i.test(r.state), 'auto-renew is shown as on', r);
-  ok(/charged again/i.test(r.words) && r.words.indexOf(day) >= 0,
-     'stated as what it means - you will be charged again, on this day', r.words);
+  ok(/You will be charged for Pro again/i.test(r.words) && r.words.indexOf(day) >= 0,
+     'stated as what it means - you will be charged again, for what, on this day', r.words);
   ok(/turn off/i.test(r.btn), 'and the button says what pressing it does', r.btn);
 }
 

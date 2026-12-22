@@ -341,13 +341,13 @@ function _devSetEffort(v){
    than letting somebody choose it and quietly getting something else. The
    server clamps regardless - this is the courtesy, not the enforcement. */
 function _devCanRaiseEffort(){
-  try{ const p = loadStr('amv_plan') || 'free'; return p === 'elite' || p === 'ultra' || p === 'custom'; }catch(e){ return false; }
+  try{ return _planRank() >= PLAN_RANK.elite; }catch(e){ return false; }
 }
 /* Whether this plan may pick that step at all. */
 function _devEffortAllowed(v){
   const need = _DEV_EFFORT_PLAN[v];
   if(!need) return true;
-  if(need === 'Ultra'){ try{ return (loadStr('amv_plan') || '') === 'ultra'; }catch(e){ return false; } }
+  if(need === 'Ultra'){ try{ return _planRank() >= PLAN_RANK.ultra; }catch(e){ return false; } }
   return _devCanRaiseEffort();
 }
 try{ window._devApplyMode=_devApplyMode; window._devSetApplyMode=_devSetApplyMode;

@@ -24,7 +24,7 @@ const PLANS={
      Pro for each, one shared allowance of twice Pro's (the server's
      _baseLimits and _billingSubjectOf). */
   family:{name:'Family',price:30,blurb:'Up to six people, Pro for everyone, one shared allowance',allowance:''},
-  team:{name:'Teams',price:20,perSeat:true,blurb:'Apex and a full Pro allowance for every person, pooled and shared',allowance:''},
+  team:{name:'Team',price:20,perSeat:true,blurb:'Apex and a full Pro allowance for every person, pooled and shared',allowance:''},
   custom:{name:'Custom',price:0,blurb:'A plan sized exactly to your usage',allowance:''},
 };
 const TEAM_SEAT_MIN=3, TEAM_SEAT_MAX=500;
@@ -378,7 +378,9 @@ function openCheckout(plan, customPrice, cycle){
     try{ toast('Create a free account first - your plan needs somewhere to live. It takes a moment and you will come straight back here.','info',6000); }catch(e){}
     return;
   }
-  if(plan==='free'){ _setPlan('free'); renderBillingView(); toast('Switched to Free','info'); return; }
+  /* Moving to Free is cancelling, and that is Billing's. This changed the plan on
+     the screen and said so, with the card still being charged. */
+  if(plan==='free'){ S.settingsPane='billing'; setTab('settings'); return; }
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
@@ -1073,7 +1075,7 @@ function _checkPayReturn(){
              read by nothing; it is not a field that exists. */
           const ent=(d&&d.entitlement)||null;
           if(ent&&ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'){
-            _setPlan(ent.plan);
+            _setPlan(ent.plan, ent.via);
             toast('Payment complete - welcome to '+PLANS[ent.plan].name+'!','success',5000);
             try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
             if(S.tab==='billing') renderBillingView();
@@ -1114,7 +1116,7 @@ async function _verifyEntitlement(){
     const ent=(d&&d.entitlement)||null;
     if(ent&&ent.plan&&PLANS[ent.plan]){
       const cur=loadStr('amv_plan')||'free';
-      if(ent.plan!==cur){ _setPlan(ent.plan); if(S.tab==='billing') renderBillingView(); }
+      if(ent.plan!==cur){ _setPlan(ent.plan, ent.via); if(S.tab==='billing') renderBillingView(); }
       try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
     }
   }catch(e){}
@@ -1247,7 +1249,7 @@ const HABIT_FEATURES = {
      for a feature that no longer exists - so the one nudge that asks somebody
      for money was ready to ask for it on the strength of something they could
      never receive. */
-  team:   { label:'Teams',  plan:'elite', counts:'opens', gain:'shared projects, roles and one bill for everyone' },
+  team:   { label:'Team',   plan:'elite', counts:'opens', gain:'shared projects, roles and one bill for everyone' },
 };
 
 /* Already per-account: `store`/`load` route every key that is not in
@@ -1286,14 +1288,12 @@ function _habitAction(tab){
 try{ window._habitTouch=_habitTouch; window._habitAction=_habitAction; }catch(e){}
 
 function _habitCandidate(){
-  const plan = loadStr('amv_plan') || 'free';
-  const rank = { free:0, pro:1, elite:2, ultra:3, team:2, custom:2 };
-  const mine = rank[plan] === undefined ? 0 : rank[plan];
+  const mine = _planRank();
   const h=_habitLog(); const now=Date.now();
   let best=null;
   for(const tab in HABIT_FEATURES){
     const f=HABIT_FEATURES[tab];
-    if((rank[f.plan]||0) <= mine) continue;              // already have it
+    if((PLAN_RANK[f.plan]||0) <= mine) continue;              // already have it
     const uses=(h[tab]||[]).filter(t=>now-t < HABIT_WINDOW_MS).length;
     if(uses < HABIT_MIN_OPENS) continue;
     if(!best || uses > best.uses) best={ tab, uses, ...f };

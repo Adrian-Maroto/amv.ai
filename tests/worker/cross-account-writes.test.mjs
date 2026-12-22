@@ -116,6 +116,7 @@ const CLASSIFIED = {
   teamProjectSave:   'any member of the team may edit its shared projects - that is the feature - and the team is resolved from membership; a stale revision is refused',
   teamProjectDelete: 'whoever shared it, or an owner or admin of the caller\'s own team',
   teamPresence:      'presence keyed by team, written by a member',
+  teamSeats:         'the entitlement is the caller\'s own, and the team is the one that entitlement names - the team they pay for; only the number of seats going down is noted on it, inside its lock',
   /* Newly VISIBLE rather than newly true. The task board was written with
      _saveTeamTasks, a helper this checker's patterns cannot see through, so two
      routes that write a record shared with every member of a team sat outside
