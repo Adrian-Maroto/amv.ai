@@ -517,9 +517,6 @@ function _dayLabel(ts){
   try { return new Date(d).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }
   catch(e){ return new Date(d).toISOString().slice(0, 10); }
 }
-/* Frequencies in the words a person uses, shared with the chat tools. */
-const _CREW_EVERY_UI = { '10min':'every 10 minutes', '30min':'every 30 minutes',
-                         hourly:'every hour', daily:'every day', weekly:'every week', once:'once' };
 /* Run a typed command INLINE on Mission Control - never leaves Crew. Recognizes
    intent, and if a needed app isn't connected it says so right here; once
    connected it actually performs the task on the real account. */
@@ -619,7 +616,7 @@ async function _mcScheduleServer(payload){
       country: (typeof _cwCountryGuess === 'function' ? _cwCountryGuess() : '') || '',
       notify: payload.notify || 'app' }) });
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || d.error) return { ok:false, code:d.code||'failed', error:d.error||'' };
+    if(!r.ok || d.error) return { ok:false, code:d.code||'failed', error:_refusalText(d) };
     /* How the server will actually tell them: it stores "app" when email
        cannot be sent from this deployment, whatever was asked for. */
     return { ok:true, id:(d.item&&d.item.id)||'', notify:(d.item&&d.item.notify)||'' };
@@ -629,26 +626,24 @@ async function _mcScheduleServer(payload){
 function _mcWhereItRuns(res){
   if(res.ok) return '';
   if(res.code === 'needs_service')
-    return ' It runs only while AMV is open, because the AMV engine is not connected yet.';
+    return ' ' + T('It runs only while AMV is open, because the AMV engine is not connected yet.');
   /* A plan limit is not a failure - it is the answer, and it has somewhere to go. */
   /* job_limit belongs here too: it is what a PAYING account gets at its
      automation cap, and it was falling through to "could NOT be registered". */
   if(res.code === 'plan_required' || res.code === 'plan_limit' || res.code === 'job_limit')
-    return ' ' + (res.error || 'Running work in the background is part of a paid plan.') +
-           ' For now it runs only while AMV is open.';
-  return ' It could NOT be registered to run in the background' + (res.error ? ' (' + res.error + ')' : '')
-    + ', so for now it runs only while AMV is open.';
+    return (_whySaid(res.error) || ' ' + T('Running work in the background is part of a paid plan.')) + ' ' + T('For now it runs only while AMV is open.');
+  return ' ' + T('It could NOT be registered to run in the background, so for now it runs only while AMV is open.') + _whySaid(res.error);
 }
 
 function _mcAskRecurring(box, instruction, when){
   box.innerHTML='<div class="mc-cmd-msg ask">'+
-    '<div class="mc-ask-h">This looks like recurring work - '+escH(when.label)+'.</div>'+
-    '<div class="mc-ask-sub">Each run creates fresh content. How should AMV handle it?</div>'+
+    '<div class="mc-ask-h">'+escH(_tf('This is a job that repeats: {0}', when.sched ? _schedSaid(when.sched) : _everySaid(when.freq)))+'</div>'+
+    '<div class="mc-ask-sub">'+escH(T('AMV does it again each time. How should you get the result?'))+'</div>'+
     '<div class="mc-ask-modes">'+
-      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="require" checked><span><b>Ask first</b> - AMV prepares it and drops a draft in Needs your approval each time. Nothing sends until you approve.</span></label>'+
-      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="auto"><span><b>Autonomous</b> - AMV completes and sends it automatically each time. It will not appear in Needs your approval.</span></label>'+
+      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="require" checked><span><b>'+escH(T('Ask first'))+'</b> - '+escH(T('AMV prepares it and waits for you in Needs your approval, each time.'))+'</span></label>'+
+      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="auto"><span><b>'+escH(T('By itself'))+'</b> - '+escH(T('AMV finishes it and gives you the result each time, without asking.'))+'</span></label>'+
     '</div>'+
-    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-schedule">Add to Running jobs</button><button class="btn mc-mini ghost" id="mc-ask-cancel">Cancel</button></div>'+
+    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-schedule">'+escH(T('Add to Running jobs'))+'</button><button class="btn mc-mini ghost" id="mc-ask-cancel">'+escH(T('Cancel'))+'</button></div>'+
   '</div>';
   on($('mc-ask-cancel'),'click',()=>{ box.innerHTML=''; });
   on($('mc-ask-schedule'),'click',async()=>{
@@ -667,7 +662,7 @@ function _mcAskRecurring(box, instruction, when){
        moment somebody commits to it is cheap against that, and it answers both
        questions at once: whether this can be done at all, and what it needs
        before it can. */
-    if(btn){ btn.disabled=true; btn.textContent='Checking what this needs…'; }
+    if(btn){ btn.disabled=true; btn.textContent=T('Checking what this needs…'); }
     const review = await _mcReview(instruction, mode);
     if(review.impossible){ _mcCannot(box, review, instruction); return; }
     if(review.needs.length){ _mcNeedsFirst(box, instruction, when, mode, review); return; }
@@ -719,16 +714,14 @@ async function _mcReview(instruction, mode){
 function _mcNeedsFirst(box, instruction, when, mode, review){
   if(!box) return;
   box.innerHTML = '<div class="mc-cmd-msg needs">' +
-    '<div class="mc-needs-h">Before this can run, it needs ' + review.needs.length +
-      ' thing' + (review.needs.length === 1 ? '' : 's') + '</div>' +
-    '<div class="mc-needs-sub">Nothing has been added yet. Connect these and it starts for real.</div>' +
+    '<div class="mc-needs-h">' + escH(_tf(review.needs.length === 1 ? 'Before this can run, it needs {0} thing' : 'Before this can run, it needs {0} things', review.needs.length)) + '</div>' +
+    '<div class="mc-needs-sub">' + escH(T('Nothing has been added yet. Connect these and it starts for real.')) + '</div>' +
     '<ul class="mc-needs-list">' + review.needs.map(n =>
-      '<li><b>' + escH(n.connector || n.need) + '</b><span>' + escH(n.how || n.need) + '</span></li>').join('') + '</ul>' +
+      '<li><b>' + escH(T(String(n.connector || n.need))) + '</b><span>' + escH(T(String(n.how || n.need))) + '</span></li>').join('') + '</ul>' +
     '<div class="mc-cmd-actions">' +
-      '<button class="btn mc-mini bp" data-dact="_mcGoConnect">Connect ' +
-        escH(review.needs[0].connector || 'what it needs') + '</button>' +
-      '<button class="btn mc-mini ghost" id="mc-needs-anyway">Add it anyway - it waits</button>' +
-      '<button class="btn mc-mini ghost" id="mc-needs-cancel">Cancel</button>' +
+      '<button class="btn mc-mini bp" data-dact="_mcGoConnect">' + escH(review.needs[0].connector ? _tf('Connect {0}', review.needs[0].connector) : T('Connect what it needs')) + '</button>' +
+      '<button class="btn mc-mini ghost" id="mc-needs-anyway">' + escH(T('Add it anyway - it waits')) + '</button>' +
+      '<button class="btn mc-mini ghost" id="mc-needs-cancel">' + escH(T('Cancel')) + '</button>' +
     '</div>' +
   '</div>';
   on($('mc-needs-cancel'),'click',()=>{ box.innerHTML=''; });
@@ -741,7 +734,7 @@ async function _mcSchedule(box, instruction, when, mode, review){
   if(when.sched){ item.sched=when.sched; item.next=_schedNext(when.sched,Date.now()); }
   else { item.freq=when.freq||'daily'; item.next=_freqNext(item.freq,Date.now()); }
   const list=_loadSched(); list.push(item); _saveSched(list);
-  if(box) box.innerHTML='<div class="mc-cmd-msg run"><span class="rr-dot"></span> Registering it…</div>';
+  if(box) box.innerHTML='<div class="mc-cmd-msg run"><span class="rr-dot"></span> '+escH(T('Registering it…'))+'</div>';
   const res = await _mcScheduleServer({ goal:instruction, sched:item.sched, freq:item.freq, approval:mode });
   /* The server's id for this job, kept so a later edit can target it. Without
      it an edit has nothing to name and can only report that it failed. */
@@ -752,18 +745,19 @@ async function _mcSchedule(box, instruction, when, mode, review){
      review actually ran. Any one of them false and the sentence says what is
      still outstanding instead. */
   const green = res.ok && review && review.checked && !waiting;
+  const how = when.sched ? _schedSaid(when.sched) : _everySaid(when.freq || 'daily');
   const head = green
-    ? 'Running - ' + when.label
+    ? _tf('Running: {0}', how)
     : waiting
-      ? 'Added, waiting on ' + escH(review.needs.map(n => n.connector || n.need).slice(0, 2).join(' and '))
-      : 'Added - ' + when.label;
+      ? _tf('Added. It is waiting for: {0}', review.needs.map(n => T(String(n.connector || n.need))).slice(0, 2).join(', '))
+      : _tf('Added: {0}', how);
   if(box) box.innerHTML = '<div class="mc-cmd-msg ' + (green ? 'done' : 'warn') + '">' +
     '<div class="mc-cmd-done-h">' + (green ? '● ' : '') + escH(head) + '</div>' +
-    '<div>' + (mode === 'auto' ? 'Autonomous - it completes and sends each time.'
-                               : 'Ask first - each run waits for your approval.') +
+    '<div>' + escH(T(mode === 'auto' ? 'AMV finishes it and gives you the result each time, without asking.'
+                               : 'AMV prepares it and waits for you in Needs your approval, each time.')) +
     (green ? '' : escH(_mcWhereItRuns(res))) +
     (!green && review && !review.checked && !waiting
-      ? ' AMV could not check what this needs before adding it, so it may stop on its first run and tell you what is missing.' : '') +
+      ? ' ' + escH(T('AMV could not check what this needs before adding it, so it may stop on its first run and tell you what is missing.')) : '') +
     '</div></div>';
   toast(head, green ? 'success' : 'info', green ? 4200 : 7000);
   renderCrewView();
@@ -771,10 +765,10 @@ async function _mcSchedule(box, instruction, when, mode, review){
 /* Show clarifying questions in the command bar and re-run once answered. */
 function _mcAskDetails(box, instruction, questions){
   box.innerHTML='<div class="mc-cmd-msg ask">'+
-    '<div class="mc-ask-h">A couple of quick details so I get this right:</div>'+
+    '<div class="mc-ask-h">'+escH(T('A couple of quick details so I get this right:'))+'</div>'+
     '<ul class="mc-ask-qs">'+questions.map(q=>'<li>'+escH(q)+'</li>').join('')+'</ul>'+
-    '<textarea id="mc-ask-input" class="mc-ask-input" rows="2" placeholder="Answer here, then Continue"></textarea>'+
-    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-go">Continue</button><button class="btn mc-mini ghost" id="mc-ask-skip">Skip, do your best</button></div>'+
+    '<textarea id="mc-ask-input" class="mc-ask-input" rows="2" placeholder="'+escH(T('Answer here, then Continue'))+'"></textarea>'+
+    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-go">'+escH(T('Continue'))+'</button><button class="btn mc-mini ghost" id="mc-ask-skip">'+escH(T('Skip, do your best'))+'</button></div>'+
   '</div>';
   const go=()=>{ const a=($('mc-ask-input')||{}).value||''; const combined=instruction+(a.trim()?('\n\nDetails: '+a.trim()):''); mcRunCommand(combined,{clarified:true}); };
   on($('mc-ask-go'),'click',go);
@@ -795,8 +789,8 @@ function _mcCannot(box, v, instruction){
      person, and a Do this that runs it - the same cards a failed run ends on
      (_uniInsteadHTML), so there is one way of saying "instead". */
   box.innerHTML = '<div class="mc-cmd-msg cannot">' +
-    '<div class="mc-cannot-h">This part I genuinely cannot do</div>' +
-    '<div class="mc-cannot-why">' + escH(v && v.why ? v.why : 'AMV has nothing that can do this.') + '</div>' +
+    '<div class="mc-cannot-h">' + escH(T('This part I genuinely cannot do')) + '</div>' +
+    '<div class="mc-cannot-why">' + escH(T(v && v.why ? String(v.why) : 'AMV has nothing that can do this.')) + '</div>' +
     (typeof _uniInsteadHTML === 'function' ? _uniInsteadHTML(v && v.instead) : '') +
   '</div>';
 }
@@ -1423,18 +1417,20 @@ async function _cwToggleReal(jobs, j){
    is shown only when the server did it; otherwise it says it did not. */
 async function cwReject(id){
   const all=_cwApprovals(); const removed=all.find(x=>x.id===id); const idx=all.findIndex(x=>x.id===id);
-  const live = !!(window.AMV_API && AMV_API.live);
-  if(live){
-    try{ await AMV_API.actApproval(id,'reject'); }
+  /* One the server holds is taken off its list, or not at all; one only this
+     device has is nobody else's to answer for. */
+  const held = !!(removed && (removed.srv || removed.digest));
+  if(held){
+    try{ if(!(window.AMV_API && AMV_API.live)) throw new Error(''); await AMV_API.actApproval(id,'reject'); }
     catch(e){
-      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' (' + String(e.message).slice(0, 120) + ')' : ''), 'error', 8000);
+      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' ' + T(String(e.message).slice(0, 200)) : ''), 'error', 8000);
       return false;
     }
   }
   _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView(); _apvFocus(id, idx);
   if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
     const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
-    if(live){
+    if(held){
       try{ await AMV_API.actApproval(id,'restore'); }
       catch(e){ toast(T('It could not be brought back - the server did not restore it, so it stays removed.'), 'error', 8000); return; }
     }

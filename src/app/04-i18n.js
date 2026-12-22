@@ -660,6 +660,9 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
     if(te&&te[code]) return te[code].replace(/\{(\d+)\}/g,(m,n)=>nums[+n]!=null?nums[+n]:m);
   }
   return s; }
+/* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
+   the look-up, so a name is never taken for a word to translate. */
+function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(String(x)), T(s)); }
 function _applyDir(){ try{ const code=_lang(); document.documentElement.dir=(RTL_LANGS.indexOf(code)>=0?'rtl':'ltr'); document.documentElement.lang=(code==='auto'?'en':code); }catch(e){} }
 /* Translate the static UI chrome. Stores each element's English source once,
    then re-applies T() on every language change so switching is reversible. */

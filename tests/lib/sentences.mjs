@@ -240,10 +240,16 @@ export function textOf(s) {
   return out;
 }
 /* Words a person reads, as against a class name, a key, a path or a colour. */
-function reads(t) {
-  const s = t.replace(/\u0001/g, ' ').trim();
-  if (!/[A-Za-z]{3}/.test(s)) return false;
-  if (/[{};=]|\\|^[#./@&?]|^https?:|^\w+:\/\/|^data-|^var\(|^\d+px/.test(s)) return false;
+export function reads(t) {
+  /* A blank to be filled in ("Added to {0}") and a semicolon inside a sentence
+     are writing, not code. This threw both away with the stylesheets, so every
+     sentence with a blank in it was one nobody checked (found Dec 22). A
+     declaration - "color:red; ..." - is still code. */
+  const s = t.replace(/\u0001/g, ' ').replace(/\{\w+\}/g, ' ').trim(), blank = /\{\d\}/.test(t);
+  if (!(blank ? /[A-Za-z]{2}/ : /[A-Za-z]{3}/).test(s)) return false;   // "To: {0}" is two letters and a sentence
+  if (/[{}=]|\\|^[#./@&?]|^https?:|^\w+:\/\/|^data-|^var\(|^\d+px/.test(s)) return false;
+  if (/;/.test(s) && (/(^|;)\s*[a-z-]+\s*:/.test(s) || /;\S|;\s*$/.test(s) || !/[a-z)] ?; [\w"\u201c]/.test(s))) return false;
+  if (blank) return true;
   if (/^[a-z0-9_$:.,/#\[\]()>*+~^|%!\-]+$/i.test(s) && !/^[A-Z][a-z]+[.!?]?$/.test(s)) return false;
   if (/^[a-z][\w-]*( [a-z][\w-]*)*$/.test(s) && !/(^| )(the|to|of|and|is|it|for|on|in|a|you|your|or|with)( |$)/.test(s)) return false;
   if (/^\S+@\S+\.\w+$/.test(s) || /^\S+\.[a-z]{2,6}$/.test(s) || /^\S+-\S*\.\w+$/.test(t.replace(/\u0001/g, '-').trim())) return false;   // an address, a file name

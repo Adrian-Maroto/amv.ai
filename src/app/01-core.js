@@ -1534,7 +1534,7 @@ const AMV_API = {
   // jobs / approvals / handoff
   async jobs(){ const r=await this._fetch('/api/jobs'); return (await r.json()).jobs||[]; },
   async toggleJob(id,on){ return this._wrote('/api/jobs',{id,on},'That switch could not be saved.'); },
-  async approvals(){ const r=await this._fetch('/api/approvals'); return (await r.json()).approvals||[]; },
+  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); return d.approvals; },
   async actApproval(id,action,digest){ return this._wrote('/api/approvals/act',{id,action,digest}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
@@ -2095,7 +2095,7 @@ const _ERR_SAY = {
 function _refusalText(d, fallback){
   const e = d && d.error, m = d && d.message, p = d && d.errorT;
   /* A sentence with a name in it comes with its pattern (_say on the server). */
-  if(Array.isArray(p) && typeof p[0] === 'string') return p.slice(1).reduce((s, v, i) => s.split('{' + i + '}').join(String(v)), T(p[0]));
+  if(Array.isArray(p) && typeof p[0] === 'string') return _tf(...p);
   const code = typeof e === 'string' && /^[a-z][a-z0-9_]*$/.test(e);
   if(code && typeof m === 'string' && m.trim()) return m;
   if(code) return _ERR_SAY[e] ? T(_ERR_SAY[e]) : (fallback || T('That did not work. Try again.'));
@@ -2104,6 +2104,14 @@ function _refusalText(d, fallback){
   return fallback || T('That did not work. Try again.');
 }
 try{ window._refusalText = _refusalText; }catch(e){}
+/* THE REASON, AFTER THE SENTENCE IT BELONGS TO, in the person's language (Dec 22).
+   It used to be glued into the middle - "could NOT be registered (reason), so for
+   now..." - which made one sentence no dictionary could hold. A browser's own
+   words for a lost connection explain nothing to anybody and are left out. */
+function _whySaid(e){
+  const m=String((e && e.message) || (typeof e==='string' ? e : '')).trim();
+  return !m || m==='not-connected' || /^(failed to fetch|load failed|network ?error\b.*|aborted)$/i.test(m) ? '' : ' '+T(m.slice(0,300));
+}
 
 /* ONE LOADER FOR THE PARTS OF THE APP FETCHED ON DEMAND (audit #40).
    `here()` says whether the file has arrived - a function it declares, a

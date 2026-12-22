@@ -1534,7 +1534,7 @@ const AMV_API = {
   // jobs / approvals / handoff
   async jobs(){ const r=await this._fetch('/api/jobs'); return (await r.json()).jobs||[]; },
   async toggleJob(id,on){ return this._wrote('/api/jobs',{id,on},'That switch could not be saved.'); },
-  async approvals(){ const r=await this._fetch('/api/approvals'); return (await r.json()).approvals||[]; },
+  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); return d.approvals; },
   async actApproval(id,action,digest){ return this._wrote('/api/approvals/act',{id,action,digest}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
@@ -2095,7 +2095,7 @@ const _ERR_SAY = {
 function _refusalText(d, fallback){
   const e = d && d.error, m = d && d.message, p = d && d.errorT;
   /* A sentence with a name in it comes with its pattern (_say on the server). */
-  if(Array.isArray(p) && typeof p[0] === 'string') return p.slice(1).reduce((s, v, i) => s.split('{' + i + '}').join(String(v)), T(p[0]));
+  if(Array.isArray(p) && typeof p[0] === 'string') return _tf(...p);
   const code = typeof e === 'string' && /^[a-z][a-z0-9_]*$/.test(e);
   if(code && typeof m === 'string' && m.trim()) return m;
   if(code) return _ERR_SAY[e] ? T(_ERR_SAY[e]) : (fallback || T('That did not work. Try again.'));
@@ -2104,6 +2104,14 @@ function _refusalText(d, fallback){
   return fallback || T('That did not work. Try again.');
 }
 try{ window._refusalText = _refusalText; }catch(e){}
+/* THE REASON, AFTER THE SENTENCE IT BELONGS TO, in the person's language (Dec 22).
+   It used to be glued into the middle - "could NOT be registered (reason), so for
+   now..." - which made one sentence no dictionary could hold. A browser's own
+   words for a lost connection explain nothing to anybody and are left out. */
+function _whySaid(e){
+  const m=String((e && e.message) || (typeof e==='string' ? e : '')).trim();
+  return !m || m==='not-connected' || /^(failed to fetch|load failed|network ?error\b.*|aborted)$/i.test(m) ? '' : ' '+T(m.slice(0,300));
+}
 
 /* ONE LOADER FOR THE PARTS OF THE APP FETCHED ON DEMAND (audit #40).
    `here()` says whether the file has arrived - a function it declares, a
@@ -8275,16 +8283,16 @@ function _checkSharedView(){
 function _renderSharedView(data){
   /* Whoever opens the link may never have seen AMV. Its own few words follow their
      language (_translateUI knows this page, Dec 22); what was said in the chat does not. */
-  const home=location.origin+location.pathname, name=data.t||'Shared conversation';
+  const home=safeUrl(location.origin+location.pathname), name=data.t||'Shared conversation';
   const msgs=(data.m||[]).map(m=>
     '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n>'+md(String(m.c||''))+'</div></div>'
   ).join('');
   document.body.innerHTML=
     '<div class="shared-view">'+
-      '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+home+'">Try AMV free</a></div>'+
+      '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+escH(home)+'">Try AMV free</a></div>'+
       '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n':'')+'>'+escH(name)+'</h1>'+
       '<div class="shared-msgs">'+(msgs||'<p>This conversation is empty.</p>')+'</div>'+
-      '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+home+'">Try AMV free</a></div>'+
+      '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+escH(home)+'">Try AMV free</a></div>'+
       '</div>'+
     '</div>';
   document.title=name+' - AMV.AI';
@@ -8893,6 +8901,9 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
     if(te&&te[code]) return te[code].replace(/\{(\d+)\}/g,(m,n)=>nums[+n]!=null?nums[+n]:m);
   }
   return s; }
+/* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
+   the look-up, so a name is never taken for a word to translate. */
+function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(String(x)), T(s)); }
 function _applyDir(){ try{ const code=_lang(); document.documentElement.dir=(RTL_LANGS.indexOf(code)>=0?'rtl':'ltr'); document.documentElement.lang=(code==='auto'?'en':code); }catch(e){} }
 /* Translate the static UI chrome. Stores each element's English source once,
    then re-applies T() on every language change so switching is reversible. */
@@ -24138,6 +24149,23 @@ function _cwJobsBody(jobs, jobCard){
 
 function _cwApprovals(){ return load('amv_cw_approvals') || []; }
 function _cwSaveApprovals(a){ store('amv_cw_approvals', a); }
+/* THE SERVER'S ITEM, WHOLE (Dec 22). Five fields of each one were kept, and not
+   what approving it does, who gets it, when it lapses or which job made it. So an
+   email that cannot be called back was a card that read "You can undo this" and
+   "AMV cannot tell how old this is", asked "Approve to complete this action." and
+   answered "Done". The list was also replaced, so a draft made on this device was
+   deleted by the first look at the server's.
+
+   `srv` marks what the server holds. One of those that is no longer on its list was
+   decided somewhere else, and goes. One edited here that the server has not taken
+   yet stays as it was edited: _apvSend hands the edit over before anything is sent. */
+function _apvMerge(list){
+  const was=_cwApprovals().filter(a=>a&&a.id), mine=new Map(was.map(a=>[a.id,a])), on=new Set();
+  const theirs=list.filter(a=>a&&a.id).map(a=>{ on.add(a.id); const m=mine.get(a.id);
+    return m&&/^(pending|failed)$/.test(String(m._editSync||'')) ? m
+      : Object.assign({}, a, { srv:1, preview:String(a.preview||'').slice(0, a.result&&a.result.body ? 200 : 4000) }); });
+  return was.filter(a=>!on.has(a.id)&&!a.srv&&!a.digest).concat(theirs);
+}
 
 async function _crewSyncLive(){
   if(!(window.AMV_API && AMV_API.live)) return;
@@ -24146,7 +24174,8 @@ async function _crewSyncLive(){
   const _cwSyncBefore = JSON.stringify([load('amv_cw_jobs') || [], load('amv_cw_approvals') || []]);
   try{
     const jobs=await AMV_API.jobs();
-    const appr=await AMV_API.approvals();
+    /* A list that could not be read is not an empty one: what is here stays. */
+    let appr=null; try{ appr=await AMV_API.approvals(); }catch(e){ _logErr('approvals', e); }
     /* MERGED into the catalogue, not substituted for it.
 
        The server holds a row only for jobs that have ever been switched on.
@@ -24177,7 +24206,7 @@ async function _crewSyncLive(){
         });
       }));
     }
-    if(appr){ store('amv_cw_approvals', appr.map(a=>({id:a.id,icon:a.icon,title:a.title,preview:a.preview,digest:a.digest}))); }
+    if(Array.isArray(appr)) _cwSaveApprovals(_apvMerge(appr));
     /* ONLY IF THEY ARE STILL LOOKING AT IT.
 
        This is fired when the tab opens and answers whenever the network
@@ -24711,9 +24740,6 @@ function _dayLabel(ts){
   try { return new Date(d).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }
   catch(e){ return new Date(d).toISOString().slice(0, 10); }
 }
-/* Frequencies in the words a person uses, shared with the chat tools. */
-const _CREW_EVERY_UI = { '10min':'every 10 minutes', '30min':'every 30 minutes',
-                         hourly:'every hour', daily:'every day', weekly:'every week', once:'once' };
 /* Run a typed command INLINE on Mission Control - never leaves Crew. Recognizes
    intent, and if a needed app isn't connected it says so right here; once
    connected it actually performs the task on the real account. */
@@ -24813,7 +24839,7 @@ async function _mcScheduleServer(payload){
       country: (typeof _cwCountryGuess === 'function' ? _cwCountryGuess() : '') || '',
       notify: payload.notify || 'app' }) });
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || d.error) return { ok:false, code:d.code||'failed', error:d.error||'' };
+    if(!r.ok || d.error) return { ok:false, code:d.code||'failed', error:_refusalText(d) };
     /* How the server will actually tell them: it stores "app" when email
        cannot be sent from this deployment, whatever was asked for. */
     return { ok:true, id:(d.item&&d.item.id)||'', notify:(d.item&&d.item.notify)||'' };
@@ -24823,26 +24849,24 @@ async function _mcScheduleServer(payload){
 function _mcWhereItRuns(res){
   if(res.ok) return '';
   if(res.code === 'needs_service')
-    return ' It runs only while AMV is open, because the AMV engine is not connected yet.';
+    return ' ' + T('It runs only while AMV is open, because the AMV engine is not connected yet.');
   /* A plan limit is not a failure - it is the answer, and it has somewhere to go. */
   /* job_limit belongs here too: it is what a PAYING account gets at its
      automation cap, and it was falling through to "could NOT be registered". */
   if(res.code === 'plan_required' || res.code === 'plan_limit' || res.code === 'job_limit')
-    return ' ' + (res.error || 'Running work in the background is part of a paid plan.') +
-           ' For now it runs only while AMV is open.';
-  return ' It could NOT be registered to run in the background' + (res.error ? ' (' + res.error + ')' : '')
-    + ', so for now it runs only while AMV is open.';
+    return (_whySaid(res.error) || ' ' + T('Running work in the background is part of a paid plan.')) + ' ' + T('For now it runs only while AMV is open.');
+  return ' ' + T('It could NOT be registered to run in the background, so for now it runs only while AMV is open.') + _whySaid(res.error);
 }
 
 function _mcAskRecurring(box, instruction, when){
   box.innerHTML='<div class="mc-cmd-msg ask">'+
-    '<div class="mc-ask-h">This looks like recurring work - '+escH(when.label)+'.</div>'+
-    '<div class="mc-ask-sub">Each run creates fresh content. How should AMV handle it?</div>'+
+    '<div class="mc-ask-h">'+escH(_tf('This is a job that repeats: {0}', when.sched ? _schedSaid(when.sched) : _everySaid(when.freq)))+'</div>'+
+    '<div class="mc-ask-sub">'+escH(T('AMV does it again each time. How should you get the result?'))+'</div>'+
     '<div class="mc-ask-modes">'+
-      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="require" checked><span><b>Ask first</b> - AMV prepares it and drops a draft in Needs your approval each time. Nothing sends until you approve.</span></label>'+
-      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="auto"><span><b>Autonomous</b> - AMV completes and sends it automatically each time. It will not appear in Needs your approval.</span></label>'+
+      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="require" checked><span><b>'+escH(T('Ask first'))+'</b> - '+escH(T('AMV prepares it and waits for you in Needs your approval, each time.'))+'</span></label>'+
+      '<label class="mc-ask-mode"><input type="radio" name="mcmode" value="auto"><span><b>'+escH(T('By itself'))+'</b> - '+escH(T('AMV finishes it and gives you the result each time, without asking.'))+'</span></label>'+
     '</div>'+
-    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-schedule">Add to Running jobs</button><button class="btn mc-mini ghost" id="mc-ask-cancel">Cancel</button></div>'+
+    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-schedule">'+escH(T('Add to Running jobs'))+'</button><button class="btn mc-mini ghost" id="mc-ask-cancel">'+escH(T('Cancel'))+'</button></div>'+
   '</div>';
   on($('mc-ask-cancel'),'click',()=>{ box.innerHTML=''; });
   on($('mc-ask-schedule'),'click',async()=>{
@@ -24861,7 +24885,7 @@ function _mcAskRecurring(box, instruction, when){
        moment somebody commits to it is cheap against that, and it answers both
        questions at once: whether this can be done at all, and what it needs
        before it can. */
-    if(btn){ btn.disabled=true; btn.textContent='Checking what this needs…'; }
+    if(btn){ btn.disabled=true; btn.textContent=T('Checking what this needs…'); }
     const review = await _mcReview(instruction, mode);
     if(review.impossible){ _mcCannot(box, review, instruction); return; }
     if(review.needs.length){ _mcNeedsFirst(box, instruction, when, mode, review); return; }
@@ -24913,16 +24937,14 @@ async function _mcReview(instruction, mode){
 function _mcNeedsFirst(box, instruction, when, mode, review){
   if(!box) return;
   box.innerHTML = '<div class="mc-cmd-msg needs">' +
-    '<div class="mc-needs-h">Before this can run, it needs ' + review.needs.length +
-      ' thing' + (review.needs.length === 1 ? '' : 's') + '</div>' +
-    '<div class="mc-needs-sub">Nothing has been added yet. Connect these and it starts for real.</div>' +
+    '<div class="mc-needs-h">' + escH(_tf(review.needs.length === 1 ? 'Before this can run, it needs {0} thing' : 'Before this can run, it needs {0} things', review.needs.length)) + '</div>' +
+    '<div class="mc-needs-sub">' + escH(T('Nothing has been added yet. Connect these and it starts for real.')) + '</div>' +
     '<ul class="mc-needs-list">' + review.needs.map(n =>
-      '<li><b>' + escH(n.connector || n.need) + '</b><span>' + escH(n.how || n.need) + '</span></li>').join('') + '</ul>' +
+      '<li><b>' + escH(T(String(n.connector || n.need))) + '</b><span>' + escH(T(String(n.how || n.need))) + '</span></li>').join('') + '</ul>' +
     '<div class="mc-cmd-actions">' +
-      '<button class="btn mc-mini bp" data-dact="_mcGoConnect">Connect ' +
-        escH(review.needs[0].connector || 'what it needs') + '</button>' +
-      '<button class="btn mc-mini ghost" id="mc-needs-anyway">Add it anyway - it waits</button>' +
-      '<button class="btn mc-mini ghost" id="mc-needs-cancel">Cancel</button>' +
+      '<button class="btn mc-mini bp" data-dact="_mcGoConnect">' + escH(review.needs[0].connector ? _tf('Connect {0}', review.needs[0].connector) : T('Connect what it needs')) + '</button>' +
+      '<button class="btn mc-mini ghost" id="mc-needs-anyway">' + escH(T('Add it anyway - it waits')) + '</button>' +
+      '<button class="btn mc-mini ghost" id="mc-needs-cancel">' + escH(T('Cancel')) + '</button>' +
     '</div>' +
   '</div>';
   on($('mc-needs-cancel'),'click',()=>{ box.innerHTML=''; });
@@ -24935,7 +24957,7 @@ async function _mcSchedule(box, instruction, when, mode, review){
   if(when.sched){ item.sched=when.sched; item.next=_schedNext(when.sched,Date.now()); }
   else { item.freq=when.freq||'daily'; item.next=_freqNext(item.freq,Date.now()); }
   const list=_loadSched(); list.push(item); _saveSched(list);
-  if(box) box.innerHTML='<div class="mc-cmd-msg run"><span class="rr-dot"></span> Registering it…</div>';
+  if(box) box.innerHTML='<div class="mc-cmd-msg run"><span class="rr-dot"></span> '+escH(T('Registering it…'))+'</div>';
   const res = await _mcScheduleServer({ goal:instruction, sched:item.sched, freq:item.freq, approval:mode });
   /* The server's id for this job, kept so a later edit can target it. Without
      it an edit has nothing to name and can only report that it failed. */
@@ -24946,18 +24968,19 @@ async function _mcSchedule(box, instruction, when, mode, review){
      review actually ran. Any one of them false and the sentence says what is
      still outstanding instead. */
   const green = res.ok && review && review.checked && !waiting;
+  const how = when.sched ? _schedSaid(when.sched) : _everySaid(when.freq || 'daily');
   const head = green
-    ? 'Running - ' + when.label
+    ? _tf('Running: {0}', how)
     : waiting
-      ? 'Added, waiting on ' + escH(review.needs.map(n => n.connector || n.need).slice(0, 2).join(' and '))
-      : 'Added - ' + when.label;
+      ? _tf('Added. It is waiting for: {0}', review.needs.map(n => T(String(n.connector || n.need))).slice(0, 2).join(', '))
+      : _tf('Added: {0}', how);
   if(box) box.innerHTML = '<div class="mc-cmd-msg ' + (green ? 'done' : 'warn') + '">' +
     '<div class="mc-cmd-done-h">' + (green ? '● ' : '') + escH(head) + '</div>' +
-    '<div>' + (mode === 'auto' ? 'Autonomous - it completes and sends each time.'
-                               : 'Ask first - each run waits for your approval.') +
+    '<div>' + escH(T(mode === 'auto' ? 'AMV finishes it and gives you the result each time, without asking.'
+                               : 'AMV prepares it and waits for you in Needs your approval, each time.')) +
     (green ? '' : escH(_mcWhereItRuns(res))) +
     (!green && review && !review.checked && !waiting
-      ? ' AMV could not check what this needs before adding it, so it may stop on its first run and tell you what is missing.' : '') +
+      ? ' ' + escH(T('AMV could not check what this needs before adding it, so it may stop on its first run and tell you what is missing.')) : '') +
     '</div></div>';
   toast(head, green ? 'success' : 'info', green ? 4200 : 7000);
   renderCrewView();
@@ -24965,10 +24988,10 @@ async function _mcSchedule(box, instruction, when, mode, review){
 /* Show clarifying questions in the command bar and re-run once answered. */
 function _mcAskDetails(box, instruction, questions){
   box.innerHTML='<div class="mc-cmd-msg ask">'+
-    '<div class="mc-ask-h">A couple of quick details so I get this right:</div>'+
+    '<div class="mc-ask-h">'+escH(T('A couple of quick details so I get this right:'))+'</div>'+
     '<ul class="mc-ask-qs">'+questions.map(q=>'<li>'+escH(q)+'</li>').join('')+'</ul>'+
-    '<textarea id="mc-ask-input" class="mc-ask-input" rows="2" placeholder="Answer here, then Continue"></textarea>'+
-    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-go">Continue</button><button class="btn mc-mini ghost" id="mc-ask-skip">Skip, do your best</button></div>'+
+    '<textarea id="mc-ask-input" class="mc-ask-input" rows="2" placeholder="'+escH(T('Answer here, then Continue'))+'"></textarea>'+
+    '<div class="mc-cmd-actions"><button class="btn mc-mini bp" id="mc-ask-go">'+escH(T('Continue'))+'</button><button class="btn mc-mini ghost" id="mc-ask-skip">'+escH(T('Skip, do your best'))+'</button></div>'+
   '</div>';
   const go=()=>{ const a=($('mc-ask-input')||{}).value||''; const combined=instruction+(a.trim()?('\n\nDetails: '+a.trim()):''); mcRunCommand(combined,{clarified:true}); };
   on($('mc-ask-go'),'click',go);
@@ -24989,8 +25012,8 @@ function _mcCannot(box, v, instruction){
      person, and a Do this that runs it - the same cards a failed run ends on
      (_uniInsteadHTML), so there is one way of saying "instead". */
   box.innerHTML = '<div class="mc-cmd-msg cannot">' +
-    '<div class="mc-cannot-h">This part I genuinely cannot do</div>' +
-    '<div class="mc-cannot-why">' + escH(v && v.why ? v.why : 'AMV has nothing that can do this.') + '</div>' +
+    '<div class="mc-cannot-h">' + escH(T('This part I genuinely cannot do')) + '</div>' +
+    '<div class="mc-cannot-why">' + escH(T(v && v.why ? String(v.why) : 'AMV has nothing that can do this.')) + '</div>' +
     (typeof _uniInsteadHTML === 'function' ? _uniInsteadHTML(v && v.instead) : '') +
   '</div>';
 }
@@ -25617,18 +25640,20 @@ async function _cwToggleReal(jobs, j){
    is shown only when the server did it; otherwise it says it did not. */
 async function cwReject(id){
   const all=_cwApprovals(); const removed=all.find(x=>x.id===id); const idx=all.findIndex(x=>x.id===id);
-  const live = !!(window.AMV_API && AMV_API.live);
-  if(live){
-    try{ await AMV_API.actApproval(id,'reject'); }
+  /* One the server holds is taken off its list, or not at all; one only this
+     device has is nobody else's to answer for. */
+  const held = !!(removed && (removed.srv || removed.digest));
+  if(held){
+    try{ if(!(window.AMV_API && AMV_API.live)) throw new Error(''); await AMV_API.actApproval(id,'reject'); }
     catch(e){
-      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' (' + String(e.message).slice(0, 120) + ')' : ''), 'error', 8000);
+      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' ' + T(String(e.message).slice(0, 200)) : ''), 'error', 8000);
       return false;
     }
   }
   _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView(); _apvFocus(id, idx);
   if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
     const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
-    if(live){
+    if(held){
       try{ await AMV_API.actApproval(id,'restore'); }
       catch(e){ toast(T('It could not be brought back - the server did not restore it, so it stays removed.'), 'error', 8000); return; }
     }
@@ -25684,35 +25709,14 @@ try{ window.cwToggle=cwToggle; window.cwReject=cwReject; }catch(e){}
 try{ window.addEventListener('resize', () => { try{ _mcCmdFit(document.getElementById('mc-cmd-input')); }catch(e){} }, { passive:true }); }catch(e){}
 
 /* ============================================================
-   APPROVAL + PREVIEW WORKSPACE  (Phase 1 of the Mission Control redesign)
+   WHAT THE PAGE ITSELF NEEDS OF A WAITING DRAFT
    ------------------------------------------------------------
-   Task -> Plan -> Agent execution -> PREVIEW -> APPROVAL -> Final action.
-   AMV stops before any consequential external action unless Auto Approve
-   is on. This module renders the "Needs your approval" cards and the full
-   Preview workspace: the finished result, what happened while you were away,
-   the Crew that did it, artifact handoffs, and a plain-language final-action
-   summary with a specific Approve button.
-
-   Everything renders from real data on the approval object and degrades
-   honestly: sections with no data are hidden, never fabricated. No token
-   cost, model cost, or price is ever shown on an approval or preview.
+   The card, the preview, the editor and what approving does are in
+   src/crew/mission-control.js, fetched with Crew (Dec 22: nobody meets one before
+   that). What stays here is used without that screen open: how long ago something
+   was, closing the window and going back to the job it was about, and reading a
+   schedule out of a sentence.
    ============================================================ */
-
-/* Derive the specific final action from the approval's actionType. */
-function _apvAction(a){
-  const t=(a.actionType||'').toLowerCase();
-  const n=a.recipients, dest=a.destination||'', when=a.scheduledAt||'';
-  const map={
-    send:    {btn:'Approve & send',     verb:'send',     line:'Approve to send this '+(a.resultType==='email'?'email':'message')+(n!=null?(' to '+n+' recipient'+(n===1?'':'s')):(dest?(' to '+dest):''))+'.'},
-    publish: {btn:'Approve & publish',  verb:'publish',  line:'Approve to publish'+(dest?(' to '+dest):' this')+(when?(' on '+when):'')+'.'},
-    schedule:{btn:'Approve & schedule', verb:'schedule', line:'Approve to schedule this'+(when?(' for '+when):'')+'.'},
-    post:    {btn:'Approve & post',     verb:'post',     line:'Approve to post'+(dest?(' to '+dest):'')+(when?(' - scheduled for '+when):'')+'.'},
-    submit:  {btn:'Approve & submit',   verb:'submit',   line:'Approve to submit this'+(dest?(' to '+dest):'')+'.'},
-    update:  {btn:'Approve & update',   verb:'update',   line:'Approve to update'+(n!=null?(' '+n+' record'+(n===1?'':'s')):(dest?(' '+dest):' this data'))+'.'},
-    deploy:  {btn:'Approve & deploy',   verb:'deploy',   line:'Approve to deploy'+(dest?(' to '+dest):'')+'.'}
-  };
-  return map[t]||{btn:'Approve', verb:'approve', line:'Approve to complete this action.'};
-}
 
 /* Human "x ago" / "in x" for timestamps (accepts ms epoch or a string). */
 function _apvAgo(ts){
@@ -25720,174 +25724,6 @@ function _apvAgo(ts){
   return amvAgo(ts, 'long');
 }
 
-/* ---- the finished result, rendered as close to reality as the data allows ---- */
-function _apvFrame(a){
-  const r=a.result||{}, type=r.type||a.resultType||'doc';
-  const par=txt=>String(txt||'').split(/\n\n+/).map(p=>'<p>'+escH(p).replace(/\n/g,'<br>')+'</p>').join('');
-  if(type==='email'){
-    return `<div class="pvw-frame email"><div class="pvw-mail">
-      <div class="pvw-mail-hd">
-        <div class="pvw-mail-row"><span class="pvw-mail-k">From</span>${r.from ? `<span>${escH(r.from)}</span>` : `<span class="pvw-mail-none">${escH(T('Sender not selected'))}</span>`}</div>
-        <div class="pvw-mail-row"><span class="pvw-mail-k">To</span><span>${escH(r.to||a.destination||'')}</span></div>
-        <div class="pvw-mail-row subj"><span class="pvw-mail-k">Subject</span><span>${escH(r.subject||a.title||'')}</span></div>
-      </div>
-      <div class="pvw-mail-body">${par(r.body||a.preview)}</div>
-    </div></div>`;
-  }
-  if(type==='social'){
-    const plat=(r.platform||'Post');
-    return `<div class="pvw-frame social"><div class="pvw-post">
-      <div class="pvw-post-hd"><span class="pvw-post-av">${escH((r.handle||'A').replace(/^@/,'')[0]||'A').toUpperCase()}</span>
-        <div><div class="pvw-post-name">${escH(r.name||S.user?.name||'You')}</div><div class="pvw-post-h">${escH(r.handle||'')} · ${escH(plat)}</div></div></div>
-      <div class="pvw-post-body">${par(r.text||a.preview)}</div>
-      ${r.image?`<div class="pvw-post-img" style="background-image:url('${encodeURI(r.image)}')"></div>`:''}
-    </div></div>`;
-  }
-  if(type==='website'){
-    /* Carried on the element and hydrated once it is in the DOM, the same as
-       the live cards in chat: this markup is built as a string, so there is no
-       element to hand the page to yet. */
-    const src=r.html?` data-amv-preview="${escH(r.html)}"`:'';
-    const note=r.html?'':`<div class="pvw-web-note">Live preview appears here after the site is generated.</div>`;
-    return `<div class="pvw-frame web"><div class="pvw-web-tabs"><button class="pvw-web-tab on" data-apvweb="desk">Desktop</button><button class="pvw-web-tab" data-apvweb="mob">Mobile</button><span class="pvw-web-url">${escH(r.url||a.destination||'')}</span></div>
-      <div class="pvw-web-stage desk"><div class="pvw-web-frame">${r.html?`<iframe class="pvw-web-if" title="Website preview" sandbox="allow-scripts"${src}></iframe>`:note}</div></div></div>`;
-  }
-  if(type==='data'){
-    const rows=(r.rows||[]);
-    return `<div class="pvw-frame data"><div class="pvw-data-lead">${escH(r.summary||((rows.length||a.recipients||0)+' record'+((rows.length||a.recipients)===1?'':'s')+' will change'))}</div>
-      <div class="pvw-data-scroll" tabindex="0" role="region" aria-label="${escH(T('Every proposed change'))}"><table class="pvw-data-tbl"><thead><tr><th>Field</th><th>Current</th><th>New</th></tr></thead>
-      <tbody>${/* EVERY CHANGE, NOT THE FIRST SIXTY (Build 21 audit AMV21-96): an
-        approval covers all of them, so all of them can be read - in a box
-        that scrolls rather than a page that grows without end. */ ''}${rows.map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">Change details appear here.</td></tr>`}</tbody></table></div>
-      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString()))}</div>`:''}</div>`;
-  }
-  // report / doc / generic
-  return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
-}
-
-/* ---- what happened while you were away: a readable work history ---- */
-function _apvTimeline(a){
-  const tl=a.timeline||[];
-  if(!tl.length){
-    const bits=[];
-    if(a.startedAt) bits.push('Started '+_apvAgo(a.startedAt));
-    if(a.readyAt) bits.push('Ready '+_apvAgo(a.readyAt));
-    if(!bits.length) return '';
-    return `<div class="pvw-sec"><div class="pvw-sec-h">Activity</div><div class="pvw-tl-min">${escH(bits.join(' · '))}</div></div>`;
-  }
-  return `<div class="pvw-sec"><div class="pvw-sec-h">What happened while you were away</div>
-    <ol class="pvw-tl">${tl.map(e=>`<li class="pvw-tl-ev"><span class="pvw-tl-dot"></span>
-      <div class="pvw-tl-b"><div class="pvw-tl-top"><span class="pvw-tl-agent">${escH(e.agent||'AMV')}</span><span class="pvw-tl-t">${escH(e.t||'')}</span></div>
-      <div class="pvw-tl-txt">${escH(e.text||'')}</div></div></li>`).join('')}</ol></div>`;
-}
-
-/* NO STATUS IS NOT "WORKING" (Build 21 audit AMV21-90). An agent with no
-   reported status was drawn as working, in the active style. Only a status
-   that says work is under way earns that; a missing one is "Status
-   unavailable", neutral, with the time of its last event when there is one. */
-function _apvAgentStatus(c){
-  const st = String((c && c.status) || '').toLowerCase();
-  const last = c && (c.lastAt || c.at) ? ' · ' + T('last seen {0}').replace('{0}', _apvAgo(c.lastAt || c.at)) : '';
-  if(st === 'done') return '<span class="pvw-agent-st done">' + escH(T('Done')) + '</span>';
-  if(st === 'blocked') return '<span class="pvw-agent-st blocked">' + escH(T('Blocked')) + '</span>';
-  if(st === 'working' || st === 'running' || st === 'active') return '<span class="pvw-agent-st active">' + escH(T('Working')) + escH(last) + '</span>';
-  if(st) return '<span class="pvw-agent-st unknown">' + escH(String(c.status).slice(0, 40)) + escH(last) + '</span>';
-  return '<span class="pvw-agent-st unknown">' + escH(T('Status unavailable')) + escH(last) + '</span>';
-}
-/* ---- the Crew: restrained identity (initials + role + status dot) ---- */
-function _apvCrew(a){
-  const crew=a.crew||[];
-  if(!crew.length) return '';
-  const ini=n=>String(n||'A').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  return `<div class="pvw-sec"><div class="pvw-sec-h">Crew</div>
-    <div class="pvw-crew">${crew.map((c,i)=>`<div class="pvw-agent">
-      <span class="pvw-agent-mk m${i%5}">${escH(ini(c.name||c.role))}</span>
-      <div class="pvw-agent-b"><div class="pvw-agent-role">${escH(c.role||c.name||'Agent')}</div>
-        <div class="pvw-agent-resp">${escH(c.resp||'')}</div></div>
-      ${_apvAgentStatus(c)}
-    </div>`).join('')}</div></div>`;
-}
-
-/* ---- artifact handoffs: click an artifact to inspect it ---- */
-function _apvArtifacts(a){
-  const arts=a.artifacts||[];
-  if(!arts.length) return '';
-  return `<div class="pvw-sec"><div class="pvw-sec-h">Work handed between agents</div>
-    <div class="pvw-hand">${arts.map((x,i)=>`<div class="pvw-hand-row">
-      <span class="pvw-hand-a">${escH(x.from||'')}</span>
-      <button class="pvw-hand-art" data-apvart="${i}" title="Inspect">${escH(x.name||'artifact')}</button>
-      <span class="pvw-hand-arrow">→</span><span class="pvw-hand-a">${escH(x.to||'')}</span>
-    </div>`).join('')}</div></div>`;
-}
-
-/* Skeleton shown while a preview's data / iframe is genuinely loading. */
-function _apvSkeleton(){
-  return `<div class="pvw-body"><main class="pvw-stage"><div class="pvw-skel-frame">
-      <div class="skel skel-l"></div><div class="skel skel-l"></div><div class="skel skel-l w70"></div>
-      <div class="skel skel-block"></div><div class="skel skel-l"></div><div class="skel skel-l w80"></div></div></main>
-    <aside class="pvw-side"><div class="skel skel-card"></div><div class="skel skel-card"></div></aside></div>`;
-}
-
-/* Open the full-page Preview workspace for an approval. */
-function apvPreview(id){
-  const a=_cwApprovals().find(x=>x.id===id); if(!a){ toast('That item is no longer waiting','info'); return; }
-  const r=$('ovr'); if(!r) return;
-  const act=_apvAction(a);
-  // Shell + skeleton first (real progressive render; iframe results keep the skeleton until load).
-  r.innerHTML=`<div class="ov pvw-ov" id="pvw-bg"><div class="pvw" role="dialog" aria-modal="true" aria-label="Preview and approve">
-    <header class="pvw-top">
-      <button class="pvw-back" data-dact="apvClose" aria-label="Back">← <span>Back</span></button>
-      <div class="pvw-top-mid"><span class="pvw-top-ic">${escH(a.icon||'✉️')}</span><span class="pvw-top-t">${escH(a.title)}</span>${a.project?`<span class="pvw-chip">${escH(a.project)}</span>`:''}</div>
-      <div class="pvw-top-r">${a.timeline&&a.timeline.length?`<button class="pvw-quiet" data-apvhist="1">View history</button>`:''}<span class="pvw-mode ${a.autoApprove?'auto':'wait'}">${a.autoApprove?'Auto-approve on':'Auto-approve off'}</span></div>
-    </header>
-    <div id="pvw-mount">${_apvSkeleton()}</div>
-    <footer class="pvw-foot">
-      <div class="pvw-foot-line"><span class="pvw-foot-ic">●</span>${escH(act.line)}</div>
-      <div class="pvw-foot-act">
-        <button class="btn pvw-revise" data-dact="apvRevise" data-darg="${escH(a.id)}">Ask AMV to revise</button>
-        <button class="btn pvw-edit" data-dact="apvEdit" data-darg="${escH(a.id)}">Edit</button>
-        <button class="btn bd2 pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">Reject</button>
-        <button class="btn bp pvw-approve" data-dact="apvApprove" data-darg="${escH(a.id)}">${escH(act.btn)}</button>
-      </div>
-      <button class="pvw-more" data-apvmore="1" aria-label="More actions">⋯</button>
-    </footer>
-  </div></div>`;
-  onBackdrop($('pvw-bg'),apvClose);
-  setTimeout(()=>{ try{ document.querySelector('.pvw-back').focus(); }catch(e){} },30);
-  const hist=r.querySelector('[data-apvhist]'); if(hist) on(hist,'click',()=>{ const s=r.querySelector('.pvw-side'); if(s) s.scrollIntoView({behavior:'smooth'}); });
-  const more=r.querySelector('[data-apvmore]'); if(more) on(more,'click',()=>r.querySelector('.pvw-foot-act')?.classList.toggle('open'));
-  // Progressive render: paint the skeleton, then mount the real content next frame.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const m=$('pvw-mount'); if(!m) return;
-    m.innerHTML=`<div class="pvw-body">
-      <main class="pvw-stage">
-        <div class="pvw-stage-h"><span>Final result</span><span class="pvw-stage-sub">This is exactly what will ${escH(act.verb)}.</span></div>
-        ${_apvFrame(a)}
-      </main>
-      <aside class="pvw-side">
-        <div class="pvw-final">
-          <div class="pvw-final-h">Before you approve</div>
-          <div class="pvw-final-line">${escH(act.line)}</div>
-          ${a.warning?`<div class="pvw-final-warn">${escH(a.warning)}</div>`:''}
-          <div class="pvw-final-meta">
-            ${a.crewName?`<span class="pvw-fm"><span>Crew</span>${escH(a.crewName)}</span>`:''}
-            ${a.destination?`<span class="pvw-fm"><span>Destination</span>${escH(a.destination)}</span>`:''}
-            ${a.scheduledAt?`<span class="pvw-fm"><span>When</span>${escH(a.scheduledAt)}</span>`:''}
-            ${a.account?`<span class="pvw-fm"><span>Account</span>${escH(a.account)}</span>`:''}
-          </div>
-        </div>
-        ${_apvTimeline(a)}
-        ${_apvCrew(a)}
-        ${_apvArtifacts(a)}
-      </aside>
-    </div>`;
-    // website preview: reveal iframe only once it has genuinely loaded
-    const ifr=m.querySelector('.pvw-web-if');
-    if(ifr){ ifr.style.opacity='0'; ifr.addEventListener('load',()=>{ ifr.style.transition='opacity .2s'; ifr.style.opacity='1'; }); }
-    m.querySelectorAll('[data-apvweb]').forEach(b=>on(b,'click',()=>{ m.querySelectorAll('[data-apvweb]').forEach(x=>x.classList.remove('on')); b.classList.add('on'); const st=m.querySelector('.pvw-web-stage'); if(st){ st.classList.toggle('mob',b.dataset.apvweb==='mob'); st.classList.toggle('desk',b.dataset.apvweb==='desk'); } }));
-    m.querySelectorAll('[data-apvart]').forEach(b=>on(b,'click',()=>{ const art=(a.artifacts||[])[+b.dataset.apvart]; if(art) _apvInspectArtifact(art); }));
-  }));
-}
 function apvClose(){ const x=$('ovr'), id=((x&&x.querySelector('[data-dact^="apv"][data-darg]'))||{dataset:{}}).dataset.darg; if(x) x.innerHTML=''; if(id) _apvFocus(id); }
 /* BACK TO THE JOB YOU WERE ON (Build 26 audit A169). Crew is drawn again after
    every decision, which dropped the keyboard at the top of the page. The same
@@ -25900,170 +25736,6 @@ function _apvFocus(id, at){
     const el=c ? c.querySelector('.apv-preview') : $('mc-cmd-input');
     if(el) el.focus({preventScroll:!c});
   }catch(e){} }, 60);
-}
-function _apvInspectArtifact(art){
-  toast((art.name||'Artifact')+(art.note?(' - '+art.note):': intermediate work handed between agents'),'info',4200);
-}
-/* Approve straight from a card (no preview) with a confirm on the consequence. */
-async function apvQuickApprove(id){
-  const a=_cwApprovals().find(x=>x.id===id); if(!a){ renderCrewView(); return; }
-  const act=_apvAction(a), r=a.result||{};
-  /* WHAT IS ABOUT TO HAPPEN, IN FULL (Build 26 audit A168): approving from a
-     card asked only "Approve to send this email." - not to whom, from which
-     account, when or under what subject. The same facts the full preview
-     shows are asked here. */
-  const f=[[T('To'),r.to||a.destination],[T('From'),r.from||a.account],[T('When'),a.scheduledAt],[T('Subject'),r.subject]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]);
-  if(!await showConfirmAsync(act.line+(f.length?'\n\n'+f.join('\n'):''))) return;
-  await _apvDoApprove(a);
-}
-async function apvApprove(id){
-  const a=_cwApprovals().find(x=>x.id===id); if(!a){ apvClose(); return; }
-  apvClose();
-  await _apvDoApprove(a);
-}
-const _APV_PAST={send:'Sent',publish:'Published',schedule:'Scheduled',post:'Posted',submit:'Submitted',update:'Updated',deploy:'Deployed',approve:'Done'};
-/* Approving is what actually SENDS the thing. This fired the request, forgot
-   it, removed the item from the queue, and said "Sent" - so a failed call meant
-   nothing went out, the draft was gone, and the person believed their email had
-   been sent. With no engine connected nothing was even attempted, and it still
-   said "Sent". An email that was never sent, reported as sent, is the kind of
-   mistake somebody loses a client over.
-
-   It now waits, and on failure the approval STAYS in the queue, because the one
-   thing worse than not sending is not sending and losing the draft too. */
-async function _apvDoApprove(a){
-  const at=_cwApprovals().findIndex(x=>x.id===a.id);
-  try{ return await _apvSend(a); } finally { _apvFocus(a.id, at); }
-}
-async function _apvSend(a){
-  const act=_apvAction(a);
-  const past=_APV_PAST[act.verb]||'Done';
-  if(!(window.AMV_API && AMV_API.live)){
-    toast('Nothing was '+String(past).toLowerCase()+' - AMV is not connected to a backend, so it has nowhere to send this. '+
-          'It is still waiting for you.','error',7000);
-    renderCrewView();
-    return { ok:false, code:'needs_service' };
-  }
-  let d;
-  try{
-    d = await AMV_API.actApproval(a.id,'approve',a.digest);
-  }catch(e){
-    toast('That was NOT '+String(past).toLowerCase()+(e&&e.message?' ('+e.message+')':'')+
-          '. It is still in your approvals - try again.','error',7000);
-    renderCrewView();
-    return { ok:false, code:'failed', error:(e&&e.message)||'' };
-  }
-  /* THE SERVER HAD NOTHING TO SEND, WHICH IS NOT A SEND.
-
-     `crewApprovalAct` answers `{found:false, delivered:null}` for any approval
-     it does not hold - and it holds only the ones its own cron enqueued. Every
-     card `_recurMakeApproval` builds lives in this browser's storage and has
-     never been near the server, so `found:false` is the NORMAL answer for a
-     job that only runs while AMV is open.
-
-     `delivered` is null there, not false, so the check below sailed past it and
-     the code fell through to `toast('Sent')` - after deleting the draft. The
-     person was told their email had gone out, the draft was gone, and nothing
-     had been sent to anybody. That is the exact failure the comment above this
-     function describes as the one somebody loses a client over; it was fixed
-     for a failed request and a missing provider, and this third way of getting
-     there was left open.
-
-     Only for a SEND. A review-only card genuinely is resolved by being read,
-     and the server having no copy of it changes nothing about that. */
-  if(d && d.found === false && a.actionType === 'send'){
-    toast('That was NOT sent. This draft was made by a job that only runs on this device, so your '
-        + 'backend has no copy of it and had nothing to send. It is still in your approvals - open it '
-        + 'to copy the text, or set the job up again now that AMV is connected so it runs on the server.',
-      'error', 10000);
-    renderCrewView();
-    return { ok:false, code:'not_on_server', delivered:false };
-  }
-  /* AN ANSWER THAT DOES NOT SAY WHAT HAPPENED IS NOT A SEND (Build 21 audit
-     AMV21-65). A reply of just {ok:true} - no `found`, no `delivered` - fell
-     through to removing the draft and "Sent". For a send, the draft is now
-     removed only when the server says it holds the item; an answer that says
-     neither keeps the draft and says delivery is not confirmed (a second
-     press is safe: the server refuses to send one item twice). */
-  if(a.actionType === 'send' && !(d && d.found === true) && !(d && d.duplicate)){
-    toast(T('AMV could not confirm that this was sent. It is still in your approvals - check Activity before approving it again.'), 'error', 9000);
-    renderCrewView();
-    return { ok:false, code:'unconfirmed', delivered:null };
-  }
-  _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id));
-  /* Somebody else is already delivering this one - a double press, a retry, a
-     second tab. The server now refuses to send it twice, so this request made
-     no send and must not claim one. "Already going out" is the true sentence
-     and it is a reassurance, not an error: the work IS on its way. */
-  if(d && d.duplicate){
-    toast('Already going out - this was approved a moment ago, and AMV will not send it twice.','info',6000);
-    renderCrewView();
-    return { ok:true, duplicate:true, delivered:null };
-  }
-  /* "Sent" only when the server actually sent it. An item that was approved but
-     has no email provider behind it is APPROVED, which is a different word. */
-  if(d && d.delivered === false){
-    toast('Approved, but not emailed - no email provider is connected to this deployment, so nothing left AMV.','info',7000);
-  } else if(a.actionType === 'send' && !(d && d.delivered === true)){
-    /* Held by the server and approved, but the send itself not confirmed:
-       "Sent" is said only for a confirmed delivery. */
-    toast(T('Approved. AMV has not confirmed it was delivered yet - it shows in Activity once it goes out.'), 'info', 8000);
-  } else {
-    toast(past,'success');
-  }
-  renderCrewView();
-  return { ok:true, delivered: d ? d.delivered : null };
-}
-function apvReject(id){ apvClose(); cwReject(id); }
-/* The body text of an approval, wherever it lives for that result type. */
-function _apvBodyField(a){
-  const r=a.result||{}; const type=r.type||a.resultType||'doc';
-  if(type==='social') return r.text||a.preview||'';
-  return r.body||a.preview||'';
-}
-/* Write an edited body back into the right field for the result type. */
-function _apvSetBody(a,val){
-  a.result=a.result||{}; const type=a.result.type||a.resultType||'doc';
-  if(type==='social') a.result.text=val; else a.result.body=val;
-  a.preview=val;
-}
-/* Full editor: change the message, who it goes to, and when - then save,
-   send, or delete. Edits persist to the approval store (and the backend when
-   connected), so what you approve is exactly what you edited. */
-function apvEdit(id){
-  const a=_cwApprovals().find(x=>x.id===id); if(!a){ toast('That item is no longer waiting','info'); return; }
-  const r=$('ovr'); if(!r) return;
-  const type=(a.result&&a.result.type)||a.resultType||'doc';
-  const isEmail=type==='email';
-  const to=(a.result&&a.result.to)||a.destination||'';
-  const subject=(a.result&&a.result.subject)||a.title||'';
-  const body=_apvBodyField(a);
-  const when=a.scheduledAt||'';
-  const recips=(a.recipients!=null)?a.recipients:'';
-  r.innerHTML=`<div class="ov ape-ov" id="ape-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="Edit before sending">
-    <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="Back">← <span>Back</span></button>
-      <div class="ape-top-t">Edit before it sends</div>
-      <span class="pvw-mode ${a.autoApprove?'auto':'wait'}">${a.autoApprove?'Auto-approve on':'Needs approval'}</span>
-    </header>
-    <div class="ape-body">
-      <label class="ape-f"><span>Title</span><input id="ape-title" type="text" value="${escH(a.title||'')}"></label>
-      <label class="ape-f"><span>${isEmail?'To':'To / where it goes'}</span><input id="ape-to" type="text" value="${escH(to)}" placeholder="${isEmail?'who this email goes to':'who or where this goes'}"></label>
-      <label class="ape-f"><span>Number of people</span><input id="ape-recips" type="number" min="0" value="${escH(String(recips))}" placeholder="how many recipients"></label>
-      ${isEmail?`<label class="ape-f"><span>Subject</span><input id="ape-subject" type="text" value="${escH(subject)}"></label>`:''}
-      <label class="ape-f"><span>Message</span><textarea id="ape-body" rows="10">${escH(body)}</textarea></label>
-      <label class="ape-f"><span>When to send</span><input id="ape-when" type="text" value="${escH(when)}" placeholder='e.g. “now” or “Tomorrow 9:00 AM”'></label>
-    </div>
-    <footer class="ape-foot">
-      <button class="btn ape-del" data-dact="_apvEditDelete" data-darg="${escH(a.id)}">Delete</button>
-      <div class="ape-foot-r">
-        <button class="btn ape-save" data-dact="_apvEditSave" data-darg="${escH(a.id)}">Save changes</button>
-        <button class="btn bp pvw-approve" data-dact="_apvEditSend" data-darg="${escH(a.id)}">Save &amp; send</button>
-      </div>
-    </footer>
-  </div></div>`;
-  onBackdrop($('ape-bg'),apvClose);
-  setTimeout(()=>{ try{ $('ape-title').focus(); }catch(e){} },30);
 }
 /* Turn a plain-English "when" into a normalized schedule. Understands "now",
    "every hour", "every day at 9", "every morning", "every Monday 9am",
@@ -26116,120 +25788,7 @@ function _parseWhen(raw){
   }
   return {kind:'once', label:raw.trim()};
 }
-/* Read the form back into the approval object and persist it. Returns the
-   updated approval (or null if it vanished). */
-function _apvCollectEdit(id){
-  const list=_cwApprovals(); const a=list.find(x=>x.id===id); if(!a) return null;
-  const g=k=>{ const el=$(k); return el?el.value:undefined; };
-  const title=g('ape-title'); if(title!=null) a.title=title.trim()||a.title;
-  const to=g('ape-to');
-  if(to!=null){ a.destination=to.trim(); a.result=a.result||{}; if((a.result.type||a.resultType||'doc')==='email') a.result.to=to.trim(); }
-  const rc=g('ape-recips');
-  if(rc!=null){ const n=parseInt(rc,10); a.recipients = (rc.trim()==='' || isNaN(n)) ? null : n; }
-  const subj=g('ape-subject');
-  if(subj!=null){ a.result=a.result||{}; a.result.subject=subj.trim(); }
-  const body=g('ape-body'); if(body!=null) _apvSetBody(a,body);
-  const when=g('ape-when');
-  if(when!=null){
-    const p=_parseWhen(when);
-    a.scheduledAt = p.label || '';
-    a._recur = (p.kind==='recurring') ? (p.sched?{sched:p.sched}:(p.freq?{freq:p.freq}:null)) : null;
-    if(p.kind==='recurring') a.actionType='schedule';
-    else if(p.kind==='once' && a.scheduledAt) a.actionType=a.actionType||'schedule';
-  }
-  // Emails always go FROM the signed-in account - never a placeholder.
-  if((a.result&&a.result.type)==='email'){ a.result.from=(S.user&&S.user.email)||a.result.from||''; a.account=a.result.from; }
-  /* SAVED HERE IS NOT SAVED THERE (Build 21 audit AMV21-98). The edit was
-     announced as saved before the server answered, and a refusal changed
-     nothing on screen. The draft is kept on this device and marked pending;
-     _apvPushEdit awaits the server, and a refusal leaves the draft here,
-     marked, to try again. */
-  a._editSync = (window.AMV_API && AMV_API.live) ? 'pending' : 'local';
-  _cwSaveApprovals(list);
-  return a;
-}
-/* Send the edit; resolve to 'saved' (the server confirmed), 'local' (no
-   server connected - it lives on this device only) or 'failed'. */
-async function _apvPushEdit(a){
-  if(!(window.AMV_API && AMV_API.live && typeof AMV_API._fetch==='function')) return 'local';
-  let st = 'failed';
-  try{
-    const res = await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})});
-    st = (res && res.ok !== false) ? 'saved' : 'failed';
-    /* Read on its own: an answer that cannot be read is still a saved edit. */
-    try{ var dg = st === 'saved' ? ((await res.json()) || {}).approval : 0; }catch(_){ dg = 0; }
-  }catch(e){ st = 'failed'; }
-  const list=_cwApprovals(); const me=list.find(x=>x.id===a.id);
-  /* The edit is what will be approved now: its new digest (T031). */
-  if(me){ me._editSync = st === 'saved' ? 'saved' : 'failed'; if(dg && dg.digest) me.digest = a.digest = dg.digest; _cwSaveApprovals(list); }
-  return st;
-}
-/* If the edit set a recurring "when", register it as scheduled work so it shows
-   in Scheduled and actually recurs (backend when connected). Returns true if it
-   became a schedule. */
-/* Always returns a result OBJECT, never a bare boolean - three callers read
-   this, and one of them was checking it for truthiness. Once it became async a
-   bare promise would have been truthy every time, so every caller would have
-   claimed the job was scheduled. `code:'none'` means there was nothing
-   recurring to register at all. */
-async function _apvRegisterRecur(a){
-  if(!a._recur) return { ok:false, code:'none' };
-  const list=_loadSched();
-  const isEmail=(a.result&&a.result.type)==='email';
-  const desc=isEmail?('Send email “'+(a.result.subject||a.title||'')+'” to '+(a.destination||a.result.to||'recipients')):('Do: '+(a.title||'task'));
-  const item={id:'a'+Date.now(), goal:desc, approval:a.autoApprove?'auto':'require', created:Date.now(), lastRun:null};
-  if(a._recur.sched){ item.sched=a._recur.sched; item.next=_schedNext(a._recur.sched,Date.now()); }
-  else { item.freq=a._recur.freq||'daily'; item.next=_freqNext(item.freq,Date.now()); }
-  list.push(item); _saveSched(list);
-  /* Registered on the server, and the caller is told whether that worked -
-     a recurring job that only exists in this browser runs when AMV is open and
-     not otherwise, which is the opposite of what scheduling one means. */
-  const res = await _mcScheduleServer({ goal:desc, sched:item.sched, freq:item.freq, approval:item.approval,
-    payload:isEmail?{type:'email',result:a.result,to:a.destination,from:a.account}:null });
-  if(res.id){ const l2=_loadSched(); const me=l2.find(x=>x.id===item.id); if(me){ me.autoId=res.id; _saveSched(l2); } }
-  return res;
-}
-async function _apvEditSave(id){
-  const a=_apvCollectEdit(id); if(!a){ apvClose(); return; } apvClose();
-  if(a._recur){
-    const res = await _apvRegisterRecur(a);
-    _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id));
-    toast('Scheduled - '+(a.scheduledAt||'recurring')+_mcWhereItRuns(res),
-          res.ok?'success':'info', res.ok?3500:7000);
-  }
-  else {
-    const st = await _apvPushEdit(a);
-    if(st === 'saved') toast(T('Changes saved'),'success');
-    else if(st === 'local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
-    else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.'),'error',7000);
-  }
-  if(S.tab==='crew') renderCrewView();
-}
-async function _apvEditSend(id){
-  const a=_apvCollectEdit(id); if(!a){ apvClose(); return; } apvClose();
-  if(a._recur){
-    const res = await _apvRegisterRecur(a);
-    _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id));
-    toast('Scheduled - '+(a.scheduledAt||'recurring')+_mcWhereItRuns(res),
-          res.ok?'success':'info', res.ok?3500:7000);
-    if(S.tab==='crew') renderCrewView();
-    return;
-  }
-  /* What goes out is the edited version or nothing (AMV21-98). */
-  if(await _apvPushEdit(a) === 'failed'){ toast(T('Not sent - AMV’s servers did not accept your edit, so the older version would have gone out. Try again.'),'error',8000); if(S.tab==='crew') renderCrewView(); return; }
-  await _apvDoApprove(a);
-}
-async function _apvEditDelete(id){ if(!await showConfirmAsync('Delete this draft?\n\nIt will not be sent, and it is not kept anywhere.')) return; apvClose(); cwReject(id); }
-window._apvEditSave=_apvEditSave; window._apvEditSend=_apvEditSend; window._apvEditDelete=_apvEditDelete;
-function apvRevise(id){
-  const item=_cwApprovals().find(x=>x.id===id); apvClose();
-  setTab('chat');
-  setTimeout(()=>{ const ta=$('mta'); if(ta&&item){ ta.value='Revise this before it goes out - tell me what you changed and why:\n\n'+(item.result?.body||item.preview||item.title); ta.dispatchEvent(new Event('input')); ta.focus(); } },140);
-}
-window.apvPreview=apvPreview; window.apvClose=apvClose; window.apvApprove=apvApprove;
-window.apvQuickApprove=apvQuickApprove; window.apvReject=apvReject; window.apvEdit=apvEdit; window.apvRevise=apvRevise;
-
-
+window.apvClose=apvClose;
 /* ============================================================
    AMV DESIGN  - visual canvas: generate & iterate UI / graphics
    ============================================================ */
@@ -29610,10 +29169,13 @@ const _CREW_DOW = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
    month on the 15th" was made weekly, and an update to monthly threw the old
    schedule away. A monthly job with no time given runs at `fallback` (its
    old time, or 09:00), and the answer says which time was used. */
+/* And "every Monday" with no time stays on Mondays (Dec 22): the days were
+   dropped without a word and it ran weekly from whenever it was made. */
 const CREW_DEFAULT_TIME = '09:00';
 function _crewSchedOf(cad, input, fallback){
   const given = String((input && input.time) || '');
-  const m = (given || (cad === 'monthly' ? (fallback || CREW_DEFAULT_TIME) : '')).match(/^\s*(\d{1,2}):(\d{2})\s*$/);
+  const dated = cad === 'monthly' || (cad === 'weekly' && Array.isArray(input && input.days) && input.days.length > 0);
+  const m = (given || (dated ? (fallback || CREW_DEFAULT_TIME) : '')).match(/^\s*(\d{1,2}):(\d{2})\s*$/);
   if(!m || ['daily','weekly','monthly'].indexOf(cad) < 0) return null;
   const hour = +m[1], minute = +m[2];
   if(hour > 23 || minute > 59) return null;
@@ -29630,6 +29192,29 @@ function _crewSchedOf(cad, input, fallback){
     return { cad, hour, minute, dom };
   }
   return { cad, hour, minute };
+}
+/* WHEN A CHANGED JOB WILL RUN - one answer, for the question that shows it and the
+   action that saves it (Dec 22). {} when nothing about the time was asked for. New
+   days, or a new day of the month, keep the time it has. */
+function _crewNewSched(item, input){
+  const asked = String(input.repeat || ''), base = (item && item.sched) || {};
+  const days = Array.isArray(input.days) && input.days.length > 0, dom = input.day_of_month != null && input.day_of_month !== '';
+  if(!input.time && asked !== 'monthly' && !days && !dom) return {};
+  const cad = asked || (days ? 'weekly' : dom ? 'monthly' : base.cad || (item && item.repeat) || 'daily');
+  const had = (base.hour != null && base.minute != null) ? String(base.hour).padStart(2,'0') + ':' + String(base.minute).padStart(2,'0') : '';
+  const sched = _crewSchedOf(cad, Object.assign({ days: (base.days || []).map(d => ['sun','mon','tue','wed','thu','fri','sat'][d]), day_of_month: base.dom }, input), had);
+  if(!sched) return { error: cad === 'monthly' && !input.time ? 'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was changed.'
+    : 'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.' };
+  return { sched, assumed: input.time ? '' : (had || CREW_DEFAULT_TIME) };
+}
+/* What a watch looks for, from what was asked: the same object the server is sent. */
+function _crewWatchOf(input){
+  const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
+  const source = ['calendar', 'page', 'hook', 'github'].includes(input.source) ? input.source : 'mail';
+  return source === 'page' ? { source, url: String(input.url || '').trim(), appears: L(input.appears), disappears: L(input.disappears) }
+       : source === 'github' ? { source, repo: String(input.repo || '').trim(), events: L(input.events), words: L(input.words) }
+       : source === 'calendar' || source === 'hook' ? { source, words: L(input.words) }
+       : { from: L(input.from), subject: L(input.subject), words: L(input.words) };
 }
 /* How a job's schedule reads, on the person's clock when it has one. */
 function _crewWhen(x){
@@ -29760,7 +29345,7 @@ async function _crewTool(name, input){
     const sched = _crewSchedOf(asked || 'daily', input);
     if(asked === 'monthly' && !sched)
       return { text:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was created.', render:null };
-    const assumed = asked === 'monthly' && !input.time;
+    const assumed = !!sched && !input.time;
     let d;
     try{
       d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app' }, sched ? { sched } : {}));
@@ -29809,12 +29394,7 @@ async function _crewTool(name, input){
 
   if(name === 'crew_watch'){
     const detail = String(input.detail || '').trim();
-    const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
-    const src = ['calendar', 'page', 'hook', 'github'].includes(input.source) ? input.source : 'mail';
-    const when = src === 'page' ? { source: src, url: String(input.url || '').trim(), appears: L(input.appears), disappears: L(input.disappears) }
-               : src === 'github' ? { source: src, repo: String(input.repo || '').trim(), events: L(input.events), words: L(input.words) }
-               : src === 'calendar' || src === 'hook' ? { source: src, words: L(input.words) }
-               : { from: L(input.from), subject: L(input.subject), words: L(input.words) };
+    const when = _crewWatchOf(input), src = when.source || 'mail';
     if(!detail) return { text:'A watch needs to say what to do when something matches. Ask the user.', render:null };
     if(src === 'page' && !/^https:\/\//i.test(when.url))
       return { text:'A page watch needs the page\u2019s full https address. Ask the user for it.', render:null };
@@ -29915,20 +29495,9 @@ async function _crewTool(name, input){
       /* A new time keeps the cadence it has unless a new one was given. A
          change to monthly always carries its schedule: the time it had, or
          the default, said out loud. */
-      let assumedTime = '';
-      if(askedRepeat === 'monthly' && !input.time){
-        const base = item.sched || {};
-        const had = (base.hour != null && base.minute != null) ? String(base.hour).padStart(2,'0') + ':' + String(base.minute).padStart(2,'0') : '';
-        const sc = _crewSchedOf('monthly', Object.assign({ day_of_month: base.dom }, input), had || CREW_DEFAULT_TIME);
-        if(!sc) return { text:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was changed.', render:null };
-        patch.sched = sc; assumedTime = had || CREW_DEFAULT_TIME;
-      } else if(input.time){
-        const cad = askedRepeat || (item.sched && item.sched.cad) || item.repeat || 'daily';
-        const base = item.sched || {};
-        const sc = _crewSchedOf(cad, Object.assign({ days: (base.days || []).map(d => ['sun','mon','tue','wed','thu','fri','sat'][d]), day_of_month: base.dom }, input));
-        if(!sc) return { text:'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.', render:null };
-        patch.sched = sc;
-      }
+      const moved = _crewNewSched(item, input), assumedTime = moved.assumed || '';
+      if(moved.error) return { text: moved.error, render:null };
+      if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }
       if(['suggest','require','auto'].includes(input.approval)) patch.approval = input.approval;
       if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched)
         return { text:'Nothing was actually changed - no new instruction, time, frequency or approval setting was given. Ask the user what they want changed.', render:null };
@@ -30080,10 +29649,13 @@ async function _sectionTool(name, input){
         : (typeof _cwApprovals==='function' ? _cwApprovals() : []);
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     if(!items.length) return { text:'Nothing is waiting for them. Say they are all caught up.', render:null };
-    items.forEach(a => { _apvSeen[a.id] = a.digest; });
+    const there = !!(window.AMV_API && AMV_API.live);
+    items.forEach(a => { _apvSeen[a.id] = { digest: a.digest, title: String(a.title || ''), to: a.actionType === 'send' ? String(a.destination || '') : '' }; });
     return { text:'Waiting for their approval (' + items.length + '):\n'
       + items.map(a => '- [' + a.id + '] ' + String(a.title||'Untitled').slice(0,120)
-          + (a.actionType === 'send' ? ' - APPROVING THIS SENDS IT' : ' - review only')
+          + (a.actionType !== 'send' ? ' - review only, nothing is sent'
+             : there ? ' - APPROVING THIS EMAILS IT TO THEIR OWN ADDRESS (' + (a.destination || 'the one they sign in with') + '), to nobody else'
+             : ' - AMV cannot send this one: they open it in their own mail app from Crew')
           + (a.preview ? '\n    ' + String(a.preview).replace(/\s+/g,' ').slice(0,200) : '')).join('\n')
       + '\n\nNothing here has been sent. Read them the summary of the one they care about before doing anything with it.', render:null };
   }
@@ -30095,7 +29667,7 @@ async function _sectionTool(name, input){
     let d;
     try{
       if(!(window.AMV_API && AMV_API.live && typeof AMV_API.actApproval==='function')) throw new Error('not-connected');
-      d = await AMV_API.actApproval(id, action, _apvSeen[id]);
+      d = await AMV_API.actApproval(id, action, (_apvSeen[id] || {}).digest);
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     try{ if(typeof S!=='undefined' && S.tab==='crew' && typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     if(action === 'reject') return { text:'Rejected and discarded. It will not be sent.', render:null };
@@ -30104,7 +29676,8 @@ async function _sectionTool(name, input){
        path was rebuilt to stop, so it is repeated honestly here. */
     if(d && d.delivered === false)
       return { text:'Approved - but it could NOT be delivered, because this deployment has no email provider connected. Tell the user it is approved and still undelivered, and that connecting email in Settings is what fixes it. Do not say it was sent.', render:null };
-    if(d && d.delivered === true) return { text:'Approved and sent.', render:null };
+    if(d && d.delivered === true) return { text:'Approved, and AMV emailed it to their own address. It went to nobody else.', render:null };
+    if(d && d.found === false) return { text:'Nothing was sent: AMV no longer holds that item. It may have been decided on another device. Tell the user, and call approvals_list again.', render:null };
     return { text:'Approved. It was a review-only item, so there was nothing to send - it is simply resolved.', render:null };
   }
 
@@ -40672,7 +40245,6 @@ async function _coworkScheduleLater(goal){
   try{ if(typeof _crewSynced==='function') _crewSynced(); }catch(e){}
   const x=$('ovr'); if(x) x.innerHTML='';
 }
-function _freqLabel(f){ return {daily:'Every day',weekdays:'Every weekday',weekly_mon:'Every Monday morning',weekly:'Every week',hourly:'Every hour'}[f]||f; }
 function _freqNext(f, from){
   const d=new Date(from||Date.now());
   if(f==='hourly') return from+36e5;
@@ -40869,13 +40441,12 @@ async function _recurMakeApproval(t){
   try{ body=_noDash(await aiComplete((t.goal||'')+'\n\nProduce the finished, ready-to-send result now.', sys, {max_tokens:1500})); }catch(e){ body=''; }
   if(!body) return;
   const title=_recurTitle(t);
-  const schedLabel = t.sched?(typeof _schedHumanOf==='function'?_schedHumanOf(t.sched):''):(typeof _freqLabel==='function'?_freqLabel(t.freq):'');
+  const schedLabel = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
   const ap=_cwApprovals();
   ap.unshift({
     id:'a'+Date.now(), icon: to?'📧':'📄',
     title,
-    requesting:'Prepared by your running job. Review, edit anything, then send.',
-    actionType: to?'send':'submit',
+    actionType: to?'send':'review',
     resultType: to?'email':'doc',
     destination: to||'', recipients: to?1:null,
     account:(S.user&&S.user.email)||'', autoApprove:false,
@@ -40894,7 +40465,7 @@ async function _recurMakeApproval(t){
   });
   _cwSaveApprovals(ap);
   if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} }
-  if(typeof toast==='function') toast('A running job prepared a draft for your approval','info',4200);
+  if(typeof toast==='function') toast(T('A running job prepared a draft for your approval'),'info',4200);
 }
 /* ============================================================
    SCHEDULED AUTONOMOUS MANAGEMENT  (Phase 5)
@@ -40927,8 +40498,8 @@ const _SCHED_OFFLINE = 'AMV\u2019s server could not be reached, so nothing was c
 async function _schedTogglePause(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
   if(t){
-    if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(_SCHED_OFFLINE,'error',7000); _schedRefreshViews(); return; }
-    t.paused=!t.paused; _saveSched(l); if(typeof toast==='function') toast(t.paused?'Job paused':'Job resumed','info');
+    if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+    t.paused=!t.paused; _saveSched(l); if(typeof toast==='function') toast(T(t.paused?'Job paused':'Job resumed'),'info');
   }
   _schedRefreshViews();
 }
@@ -40936,14 +40507,14 @@ async function _schedToggleApproval(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
   if(t){
     const to=(t.approval==='auto')?'require':'auto';
-    if(!await _schedServer(t, 'edit', { approval: to })){ if(typeof toast==='function') toast(_SCHED_OFFLINE,'error',7000); _schedRefreshViews(); return; }
-    t.approval=to; _saveSched(l); if(typeof toast==='function') toast(t.approval==='auto'?'Now autonomous - AMV sends this automatically, it will not appear in Needs your approval':'Now asks first - AMV will drop a draft in Needs your approval each time','info',4200); }
+    if(!await _schedServer(t, 'edit', { approval: to })){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+    t.approval=to; _saveSched(l); if(typeof toast==='function') toast(T(t.approval==='auto'?'AMV finishes it and gives you the result each time, without asking.':'AMV prepares it and waits for you in Needs your approval, each time.'),'info',4200); }
   _schedRefreshViews();
 }
 async function _schedCancel(id){
   const t=_loadSched().find(x=>x.id===id);
-  if(t && !await _schedServer(t, 'delete')){ if(typeof toast==='function') toast(_SCHED_OFFLINE,'error',7000); _schedRefreshViews(); return; }
-  _saveSched(_loadSched().filter(t=>t.id!==id)); if(typeof toast==='function') toast('Job cancelled','info');
+  if(t && !await _schedServer(t, 'delete')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+  _saveSched(_loadSched().filter(t=>t.id!==id)); if(typeof toast==='function') toast(T('Job cancelled'),'info');
   _schedRefreshViews();
 }
 try{ window._schedServer=_schedServer; }catch(e){}
@@ -40953,7 +40524,7 @@ window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedTo
    its approval mode. Saving recomputes the next run and persists the record
    (and the backend schedule when connected), so the edit is really in effect. */
 function _schedEdit(id){
-  const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast('That task is no longer scheduled','info'); return; }
+  const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast(T('That task is no longer scheduled'),'info'); return; }
   const r=$('ovr'); if(!r) return;
   /* WHAT IS SAVED IS WHAT WAS THERE, UNLESS IT WAS CHANGED (Build 24 audit
      D32-D34): midnight stays midnight, the job's own minute and time zone are
@@ -40967,44 +40538,41 @@ function _schedEdit(id){
   const days = (t.sched&&t.sched.days)?t.sched.days:(t.freq==='weekdays'?[1,2,3,4,5]:[1]);
   const dom = (t.sched&&t.sched.dom)||1;
   const appr = t.approval==='auto'?'auto':'require';
-  const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${_hourLabel(h)}</option>`).join('');
-  const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${d}</label>`).join('');
+  const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${escH(new Date(2024,0,7,h).toLocaleTimeString(_pageLang(),{hour:'numeric',minute:'2-digit'}))}</option>`).join('');
+  const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
-  const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i+1}${i>=28?' (or the month\u2019s last day)':''}</option>`).join('');
-  r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="Edit scheduled work">
+  const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i>=28?escH(_tf('{0} (or the month\u2019s last day)', i+1)):i+1}</option>`).join('');
+  r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this job'))}">
     <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="Back">← <span>Back</span></button>
-      <div class="ape-top-t">Edit scheduled work</div>
+      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <div class="ape-top-t">${escH(T('Edit this job'))}</div>
     </header>
     <div class="ape-body">
-      <label class="ape-f"><span>What AMV should do</span><textarea id="sce-goal" rows="4">${escH(t.goal||'')}</textarea></label>
-      <label class="ape-f"><span>How often</span><select id="sce-cad">
-        <option value="daily"${cad==='daily'?' selected':''}>Every day</option>
-        <option value="weekly"${cad==='weekly'?' selected':''}>Weekly</option>
-        <option value="monthly"${cad==='monthly'?' selected':''}>Monthly</option>
-        <option value="hourly"${cad==='hourly'?' selected':''}>Every hour</option>
+      <label class="ape-f"><span>${escH(T('What AMV should do'))}</span><textarea id="sce-goal" rows="4">${escH(t.goal||'')}</textarea></label>
+      <label class="ape-f"><span>${escH(T('How often'))}</span><select id="sce-cad">
+        ${['daily','weekly','monthly','hourly'].map(c=>`<option value="${c}"${cad===c?' selected':''}>${escH(_everySaid(c))}</option>`).join('')}
       </select></label>
-      <div class="ape-f" id="sce-hour-f"><span>Time</span><div class="ape-time"><select id="sce-hour" aria-label="Hour">${hourOpts}</select><select id="sce-min" aria-label="Minute">${Array.from({length:60},(_,m)=>m).filter(m=>m%5===0||m===minute).map(m=>`<option value="${m}"${m===minute?' selected':''}>:${String(m).padStart(2,'0')}</option>`).join('')}</select></div></div>
-      <label class="ape-f" id="sce-tz-f"><span>Time zone</span><select id="sce-tz">${zones.map(z=>`<option${z===tz?' selected':''}>${escH(z)}</option>`).join('')}</select></label>
-      <div class="ape-f" id="sce-days-f"><span>Days</span><div class="ape-days">${dayChk}</div></div>
-      <label class="ape-f" id="sce-dom-f"><span>Day of month</span><select id="sce-dom">${domOpts}</select></label>
+      <div class="ape-f" id="sce-hour-f"><span>${escH(T('Time'))}</span><div class="ape-time"><select id="sce-hour" aria-label="${escH(T('Hour'))}">${hourOpts}</select><select id="sce-min" aria-label="${escH(T('Minute'))}">${Array.from({length:60},(_,m)=>m).filter(m=>m%5===0||m===minute).map(m=>`<option value="${m}"${m===minute?' selected':''}>:${String(m).padStart(2,'0')}</option>`).join('')}</select></div></div>
+      <label class="ape-f" id="sce-tz-f"><span>${escH(T('Time zone'))}</span><select id="sce-tz">${zones.map(z=>`<option${z===tz?' selected':''}>${escH(z)}</option>`).join('')}</select></label>
+      <div class="ape-f" id="sce-days-f"><span>${escH(T('Days'))}</span><div class="ape-days">${dayChk}</div></div>
+      <label class="ape-f" id="sce-dom-f"><span>${escH(T('Day of month'))}</span><select id="sce-dom">${domOpts}</select></label>
       <p class="ape-next" id="sce-next" role="status"></p>
-      <label class="ape-f"><span>Approval</span><select id="sce-appr">
-        <option value="require"${appr==='require'?' selected':''}>Wait for my approval</option>
-        <option value="auto"${appr==='auto'?' selected':''}>Auto-approve</option>
+      <label class="ape-f"><span>${escH(T('What to do with the result'))}</span><select id="sce-appr">
+        <option value="require"${appr==='require'?' selected':''}>${escH(T('Wait for my approval'))}</option>
+        <option value="auto"${appr==='auto'?' selected':''}>${escH(T('Give it to me without asking'))}</option>
       </select></label>
     </div>
     <footer class="ape-foot">
-      <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">Delete</button>
+      <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
       <div class="ape-foot-r">
-        <button class="btn pvw-approve ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">Save</button>
+        <button class="btn pvw-approve ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">${escH(T('Save'))}</button>
       </div>
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
   const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
     /* The next run, in the job's own zone, before anything is saved. */
-    const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? 'Next run: '+new Date(_schedNext(s, Date.now())).toLocaleString(undefined,{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ('+s.tz+')' : ''; };
+    const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
   r.querySelectorAll('select,input').forEach(x=>on(x,'change',sync)); sync();
   setTimeout(()=>{ try{ $('sce-goal').focus(); }catch(e){} },30);
 }
@@ -41053,45 +40621,44 @@ function _schedEditSave(id){
               tz:(t.sched&&t.sched.tz)||(typeof _myTimeZone==='function'?_myTimeZone():''),
               approval:t.approval })});
           const d = await r.json().catch(()=>({}));
-          res = (!r.ok || d.error) ? { ok:false, code:'failed', error:d.error||'' } : { ok:true };
+          res = (!r.ok || d.error) ? { ok:false, code:'failed', error:_refusalText(d) } : { ok:true };
         }catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
       }
     }
     if(typeof toast!=='function') return;
-    if(res.ok){ toast('Schedule updated','success'); return; }
-    if(res.code==='needs_service'){ toast('Updated on this device. It applies to background runs once AMV is connected to a backend.','info',6000); return; }
-    if(res.code==='local_only'){ toast('Updated. This job only ever ran while AMV is open, so there is nothing on the server to change.','info',6000); return; }
-    toast('Updated here, but the server was NOT told'+(res.error?' ('+res.error+')':'')+
-          ' - it is still running on the old schedule. Try again.','error',7000);
+    if(res.ok){ toast(T('Schedule updated'),'success'); return; }
+    if(res.code==='needs_service'){ toast(T('Updated on this device. It applies to background runs once AMV is connected to a backend.'),'info',6000); return; }
+    if(res.code==='local_only'){ toast(T('Updated. This job only ever ran while AMV is open, so there is nothing on the server to change.'),'info',6000); return; }
+    toast(T('Updated here, but the server was NOT told, so it is still running on the old schedule. Try again.')+_whySaid(res.error),'error',7000);
   })();
   if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} }
 }
-async function _schedEditDelete(id){ if(!await showConfirmAsync('Delete this scheduled task?\n\nIt stops running from now on. Anything it has already produced is kept.')) return; apvClose(); _schedCancel(id); }
+async function _schedEditDelete(id){ if(!await showConfirmAsync(T('Delete this scheduled task?')+'\n\n'+T('It stops running from now on. Anything it has already produced is kept.'))) return; apvClose(); _schedCancel(id); }
 window._schedEdit=_schedEdit; window._schedEditSave=_schedEditSave; window._schedEditDelete=_schedEditDelete;
 
 function _smRow(t){
-  const cadence = t.sched ? _schedHumanOf(t.sched) : ((typeof _freqLabel==='function')?_freqLabel(t.freq):'');
+  const cadence = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
   let nextTxt='';
-  try{ nextTxt = t.paused ? 'Paused' : new Date(t.next).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?'Paused':''; }
-  const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Not run yet';
+  try{ nextTxt = t.paused ? T('Paused') : new Date(t.next).toLocaleString(_pageLang(), {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?T('Paused'):''; }
+  const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString(_pageLang(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : T('Not run yet');
   if(t.blocked && !t.paused) nextTxt = T('Waiting - AMV is not connected, so this has not run. It runs once it is.');
   const auto = t.approval==='auto';
   const mode = t.paused
-    ? '<span class="mc-sched-mode paused">Paused</span>'
-    : (auto ? '<span class="mc-sched-mode auto">Autonomous - sends automatically</span>' : '<span class="mc-sched-mode req">Ask first - you approve each one</span>');
+    ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
+    : '<span class="mc-sched-mode '+(auto?'auto':'req')+'">'+escH(T(auto?'Autonomous - results are delivered for you':'Ask first - each result waits for your approval'))+'</span>';
   return `<div class="smr${t.paused?' paused':''}">
-    <div class="smr-top"><div class="smr-goal">${escH(t.goal||'Running job')}</div>${mode}</div>
+    <div class="smr-top"><div class="smr-goal">${escH(t.goal||T('Running job'))}</div>${mode}</div>
     <div class="smr-meta">
-      <span><b>Runs</b> ${escH(cadence)}</span>
-      <span><b>Next</b> ${escH(nextTxt)}</span>
-      <span><b>Last run</b> ${escH(lastTxt)}</span>
-      ${t.localOnly?'<span class="smr-local">Runs while AMV is open</span>':''}
+      <span><b>${escH(T('How often'))}</b> ${escH(cadence)}</span>
+      <span><b>${escH(T('Next run'))}</b> ${escH(nextTxt)}</span>
+      <span><b>${escH(T('Last run'))}</b> ${escH(lastTxt)}</span>
+      ${t.localOnly?'<span class="smr-local">'+escH(T('Runs while AMV is open'))+'</span>':''}
     </div>
     <div class="smr-act">
-      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">Edit</button>
-      <button class="btn mc-mini ghost" data-dact="_schedTogglePause" data-darg="${escH(t.id)}">${t.paused?'Resume':'Pause'}</button>
-      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${auto?'Make me approve first':'Make autonomous'}</button>
-      <button class="btn mc-mini ghost smr-cancel" data-dact="_schedCancel" data-darg="${escH(t.id)}">Cancel</button>
+      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
+      <button class="btn mc-mini ghost" data-dact="_schedTogglePause" data-darg="${escH(t.id)}">${escH(T(t.paused?'Resume':'Pause'))}</button>
+      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>
+      <button class="btn mc-mini ghost smr-cancel" data-dact="_schedCancel" data-darg="${escH(t.id)}">${escH(T('Remove'))}</button>
     </div>
   </div>`;
 }
@@ -41101,12 +40668,12 @@ function openSchedManager(){
   const r=$('ovr'); if(!r) return;
   const list=_loadSched();
   const anyPaused = (typeof _autonomyPaused==='function') && _autonomyPaused();
-  const rows = list.length ? list.map(_smRow).join('') : '<div class="lab-placeholder">No running jobs yet. Start an autonomous task and choose how often it should repeat.</div>';
+  const rows = list.length ? list.map(_smRow).join('') : '<div class="lab-placeholder">'+escH(T('No running jobs yet. Tell Crew what to do and how often.'))+'</div>';
   r.innerHTML=`<div class="ov tp-ov" id="sm-bg"><div class="tp-modal">
-    <div class="tp-head"><div><div class="eyebrow">AMV Autonomous</div><h2 class="tp-title">Running jobs</h2></div><button class="tp-x" id="sm-close" aria-label="Close">\u2715</button></div>
+    <div class="tp-head"><div><h2 class="tp-title">${escH(T('Running jobs'))}</h2></div><button class="tp-x" id="sm-close" aria-label="${escH(T('Close'))}">\u2715</button></div>
     <div class="tp-body">
-      <p class="trip-sub">Recurring work AMV runs for you. Each run makes fresh content. <b>Autonomous</b> jobs send automatically and never appear in Needs your approval; <b>Ask first</b> jobs drop a draft there every time so you review before it sends. They run when due while AMV is open and catch up when you return - connect the backend for true 24/7. Pause, switch the mode, or cancel anytime.</p>
-      ${anyPaused?'<div class="mc-paused-banner" style="margin-bottom:14px"><b>All autonomous work is paused.</b> Individual schedules won\u2019t run until you resume from Mission Control.</div>':''}
+      <p class="trip-sub">${escH(T('Work AMV does again and again for you. Each job either gives you the result by itself, or waits in Needs your approval first. You can pause, change or remove one at any time.'))}</p>
+      ${anyPaused?'<div class="mc-paused-banner" style="margin-bottom:14px"><b>'+escH(T('Autonomous work is paused.'))+'</b> '+escH(T('Scheduled and standing jobs won\u2019t run until you resume. Anything already waiting still needs your approval.'))+'</div>':''}
       <div class="sched-list">${rows}</div>
     </div>
   </div></div>`;
@@ -41232,6 +40799,22 @@ function _schedHumanOf(s){
   return s.cad;
 }
 try{ window._schedHumanOf=_schedHumanOf; }catch(e){}
+/* THE SAME, FOR A PERSON TO READ (Dec 22): in the page's language, with the
+   weekdays and the clock the browser gives for it. `_schedHumanOf` stays for the
+   engine, which reads English. '' for no schedule. */
+function _schedSaid(s){
+  if(!s || !s.cad) return '';
+  const L=_pageLang(), at=new Date(2024,0,7,+s.hour||0,+s.minute||0).toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
+  if(s.cad==='daily') return _tf('Every day at {0}', at);
+  if(s.cad==='monthly') return _tf('Day {0} of each month at {1}', s.dom||1, at);
+  const ds=[...new Set(s.days||[])].sort((a,b)=>a-b);
+  if(ds.join()==='1,2,3,4,5') return _tf('Every weekday at {0}', at);
+  if(ds.join()==='0,6') return _tf('Every weekend day at {0}', at);
+  /* 7 January 2024 was a Sunday. */
+  return ds.length ? _tf('Every {0} at {1}', ds.map(d=>new Date(2024,0,7+d).toLocaleDateString(L,{weekday:'long'})).join(', '), at) : T('Every week');
+}
+/* How often, when there is no time of day. */
+function _everySaid(r){ r=String(r||''); return T({'10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
 
 
 function openCoworkWith(goal){ openCowork(); setTimeout(()=>{ const g=$('cw-goal'); if(g){ g.value=goal; g.focus(); } const wk=document.querySelector('[data-cad="weekly"]'); }, 60); }

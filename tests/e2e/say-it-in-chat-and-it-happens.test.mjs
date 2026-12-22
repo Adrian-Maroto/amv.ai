@@ -495,7 +495,7 @@ section('"When my landlord emails, tell me what she wants" sets up a real watch'
   ];
   const consent = await say('when my landlord emails about the rent or the meter, tell me what she wants');
   ok(consent.seen > 0, 'they were asked first', consent.seen);
-  ok(/from: landlord@homes\.example/.test(consent.body) && /mentioning: rent, meter/.test(consent.body) && /cost nothing/.test(consent.body),
+  ok(/Sender: landlord@homes\.example/.test(consent.body) && /It mentions: rent, meter/.test(consent.body) && /cost nothing/.test(consent.body),
      'and shown exactly what it watches for, and that empty checks cost nothing', consent.body.slice(0, 260));
   const made = (await jobs()).slice(before);
   ok(made.length === 1 && made[0].when && made[0].when.from[0] === 'landlord@homes.example' && made[0].repeat === '10min' && made[0].uses.includes('mail.read'),
@@ -517,7 +517,7 @@ section('"Tell me when tickets go on sale at this page" watches the page, needin
   ];
   const consent = await say('tell me when tickets go on sale at https://tickets.example.com/show');
   ok(consent.seen > 0, 'they were asked first', consent.seen);
-  ok(/tickets\.example\.com\/show/.test(consent.body) && /starting to say: on sale/.test(consent.body) && /no longer saying: sold out/.test(consent.body) && /never signs in/.test(consent.body),
+  ok(/tickets\.example\.com\/show/.test(consent.body) && /starts to say: on sale/.test(consent.body) && /no longer says: sold out/.test(consent.body) && /never signs in/.test(consent.body),
      'and shown which page, which words, and that it only reads it', consent.body.slice(0, 300));
   const made = (await jobs()).slice(before);
   ok(made.length === 1 && made[0].when && made[0].when.source === 'page' && made[0].when.appears[0] === 'on sale' && made[0].uses.length === 0,

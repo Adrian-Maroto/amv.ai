@@ -51,7 +51,13 @@ section('A46: what is missing is said beside it, and focus goes there');
 
 section('Sent: the draft is gone');
 {
+  /* Not taken: everything stays in the form. Taken: it is gone from it. */
+  await page.evaluate(() => { window._mcScheduleServer = async () => ({ ok: false, code: 'needs_service' }); });
   await page.fill('#ho-to', 'crew'); await page.click('button[data-dact="hoSend"]'); await page.waitForTimeout(300);
+  const kept = await page.evaluate(() => ({ v: ['ho-title', 'ho-to'].map(id => (document.getElementById(id) || {}).value), sent: (typeof _hoOut === 'function' ? _hoOut() : []).length }));
+  ok(kept.v.join() === 'Finish the Q3 intro,crew' && kept.sent === 0, 'handed to Crew and not taken: still in the form, and nothing says Sent', kept);
+  await page.evaluate(() => { window._mcScheduleServer = async () => ({ ok: true, id: 'j1' }); });
+  await page.click('button[data-dact="hoSend"]'); await page.waitForTimeout(300);
   await go('chat'); await go('handoff'); await page.waitForSelector('#ho-title');
   const v = await page.evaluate(() => ['ho-title', 'ho-to'].map(id => document.getElementById(id).value));
   ok(v.join('') === '', 'a sent handoff does not come back as a draft', v);

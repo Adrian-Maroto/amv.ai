@@ -29,21 +29,19 @@ async function _setAutonomyEverywhere(paused){
 async function pauseAllAutonomous(){
   const res = await _setAutonomyEverywhere(true);
   renderCrewView();
-  if(res.ok){ toast('All autonomous work paused - nothing runs until you resume.','info',3800); return; }
+  if(res.ok){ toast(T('All autonomous work paused - nothing runs until you resume.'),'info',3800); return; }
   toast(res.code === 'needs_service'
-    ? 'Paused on this device. AMV is not connected to a backend, so there is no server-side work to stop.'
-    : 'Paused on this device, but the server was NOT told'+(res.error?' ('+res.error+')':'')+
-      ' - anything scheduled to run in the background is STILL RUNNING. Try again.',
+    ? T('Paused on this device. AMV is not connected to a backend, so there is no server-side work to stop.')
+    : T('Paused on this device, but the server was NOT told, so anything scheduled to run in the background is STILL RUNNING. Try again.')+_whySaid(res.error),
     res.code === 'needs_service' ? 'info' : 'error', 8000);
 }
 async function resumeAllAutonomous(){
   const res = await _setAutonomyEverywhere(false);
   renderCrewView();
-  if(res.ok){ toast('Autonomous work resumed.','success'); return; }
+  if(res.ok){ toast(T('Autonomous work resumed.'),'success'); return; }
   toast(res.code === 'needs_service'
-    ? 'Resumed on this device.'
-    : 'Resumed on this device, but the server was NOT told'+(res.error?' ('+res.error+')':'')+
-      ' - background work stays paused until it is. Try again.',
+    ? T('Resumed on this device.')
+    : T('Resumed on this device, but the server was NOT told, so background work stays paused until it is. Try again.')+_whySaid(res.error),
     res.code === 'needs_service' ? 'success' : 'error', 8000);
 }
 try{ window._setAutonomyEverywhere=_setAutonomyEverywhere; }catch(e){}
@@ -117,7 +115,7 @@ function _mcActiveCard(t){
   const bar = running
     ? (t.progress ? `<div class="mc-bar"><span style="width:${Math.max(6,Math.min(100,t.progress))}%"></span></div>` : `<div class="mc-bar indet"><span></span></div>`)
     : '';
-  return `<div class="mc-card"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||t.type||'Task')}</span><span class="mc-pill ${running?'run':'wait'}">${running?'Running':'Queued'}</span></div>${bar}<div class="mc-card-sub">${running?'AMV is working on this now.':'Waiting to start.'}</div></div>`;
+  return `<div class="mc-card"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||t.type||T('Task'))}</span><span class="mc-pill ${running?'run':'wait'}">${escH(T(running?'Running':'Queued'))}</span></div>${bar}<div class="mc-card-sub">${escH(T(running?'AMV is working on this now.':'Waiting to start.'))}</div></div>`;
 }
 /* STOP ONE RUN, NOT THE SCHEDULE (Build 26 audit A172). A task running or
    waiting in the background could only be dealt with by pausing or removing
@@ -133,49 +131,53 @@ function _bgStop(id){
 }
 try{ window._bgStop=_bgStop; }catch(e){}
 function _mcFailCard(t){
-  return `<div class="mc-card fail"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||'Task')}</span><span class="mc-pill err">Needs you</span></div><div class="mc-card-sub">${escH(t.error||'This task could not complete.')}</div><div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcRetry" data-darg="${escH(t.id)}">Retry</button></div></div>`;
+  return `<div class="mc-card fail"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||T('Task'))}</span><span class="mc-pill err">${escH(T('Needs you'))}</span></div><div class="mc-card-sub">${escH(T(String(t.error||'This task could not complete.')))}</div><div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcRetry" data-darg="${escH(t.id)}">${escH(T('Retry'))}</button></div></div>`;
 }
 function _mcRetry(id){
   const t=((typeof _bgQueue!=='undefined'&&_bgQueue.tasks)||[]).find(x=>x.id===id); if(!t){ renderCrewView(); return; }
   t.status='queued'; t.error=null; t.progress=0;
   if(typeof _bgRunNext==='function') _bgRunNext();
-  toast('Retrying - running in the background','info'); renderCrewView();
+  toast(T('Retrying - running in the background'),'info'); renderCrewView();
 }
 window._mcRetry=_mcRetry;
+/* What a job may do without you, in the words both kinds of row use. */
+const _MC_SAY = { suggest:'Suggest only - it will not run until you ask',
+                  require:'Ask first - each result waits for your approval',
+                  auto:'Autonomous - results are delivered for you' };
 function _mcSchedRow(t, st){
-  const when = t.sched?((typeof _schedHumanOf==='function')?_schedHumanOf(t.sched):''):((typeof _freqLabel==='function')?_freqLabel(t.freq):'');
+  const when = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
   let next='';
-  try{ if(t.next) next=new Date(t.next).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
+  const at=ts=>new Date(ts).toLocaleString(_pageLang(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  try{ if(t.next) next=at(t.next); }catch(e){}
   /* "Ran this morning, runs again tomorrow" is the sentence that tells somebody
      the job is alive. Its absence is why a running job read as a finished one. */
   let ran='';
   try{
     const last=st?_mcLastRunOf(st,t.id):null;
-    const at=(last&&last.created)||t.lastRun;
-    if(at) ran=new Date(at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    const when=(last&&last.created)||t.lastRun;
+    if(when) ran=at(when);
   }catch(e){}
   const auto = t.approval==='auto';
-  let waiting=0; try{ waiting=_cwApprovals().filter(a=>a.fromJob===t.id).length; }catch(e){}
+  let waiting=0; try{ waiting=_cwApprovals().filter(a=>a.fromJob&&(a.fromJob===t.id||a.fromJob===t.autoId)).length; }catch(e){}
   const mode = t.paused
-    ? '<span class="mc-sched-mode paused">Paused</span>'
-    : (auto ? '<span class="mc-sched-mode auto">Autonomous - sends automatically</span>'
-            : '<span class="mc-sched-mode req">Ask first - you approve each one</span>');
-  const waitChip = (!auto && waiting) ? `<span class="mc-sched-waiting">${waiting} waiting in Needs your approval</span>` : '';
+    ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
+    : '<span class="mc-sched-mode '+(auto?'auto':'req')+'">'+escH(T(_MC_SAY[auto?'auto':'require']))+'</span>';
+  const waitChip = (!auto && waiting) ? `<span class="mc-sched-waiting">${escH(_tf('{0} waiting in Needs your approval', waiting))}</span>` : '';
   /* A job the quiet-hours window pushed back says so on its own row. Otherwise
      the only evidence is a "next" time that moved, which reads like the
      schedule being wrong rather than like the setting working. */
   const heldChip = (t.heldUntil && t.heldUntil > Date.now())
-    ? '<span class="mc-sched-quiet">Held until your quiet hours end</span>' : '';
+    ? '<span class="mc-sched-quiet">'+escH(T('Held until your quiet hours end'))+'</span>' : '';
   return `<div class="mc-sched-row">
     <div class="mc-sched-b">
-      <div class="mc-sched-goal">${escH(t.goal||'Scheduled job')}</div>
-      <div class="mc-sched-meta">${escH(when)}${ran?` · last ran ${escH(ran)}`:''}${next?` · next ${escH(next)}`:''}${t.localOnly?' · runs while AMV is open':''}</div>
+      <div class="mc-sched-goal">${escH(t.goal||T('Scheduled job'))}</div>
+      <div class="mc-sched-meta">${escH([when, ran?_tf('last ran {0}', ran):'', next?_tf('next {0}', next):'', t.localOnly?T('runs while AMV is open'):''].filter(Boolean).join(' · '))}</div>
       <div class="mc-sched-mode-row">${mode}${waitChip}${heldChip}</div>
     </div>
     <div class="mc-sched-acts">
-      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${auto?'Make me approve first':'Make autonomous'}</button>
-      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">Edit</button>
-      <button class="btn mc-mini ghost" data-dact="_mcCancelSched" data-darg="${escH(t.id)}">Cancel</button>
+      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>
+      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
+      <button class="btn mc-mini ghost" data-dact="_mcCancelSched" data-darg="${escH(t.id)}">${escH(T('Cancel'))}</button>
     </div>
   </div>`;
 }
@@ -189,15 +191,15 @@ async function _mcCancelSched(id){
   /* The server's copy first - see _schedServer. */
   const t0 = _loadSched().find(t=>t.id===id);
   if(t0 && typeof _schedServer === 'function' && !await _schedServer(t0, 'delete')){
-    toast('AMV\u2019s server could not be reached, so the job was not cancelled - it still runs there. Try again in a moment.', 'error', 7000);
+    toast(T('AMV\u2019s server could not be reached, so the job was not cancelled - it still runs there. Try again in a moment.'), 'error', 7000);
     renderCrewView(); return;
   }
   try{
     _saveSched(_loadSched().filter(t=>t.id!==id));
     gone = !_loadSched().some(t=>t.id===id);
   }catch(e){ gone = false; }
-  toast(gone ? 'Scheduled task cancelled'
-             : 'That could not be cancelled - it is still on the schedule. Try again.',
+  toast(T(gone ? 'Scheduled task cancelled'
+             : 'That could not be cancelled - it is still on the schedule. Try again.'),
         gone ? 'info' : 'error', gone ? 3000 : 7000);
   renderCrewView();
 }
@@ -213,19 +215,19 @@ function _mcBoughtCrewsHTML(){
   return `<div class="mc-sec mc-bought owned-plugins" id="mc-bought">
     <div class="sec-head"><h3>${escH(T('Saved from others'))}</h3><span class="sec-sub">${escH(T('Crews somebody else made that you saved. Run one to start it in chat with its steps.'))}</span></div>
     <div class="mc-grid">${crews.slice(0,8).map(c=>`<div class="mc-card">
-      <div class="mc-card-top"><span class="mc-card-t">${escH(c.title||'Crew')}</span><span class="mc-pill">${escH(T('Saved'))}</span></div>
-      <div class="mc-card-sub">${(c.agents||[]).slice(0,4).map(a=>escH(a.role)).join(' → ')||(c.goal?escH(c.goal.slice(0,90)):'Multi-agent crew')}${c.seller?` · ${escH(T('made by {0}').replace('{0}',c.seller))}`:''}</div>
-      <div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcUseCrew" data-darg="${escH(c.id)}">Run this</button></div>
+      <div class="mc-card-top"><span class="mc-card-t">${escH(c.title||T('Crew'))}</span><span class="mc-pill">${escH(T('Saved'))}</span></div>
+      <div class="mc-card-sub">${(c.agents||[]).slice(0,4).map(a=>escH(a.role)).join(' → ')||(c.goal?escH(c.goal.slice(0,90)):escH(T('Multi-agent crew')))}${c.seller?` · ${escH(T('made by {0}').replace('{0}',c.seller))}`:''}</div>
+      <div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcUseCrew" data-darg="${escH(c.id)}">${escH(T('Run this'))}</button></div>
     </div>`).join('')}</div>
   </div>`;
 }
 function _mcUseCrew(id){
   let c=null; try{ c=(load('amv_saved_crews')||[]).find(x=>x.id===id); }catch(e){}
-  if(!c){ toast('Crew not found','error'); return; }
+  if(!c){ toast(T('Crew not found'),'error'); return; }
   let goal;
-  if(c.agents&&c.agents.length) goal='Run this crew for me:\n\n'+c.agents.map(a=>'• '+(a.role||'Agent')+': '+(a.task||'')).join('\n');
+  if(c.agents&&c.agents.length) goal=T('Run this crew for me:')+'\n\n'+c.agents.map(a=>'• '+(a.role||T('Agent'))+': '+(a.task||'')).join('\n');
   else goal=c.goal||c.title||'';
-  if(!goal.trim()){ toast('This crew has no instructions to run','error'); return; }
+  if(!goal.trim()){ toast(T('This crew has no instructions to run'),'error'); return; }
   if(typeof openCoworkWith==='function') openCoworkWith(goal);
   else { setTab('chat'); setTimeout(()=>{ const ta=$('mta'); if(ta){ ta.value=goal; ta.dispatchEvent(new Event('input')); ta.focus(); } },200); }
 }
@@ -277,22 +279,22 @@ function _mcCeilingHTML(){
                      > ['suggest','require','auto'].indexOf(cur)).length : 0;
   return `<section id="mc-ceiling" class="mc-sec mc-ceiling">
     <div class="sec-head">
-      <h3>How far AMV may go on its own</h3>
-      <span class="sec-sub">The most any background job may do without you, now and for anything you add later. A job set further than this is held back rather than changed.</span>
+      <h3>${escH(T('How far AMV may go on its own'))}</h3>
+      <span class="sec-sub">${escH(T('The most any background job may do without you, now and for anything you add later. A job set further than this is held back rather than changed.'))}</span>
     </div>
-    <div class="mc-lv" role="radiogroup" aria-label="How far AMV may go on its own">
+    <div class="mc-lv" role="radiogroup" aria-label="${escH(T('How far AMV may go on its own'))}">
       ${MC_LEVELS.map(l=>`
         <button class="mc-lv-opt${cur===l.id?' on':''}" role="radio" aria-checked="${cur===l.id?'true':'false'}"
                 tabindex="${cur===l.id?'0':'-1'}"
                 data-dact="mcSetCeiling" data-darg="${escH(l.id)}">
           <span class="mc-lv-dot" aria-hidden="true"></span>
           <span class="mc-lv-b">
-            <span class="mc-lv-t">${escH(l.label)}</span>
-            <span class="mc-lv-s">${escH(l.say)}</span>
+            <span class="mc-lv-t">${escH(T(l.label))}</span>
+            <span class="mc-lv-s">${escH(T(l.say))}</span>
           </span>
         </button>`).join('')}
     </div>
-    ${held?`<div class="mc-lv-held">${held===1?'1 of your jobs is':held+' of your jobs are'} set further than this and ${held===1?'is':'are'} being held back. ${held===1?'It keeps':'They keep'} its setting - raise this and ${held===1?'it goes':'they go'} back to normal.</div>`:''}
+    ${held?`<div class="mc-lv-held">${escH(_tf(held===1?'{0} of your jobs is set further than this, so it is held back. It keeps its setting, and goes back to normal when you raise this.':'{0} of your jobs are set further than this, so they are held back. They keep their settings, and go back to normal when you raise this.', held))}</div>`:''}
   </section>`;
 }
 async function mcSetCeiling(level){
@@ -304,7 +306,7 @@ async function mcSetCeiling(level){
     const n = typeof d.restrains === 'number' ? d.restrains : 0;
     const said = (MC_LEVELS.find(l=>l.id===level)||{}).say || '';
     if(typeof toast==='function')
-      toast(said + (n ? ' ' + n + ' of your jobs ' + (n===1?'is':'are') + ' set further than this and will be held back.' : ''),
+      toast(T(said) + (n ? ' ' + _tf(n===1?'{0} of your jobs is set further than this and will be held back.':'{0} of your jobs are set further than this and will be held back.', n) : ''),
             'success', 6500);
   }catch(e){
     /* The setting is a safety promise, so a failure to save it must never look
@@ -312,8 +314,8 @@ async function mcSetCeiling(level){
        sending and has not is worse off than somebody who never tried. */
     if(typeof toast==='function')
       toast((e && e.message === 'not-connected')
-        ? 'AMV is not connected to its engine, so that could not be saved. Your jobs are UNCHANGED.'
-        : 'That did not save: ' + ((e && e.message) || 'the server refused it') + '. Your jobs are UNCHANGED.',
+        ? T('AMV is not connected to its engine, so that could not be saved. Your jobs are UNCHANGED.')
+        : T('That did not save. Your jobs are UNCHANGED.') + _whySaid(e),
         'error', 7000);
     renderCrewView();
   }
@@ -361,17 +363,17 @@ function _mcStandingHTML(){
   const cur = (typeof window._autoStandingText==='function' ? window._autoStandingText() : '') || '';
   return `<section id="mc-standing" class="mc-sec mc-standing">
     <div class="sec-head">
-      <h3>How the crew should work</h3>
-      <span class="sec-sub">Applies to every background job you have now and every one you add later. AMV reads this before each run.</span>
+      <h3>${escH(T('How the crew should work'))}</h3>
+      <span class="sec-sub">${escH(T('Applies to every background job you have now and every one you add later. AMV reads this before each run.'))}</span>
     </div>
     <textarea id="mc-standing-box" class="mc-standing-box" rows="3" maxlength="${MC_STANDING_MAX}"
-      placeholder="e.g. Think carefully before answering, check at least two sources, and keep it under five bullets. Skip anything I have already seen this week."
+      placeholder="${escH(T('e.g. Think carefully before answering, check at least two sources, and keep it under five bullets. Skip anything I have already seen this week.'))}"
       aria-describedby="mc-standing-note">${escH(cur)}</textarea>
     <div class="mc-standing-foot">
-      <span id="mc-standing-note" class="mc-standing-note">This changes how the work is done, not what AMV is allowed to do. Background runs still never send, buy, or post anything without your approval.</span>
+      <span id="mc-standing-note" class="mc-standing-note">${escH(T('This changes how the work is done, not what AMV is allowed to do. Background runs still never send, buy, or post anything without your approval.'))}</span>
       <span class="mc-standing-right">
         <span id="mc-standing-count" class="mc-standing-count">${cur.length}/${MC_STANDING_MAX}</span>
-        <button class="btn mc-mini" id="mc-standing-save" data-dact="mcSaveStanding">Save</button>
+        <button class="btn mc-mini" id="mc-standing-save" data-dact="mcSaveStanding">${escH(T('Save'))}</button>
       </span>
     </div>
   </section>`;
@@ -428,23 +430,15 @@ function _mcNeeds(r){
   const list = Array.isArray(r && r.needs) ? r.needs : [];
   if(!list.length) return '';
   return `<span class="mc-need">
-    <span class="mc-need-h">Important - to finish this run AMV needs:</span>
+    <span class="mc-need-h">${escH(T('Important - to finish this run AMV needs:'))}</span>
     <span class="mc-need-l">${list.map(n=>`<span class="mc-need-i">
-      <b>${escH(String(n.needs||''))}</b>
-      <em>so it can ${escH(String(n.label||''))}${n.where?` · add it in ${escH(String(n.where))}`:''}</em>
+      <b>${escH(T(String(n.needs||'')))}</b>
+      <em>${escH([n.label?_tf('What for: {0}', T(String(n.label))):'', n.where?_tf('Where to add it: {0}', T(String(n.where))):''].filter(Boolean).join(' · '))}</em>
     </span>`).join('')}</span>
   </span>`;
 }
 
-function _mcAgo(ts){
-  const d = Number(ts)||0; if(!d) return '';
-  const m = Math.round((Date.now()-d)/60000);
-  if(m < 1) return 'just now';
-  if(m < 60) return m + ' min ago';
-  if(m < 60*24) return Math.round(m/60) + 'h ago';
-  const days = Math.round(m/1440);
-  return days === 1 ? 'yesterday' : days + ' days ago';
-}
+const _mcAgo=ts=>amvAgo(Number(ts)||0);
 /* A COST NOBODY REPORTED IS NOT ZERO (Build 21 audit AMV21-83). Missing and
    free printed the same word, and the total counted missing as nothing.
    Missing reads as not reported yet; a confirmed zero as no charge. */
@@ -486,19 +480,19 @@ function _mcMailto(d){
    cannot open. Headers included, because a body with no recipient is half a
    letter and the address is the part that must not be retyped from memory. */
 function _mcDraftText(d){
-  return 'To: ' + String(d.to || '') + '\nSubject: ' + String(d.subject || '') + '\n\n' + String(d.body || '');
+  return _tf('To: {0}', String(d.to || '')) + '\n' + _tf('Subject: {0}', String(d.subject || '')) + '\n\n' + String(d.body || '');
 }
 function _mcDraftsHTML(r){
   const ds = (r && Array.isArray(r.drafts)) ? r.drafts : [];
   if(!ds.length) return '';
   return `<span class="mc-draft">
-    <span class="mc-draft-h">${escH(ds.length === 1 ? 'A cancellation is ready to send' : ds.length + ' cancellations are ready to send')}</span>
+    <span class="mc-draft-h">${escH(ds.length === 1 ? T('A cancellation is ready to send') : _tf('{0} cancellations are ready to send', ds.length))}</span>
     ${ds.map((d, i) => `<span class="mc-draft-row">
-      <span class="mc-draft-t">${escH(String(d.merchant || 'Subscription'))} · to ${escH(String(d.to || ''))}</span>
-      <a class="btn mc-mini bp mc-draft-go" href="${escH(_mcMailto(d))}">Open in your mail app</a>
-      <button class="btn mc-mini ghost mc-draft-go" data-dact="mcCopyDraft" data-darg="${escH(String(r.id))}|${i}">Copy it</button>
+      <span class="mc-draft-t">${escH(String(d.merchant || T('Subscription')))} · ${escH(_tf('It goes to: {0}', String(d.to || '')))}</span>
+      <a class="btn mc-mini bp mc-draft-go" href="${escH(_mcMailto(d))}">${escH(T('Open in your mail app'))}</a>
+      <button class="btn mc-mini ghost mc-draft-go" data-dact="mcCopyDraft" data-darg="${escH(String(r.id))}|${i}">${escH(T('Copy it'))}</button>
     </span>`).join('')}
-    <span class="mc-draft-note">AMV cannot send these itself. Opening one puts it in your own mail app, from your own address - which is the version a provider will act on, and the only one you can check in your Sent folder.</span>
+    <span class="mc-draft-note">${escH(T('AMV cannot send these itself. Opening one puts it in your own mail app, from your own address - which is the version a provider will act on, and the only one you can check in your Sent folder.'))}</span>
   </span>`;
 }
 /* Copy is a real action with a real failure mode - a browser that refuses the
@@ -510,12 +504,12 @@ async function mcCopyDraft(arg){
   const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
   const r = all.find(x => String(x.id) === String(id));
   const d = r && Array.isArray(r.drafts) ? r.drafts[Number(ix)] : null;
-  if(!d){ toast('That draft is no longer here - run the job again for a fresh one.', 'error', 5000); return; }
+  if(!d){ toast(T('That draft is no longer here - run the job again for a fresh one.'), 'error', 5000); return; }
   try{
     await navigator.clipboard.writeText(_mcDraftText(d));
-    toast('Copied, with the address and subject - paste it into your mail app.', 'success', 4000);
+    toast(T('Copied, with the address and subject - paste it into your mail app.'), 'success', 4000);
   }catch(e){
-    toast('Your browser would not let AMV use the clipboard, so nothing was copied. Open it in your mail app instead.', 'error', 6000);
+    toast(T('Your browser would not let AMV use the clipboard, so nothing was copied. Open it in your mail app instead.'), 'error', 6000);
   }
 }
 try{ window.mcCopyDraft = mcCopyDraft; }catch(e){}
@@ -538,14 +532,14 @@ function _mcActivityHTML(){
        examples (Oct 26); an empty history is a box that says nothing. */
     if(!(st && st.error)) return '';
     return `<section id="mc-activity" class="mc-sec">
-      <div class="sec-head"><h3>What AMV did on its own</h3><span class="sec-sub">Every unattended run, what it cost, and what happened to it.</span></div>
-      <div class="mc-empty-row">This could not be loaded (${escH(st.error)}). It does not mean nothing ran. <button class="mc-sec-link" data-dact="mcReloadJobs">Try again</button></div>
+      <div class="sec-head"><h3>${escH(T('What AMV did on its own'))}</h3><span class="sec-sub">${escH(T('Every unattended run, what it cost, and where its report went.'))}</span></div>
+      <div class="mc-empty-row">${escH(T('This could not be loaded. It does not mean nothing ran.')+_whySaid(st.error))} <button class="mc-sec-link" data-dact="mcReloadJobs">${escH(T('Try again'))}</button></div>
     </section>`;
   }
 
   return `<section id="mc-activity" class="mc-sec">
     <div class="sec-head">
-      <h3>What AMV did on its own</h3>
+      <h3>${escH(T('What AMV did on its own'))}</h3>
       <span class="sec-sub">${escH(T('Every unattended run, what it cost, and where its report went.'))}</span>
     </div>
     <div class="mc-act">${rows.map(r=>{
@@ -553,11 +547,11 @@ function _mcActivityHTML(){
       return `<div class="mc-act-row ${o[0]}">
         <span class="mc-act-when">${escH(_mcAgo(r.at))}</span>
         <span class="mc-act-b">
-          ${r.id ? `<button type="button" class="mc-act-t mc-act-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}">${escH(String(r.detail||'Background job').slice(0,120))}</button>` : `<span class="mc-act-t">${escH(String(r.detail||'Background job').slice(0,120))}</span>`}
+          ${r.id ? `<button type="button" class="mc-act-t mc-act-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}">${escH(String(r.detail||T('Background job')).slice(0,120))}</button>` : `<span class="mc-act-t">${escH(String(r.detail||T('Background job')).slice(0,120))}</span>`}
           <span class="mc-act-m">
             <span class="mc-act-st">${escH(o[1])}</span>
             <span class="mc-act-sep">·</span>${escH(_mcMoney(r.costUSD))}
-            ${r.approval?`<span class="mc-act-sep">·</span>ran as “${escH((MC_LEVELS.find(l=>l.id===r.approval)||{}).label || r.approval)}”`:''}
+            ${r.approval?`<span class="mc-act-sep">·</span>${escH(_tf('ran as “{0}”', T((MC_LEVELS.find(l=>l.id===r.approval)||{}).label || r.approval)))}`:''}
           </span>
           ${_mcNeeds(r)}
           ${_mcDraftsHTML(r)}
@@ -582,7 +576,7 @@ async function mcSaveStanding(){
   const box = $('mc-standing-box'), btn = $('mc-standing-save');
   if(!box) return;
   const text = box.value.trim();
-  if(btn){ btn.disabled = true; btn.textContent = 'Saving...'; }
+  if(btn){ btn.disabled = true; btn.textContent = T('Saving…'); }
   try{
     if(typeof window._autoStanding !== 'function') throw new Error('not-connected');
     const d = await window._autoStanding(text);
@@ -591,22 +585,22 @@ async function mcSaveStanding(){
     const n = typeof d.appliesTo === 'number' ? d.appliesTo : 0;
     if(typeof toast==='function'){
       toast(!text
-        ? 'Cleared. Background jobs go back to running the standard way.'
-        : (n ? 'Saved. Your next run of all ' + n + ' background job' + (n>1?'s':'') + ' follows this.'
-             : 'Saved. Every background job you add will follow this.'),
+        ? T('Cleared. Background jobs go back to running the standard way.')
+        : (n ? _tf(n===1?'Saved. The next run of your {0} background job follows this.':'Saved. The next run of all {0} background jobs follows this.', n)
+             : T('Saved. Every background job you add will follow this.')),
         'success', 5000);
     }
-    if(btn){ btn.textContent = 'Saved'; setTimeout(()=>{ if(btn) btn.textContent='Save'; }, 1800); }
+    if(btn){ btn.textContent = T('Saved'); setTimeout(()=>{ if(btn) btn.textContent=T('Save'); }, 1800); }
   }catch(e){
     /* Never leave the box looking saved when it is not - this is the one
        failure that silently makes the whole feature a lie. */
     if(typeof toast==='function'){
       toast(e && e.message === 'not-connected'
-        ? 'Connect the AMV engine in Settings before setting standing instructions.'
-        : 'Could not save that: ' + ((e && e.message) || 'the server did not accept it'),
+        ? T('Connect the AMV engine in Settings before setting standing instructions.')
+        : T('That did not save, so nothing has changed.') + _whySaid(e),
         'error', 6000);
     }
-    if(btn) btn.textContent = 'Save';
+    if(btn) btn.textContent = T('Save');
   }finally{ if(btn) btn.disabled = false; }
 }
 try{ window.mcSaveStanding = mcSaveStanding; }catch(e){}
@@ -973,8 +967,7 @@ try{ Object.assign(window, { mcAgentsReload, mcAgentEdit, mcAgentJob, mcAgentPau
 function _mcServerSchedRow(x){
   /* The time it runs on their clock when it has one - "every day at 8:00 AM",
      "every weekday at 7:30 PM" - rather than only how often. */
-  const every = (x.sched && typeof _schedHumanOf === 'function')
-    ? _schedHumanOf(x.sched).replace(/^Every/, 'every') : (_CREW_EVERY_UI[String(x.repeat||'')] || 'on a schedule');
+  const every = x.sched ? _schedSaid(x.sched) : _everySaid(x.repeat);
   const paused = x.active === false && !x.done;
   const auto = x.approval === 'auto';
   /* A one-time job reads as one: when it runs, then that it ran - never as
@@ -983,19 +976,19 @@ function _mcServerSchedRow(x){
      so - "Ran once · finished" about a step that was cancelled would be the
      row lying about the one thing somebody opened it to check. */
   const stepOf = x.step ? T('Step {0} of {1}').replace('{0}', x.step.n).replace('{1}', x.step.of) + ' · ' : '';
-  const when = stepOf + (x.done && /^did not run/.test(String(x.lastError||'')) ? T('Did not run') + ' - ' + String(x.lastError).replace(/^did not run - /, '')
+  const when = stepOf + (x.done && /^did not run/.test(String(x.lastError||'')) ? T('Did not run') + ' - ' + T(String(x.lastError).replace(/^did not run - /, ''))
     : x.waiting ? (Array.isArray(x.after) && x.after.length > 1
         ? T('Waits for {0} steps to finish').replace('{0}', x.after.length) + ' \u00b7 ' + T('{0} done').replace('{0}', Object.keys(x.got || {}).length)
         : T('Waits for the step before it to finish'))
-    : (x.when && x.active !== false) ? (/^not watching/.test(String(x.lastError || '')) ? T('Not watching') + ' - ' + String(x.lastError).replace(/^not watching - /, '')
+    : (x.when && x.active !== false) ? (/^not watching/.test(String(x.lastError || '')) ? T('Not watching') + ' - ' + T(String(x.lastError).replace(/^not watching - /, ''))
         : T('Watching for {0}').replace('{0}', _whenSay(x.when)) + (x.lastCheckAt ? ' \u00b7 ' + T('last checked {0}').replace('{0}', _agoLabel(x.lastCheckAt)) : ''))
-    : x.done ? ('Ran once' + (x.doneAt ? ', ' + _dayLabel(x.doneAt) : '') + ' · finished')
-    : x.repeat === 'once' ? ('Runs once' + (x.next ? ', ' + _onceWhen(x.next) + ' (' + _mcWhen(x.next) + ')' : ''))
-    : paused ? 'Paused' : ('Runs ' + every + (x.next ? ' · next ' + _mcWhen(x.next) : '')));
+    : x.done ? [x.doneAt ? _tf('Ran once, {0}', _dayLabel(x.doneAt)) : T('Ran once'), T('finished')].join(' · ')
+    : x.repeat === 'once' ? (x.next ? _tf('Runs once, {0} ({1})', _onceWhen(x.next), _mcWhen(x.next)) : T('Runs once'))
+    : paused ? T('Paused') : [every, x.next ? _tf('next {0}', _mcWhen(x.next)) : ''].filter(Boolean).join(' · '));
   return `<div class="mc-sched-row${paused?' paused':''}" data-auto-id="${escH(String(x.id||''))}">
     <div class="mc-sched-b">
-      <div class="mc-sched-goal">${escH((()=>{ try{ const j = _cwJobs().find(m => m && m.autoId === x.id); if(j && j.title) return j.title; }catch(e){} return String(x.detail||'Background job').slice(0,180); })())}</div>
-      <div class="mc-sched-meta">${x.agent && _mcAgentName(x.agent) ? escH(T('Agent: {0}').replace('{0}', _mcAgentName(x.agent))) + ' · ' : ''}${escH(when)} · Runs on AMV's servers, whether or not this is open</div>
+      <div class="mc-sched-goal">${escH((()=>{ try{ const j = _cwJobs().find(m => m && m.autoId === x.id); if(j && j.title) return j.title; }catch(e){} return String(x.detail||T('Background job')).slice(0,180); })())}</div>
+      <div class="mc-sched-meta">${x.agent && _mcAgentName(x.agent) ? escH(T('Agent: {0}').replace('{0}', _mcAgentName(x.agent))) + ' · ' : ''}${escH(when)} · ${escH(T('Runs on AMV\u2019s servers, whether or not this is open'))}</div>
       <div class="mc-sched-mode-row">${(()=>{
         /* What this job will ACTUALLY do tonight - its own level capped by the
            account ceiling. Showing the job's own setting here would have it
@@ -1005,16 +998,14 @@ function _mcServerSchedRow(x){
         const cap = (typeof window._autoCeilingLevel==='function' ? window._autoCeilingLevel() : 'auto') || 'auto';
         const rank = l => ['suggest','require','auto'].indexOf(l);
         const eff = rank(own) <= rank(cap) ? own : cap;
-        const say = { suggest:'Suggest only - it will not run until you ask',
-                      require:'Ask first - each result waits for your approval',
-                      auto:'Autonomous - results are delivered for you' }[eff];
+        const say = T(_MC_SAY[eff] || _MC_SAY.require);
         /* Two different sentences that both begin "held". The gold one is the
            account ceiling holding a job BELOW the level it was set to, which
            is permanent until somebody raises the ceiling. The quiet one is
            tonight's window pushing this run back a few hours. A row can
            honestly show both at once. */
         const quiet = (x.heldUntil && x.heldUntil > Date.now())
-          ? `<span class="mc-sched-quiet">Held until your quiet hours end</span>` : '';
+          ? `<span class="mc-sched-quiet">${escH(T('Held until your quiet hours end'))}</span>` : '';
         /* A THIRD SENTENCE, AND THE REASON IT HAS TO BE HERE.
 
            This job is running and is deliberately not emailing, because the
@@ -1023,7 +1014,7 @@ function _mcServerSchedRow(x){
            a job that is working and has nothing new to say - and the whole
            bargain was that they lose nothing by not looking. */
         const same = x.quietSince
-          ? `<span class="mc-sched-same">Same answer since ${escH(_dayLabel(x.quietSince))} · in AMV, not your inbox</span>` : '';
+          ? `<span class="mc-sched-same">${escH(_tf('Same answer since {0} · in AMV, not your inbox', _dayLabel(x.quietSince)))}</span>` : '';
         /* ITS OWN BUDGET, WHERE IT STANDS (USAGE-004): spent and left this
            month, from the counter the run is held to; when it is used up the
            row says that is why the job is waiting. */
@@ -1032,48 +1023,41 @@ function _mcServerSchedRow(x){
               ? T('Budget of {0} used up this month - it waits for next month').replace('{0}', '$' + (+x.budgetUSD).toFixed(2))
               : T('{0} of {1} spent this month · {2} left').replace('{0}', '$' + (+x.spentUSD).toFixed(2)).replace('{1}', '$' + (+x.budgetUSD).toFixed(2)).replace('{2}', '$' + (+x.leftUSD).toFixed(2)))}</span>` : '';
         return `<span class="mc-sched-mode ${eff==='auto'?'auto':''}">${escH(say)}</span>`
-             + (eff!==own?`<span class="mc-sched-held">held back from “${escH(own)}” by your account setting</span>`:'')
+             + (eff!==own?`<span class="mc-sched-held">${escH(_tf('held back from “{0}” by your account setting', T((MC_LEVELS.find(l=>l.id===own)||{}).label || own)))}</span>`:'')
              + quiet + same + money;
       })()}</div>
     </div>
     <div class="mc-sched-acts">
-      ${x.done ? '' : `<button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|${paused?'resume':'pause'}">${paused?'Resume':'Pause'}</button>`}
+      ${x.done ? '' : `<button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|${paused?'resume':'pause'}">${escH(T(paused?'Resume':'Pause'))}</button>`}
       ${x.done || !(x.when && x.when.source === 'hook') ? '' : `<button class="btn mc-mini ghost" data-dact="mcHookAddress" data-darg="${escH(x.id)}|show">${escH(T('Copy address'))}</button><button class="btn mc-mini ghost" data-dact="mcHookAddress" data-darg="${escH(x.id)}|renew">${escH(T('New address'))}</button><button class="btn mc-mini ghost" data-dact="mcHookSigning" data-darg="${escH(x.id)}|${escH((x.hook && x.hook.signed) || '')}">${escH(x.hook && x.hook.signed ? T('Signed') + ' · ' + T(_HOOK_SIGNERS[x.hook.signed]) : T('Require signing'))}</button>`}
       ${x.done || x.agent || x.step || paused || !(x.runs > 0) ? '' : `<button class="btn mc-mini ghost" data-dact="mcKeepAsAgent" data-darg="${escH(x.id)}" data-keep-job="${escH(x.id)}" data-keep-detail="${escH(String(x.detail||'').slice(0, 400))}">${escH(T('Keep as an agent'))}</button>`}
       ${x.done ? '' : `<button class="btn mc-mini ghost" data-dact="mcJobSteer" data-darg="${escH(x.id)}">${escH(x.steer && +x.steer.at > +(x.lastSteerAt || 0) ? T('Note for next run \u2713') : T('Note for next run'))}</button>`}
       ${x.done || x.agent ? '' : `<button class="btn mc-mini ghost" data-dact="mcJobBudget" data-darg="${escH(x.id)}|${escH(String(+x.budgetUSD > 0 ? +x.budgetUSD : 0))}">${escH(+x.budgetUSD > 0 ? T('Budget') + ' $' + (+x.budgetUSD).toFixed(2) : T('Monthly budget'))}</button>`}
-      <button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|delete">Remove</button>
+      <button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|delete">${escH(T('Remove'))}</button>
     </div>
   </div>`;
 }
 function _onceWhen(ts){
-  try{ return new Date(Number(ts)).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
+  try{ return new Date(Number(ts)).toLocaleString(_pageLang(), { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
   catch(e){ return ''; }
 }
-function _mcWhen(ts){
-  const d = Number(ts)||0; if(!d) return '';
-  const mins = Math.round((d - Date.now())/60000);
-  if(mins <= 0) return 'due now';
-  if(mins < 60) return 'in ' + mins + ' min';
-  if(mins < 60*24) return 'in ' + Math.round(mins/60) + 'h';
-  return 'in ' + Math.round(mins/1440) + 'd';
-}
+function _mcWhen(ts){ const d = Number(ts)||0; return !d ? '' : d <= Date.now() ? T('due now') : amvAgo(d); }
 /* Pause, resume or remove a real server job from the screen. Removing asks
    first, because it takes the job and its history and cannot be undone. */
 async function mcServerJob(arg){
   const [id, action] = String(arg||'').split('|');
   if(!id || !action) return;
   if(action === 'delete'){
-    const yes = await showConfirmAsync('Remove this background job? It stops running and its history goes with it. Pausing keeps both.');
+    const yes = await showConfirmAsync(T('Remove this background job? It stops running and its history goes with it. Pausing keeps both.'));
     if(!yes) return;
   }
   try{
     await _autoApi('/auto/update', { id, action });
     if(typeof _autoRefresh === 'function') await _autoRefresh();
     renderCrewView();
-    toast(action === 'delete' ? 'Removed. It will not run again.'
+    toast(T(action === 'delete' ? 'Removed. It will not run again.'
         : action === 'pause' ? 'Paused. It stays here and will not run until you resume it.'
-        : 'Resumed. Its next run is one interval from now.', 'success', 4000);
+        : 'Resumed. Its next run is one interval from now.'), 'success', 4000);
   }catch(e){
     /* Never redraw as though it worked - the job is still running, and saying
        otherwise is how somebody stops watching something that is still
@@ -1085,11 +1069,11 @@ async function mcServerJob(arg){
        job is read back and shown as it really is. */
     const sure = e && e.message !== 'not-connected' && e.status >= 400 && e.status < 500;
     if(e && e.message === 'not-connected')
-      toast('AMV is not connected to its engine, so nothing was changed.', 'error', 6500);
+      toast(T('AMV is not connected to its engine, so nothing was changed.'), 'error', 6500);
     else if(sure)
-      toast('That did not work: ' + ((e && e.message) || 'the server refused it') + '. The job is unchanged.', 'error', 6500);
+      toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500);
     else {
-      toast('AMV could not confirm whether that took effect. Showing the job as it is now.', 'error', 6500);
+      toast(T('AMV could not confirm whether that took effect. Showing the job as it is now.'), 'error', 6500);
       try{ if(typeof _autoRefresh === 'function') await _autoRefresh(); renderCrewView(); }catch(_){}
     }
   }
@@ -1209,14 +1193,14 @@ function _mcQuietRowHTML(){
   return `<div class="mc-quiet">
     <label class="mc-quiet-on">
       <input type="checkbox" id="mc-quiet-on" ${q?'checked':''} data-dact="mcQuietToggle">
-      <span>Don’t run jobs overnight</span>
+      <span>${escH(T('Don’t run jobs overnight'))}</span>
     </label>
     <div class="mc-quiet-when" ${q?'':'hidden'}>
-      <span class="mc-quiet-k">From</span>
-      <select id="mc-quiet-from" aria-label="Quiet hours start" data-dact="mcQuietChange">${opts(q?q.from:23)}</select>
-      <span class="mc-quiet-k">to</span>
-      <select id="mc-quiet-to" aria-label="Quiet hours end" data-dact="mcQuietChange">${opts(q?q.to:7)}</select>
-      <span class="mc-quiet-note">your time · jobs due in this window run when it ends</span>
+      <span class="mc-quiet-k">${escH(T('From'))}</span>
+      <select id="mc-quiet-from" aria-label="${escH(T('Quiet hours start'))}" data-dact="mcQuietChange">${opts(q?q.from:23)}</select>
+      <span class="mc-quiet-k">${escH(T('to'))}</span>
+      <select id="mc-quiet-to" aria-label="${escH(T('Quiet hours end'))}" data-dact="mcQuietChange">${opts(q?q.to:7)}</select>
+      <span class="mc-quiet-note">${escH(T('your time · jobs due in this window run when it ends'))}</span>
     </div>
   </div>`;
 }
@@ -1232,17 +1216,17 @@ async function _mcQuietSave(q){
      while the row went on showing the window it had stored locally. Exactly
      the defect this control was written to fix, one layer up. */
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-    toast('Saved on this device. It only holds jobs overnight once AMV is connected to a backend - that is where they run.','info',6000);
+    toast(T('Saved on this device. It only holds jobs overnight once AMV is connected to a backend - that is where they run.'),'info',6000);
     return;
   }
   try{
     await _autoApi('/auto/update', { action:'quiet', quiet: q });
-    toast(q ? ('Jobs will wait between ' + _mcQuietLabel(q.from) + ' and ' + _mcQuietLabel(q.to) + '.')
-            : 'Jobs can run at any hour again.', 'success', 4000);
+    toast(q ? _tf('Jobs will wait between {0} and {1}.', _mcQuietLabel(q.from), _mcQuietLabel(q.to))
+            : T('Jobs can run at any hour again.'), 'success', 4000);
   }catch(e){
     /* The one thing that must not happen quietly: the row showing a window the
        server never received. */
-    toast('That did NOT save - your jobs can still run overnight. ' + ((e&&e.message)||''), 'error', 7000);
+    toast(T('That did NOT save - your jobs can still run overnight.') + _whySaid(e), 'error', 7000);
   }
 }
 function mcQuietToggle(){
@@ -1254,7 +1238,7 @@ function mcQuietChange(){
   const t = +(document.getElementById('mc-quiet-to')||{}).value;
   if(!Number.isInteger(f) || !Number.isInteger(t)) return;
   if(f === t){
-    toast('A window that starts and ends at the same hour is not a window - untick it to turn quiet hours off.','info',5000);
+    toast(T('A window that starts and ends at the same hour is not a window - untick it to turn quiet hours off.'),'info',5000);
     return;
   }
   _mcQuietSave({ from:f, to:t, tz:_mcQuietTz() });
@@ -1277,19 +1261,19 @@ function _mcOfferHTML(){
   if(!o || !o.say) return '';
   return `<section class="mc-offer mc-offer-${escH(String(o.kind || 'auto'))}">
     <div class="mc-offer-b">
-      <div class="mc-offer-t">${escH({
+      <div class="mc-offer-t">${escH(T({
         pause:   'This job keeps producing something you do not use',
         quiet:   'This job keeps saying the same thing',
         inapp:   'You keep telling AMV this was not worth an email',
         stop:    'You keep telling AMV this was not worth making',
         unquiet: 'AMV held this back and you wanted it',
         auto:    'You have said yes to this every time',
-      }[String(o.kind || 'auto')] || 'You have said yes to this every time')}</div>
-      <div class="mc-offer-s">${escH(String(o.say))}</div>
+      }[String(o.kind || 'auto')] || 'You have said yes to this every time'))}</div>
+      <div class="mc-offer-s">${escH(T(String(o.say)))}</div>
     </div>
     <div class="mc-offer-acts">
-      <button class="btn mc-offer-go" data-dact="mcOfferAnswer" data-darg="yes">${escH(String(o.accept || 'Yes'))}</button>
-      <button class="btn ghost mc-offer-go" data-dact="mcOfferAnswer" data-darg="no">${escH(String(o.decline || 'No'))}</button>
+      <button class="btn mc-offer-go" data-dact="mcOfferAnswer" data-darg="yes">${escH(T(String(o.accept || 'Yes')))}</button>
+      <button class="btn ghost mc-offer-go" data-dact="mcOfferAnswer" data-darg="no">${escH(T(String(o.decline || 'No')))}</button>
     </div>
   </section>`;
 }
@@ -1304,14 +1288,14 @@ async function mcOfferAnswer(arg){
   renderCrewView();
   try{
     const d = await _autoApi('/auto/update', { action:'offer', job:o.job, accept });
-    if(!accept) toast('AMV will not ask about that one again.','info',4000);
-    else if(d.applied === 'auto') toast('Done - this job delivers without asking now. You can change it back on its row.','success',6000);
-    else if(d.applied === 'pause') toast('Paused. It stops running and stops costing anything; resume it on its row whenever you want.','success',6000);
-    else toast('Nothing changed - that offer was no longer valid for this job.','info',5000);
+    if(!accept) toast(T('AMV will not ask about that one again.'),'info',4000);
+    else if(d.applied === 'auto') toast(T('This job delivers without asking now. You can change it back on its row.'),'success',6000);
+    else if(d.applied === 'pause') toast(T('Paused. It stops running and stops costing anything; resume it on its row whenever you want.'),'success',6000);
+    else toast(T('Nothing changed - that offer was no longer valid for this job.'),'info',5000);
     try{ await _autoRefresh(); }catch(e){}
     renderCrewView();
   }catch(e){
-    toast('That did NOT go through' + ((e&&e.message)?' ('+e.message+')':'') + ', so nothing has changed. It will be offered again.','error',7000);
+    toast(T('That did NOT go through, so nothing has changed. It will be offered again.') + _whySaid(e),'error',7000);
     try{ await _autoRefresh(); }catch(_){}
     renderCrewView();
   }
@@ -1340,13 +1324,13 @@ function _mcNever(){
 function _mcNeverRowHTML(){
   const list = _mcNever();
   return `<div class="mc-never">
-    <label class="mc-never-h" for="mc-never-box">Never write to</label>
+    <label class="mc-never-h" for="mc-never-box">${escH(T('Never write to'))}</label>
     <textarea id="mc-never-box" class="mc-never-box" rows="3" spellcheck="false"
       aria-describedby="mc-never-note"
       placeholder="mybank.com&#10;boss@work.com">${escH(list.join('\n'))}</textarea>
     <div class="mc-never-foot">
-      <span id="mc-never-note" class="mc-never-note">One per line. An address, or a domain for everyone there. AMV never emails anyone but you - this stops it <b>offering</b> to write to them, which is the one place an address it read out of your mail would end up in front of you.</span>
-      <button class="btn mc-mini" data-dact="mcNeverSave">Save</button>
+      <span id="mc-never-note" class="mc-never-note">${escH(T('One per line: an address, or a domain for everyone there. AMV never emails anyone but you. This stops it offering to write to them, which is the one place an address it read in your mail would end up in front of you.'))}</span>
+      <button class="btn mc-mini" data-dact="mcNeverSave">${escH(T('Save'))}</button>
     </div>
   </div>`;
 }
@@ -1355,7 +1339,7 @@ async function mcNeverSave(){
   if(!box) return;
   const list = String(box.value || '').split(/[\n,]/).map(s => s.trim()).filter(Boolean).slice(0, MC_NEVER_MAX);
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-    toast('Saved on this device. It only holds once AMV is connected to a backend - that is where the jobs run.','info',6000);
+    toast(T('Saved on this device. It only holds once AMV is connected to a backend - that is where the jobs run.'),'info',6000);
     try{ store('amv_auto_never', list); }catch(e){}
     return;
   }
@@ -1363,15 +1347,14 @@ async function mcNeverSave(){
     const d = await _autoApi('/auto/update', { action:'never', never: list });
     try{ store('amv_auto_never', d.never || []); }catch(e){}
     toast(list.length
-      ? 'Saved. AMV will not offer to write to ' + (list.length === 1 ? list[0] : list.length + ' of them') + '.'
-      : 'Cleared. AMV can offer to write to anyone again.', 'success', 4000);
+      ? (list.length === 1 ? _tf('Saved. AMV will not offer to write to {0}.', list[0]) : _tf('Saved. AMV will not offer to write to these {0}.', list.length))
+      : T('Cleared. AMV can offer to write to anyone again.'), 'success', 4000);
     renderCrewView();
   }catch(e){
     /* The server refuses the WHOLE list when one entry is unreadable, and says
        which - so the person fixes that line rather than hunting for it. Saying
        "saved" here would leave them believing a rule holds that was refused. */
-    toast('NOT saved' + ((e && e.message) ? ' - ' + e.message : '.')
-        + ' Nothing has changed, so anything you had before is still in force.', 'error', 9000);
+    toast(T('NOT saved. Nothing has changed, so anything you had before is still in force.') + _whySaid(e), 'error', 9000);
   }
 }
 try{ window.mcNeverSave = mcNeverSave; }catch(e){}
@@ -1942,7 +1925,7 @@ function crewOpenAuto(id){
       + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
       + '<h2 id="crew-auto-h">' + escH(T('What this job does')) + '</h2>'
       + '<p class="crew-auto-d">' + escH(String(x.detail || '').slice(0, 1200)) + '</p>'
-      + '<p class="crew-auto-m">' + escH([_CREW_EVERY_UI[String(x.repeat || '')] || '', nx].filter(Boolean).join(' · ')) + '</p>'
+      + '<p class="crew-auto-m">' + escH([x.repeat ? _everySaid(x.repeat) : '', nx].filter(Boolean).join(' · ')) + '</p>'
       + _crewRunsHTML(id)
       + '<button class="btn bs" type="button" data-dact="openSchedManager">' + escH(T('Manage running jobs')) + '</button>'
       + '</div></div>';
@@ -2433,73 +2416,6 @@ function renderCrewView(){
   }
   const jobs=_cwJobs(); const appr=_cwApprovals();
   const jobCard=_cwJobCard;
-  /* WHAT THE CARD COULD NOT SAY BEFORE YOU PRESSED THE BUTTON.
-
-     It showed a title, a line about what was requested, and four buttons. Two
-     things a person needs in order to decide were missing, and both of them
-     are the difference between a considered click and a reflex:
-
-       - WHETHER IT CAN BE TAKEN BACK. "Send" and "Save a draft" looked
-         identical. A sent email cannot be recalled and the card said nothing
-         about that at the one moment it mattered.
-       - WHEN THE PERMISSION LAPSES. An item written a fortnight ago is not the
-         same decision as one written this morning, and nothing on the screen
-         distinguished them.
-
-     Both come from the item the server wrote, not from a guess made here: the
-     server sets `expiresAt` and `reversible` when the work is enqueued, and it
-     refuses an expired approval regardless of what this screen drew. This is
-     defence in depth and an explanation, in that order. */
-  const _apvLapse=a=>{
-    const exp=Number(a.expiresAt)||(Number(a.readyAt)?Number(a.readyAt)+7*86400000:0);
-    if(!exp) return { expired:true, text:'AMV cannot tell how old this is' };
-    const left=exp-Date.now();
-    if(left<=0) return { expired:true, text:'Expired - run the job again for a fresh one' };
-    const d=Math.floor(left/86400000), h=Math.floor(left/3600000);
-    return { expired:false,
-      text: d>=1 ? ('Expires in '+d+' day'+(d===1?'':'s'))
-          : h>=1 ? ('Expires in '+h+' hour'+(h===1?'':'s'))
-          : 'Expires within the hour' };
-  };
-  const apprCard=a=>{
-    const act=_apvAction(a);
-    const lapse=_apvLapse(a);
-    /* Absent means unknown, and unknown is not "safe". An older item carries no
-       `reversible` field, so it is described by what the action does rather
-       than reassured about. */
-    const oneWay = a.reversible === false || (a.reversible === undefined && act.verb === 'send');
-    const meta=[
-      a.project?['Project',a.project]:null,
-      a.crewName?['Crew',a.crewName]:null,
-      a.destination?['To',a.destination]:null,
-      (a.recipients!=null)?['Recipients',String(a.recipients)]:null,
-      a.scheduledAt?['Scheduled',a.scheduledAt]:null,
-      a.readyAt?['Ready',_apvAgo(a.readyAt)]:null
-    ].filter(Boolean);
-    return `<div class="apv-card" data-apv-id="${escH(String(a.id||''))}">
-      <div class="apv-card-top">
-        <span class="apv-ic">${_safeIcon(a.icon||'\u2709\uFE0F')}</span>
-        <div class="apv-card-hd">
-          <div class="apv-title">${escH(a.title)}</div>
-          <div class="apv-req">${escH(a.requesting||act.line)}</div>
-        </div>
-        <span class="apv-status ${a.autoApprove?'auto':'wait'}">${a.autoApprove?'Auto-approve on':'Needs approval'}</span>
-      </div>
-      ${a.fromJob?`<div class="apv-fromjob">↻ From your running job${a.jobSchedule?` · ${escH(a.jobSchedule)}`:''}. It keeps running - you'll get a new one to review each time. The job stays in <b>Running jobs</b>.</div>`:''}
-      ${meta.length?`<div class="apv-meta">${meta.map(m=>`<span class="apv-mi"><span class="apv-mk">${escH(m[0])}</span>${escH(m[1])}</span>`).join('')}</div>`:''}
-      ${a.warning?`<div class="apv-warn">${escH(a.warning)}</div>`:''}
-      <div class="apv-terms">
-        <span class="apv-term ${oneWay?'oneway':'undoable'}">${oneWay?'Cannot be undone once sent':'You can undo this'}</span>
-        <span class="apv-term ${lapse.expired?'lapsed':''}">${escH(lapse.text)}</span>
-      </div>
-      <div class="apv-act">
-        <button class="btn apv-preview" data-dact="apvPreview" data-darg="${escH(a.id)}">Preview</button>
-        <button class="btn apv-ghost" data-dact="apvEdit" data-darg="${escH(a.id)}">Edit</button>
-        <button class="btn bd2 apv-reject" data-dact="apvReject" data-darg="${escH(a.id)}">Reject</button>
-        <button class="btn bp apv-approve" data-dact="apvQuickApprove" data-darg="${escH(a.id)}">${escH(act.btn)}</button>
-      </div>
-    </div>`;
-  };
   const st=_mcState();
   /* Ask the server what it is running, the first time this screen is opened in
      a session. The list is rendered from whatever is already known so the page
@@ -2541,15 +2457,15 @@ function renderCrewView(){
     ${/* AMV asking you something stays on the page - it is a question, not a
           setting, so it did not go into the settings dialog with the rest. */ ''}
     ${_mcOfferHTML()}
-    ${paused?`<div class="mc-paused-banner"><b>Autonomous work is paused.</b> Scheduled and standing jobs won’t run until you resume. Anything already waiting still needs your approval.</div>`:''}
+    ${paused?`<div class="mc-paused-banner"><b>${escH(T('Autonomous work is paused.'))}</b> ${escH(T('Scheduled and standing jobs won’t run until you resume. Anything already waiting still needs your approval.'))}</div>`:''}
 
     ${appr.length?`<section id="mc-appr" class="mc-sec">
-      <div class="sec-head"><h3>Needs your approval <span class="cw-badge">${appr.length}</span></h3><span class="sec-sub">Nothing here sends until you approve it.</span></div>
-      ${appr.map(apprCard).join('')}
+      <div class="sec-head"><h3>${escH(T('Needs your approval'))} <span class="cw-badge">${appr.length}</span></h3><span class="sec-sub">${escH(T('Nothing here sends until you approve it.'))}</span></div>
+      ${appr.map(_apvCard).join('')}
     </section>`:''}
 
     ${st.failed.length?`<section id="mc-fail" class="mc-sec">
-      <div class="sec-head"><h3>Action required <span class="cw-badge err">${st.failed.length}</span></h3><span class="sec-sub">Blocked or failed - these need you.</span></div>
+      <div class="sec-head"><h3>${escH(T('Action required'))} <span class="cw-badge err">${st.failed.length}</span></h3><span class="sec-sub">${escH(T('Blocked or failed - these need you.'))}</span></div>
       <div class="mc-grid">${st.failed.map(_mcFailCard).join('')}</div>
     </section>`:''}
 
@@ -2557,27 +2473,27 @@ function renderCrewView(){
           progress - so it is not drawn a second time here. */ ''}
 
     ${(running || st.serverError)?`<section id="mc-sched" class="mc-sec">
-      <div class="sec-head"><h3>Running jobs</h3><button class="mc-sec-link" data-dact="openSchedManager">Manage</button></div>
+      <div class="sec-head"><h3>${escH(T('Running jobs'))}</h3><button class="mc-sec-link" data-dact="openSchedManager">${escH(T('Manage'))}</button></div>
       ${(()=>{
         const local = _mcLocalOnly(st);
         const rows = st.server.map(_mcServerSchedRow).join('')
                    + st.auton.map(_mcAutonSchedRow).join('')
                    + local.slice(0,8).map(t=>_mcSchedRow(t,st)).join('');
         if(rows) return `<div class="mc-sched">${rows}</div>`
-          + (local.length?`<div class="mc-sched-note">The ${local.length===1?'job':local.length+' jobs'} above without "runs on AMV's servers" could not be registered to run in the background, so ${local.length===1?'it runs':'they run'} only while AMV is open.</div>`:'');
+          + (local.length?`<div class="mc-sched-note">${escH(_tf(local.length===1?'{0} job above is not on AMV\u2019s servers, so it runs only while AMV is open.':'{0} jobs above are not on AMV\u2019s servers, so they run only while AMV is open.', local.length))}</div>`:'');
         /* A failed read is not an empty list: the jobs have not stopped. */
-        return `<div class="mc-empty-row">Your running jobs could not be loaded (${escH(st.serverError)}). They have NOT stopped - this screen just cannot show them right now. <button class="mc-sec-link" data-dact="mcReloadJobs">Try again</button></div>`;
+        return `<div class="mc-empty-row">${escH(T('Your running jobs could not be loaded. They have NOT stopped - this screen just cannot show them right now.')+_whySaid(st.serverError))} <button class="mc-sec-link" data-dact="mcReloadJobs">${escH(T('Try again'))}</button></div>`;
       })()}
     </section>`:''}
 
     ${_mcAgentsHTML()}
 
     ${st.done.length?`<section id="mc-done" class="mc-sec">
-      <div class="sec-head"><h3>Recently completed</h3></div>
+      <div class="sec-head"><h3>${escH(T('Recently completed'))}</h3></div>
       <div class="mc-grid">${st.done.slice(-6).reverse().map(_mcDoneCard).join('')}</div>
     </section>`:''}
     ${_mcActivityHTML()}
-    <section class="mc-sec" id="crew-games-sec" hidden><div class="sec-head"><h3>Games you are running</h3><span class="sec-sub">A game is a link anybody can open - no account needed.</span></div><div id="crew-games"></div></section>
+    <section class="mc-sec" id="crew-games-sec" hidden><div class="sec-head"><h3>${escH(T('Games you are running'))}</h3><span class="sec-sub">${escH(T('A game is a link anybody can open - no account needed.'))}</span></div><div id="crew-games"></div></section>
     ${_mcBoughtCrewsHTML()}
     ${/* THE ORDER THE OWNER ASKED FOR (Nov 10): the box, what is running now,
           then every job for where you are. The settings for background work
@@ -2636,6 +2552,400 @@ function _cwWireCmd(vc){
   }catch(e){}
 }
 try{ window._cwWireCmd=_cwWireCmd; }catch(e){}
+/* ══════════════════════════════════════════════════════════════════════════
+   A DRAFT WAITING FOR YOU: its card in "Needs your approval", the full preview,
+   the editor, and what each button does. (Moved here from the page on Dec 22:
+   nobody meets one before Crew is open.)
+
+   Everything drawn comes from the item itself; a part with nothing in it is
+   left out, never filled in. No cost or price is shown here.
+   ══════════════════════════════════════════════════════════════════════════ */
+/* THREE ANSWERS, BECAUSE AMV DOES THREE THINGS (Dec 22). Approving one emails it
+   to the account's own address; or AMV cannot send it at all, because a job that
+   runs on this device wrote it for somebody else; or nothing was ever going to be
+   sent. There used to be seven - publish, post, schedule, submit, update, deploy -
+   that nothing here carries out, each with its own "Published" to show afterwards.
+   And each sentence was glued from pieces, which no other language can say in that
+   order. */
+function _apvHeld(a){ return !!(a && (a.srv || a.digest)); }
+function _apvAction(a){
+  if(a && a.actionType==='send') return _apvHeld(a)
+    ? { verb:'send', btn:T('Approve & send'), line:T('Approve this to have AMV email it to you.') }
+    : { verb:'mail', btn:T('Open in your mail app'), line:T('AMV cannot send this one itself. Open it in your mail app, or copy the text.') };
+  return { verb:'approve', btn:T('Approve'), line:T('Nothing is sent when you approve this. It only leaves this list.') };
+}
+/* When the permission runs out. The server wrote the date and refuses after it,
+   whatever this screen drew. A draft only this device holds asks nobody. */
+function _apvLapse(a){
+  if(!_apvHeld(a)) return { expired:false, text:'' };
+  const exp=Number(a.expiresAt)||(Number(a.readyAt)?Number(a.readyAt)+7*86400000:0);
+  if(!exp) return { expired:true, text:T('AMV cannot tell how old this is. Run the job again for a fresh one.') };
+  const left=exp-Date.now(), d=Math.floor(left/86400000), h=Math.floor(left/3600000);
+  if(left<=0) return { expired:true, text:T('Expired. Run the job again for a fresh one.') };
+  return { expired:false, text: d>=1 ? _tf(d===1?'Expires in {0} day':'Expires in {0} days', d)
+    : h>=1 ? _tf(h===1?'Expires in {0} hour':'Expires in {0} hours', h) : T('Expires within the hour') };
+}
+/* The button that finishes it. None on one that has expired: it would only be refused. */
+function _apvGoBtn(a, cls, dact){
+  if(_apvLapse(a).expired) return '';
+  const act=_apvAction(a);
+  return act.verb==='mail' ? `<button class="btn bp ${cls}" data-dact="apvMail" data-darg="${escH(a.id)}">${escH(act.btn)}</button>`
+    : `<button class="btn bp ${cls}" data-dact="${dact}" data-darg="${escH(a.id)}">${escH(act.btn)}</button>`;
+}
+/* Reject answers a question. A draft AMV cannot send is not asking one. */
+function _apvNoWord(a){ return T(_apvAction(a).verb==='mail' ? 'Remove' : 'Reject'); }
+function _apvCard(a){
+  const act=_apvAction(a), lapse=_apvLapse(a);
+  const meta=[ a.destination ? _tf('It goes to: {0}', a.destination) : '',
+    a.jobSchedule ? _tf('How often: {0}', T(a.jobSchedule)) : '',
+    a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
+  const terms=[ act.verb==='send' ? `<span class="apv-term oneway">${escH(T('An email cannot be called back'))}</span>` : '',
+    lapse.text ? `<span class="apv-term ${lapse.expired?'lapsed':''}">${escH(lapse.text)}</span>` : '' ].join('');
+  return `<div class="apv-card" data-apv-id="${escH(String(a.id||''))}">
+      <div class="apv-card-top">
+        <span class="apv-ic">${_safeIcon(a.icon||'\u2709\uFE0F')}</span>
+        <div class="apv-card-hd">
+          <div class="apv-title">${escH(a.title)}</div>
+          <div class="apv-req">${escH(act.line)}</div>
+        </div>
+        <span class="apv-status wait">${escH(T('Needs approval'))}</span>
+      </div>
+      ${a.fromJob&&a.jobSchedule?`<div class="apv-fromjob">↻ ${escH(T('From your running job. It keeps running, and you get a new one to review each time.'))}</div>`:''}
+      ${meta.length?`<div class="apv-meta">${meta.map(m=>`<span class="apv-mi">${escH(m)}</span>`).join('')}</div>`:''}
+      ${terms?`<div class="apv-terms">${terms}</div>`:''}
+      <div class="apv-act">
+        <button class="btn apv-preview" data-dact="apvPreview" data-darg="${escH(a.id)}">${escH(T('Preview'))}</button>
+        <button class="btn apv-ghost" data-dact="apvEdit" data-darg="${escH(a.id)}">${escH(T('Edit'))}</button>
+        <button class="btn bd2 apv-reject" data-dact="apvReject" data-darg="${escH(a.id)}">${escH(_apvNoWord(a))}</button>
+        ${_apvGoBtn(a,'apv-approve','apvQuickApprove')}
+      </div>
+    </div>`;
+}
+
+/* ---- the finished result, rendered as close to reality as the data allows ---- */
+function _apvFrame(a){
+  const r=a.result||{}, type=r.type||a.resultType||'doc';
+  const par=txt=>String(txt||'').split(/\n\n+/).map(p=>'<p>'+escH(p).replace(/\n/g,'<br>')+'</p>').join('');
+  if(type==='email'){
+    return `<div class="pvw-frame email"><div class="pvw-mail">
+      <div class="pvw-mail-hd">
+        <div class="pvw-mail-row"><span class="pvw-mail-k">${escH(T('Sender'))}</span>${r.from ? `<span>${escH(r.from)}</span>` : `<span class="pvw-mail-none">${escH(T('Sender not selected'))}</span>`}</div>
+        <div class="pvw-mail-row"><span class="pvw-mail-k">${escH(T('Recipient'))}</span><span>${escH(r.to||a.destination||'')}</span></div>
+        <div class="pvw-mail-row subj"><span class="pvw-mail-k">${escH(T('Subject'))}</span><span>${escH(r.subject||a.title||'')}</span></div>
+      </div>
+      <div class="pvw-mail-body">${par(r.body||a.preview)}</div>
+    </div></div>`;
+  }
+  if(type==='website'){
+    /* Carried on the element and hydrated once it is in the DOM, the same as
+       the live cards in chat: this markup is built as a string, so there is no
+       element to hand the page to yet. */
+    const src=r.html?` data-amv-preview="${escH(r.html)}"`:'';
+    const note=r.html?'':`<div class="pvw-web-note">${escH(T('There is no page to show yet.'))}</div>`;
+    return `<div class="pvw-frame web"><div class="pvw-web-tabs"><button class="pvw-web-tab on" data-apvweb="desk">${escH(T('Desktop'))}</button><button class="pvw-web-tab" data-apvweb="mob">${escH(T('Phone'))}</button><span class="pvw-web-url">${escH(r.url||a.destination||'')}</span></div>
+      <div class="pvw-web-stage desk"><div class="pvw-web-frame">${r.html?`<iframe class="pvw-web-if" title="${escH(T('Website preview'))}" sandbox="allow-scripts"${src}></iframe>`:note}</div></div></div>`;
+  }
+  if(type==='data'){
+    const rows=(r.rows||[]), n=rows.length||a.recipients||0;
+    return `<div class="pvw-frame data"><div class="pvw-data-lead">${escH(r.summary||_tf(n===1?'{0} record will change':'{0} records will change', n))}</div>
+      <div class="pvw-data-scroll" tabindex="0" role="region" aria-label="${escH(T('Every proposed change'))}"><table class="pvw-data-tbl"><thead><tr><th>${escH(T('Field'))}</th><th>${escH(T('Now'))}</th><th>${escH(T('After'))}</th></tr></thead>
+      <tbody>${/* EVERY CHANGE, NOT THE FIRST SIXTY (Build 21 audit AMV21-96): an
+        approval covers all of them, so all of them can be read - in a box
+        that scrolls rather than a page that grows without end. */ ''}${rows.map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">${escH(T('The changes are not listed.'))}</td></tr>`}</tbody></table></div>
+      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString()))}</div>`:''}</div>`;
+  }
+  // report / doc / generic
+  return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
+}
+function _apvTimeline(a){
+  const bits=[ a.startedAt ? _tf('Started: {0}', _apvAgo(a.startedAt)) : '', a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
+  return bits.length ? `<div class="pvw-sec"><div class="pvw-sec-h">${escH(T('Activity'))}</div><div class="pvw-tl-min">${escH(bits.join(' · '))}</div></div>` : '';
+}
+
+/* NO STATUS IS NOT "WORKING" (Build 21 audit AMV21-90). An agent with no
+   reported status was drawn as working, in the active style. Only a status
+   that says work is under way earns that; a missing one is "Status
+   unavailable", neutral, with the time of its last event when there is one. */
+function _apvAgentStatus(c){
+  const st = String((c && c.status) || '').toLowerCase();
+  const last = c && (c.lastAt || c.at) ? ' · ' + T('last seen {0}').replace('{0}', _apvAgo(c.lastAt || c.at)) : '';
+  if(st === 'done') return '<span class="pvw-agent-st done">' + escH(T('Done')) + '</span>';
+  if(st === 'blocked') return '<span class="pvw-agent-st blocked">' + escH(T('Blocked')) + '</span>';
+  if(st === 'working' || st === 'running' || st === 'active') return '<span class="pvw-agent-st active">' + escH(T('Working')) + escH(last) + '</span>';
+  if(st) return '<span class="pvw-agent-st unknown">' + escH(String(c.status).slice(0, 40)) + escH(last) + '</span>';
+  return '<span class="pvw-agent-st unknown">' + escH(T('Status unavailable')) + escH(last) + '</span>';
+}
+/* ---- the Crew: restrained identity (initials + role + status dot) ---- */
+function _apvCrew(a){
+  const crew=a.crew||[];
+  if(!crew.length) return '';
+  const ini=n=>String(n||'A').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  return `<div class="pvw-sec"><div class="pvw-sec-h">${escH(T('Crew'))}</div>
+    <div class="pvw-crew">${crew.map((c,i)=>`<div class="pvw-agent">
+      <span class="pvw-agent-mk m${i%5}">${escH(ini(c.name||c.role))}</span>
+      <div class="pvw-agent-b"><div class="pvw-agent-role">${escH(c.role||c.name||T('Agent'))}</div>
+        <div class="pvw-agent-resp">${escH(c.resp||'')}</div></div>
+      ${_apvAgentStatus(c)}
+    </div>`).join('')}</div></div>`;
+}
+
+/* Skeleton shown while a preview's data / iframe is genuinely loading. */
+function _apvSkeleton(){
+  return `<div class="pvw-body"><main class="pvw-stage"><div class="pvw-skel-frame">
+      <div class="skel skel-l"></div><div class="skel skel-l"></div><div class="skel skel-l w70"></div>
+      <div class="skel skel-block"></div><div class="skel skel-l"></div><div class="skel skel-l w80"></div></div></main>
+    <aside class="pvw-side"><div class="skel skel-card"></div><div class="skel skel-card"></div></aside></div>`;
+}
+const _apvOf=id=>_cwApprovals().find(x=>x&&x.id===id);
+function _apvGone(){ toast(T('That item is no longer waiting'),'info'); }
+
+/* Open the full-page Preview workspace for an approval. */
+function apvPreview(id){
+  const a=_apvOf(id); if(!a){ _apvGone(); return; }
+  const r=$('ovr'); if(!r) return;
+  const act=_apvAction(a), lapse=_apvLapse(a), to=act.verb==='send'&&a.destination ? _tf('It goes to: {0}', a.destination) : '';
+  // Shell + skeleton first (real progressive render; iframe results keep the skeleton until load).
+  r.innerHTML=`<div class="ov pvw-ov" id="pvw-bg"><div class="pvw" role="dialog" aria-modal="true" aria-label="${escH(T('Preview and approve'))}">
+    <header class="pvw-top">
+      <button class="pvw-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <div class="pvw-top-mid"><span class="pvw-top-ic">${_safeIcon(a.icon||'✉️')}</span><span class="pvw-top-t">${escH(a.title)}</span></div>
+      <div class="pvw-top-r"><span class="pvw-mode wait">${escH(T('Needs approval'))}</span></div>
+    </header>
+    <div id="pvw-mount">${_apvSkeleton()}</div>
+    <footer class="pvw-foot">
+      <div class="pvw-foot-line"><span class="pvw-foot-ic">●</span>${escH([act.line, to].filter(Boolean).join(' '))}</div>
+      <div class="pvw-foot-act">
+        <button class="btn pvw-revise" data-dact="apvRevise" data-darg="${escH(a.id)}">${escH(T('Ask AMV to revise'))}</button>
+        <button class="btn pvw-edit" data-dact="apvCopy" data-darg="${escH(a.id)}">${escH(T('Copy the text'))}</button>
+        <button class="btn pvw-edit" data-dact="apvEdit" data-darg="${escH(a.id)}">${escH(T('Edit'))}</button>
+        <button class="btn bd2 pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">${escH(_apvNoWord(a))}</button>
+        ${_apvGoBtn(a,'pvw-approve','apvApprove')}
+      </div>
+      <button class="pvw-more" data-apvmore="1" aria-label="${escH(T('More actions'))}">⋯</button>
+    </footer>
+  </div></div>`;
+  onBackdrop($('pvw-bg'),apvClose);
+  setTimeout(()=>{ try{ document.querySelector('.pvw-back').focus(); }catch(e){} },30);
+  const more=r.querySelector('[data-apvmore]'); if(more) on(more,'click',()=>r.querySelector('.pvw-foot-act')?.classList.toggle('open'));
+  // Progressive render: paint the skeleton, then mount the real content next frame.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const m=$('pvw-mount'); if(!m) return;
+    m.innerHTML=`<div class="pvw-body">
+      <main class="pvw-stage">
+        <div class="pvw-stage-h"><span>${escH(T('Final result'))}</span><span class="pvw-stage-sub">${escH(T('This is exactly what you are approving.'))}</span></div>
+        ${_apvFrame(a)}
+      </main>
+      <aside class="pvw-side">
+        <div class="pvw-final">
+          <div class="pvw-final-h">${escH(T('Before you approve'))}</div>
+          <div class="pvw-final-line">${escH(act.line)}</div>
+          <div class="pvw-final-meta">${[to, act.verb==='send'?T('An email cannot be called back'):'', lapse.text].filter(Boolean).map(l=>`<span class="pvw-fm">${escH(l)}</span>`).join('')}</div>
+        </div>
+        ${_apvTimeline(a)}
+        ${_apvCrew(a)}
+      </aside>
+    </div>`;
+    // website preview: reveal iframe only once it has genuinely loaded
+    const ifr=m.querySelector('.pvw-web-if');
+    if(ifr){ ifr.style.opacity='0'; ifr.addEventListener('load',()=>{ ifr.style.transition='opacity .2s'; ifr.style.opacity='1'; }); }
+    m.querySelectorAll('[data-apvweb]').forEach(b=>on(b,'click',()=>{ m.querySelectorAll('[data-apvweb]').forEach(x=>x.classList.remove('on')); b.classList.add('on'); const st=m.querySelector('.pvw-web-stage'); if(st){ st.classList.toggle('mob',b.dataset.apvweb==='mob'); st.classList.toggle('desk',b.dataset.apvweb==='desk'); } }));
+  }));
+}
+
+/* Approve straight from a card (no preview) with a confirm on the consequence. */
+async function apvQuickApprove(id){
+  const a=_apvOf(id); if(!a){ renderCrewView(); return; }
+  /* WHAT IS ABOUT TO HAPPEN, IN FULL (Build 26 audit A168): approving from a
+     card asked only "Approve to send this email." - not to whom, or which one.
+     The same facts the full preview shows are asked here. */
+  const f=[_tf('Title: {0}', a.title||''), _apvAction(a).verb==='send'&&a.destination ? _tf('It goes to: {0}', a.destination) : ''].filter(Boolean);
+  if(!await showConfirmAsync(_apvAction(a).line+'\n\n'+f.join('\n'))) return;
+  await _apvDoApprove(a);
+}
+async function apvApprove(id){
+  const a=_apvOf(id); if(!a){ apvClose(); return; }
+  apvClose();
+  await _apvDoApprove(a);
+}
+/* Approving is what actually SENDS the thing. This fired the request, forgot
+   it, removed the item from the queue, and said "Sent" - so a failed call meant
+   nothing went out, the draft was gone, and the person believed their email had
+   been sent. An email that was never sent, reported as sent, is the kind of
+   mistake somebody loses a client over.
+
+   It waits, and on failure the approval STAYS in the queue, because the one
+   thing worse than not sending is not sending and losing the draft too. */
+async function _apvDoApprove(a){
+  const at=_cwApprovals().findIndex(x=>x.id===a.id);
+  try{ return await _apvSend(a); } finally { _apvFocus(a.id, at); }
+}
+async function _apvSend(a){
+  const sends=a.actionType==='send', live=!!(window.AMV_API && AMV_API.live);
+  const stay=(code, words, ms, more)=>{ toast(words,'error',ms||8000); renderCrewView(); return Object.assign({ ok:false, code }, more); };
+  const gone=(words, kind, ms, more)=>{ _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); toast(words, kind, ms); renderCrewView(); return Object.assign({ ok:true, delivered:null }, more); };
+  /* Made by a job that runs on this device, so there is no server to ask: AMV has
+     no way to send it, and one that sends nothing has only been read. */
+  if(!_apvHeld(a)) return sends
+    ? stay('not_on_server', T('That was NOT sent. A job that only runs on this device made this draft, so AMV has nothing to send it with. Open it in your mail app, or copy the text.'), 10000, { delivered:false })
+    : gone(T('Approved'),'success');
+  if(!live) return stay('needs_service', T(sends ? 'Nothing was sent. AMV’s server cannot be reached right now. It is still waiting for you.' : 'That was not approved. AMV’s server cannot be reached right now. It is still waiting for you.'));
+  /* WHAT GOES OUT IS WHAT IS ON THE CARD, OR NOTHING (AMV21-98, and Dec 22 for
+     every way of approving). An edit the server has not taken is handed over
+     first: approving straight from the card sent the version before the edit. */
+  if(sends && /^(pending|failed)$/.test(String(a._editSync||'')) && await _apvPushEdit(a)!=='saved')
+    return stay('edit_not_saved', T('Not sent - AMV’s servers did not accept your edit, so the older version would have gone out. Try again.'));
+  let d;
+  try{
+    d = await AMV_API.actApproval(a.id,'approve',a.digest);
+  }catch(e){
+    const code=(e&&e.code)||'failed', why=e&&e.message ? ' '+T(String(e.message)) : '';
+    /* Changed on another device, or past its date: the list says so when it is read again. */
+    const over=/^(approval_|own_address)/.test(code)||/^approval_/.test(String(e&&e.message||''));
+    const out=stay('failed', T(sends?'That was NOT sent.':'That was not approved.')+why+(over?'':' '+T('It is still in your list, so you can try again.')), 8000, { error:(e&&e.message)||'' });
+    if(over) _crewSyncLive();
+    return out;
+  }
+  /* THE SERVER HAD NOTHING TO SEND, WHICH IS NOT A SEND. It answers
+     `{found:false, delivered:null}` for an item it does not hold - one decided on
+     another device a moment ago - and that fell through to "Sent" with the draft
+     deleted. Nothing went out from here, and the list is read again. */
+  if(sends && d && d.found===false){
+    const out=stay('not_on_server', T('That was NOT sent from here. AMV no longer holds this draft, so it may have been decided on another device.'), 9000, { delivered:false });
+    _crewSyncLive(); return out;
+  }
+  /* Somebody else is already delivering this one - a double press, a retry, a
+     second tab. The server refuses to send it twice, so this request made no send
+     and must not claim one. It is a reassurance, not an error: it IS on its way. */
+  if(d && d.duplicate) return gone(T('Already going out. This was approved a moment ago, and AMV will not send it twice.'),'info',6000,{ duplicate:true });
+  /* AN ANSWER THAT DOES NOT SAY WHAT HAPPENED IS NOT A SEND (Build 21 audit
+     AMV21-65). A reply of just {ok:true} - no `found`, no `delivered` - fell
+     through to removing the draft and "Sent". The draft goes only when the server
+     says it holds the item (a second press is safe: it refuses to send one twice). */
+  if(sends && !(d && d.found===true))
+    return stay('unconfirmed', T('AMV could not confirm that this was sent. It is still in your approvals - check Activity before approving it again.'), 9000, { delivered:null });
+  if(!sends) return gone(T('Approved'),'success');
+  /* "Sent" only when the server actually sent it. Approved with no way to email it,
+     and approved with no clear answer yet, are different words. */
+  if(d.delivered===false) return gone(T('Approved, but not emailed. Sending email is not set up here yet, so nothing left AMV.'),'info',8000,{ delivered:false });
+  if(d.delivered!==true) return gone(d.message ? T(String(d.message)) : T('Approved. AMV has not confirmed it was delivered yet - it shows in Activity once it goes out.'),'info',9000);
+  return gone(a.destination ? _tf('Sent to {0}', a.destination) : T('Sent'),'success',4000,{ delivered:true });
+}
+function apvReject(id){ apvClose(); return cwReject(id); }
+/* IN THE PERSON'S OWN MAIL APP, FROM THEIR OWN ADDRESS - the same answer as a
+   letter to a merchant (_mcMailto). A link past a couple of thousand characters is
+   dropped by some of them without a word, so a longer text is copied and the app
+   opened with the address and the subject. AMV cannot see whether it was sent, so
+   the draft stays until the person removes it. */
+const _APV_LINK_MAX=1800;
+function _apvLetter(a){ const r=a.result||{}; return { to:r.to||a.destination||'', subject:r.subject||a.title||'', body:_apvBodyField(a) }; }
+function _apvOpenMail(u){ const l=document.createElement('a'); l.href=u; document.body.appendChild(l); l.click(); l.remove(); }
+async function apvMail(id){
+  const a=_apvOf(id); if(!a){ _apvGone(); return; }
+  const d=_apvLetter(a), whole=_mcMailto(d);
+  if(whole.length<=_APV_LINK_MAX){ _apvOpenMail(whole); toast(T('It is open in your mail app. AMV cannot see whether you send it, so it stays here until you remove it.'),'info',7000); return; }
+  try{ await _copyText(d.body); }
+  catch(e){ toast(T('This text is too long for a mail link, and your browser would not let AMV copy it. Open the preview and copy it by hand.'),'error',8000); return; }
+  _apvOpenMail(_mcMailto({ to:d.to, subject:d.subject, body:'' }));
+  toast(T('The text is copied. Paste it into the email that opens.'),'info',8000);
+}
+async function apvCopy(id){
+  const a=_apvOf(id); if(!a){ _apvGone(); return; }
+  try{ await _copyText(_apvAction(a).verb==='mail' ? _mcDraftText(_apvLetter(a)) : _apvBodyField(a)); toast(T('Copied'),'success'); }
+  catch(e){ toast(T('Your browser would not let AMV copy it. Select the text and copy it by hand.'),'error',6000); }
+}
+/* The body text of an approval, wherever it lives for that result type. */
+function _apvBodyField(a){ return (a.result&&a.result.body)||a.preview||''; }
+/* THE EDITOR OFFERS WHAT IS HONOURED (Dec 22). It had a box for who gets it, how
+   many people and when, on every draft - and the server emails one to the
+   account's own address, at the press. So an address typed there was shown back,
+   answered "Sent", and never written to. A draft for the person's own mail app has
+   a recipient and a subject; the rest have a title and the words. */
+function apvEdit(id){
+  const a=_apvOf(id); if(!a){ _apvGone(); return; }
+  const r=$('ovr'); if(!r) return;
+  const act=_apvAction(a), mail=act.verb==='mail', d=_apvLetter(a);
+  r.innerHTML=`<div class="ov ape-ov" id="ape-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this draft'))}">
+    <header class="ape-top">
+      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <div class="ape-top-t">${escH(T('Edit this draft'))}</div>
+    </header>
+    <div class="ape-body">
+      ${mail?`<label class="ape-f"><span>${escH(T('Recipient'))}</span><input id="ape-to" type="email" value="${escH(d.to)}"></label>
+      <label class="ape-f"><span>${escH(T('Subject'))}</span><input id="ape-subject" type="text" value="${escH(d.subject)}"></label>`
+      :`<label class="ape-f"><span>${escH(T('Title'))}</span><input id="ape-title" type="text" value="${escH(a.title||'')}"></label>`}
+      <label class="ape-f"><span>${escH(T('Text'))}</span><textarea id="ape-body" rows="12">${escH(d.body)}</textarea></label>
+      <p class="ape-next">${escH(act.verb==='send'&&a.destination?_tf('AMV emails this to your own address, {0}, when you approve it.', a.destination):act.line)}</p>
+    </div>
+    <footer class="ape-foot">
+      <button class="btn ape-del" data-dact="_apvEditDelete" data-darg="${escH(a.id)}">${escH(T('Delete'))}</button>
+      <div class="ape-foot-r">
+        <button class="btn ape-save" data-dact="_apvEditSave" data-darg="${escH(a.id)}">${escH(T('Save changes'))}</button>
+        ${act.verb==='send'&&!_apvLapse(a).expired?`<button class="btn bp pvw-approve" data-dact="_apvEditSend" data-darg="${escH(a.id)}">${escH(T('Save & send'))}</button>`:''}
+      </div>
+    </footer>
+  </div></div>`;
+  onBackdrop($('ape-bg'),apvClose);
+  setTimeout(()=>{ try{ $(mail?'ape-to':'ape-title').focus(); }catch(e){} },30);
+}
+/* Read the form back into the approval object and persist it. Returns the
+   updated approval (or null if it vanished).
+
+   SAVED HERE IS NOT SAVED THERE (Build 21 audit AMV21-98). The edit was announced
+   as saved before the server answered, and a refusal changed nothing on screen.
+   The draft is kept on this device and marked pending; _apvPushEdit awaits the
+   server, and a refusal leaves the draft here, marked, to try again. */
+function _apvCollectEdit(id){
+  const list=_cwApprovals(), a=list.find(x=>x.id===id); if(!a) return null;
+  const g=k=>{ const el=$(k); return el?el.value:null; };
+  const to=g('ape-to'), subject=g('ape-subject'), title=String(g('ape-title')||subject||'').trim(), body=g('ape-body');
+  a.result=Object.assign({}, a.result);
+  if(title){ a.title=title; if(a.result.title) a.result.title=title; }
+  if(to!=null){ a.destination=to.trim(); a.result.to=to.trim(); }
+  if(subject!=null) a.result.subject=subject.trim();
+  if(body!=null){ a.result.body=body; a.preview=body.slice(0,200); }
+  a._editSync = _apvHeld(a) ? 'pending' : 'local';
+  _cwSaveApprovals(list);
+  return a;
+}
+/* Send the edit; resolve to 'saved' (the server confirmed), 'local' (it lives on
+   this device only) or 'failed', with the reason in `a._editWhy`. */
+async function _apvPushEdit(a){
+  if(!_apvHeld(a)) return 'local';
+  let st='failed', d={}; a._editWhy='';
+  if(window.AMV_API && AMV_API.live){
+    try{
+      const res=await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,result:a.result}})});
+      /* Read on its own: an answer that cannot be read is still a saved edit. */
+      try{ d=(await res.json())||{}; }catch(_){ d={}; }
+      st=(res && res.ok!==false && !d.error) ? 'saved' : 'failed';
+      if(st==='failed') a._editWhy=_refusalText(d);
+    }catch(e){ st='failed'; }
+  }
+  /* The edit is what will be approved now: its new digest (T031). */
+  const list=_cwApprovals(), me=list.find(x=>x.id===a.id);
+  a._editSync=st;
+  if(d.approval && d.approval.digest) a.digest=d.approval.digest;
+  if(me){ me._editSync=st; me.digest=a.digest; _cwSaveApprovals(list); }
+  return st;
+}
+async function _apvEditSave(id){
+  const a=_apvCollectEdit(id); apvClose(); if(!a) return;
+  const st=await _apvPushEdit(a);
+  if(st==='saved') toast(T('Changes saved'),'success');
+  else if(st==='local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
+  else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.')+(a._editWhy?' '+a._editWhy:''),'error',9000);
+  if(S.tab==='crew') renderCrewView();
+}
+async function _apvEditSend(id){
+  const a=_apvCollectEdit(id); apvClose(); if(a) await _apvDoApprove(a);
+}
+async function _apvEditDelete(id){ if(!await showConfirmAsync(T('Delete this draft?')+'\n\n'+T('It will not be sent.'))) return; apvClose(); await cwReject(id); }
+function apvRevise(id){
+  const a=_apvOf(id); apvClose();
+  setTab('chat');
+  setTimeout(()=>{ const ta=$('mta'); if(ta&&a){ ta.value=T('Revise this before it goes out, and tell me what you changed and why:')+'\n\n'+(_apvBodyField(a)||a.title); ta.dispatchEvent(new Event('input')); ta.focus(); } },140);
+}
+try{ Object.assign(window,{ apvPreview, apvApprove, apvQuickApprove, apvReject, apvEdit, apvRevise, apvMail, apvCopy, _apvEditSave, _apvEditSend, _apvEditDelete }); }catch(e){}
 /* Here once: the loader in the page reads this before fetching again. */
 try{ window._crewViewHere = true; }catch(e){}
 

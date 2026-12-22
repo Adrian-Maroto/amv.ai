@@ -364,7 +364,9 @@ function _hoFieldOk(el){
    same messages (_hoChatMsgs) with the same named markers, and the manifest
    below - which messages, which files stay behind, where to resume - is shown
    before sending, saved on the sent record, and heads the text Crew reads. */
-const _HO_CREW_CHARS = 60000;
+const _HO_CREW_CHARS = 6500;
+/* What one Crew job may carry: the server's own limit (CREW_DETAIL_MAX). */
+const _HO_JOB_CHARS = 8000;
 function _hoFileName(b, m){
   const n = b && (b.title || b.name || (b.source && b.source.filename));
   if(n) return String(n).slice(0, 120);
@@ -601,21 +603,34 @@ async function hoSend(){
     from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), at:Date.now(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
   if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
-  try{ S._hoPulled=null; }catch(e){}
-  saveStr(HO_DRAFT, '');
-
-  // Handing to Crew is local by design - it lands in your OWN approvals queue,
-  // so there is nothing to deliver and nothing that can fail to arrive.
+  const cleared=()=>{ try{ S._hoPulled=null; }catch(e){} saveStr(HO_DRAFT, ''); };
+  /* HANDED TO CREW MEANS CREW IS WORKING ON IT (Dec 22). This put a card in
+     "Needs your approval" and said "Handed off to your Crew agent" - nothing ever
+     read it, approving it did nothing, and the next look at the server's list
+     removed it. It is a one-time job on AMV's servers now, the same as one typed
+     into Crew. Until the server has it, nothing leaves the form. */
   if(to.trim().toLowerCase()==='crew'){
-    rec.status='crew';
+    if(!(S.user&&S.user.email)){ toast(T('Sign in to hand work to Crew. It runs on AMV\u2019s servers.'),'info',6000); return; }
+    let txt='';
     /* An agent reads text, so the attached work goes to it as text. */
-    if(work){ await _hoLoad(work.kind, _hoLocalByRef(work.kind, work.ref)); const txt=_hoWorkText(work); if(txt) rec.context=(rec.context?rec.context+'\n\n':'')+txt; }
+    if(work){ await _hoLoad(work.kind, _hoLocalByRef(work.kind, work.ref)); txt=_hoWorkText(work); }
+    const goal=[rec.title, rec.context, txt].filter(Boolean).join('\n\n');
+    if(goal.length>_HO_JOB_CHARS){ toast(_tf('That is {0} characters, and Crew takes up to {1} at a time. Hand over less, or shorten the notes.', goal.length.toLocaleString(_pageLang()), _HO_JOB_CHARS.toLocaleString(_pageLang())),'error',9000); return; }
+    _HO_SENDING=true;
+    let res; try{ res=await _mcScheduleServer({ goal, freq:'once', firstRunAt:Date.now(), approval:'auto', notify:'app' }); }finally{ _HO_SENDING=false; }
+    if(!res.ok){
+      toast((res.code!=='needs_service' && res.error) || T('Crew could not take it just now, so nothing was handed over. Everything is still in the form.'),'error',9000);
+      return;
+    }
+    cleared();
+    rec.status='crew'; rec.job=res.id||''; if(txt) rec.context=(rec.context?rec.context+'\n\n':'')+txt;
     const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
-    const ap=_cwApprovals(); ap.unshift({id:'a'+Date.now(),icon:'\u{1F91D}',title:'Handoff: '+rec.title,preview:rec.context||'(no notes)'}); _cwSaveApprovals(ap);
-    toast('Handed off to your Crew agent','info');
+    try{ _crewSynced(); }catch(e){}
+    toast(T('Crew is working on it. The result arrives in Crew.'),'success',6000);
     S._hoInbox='sent'; S._hoNoSync=true; setTab('handoffs');
     return;
   }
+  cleared();
 
   /* Saved BEFORE the attempt, so the work somebody just pasted survives a
      failure, and updated after with what actually happened. It used to say
@@ -636,11 +651,11 @@ async function hoSend(){
   if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===rec.id); if(x){ x.id=r.id; _hoSaveOut(o); } }
   _hoRedraw();
 
-  if(r.status==='waiting'){ toast('Handoff sent to '+rec.to,'success'); }
+  if(r.status==='waiting'){ toast(_tf('Handoff sent to {0}', rec.to),'success'); }
   else if(r.code==='needs_service'){
-    toast('Saved here, but not delivered - handing work to another person needs the AMV backend connected. Nothing was sent to '+rec.to+'.','info',7000);
+    toast(_tf('Saved here, but not delivered - handing work to another person needs the AMV backend connected. Nothing was sent to {0}.', rec.to),'info',7000);
   } else {
-    toast((r.error?r.error+' ':'')+'That handoff was NOT delivered. It is saved here - use Send again when you are back online.','error',7000);
+    toast(T('That handoff was NOT delivered. It is saved here - use Send again when you are back online.')+_whySaid(r.error),'error',7000);
   }
 }
 /* Retry a handoff that never left. */

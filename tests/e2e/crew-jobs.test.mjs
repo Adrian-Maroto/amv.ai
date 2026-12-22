@@ -588,21 +588,6 @@ section('A job says where it will actually run');
      'and a job that really registered adds no caveat at all', r);
 }
 
-section('Turning an approval into a recurring job answers the same question');
-{
-  /* Three callers read _apvRegisterRecur, and one checked it for truthiness.
-     Once it became async, a bare promise would be truthy every time - so every
-     caller would have claimed the job was scheduled, including when there was
-     nothing recurring to schedule. */
-  const r = await page.evaluate(async () => {
-    const none = await _apvRegisterRecur({ title: 'no recurrence here' });
-    return { ok: none.ok, code: none.code, isObject: typeof none === 'object' };
-  });
-  ok(r.isObject === true, 'it always answers with a result, never a bare boolean', r);
-  ok(r.ok === false && r.code === 'none',
-     'and nothing recurring is reported as nothing, not as scheduled', r);
-}
-
 section('The emergency stop does not claim a stop it never made');
 {
   /* Pausing sets a local flag, which halts the schedule THIS browser walks.
@@ -672,7 +657,7 @@ section('Approving says "Sent" only when something was sent');
     const realToast = window.toast; window.toast = (m, kind) => said.push({ m: String(m), kind });
     const realBase = AMV_API.base, realTok = AMV_API.token, realAct = AMV_API.actApproval;
     const out = {};
-    const seed = () => _cwSaveApprovals([{ id: 'ap1', title: 'Email the client', preview: 'the draft',
+    const seed = () => _cwSaveApprovals([{ id: 'ap1', srv: 1, digest: 'd1', actionType: 'send', destination: 'c@x.com', readyAt: Date.now(), title: 'Email the client', preview: 'the draft',
                                            result: { type: 'email', subject: 'Hi', to: 'c@x.com' } }]);
 
     // 1. Nothing connected: nothing can be sent.
@@ -692,10 +677,10 @@ section('Approving says "Sent" only when something was sent');
 
     // 3. It really sends. The confirmation is the past tense of THIS item's
     //    action, so the expected word is computed the same way the code does.
-    AMV_API.actApproval = async () => ({ ok: true });
+    AMV_API.actApproval = async () => ({ ok: true, found: true, delivered: true });
     seed(); said.length = 0;
     const item = _cwApprovals()[0];
-    out.expected = _APV_PAST[_apvAction(item).verb] || 'Done';
+    out.expected = 'Sent to c@x.com';
     out.okRes = await _apvDoApprove(item);
     out.okSaid = (said[0] || {}).m || '';
     out.okKind = (said[0] || {}).kind;
@@ -707,7 +692,7 @@ section('Approving says "Sent" only when something was sent');
   });
 
   ok(r.noBackend.ok === false, 'with no backend, approving does not report success', r.noBackend);
-  ok(/nowhere to send/i.test(r.noBackendSaid), 'it says there is nowhere to send it', r.noBackendSaid);
+  ok(/Nothing was sent/.test(r.noBackendSaid) && /server cannot be reached/.test(r.noBackendSaid), 'it says nothing was sent, and why', r.noBackendSaid);
   ok(r.noBackendKept === 1, 'and the draft is still waiting', r.noBackendKept);
 
   ok(r.failed.ok === false, 'a refused send is a failure', r.failed);

@@ -742,7 +742,7 @@ async function autoPause(request, env){
 function _autoScheduleLabel(item){
   const r = String((item && item.repeat) || '').toLowerCase();
   const named = { '10min': 'every 10 minutes', '30min': 'every 30 minutes',
-                  hourly: 'hourly', daily: 'daily', weekly: 'weekly' };
+                  hourly: 'hourly', daily: 'daily', weekly: 'weekly', monthly: 'monthly' };
   if(named[r]) return named[r];
   const ms = Number(item && item.interval) || 0;
   if(!ms) return '';
@@ -827,8 +827,6 @@ async function _enqueueApproval(env, email, item, out){
     id: _approvalId(now),
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
     title: String(item.detail || 'Scheduled task').slice(0,140),
-    requesting: 'Review the finished result from your scheduled task before it goes out.',
-    project: 'Autonomous',
     actionType: item.notify === 'email' ? 'send' : 'review',
     resultType: 'doc',
     result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0,8000) },
@@ -863,7 +861,20 @@ async function _enqueueApproval(env, email, item, out){
   };
   await _withKind(env, 'approvals', email, (rec) => {
     rec.items = (rec.items||[]).concat(entry).slice(-AUTO_APPROVALS_MAX);
+    _apvForget(rec, now);
   }, { items: [] });
+}
+/* WHAT WAS REJECTED IS KEPT FOR AN HOUR, SO "RETURN" CAN BRING IT BACK (Dec 22).
+   The notice after a rejection has always offered it, and the server had thrown
+   the item away: it answered ok to a word it did not know, the screen said
+   "Brought back", and the next look at the list took it off again. After the hour
+   it is gone, whichever of the reads or writes of this list comes first. */
+const APV_RETURN_MS = 3600000;
+const _apvOldGone = (rec, now) => ((rec && rec.gone) || []).some(g => !g || !(now - Number(g.at) < APV_RETURN_MS));
+function _apvForget(rec, now){
+  if(!rec.gone) return;
+  rec.gone = rec.gone.filter(g => g && g.item && now - Number(g.at) < APV_RETURN_MS).slice(-10);
+  if(!rec.gone.length) delete rec.gone;
 }
 
 /* ── A FIGURE NEVER WEARS ANOTHER CURRENCY'S SYMBOL ─────────────────────────

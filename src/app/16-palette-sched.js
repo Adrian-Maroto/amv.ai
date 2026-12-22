@@ -459,7 +459,6 @@ async function _coworkScheduleLater(goal){
   try{ if(typeof _crewSynced==='function') _crewSynced(); }catch(e){}
   const x=$('ovr'); if(x) x.innerHTML='';
 }
-function _freqLabel(f){ return {daily:'Every day',weekdays:'Every weekday',weekly_mon:'Every Monday morning',weekly:'Every week',hourly:'Every hour'}[f]||f; }
 function _freqNext(f, from){
   const d=new Date(from||Date.now());
   if(f==='hourly') return from+36e5;
@@ -656,13 +655,12 @@ async function _recurMakeApproval(t){
   try{ body=_noDash(await aiComplete((t.goal||'')+'\n\nProduce the finished, ready-to-send result now.', sys, {max_tokens:1500})); }catch(e){ body=''; }
   if(!body) return;
   const title=_recurTitle(t);
-  const schedLabel = t.sched?(typeof _schedHumanOf==='function'?_schedHumanOf(t.sched):''):(typeof _freqLabel==='function'?_freqLabel(t.freq):'');
+  const schedLabel = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
   const ap=_cwApprovals();
   ap.unshift({
     id:'a'+Date.now(), icon: to?'📧':'📄',
     title,
-    requesting:'Prepared by your running job. Review, edit anything, then send.',
-    actionType: to?'send':'submit',
+    actionType: to?'send':'review',
     resultType: to?'email':'doc',
     destination: to||'', recipients: to?1:null,
     account:(S.user&&S.user.email)||'', autoApprove:false,
@@ -681,7 +679,7 @@ async function _recurMakeApproval(t){
   });
   _cwSaveApprovals(ap);
   if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} }
-  if(typeof toast==='function') toast('A running job prepared a draft for your approval','info',4200);
+  if(typeof toast==='function') toast(T('A running job prepared a draft for your approval'),'info',4200);
 }
 /* ============================================================
    SCHEDULED AUTONOMOUS MANAGEMENT  (Phase 5)
@@ -714,8 +712,8 @@ const _SCHED_OFFLINE = 'AMV\u2019s server could not be reached, so nothing was c
 async function _schedTogglePause(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
   if(t){
-    if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(_SCHED_OFFLINE,'error',7000); _schedRefreshViews(); return; }
-    t.paused=!t.paused; _saveSched(l); if(typeof toast==='function') toast(t.paused?'Job paused':'Job resumed','info');
+    if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+    t.paused=!t.paused; _saveSched(l); if(typeof toast==='function') toast(T(t.paused?'Job paused':'Job resumed'),'info');
   }
   _schedRefreshViews();
 }
@@ -723,14 +721,14 @@ async function _schedToggleApproval(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
   if(t){
     const to=(t.approval==='auto')?'require':'auto';
-    if(!await _schedServer(t, 'edit', { approval: to })){ if(typeof toast==='function') toast(_SCHED_OFFLINE,'error',7000); _schedRefreshViews(); return; }
-    t.approval=to; _saveSched(l); if(typeof toast==='function') toast(t.approval==='auto'?'Now autonomous - AMV sends this automatically, it will not appear in Needs your approval':'Now asks first - AMV will drop a draft in Needs your approval each time','info',4200); }
+    if(!await _schedServer(t, 'edit', { approval: to })){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+    t.approval=to; _saveSched(l); if(typeof toast==='function') toast(T(t.approval==='auto'?'AMV finishes it and gives you the result each time, without asking.':'AMV prepares it and waits for you in Needs your approval, each time.'),'info',4200); }
   _schedRefreshViews();
 }
 async function _schedCancel(id){
   const t=_loadSched().find(x=>x.id===id);
-  if(t && !await _schedServer(t, 'delete')){ if(typeof toast==='function') toast(_SCHED_OFFLINE,'error',7000); _schedRefreshViews(); return; }
-  _saveSched(_loadSched().filter(t=>t.id!==id)); if(typeof toast==='function') toast('Job cancelled','info');
+  if(t && !await _schedServer(t, 'delete')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+  _saveSched(_loadSched().filter(t=>t.id!==id)); if(typeof toast==='function') toast(T('Job cancelled'),'info');
   _schedRefreshViews();
 }
 try{ window._schedServer=_schedServer; }catch(e){}
@@ -740,7 +738,7 @@ window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedTo
    its approval mode. Saving recomputes the next run and persists the record
    (and the backend schedule when connected), so the edit is really in effect. */
 function _schedEdit(id){
-  const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast('That task is no longer scheduled','info'); return; }
+  const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast(T('That task is no longer scheduled'),'info'); return; }
   const r=$('ovr'); if(!r) return;
   /* WHAT IS SAVED IS WHAT WAS THERE, UNLESS IT WAS CHANGED (Build 24 audit
      D32-D34): midnight stays midnight, the job's own minute and time zone are
@@ -754,44 +752,41 @@ function _schedEdit(id){
   const days = (t.sched&&t.sched.days)?t.sched.days:(t.freq==='weekdays'?[1,2,3,4,5]:[1]);
   const dom = (t.sched&&t.sched.dom)||1;
   const appr = t.approval==='auto'?'auto':'require';
-  const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${_hourLabel(h)}</option>`).join('');
-  const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${d}</label>`).join('');
+  const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${escH(new Date(2024,0,7,h).toLocaleTimeString(_pageLang(),{hour:'numeric',minute:'2-digit'}))}</option>`).join('');
+  const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
-  const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i+1}${i>=28?' (or the month\u2019s last day)':''}</option>`).join('');
-  r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="Edit scheduled work">
+  const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i>=28?escH(_tf('{0} (or the month\u2019s last day)', i+1)):i+1}</option>`).join('');
+  r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this job'))}">
     <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="Back">← <span>Back</span></button>
-      <div class="ape-top-t">Edit scheduled work</div>
+      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <div class="ape-top-t">${escH(T('Edit this job'))}</div>
     </header>
     <div class="ape-body">
-      <label class="ape-f"><span>What AMV should do</span><textarea id="sce-goal" rows="4">${escH(t.goal||'')}</textarea></label>
-      <label class="ape-f"><span>How often</span><select id="sce-cad">
-        <option value="daily"${cad==='daily'?' selected':''}>Every day</option>
-        <option value="weekly"${cad==='weekly'?' selected':''}>Weekly</option>
-        <option value="monthly"${cad==='monthly'?' selected':''}>Monthly</option>
-        <option value="hourly"${cad==='hourly'?' selected':''}>Every hour</option>
+      <label class="ape-f"><span>${escH(T('What AMV should do'))}</span><textarea id="sce-goal" rows="4">${escH(t.goal||'')}</textarea></label>
+      <label class="ape-f"><span>${escH(T('How often'))}</span><select id="sce-cad">
+        ${['daily','weekly','monthly','hourly'].map(c=>`<option value="${c}"${cad===c?' selected':''}>${escH(_everySaid(c))}</option>`).join('')}
       </select></label>
-      <div class="ape-f" id="sce-hour-f"><span>Time</span><div class="ape-time"><select id="sce-hour" aria-label="Hour">${hourOpts}</select><select id="sce-min" aria-label="Minute">${Array.from({length:60},(_,m)=>m).filter(m=>m%5===0||m===minute).map(m=>`<option value="${m}"${m===minute?' selected':''}>:${String(m).padStart(2,'0')}</option>`).join('')}</select></div></div>
-      <label class="ape-f" id="sce-tz-f"><span>Time zone</span><select id="sce-tz">${zones.map(z=>`<option${z===tz?' selected':''}>${escH(z)}</option>`).join('')}</select></label>
-      <div class="ape-f" id="sce-days-f"><span>Days</span><div class="ape-days">${dayChk}</div></div>
-      <label class="ape-f" id="sce-dom-f"><span>Day of month</span><select id="sce-dom">${domOpts}</select></label>
+      <div class="ape-f" id="sce-hour-f"><span>${escH(T('Time'))}</span><div class="ape-time"><select id="sce-hour" aria-label="${escH(T('Hour'))}">${hourOpts}</select><select id="sce-min" aria-label="${escH(T('Minute'))}">${Array.from({length:60},(_,m)=>m).filter(m=>m%5===0||m===minute).map(m=>`<option value="${m}"${m===minute?' selected':''}>:${String(m).padStart(2,'0')}</option>`).join('')}</select></div></div>
+      <label class="ape-f" id="sce-tz-f"><span>${escH(T('Time zone'))}</span><select id="sce-tz">${zones.map(z=>`<option${z===tz?' selected':''}>${escH(z)}</option>`).join('')}</select></label>
+      <div class="ape-f" id="sce-days-f"><span>${escH(T('Days'))}</span><div class="ape-days">${dayChk}</div></div>
+      <label class="ape-f" id="sce-dom-f"><span>${escH(T('Day of month'))}</span><select id="sce-dom">${domOpts}</select></label>
       <p class="ape-next" id="sce-next" role="status"></p>
-      <label class="ape-f"><span>Approval</span><select id="sce-appr">
-        <option value="require"${appr==='require'?' selected':''}>Wait for my approval</option>
-        <option value="auto"${appr==='auto'?' selected':''}>Auto-approve</option>
+      <label class="ape-f"><span>${escH(T('What to do with the result'))}</span><select id="sce-appr">
+        <option value="require"${appr==='require'?' selected':''}>${escH(T('Wait for my approval'))}</option>
+        <option value="auto"${appr==='auto'?' selected':''}>${escH(T('Give it to me without asking'))}</option>
       </select></label>
     </div>
     <footer class="ape-foot">
-      <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">Delete</button>
+      <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
       <div class="ape-foot-r">
-        <button class="btn pvw-approve ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">Save</button>
+        <button class="btn pvw-approve ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">${escH(T('Save'))}</button>
       </div>
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
   const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
     /* The next run, in the job's own zone, before anything is saved. */
-    const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? 'Next run: '+new Date(_schedNext(s, Date.now())).toLocaleString(undefined,{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ('+s.tz+')' : ''; };
+    const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
   r.querySelectorAll('select,input').forEach(x=>on(x,'change',sync)); sync();
   setTimeout(()=>{ try{ $('sce-goal').focus(); }catch(e){} },30);
 }
@@ -840,45 +835,44 @@ function _schedEditSave(id){
               tz:(t.sched&&t.sched.tz)||(typeof _myTimeZone==='function'?_myTimeZone():''),
               approval:t.approval })});
           const d = await r.json().catch(()=>({}));
-          res = (!r.ok || d.error) ? { ok:false, code:'failed', error:d.error||'' } : { ok:true };
+          res = (!r.ok || d.error) ? { ok:false, code:'failed', error:_refusalText(d) } : { ok:true };
         }catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
       }
     }
     if(typeof toast!=='function') return;
-    if(res.ok){ toast('Schedule updated','success'); return; }
-    if(res.code==='needs_service'){ toast('Updated on this device. It applies to background runs once AMV is connected to a backend.','info',6000); return; }
-    if(res.code==='local_only'){ toast('Updated. This job only ever ran while AMV is open, so there is nothing on the server to change.','info',6000); return; }
-    toast('Updated here, but the server was NOT told'+(res.error?' ('+res.error+')':'')+
-          ' - it is still running on the old schedule. Try again.','error',7000);
+    if(res.ok){ toast(T('Schedule updated'),'success'); return; }
+    if(res.code==='needs_service'){ toast(T('Updated on this device. It applies to background runs once AMV is connected to a backend.'),'info',6000); return; }
+    if(res.code==='local_only'){ toast(T('Updated. This job only ever ran while AMV is open, so there is nothing on the server to change.'),'info',6000); return; }
+    toast(T('Updated here, but the server was NOT told, so it is still running on the old schedule. Try again.')+_whySaid(res.error),'error',7000);
   })();
   if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} }
 }
-async function _schedEditDelete(id){ if(!await showConfirmAsync('Delete this scheduled task?\n\nIt stops running from now on. Anything it has already produced is kept.')) return; apvClose(); _schedCancel(id); }
+async function _schedEditDelete(id){ if(!await showConfirmAsync(T('Delete this scheduled task?')+'\n\n'+T('It stops running from now on. Anything it has already produced is kept.'))) return; apvClose(); _schedCancel(id); }
 window._schedEdit=_schedEdit; window._schedEditSave=_schedEditSave; window._schedEditDelete=_schedEditDelete;
 
 function _smRow(t){
-  const cadence = t.sched ? _schedHumanOf(t.sched) : ((typeof _freqLabel==='function')?_freqLabel(t.freq):'');
+  const cadence = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
   let nextTxt='';
-  try{ nextTxt = t.paused ? 'Paused' : new Date(t.next).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?'Paused':''; }
-  const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Not run yet';
+  try{ nextTxt = t.paused ? T('Paused') : new Date(t.next).toLocaleString(_pageLang(), {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?T('Paused'):''; }
+  const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString(_pageLang(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : T('Not run yet');
   if(t.blocked && !t.paused) nextTxt = T('Waiting - AMV is not connected, so this has not run. It runs once it is.');
   const auto = t.approval==='auto';
   const mode = t.paused
-    ? '<span class="mc-sched-mode paused">Paused</span>'
-    : (auto ? '<span class="mc-sched-mode auto">Autonomous - sends automatically</span>' : '<span class="mc-sched-mode req">Ask first - you approve each one</span>');
+    ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
+    : '<span class="mc-sched-mode '+(auto?'auto':'req')+'">'+escH(T(auto?'Autonomous - results are delivered for you':'Ask first - each result waits for your approval'))+'</span>';
   return `<div class="smr${t.paused?' paused':''}">
-    <div class="smr-top"><div class="smr-goal">${escH(t.goal||'Running job')}</div>${mode}</div>
+    <div class="smr-top"><div class="smr-goal">${escH(t.goal||T('Running job'))}</div>${mode}</div>
     <div class="smr-meta">
-      <span><b>Runs</b> ${escH(cadence)}</span>
-      <span><b>Next</b> ${escH(nextTxt)}</span>
-      <span><b>Last run</b> ${escH(lastTxt)}</span>
-      ${t.localOnly?'<span class="smr-local">Runs while AMV is open</span>':''}
+      <span><b>${escH(T('How often'))}</b> ${escH(cadence)}</span>
+      <span><b>${escH(T('Next run'))}</b> ${escH(nextTxt)}</span>
+      <span><b>${escH(T('Last run'))}</b> ${escH(lastTxt)}</span>
+      ${t.localOnly?'<span class="smr-local">'+escH(T('Runs while AMV is open'))+'</span>':''}
     </div>
     <div class="smr-act">
-      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">Edit</button>
-      <button class="btn mc-mini ghost" data-dact="_schedTogglePause" data-darg="${escH(t.id)}">${t.paused?'Resume':'Pause'}</button>
-      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${auto?'Make me approve first':'Make autonomous'}</button>
-      <button class="btn mc-mini ghost smr-cancel" data-dact="_schedCancel" data-darg="${escH(t.id)}">Cancel</button>
+      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
+      <button class="btn mc-mini ghost" data-dact="_schedTogglePause" data-darg="${escH(t.id)}">${escH(T(t.paused?'Resume':'Pause'))}</button>
+      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>
+      <button class="btn mc-mini ghost smr-cancel" data-dact="_schedCancel" data-darg="${escH(t.id)}">${escH(T('Remove'))}</button>
     </div>
   </div>`;
 }
@@ -888,12 +882,12 @@ function openSchedManager(){
   const r=$('ovr'); if(!r) return;
   const list=_loadSched();
   const anyPaused = (typeof _autonomyPaused==='function') && _autonomyPaused();
-  const rows = list.length ? list.map(_smRow).join('') : '<div class="lab-placeholder">No running jobs yet. Start an autonomous task and choose how often it should repeat.</div>';
+  const rows = list.length ? list.map(_smRow).join('') : '<div class="lab-placeholder">'+escH(T('No running jobs yet. Tell Crew what to do and how often.'))+'</div>';
   r.innerHTML=`<div class="ov tp-ov" id="sm-bg"><div class="tp-modal">
-    <div class="tp-head"><div><div class="eyebrow">AMV Autonomous</div><h2 class="tp-title">Running jobs</h2></div><button class="tp-x" id="sm-close" aria-label="Close">\u2715</button></div>
+    <div class="tp-head"><div><h2 class="tp-title">${escH(T('Running jobs'))}</h2></div><button class="tp-x" id="sm-close" aria-label="${escH(T('Close'))}">\u2715</button></div>
     <div class="tp-body">
-      <p class="trip-sub">Recurring work AMV runs for you. Each run makes fresh content. <b>Autonomous</b> jobs send automatically and never appear in Needs your approval; <b>Ask first</b> jobs drop a draft there every time so you review before it sends. They run when due while AMV is open and catch up when you return - connect the backend for true 24/7. Pause, switch the mode, or cancel anytime.</p>
-      ${anyPaused?'<div class="mc-paused-banner" style="margin-bottom:14px"><b>All autonomous work is paused.</b> Individual schedules won\u2019t run until you resume from Mission Control.</div>':''}
+      <p class="trip-sub">${escH(T('Work AMV does again and again for you. Each job either gives you the result by itself, or waits in Needs your approval first. You can pause, change or remove one at any time.'))}</p>
+      ${anyPaused?'<div class="mc-paused-banner" style="margin-bottom:14px"><b>'+escH(T('Autonomous work is paused.'))+'</b> '+escH(T('Scheduled and standing jobs won\u2019t run until you resume. Anything already waiting still needs your approval.'))+'</div>':''}
       <div class="sched-list">${rows}</div>
     </div>
   </div></div>`;
@@ -1019,6 +1013,22 @@ function _schedHumanOf(s){
   return s.cad;
 }
 try{ window._schedHumanOf=_schedHumanOf; }catch(e){}
+/* THE SAME, FOR A PERSON TO READ (Dec 22): in the page's language, with the
+   weekdays and the clock the browser gives for it. `_schedHumanOf` stays for the
+   engine, which reads English. '' for no schedule. */
+function _schedSaid(s){
+  if(!s || !s.cad) return '';
+  const L=_pageLang(), at=new Date(2024,0,7,+s.hour||0,+s.minute||0).toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
+  if(s.cad==='daily') return _tf('Every day at {0}', at);
+  if(s.cad==='monthly') return _tf('Day {0} of each month at {1}', s.dom||1, at);
+  const ds=[...new Set(s.days||[])].sort((a,b)=>a-b);
+  if(ds.join()==='1,2,3,4,5') return _tf('Every weekday at {0}', at);
+  if(ds.join()==='0,6') return _tf('Every weekend day at {0}', at);
+  /* 7 January 2024 was a Sunday. */
+  return ds.length ? _tf('Every {0} at {1}', ds.map(d=>new Date(2024,0,7+d).toLocaleDateString(L,{weekday:'long'})).join(', '), at) : T('Every week');
+}
+/* How often, when there is no time of day. */
+function _everySaid(r){ r=String(r||''); return T({'10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
 
 
 function openCoworkWith(goal){ openCowork(); setTimeout(()=>{ const g=$('cw-goal'); if(g){ g.value=goal; g.focus(); } const wk=document.querySelector('[data-cad="weekly"]'); }, 60); }

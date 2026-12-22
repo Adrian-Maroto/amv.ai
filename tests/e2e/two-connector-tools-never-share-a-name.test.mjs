@@ -108,9 +108,9 @@ section('Every advertised name runs exactly the tool it was handed out for');
 
 section('The consent dialog names the tool that will actually run');
 {
-  ok(/"a__b" connector to run "c"/.test(r.asked[0] || ''),
+  ok(/Run “c” with your connector “a__b”\?/.test(r.asked[0] || ''),
      'server a__b, tool c - not server a, tool b__c', r.asked[0]);
-  ok(/"a" connector to run "b__c"/.test(r.asked[1] || ''),
+  ok(/Run “b__c” with your connector “a”\?/.test(r.asked[1] || ''),
      'server a, tool b__c - not server a__b, tool c', r.asked[1]);
 }
 
