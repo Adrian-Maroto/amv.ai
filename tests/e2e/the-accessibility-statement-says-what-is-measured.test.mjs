@@ -2,7 +2,7 @@
    (European Accessibility Act, Directive (EU) 2019/882, applying since
    28 June 2025 to consumer e-commerce services; WCAG 2.2; Nov 29 2026).
 
-   Opened from the footer and from Settings, as a visitor opens it. It must
+   Opened from the start screen and from Settings, as a visitor opens it. It must
    name the standard, list only checks a suite really runs, say plainly what
    has not been tested, and say where to report a barrier. Each check it lists
    is matched to the suite that makes it true, so the statement cannot claim a
@@ -11,15 +11,15 @@ import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { existsSync } from 'node:fs';
 
-const app = await bootApp({ tab: 'chat', viewport: { width: 390, height: 844 }, hasTouch: true });
+const app = await bootApp({ user: null, viewport: { width: 390, height: 844 }, hasTouch: true });
 const { page, errors } = app;
 
-section('The footer opens it');
+section('The start screen opens it');
 let text = '';
 {
-  const has = await page.evaluate(() => !!document.getElementById('fa-btn'));
-  ok(has, 'an Accessibility link in the footer');
-  await page.evaluate(() => document.getElementById('fa-btn').click());
+  await page.evaluate(() => _setCookieConsent({ analytics: false })); await page.waitForFunction(() => !document.getElementById('cookie-consent-banner'), null, { timeout: 5000 });
+  const link = page.locator('.chome-legal [data-dact="openAccessibility"]'); ok(await link.isVisible(), 'an Accessibility link a visitor can see');
+  await link.click();
   await page.waitForSelector('#a11y-bg', { timeout: 10000 });
   text = await page.evaluate(() => document.getElementById('a11y-bg').textContent.replace(/\s+/g, ' '));
   ok(/WCAG\) 2\.2 at level AA/.test(text), 'it names the standard it aims for', text.slice(0, 200));

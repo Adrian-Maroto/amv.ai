@@ -910,6 +910,8 @@ function _initCookieConsent(){
          keyboard and screen-reader behaviour are untouched. Three sentences
          are one: the same commitment, without the paragraph. */
       '<div class="cc-text">Essential cookies keep AMV running; analytics cookies are optional, and you can change this any time in Settings.</div>'+
+      /* Asked before anybody can know what is meant, so what is meant is one press away. */
+      '<button type="button" class="cc-manage-link cc-why" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button>'+
       '<div class="cc-actions">'+
         '<button class="cc-manage-link" id="cc-manage">Manage</button>'+
         '<button class="btn" id="cc-decline">Essential only</button>'+

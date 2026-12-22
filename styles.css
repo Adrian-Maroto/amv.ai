@@ -19466,3 +19466,18 @@ body.sb-rail #sb #hist-header{display:none!important}
 [dir="rtl"] .vc-bar{ transform-origin:100% 50%; }
 .wait{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
 @media (prefers-reduced-motion:reduce){ .vc-load-m{ animation:none; } }
+
+/* ══ LAYER A592 - WHAT A VISITOR CAN READ ══ (Dec 22)
+   Four quiet links at the foot of the start screen, for somebody without an account. Where the
+   window is too low to hold them apart from the box, they follow the chips instead. */
+.chome-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--sp-4);margin:0;padding:0 var(--sp-4) var(--sp-3);position:absolute;inset-inline:0;bottom:0}
+#cv:not(.cv-home) .chome-legal{display:none}
+.chome-legal button{background:none;border:0;padding:var(--sp-1) 0;min-height:28px;font:400 var(--t-sm)/1.4 var(--fn);color:var(--mu);cursor:pointer}
+.chome-legal button:hover{color:var(--tx)}
+@media (max-width:760px){.chome-legal{gap:0 var(--sp-2);padding-bottom:var(--sp-1)}.chome-legal button{min-height:44px}}
+/* A low window holds two of them: the Usage Policy is linked from the Terms, and both of the
+   others are in Settings, under About. */
+@media (max-height:700px){.chome-legal{position:static;margin-top:var(--sp-2);padding-bottom:0}.chome-legal button:nth-child(n+3){display:none}}
+@media (max-height:600px) and (max-width:760px){.chome-legal{display:none}}
+/* Nobody signed in, nothing to notify: the bell carries `hidden`, and its own display drew it anyway. */
+.notif-btn[hidden]{display:none!important}

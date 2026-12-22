@@ -436,7 +436,9 @@ const failed = results.filter(r => r.code !== 0);
    failure, so one log holds every reason. */
 { const at = (flags.find(f => f.startsWith('--record=')) || '').slice(9);
   if (at) writeFileSync(at, JSON.stringify({ tree: treeNow(), part: part || 1, of: parts || 1,
-    suites: results.map(r => ({ name: r.name, code: r.code, secs: r.secs || 0, ...(r.code ? { out: r.out.toString().slice(-60000) } : {}) })) }) + '\n'); }
+    suites: results.map(r => ({ name: r.name, code: r.code, secs: r.secs || 0, ...(r.code ? { out: r.out.toString().slice(-60000) } : {}) })) }) + '\n');
+  /* And in the log, which scripts/suite-times.mjs reads to share the suites out evenly. */
+  if (at) say('SECONDS ' + JSON.stringify(Object.fromEntries(results.map(r => [r.name, r.secs || 0]))) + '\n'); }
 sayLine('\n\x1b[1m════════ SUMMARY ════════\x1b[0m');
 results.forEach(r => {
   sayLine(r.code === 0

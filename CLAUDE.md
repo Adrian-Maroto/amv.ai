@@ -406,7 +406,7 @@ Companion docs (do not duplicate them here - read them):
   each (`tests/run.mjs --part=2/10 --record=`), one takes the coverage floors, and the gate then runs
   `npm run check` whole, reading their records instead of running the suites again
   (`AMV_SUITES_PROVED`) and refusing unless every suite in `tests/` is in them once, passed, on this
-  very tree (`ten-machines-run-every-suite-once`). About eight minutes. On this machine the same takes
+  very tree (`ten-machines-run-every-suite-once`). Eight minutes and ten seconds, measured (Dec 22). `node scripts/suite-times.mjs <run id>` shares the suites out again by how long each took. On this machine the same takes
   an hour and makes everything beside it two to four times slower - do not run it while working.
   `gh api -X POST repos/<repo>/actions/workflows/test.yml/dispatches -f ref=<branch>` asks for the whole
   answer about a branch that is not on main.

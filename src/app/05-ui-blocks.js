@@ -2880,6 +2880,7 @@ function renderChatView() {
         '<div id="ctx-chat"></div>'+
       '</div>'+
       '<div id="chome-chips" class="chome-chips"></div>'+
+      _homeLegalHTML()+
     '</div>';
 
   _cvPlanPaint();
@@ -2893,6 +2894,21 @@ function renderChatView() {
   }catch(e){}
   // Model selector popup
   on($('inp-mdl-btn'),'click',showModelPicker);
+}
+
+/* WHAT A VISITOR CAN READ BEFORE SIGNING UP (Dec 22). These four links stood in the footer of a front
+   page nobody was ever shown: AMV opens on its own start screen, so a visitor reached no policy at
+   all until they pressed Sign up. Now they stand at the foot of the screen a visitor does see. Card
+   processors and the companies whose sign-in AMV asks for look for them there too. Somebody signed
+   in has them in Settings, under About. */
+function _homeLegalHTML(){
+  if(S.user && S.user.email) return '';
+  return '<p class="chome-legal">'+
+    '<button type="button" data-dact="openTerms">'+escH(T('Terms of Service'))+'</button>'+
+    '<button type="button" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button>'+
+    '<button type="button" data-dact="openUsage">'+escH(T('Usage Policy'))+'</button>'+
+    '<button type="button" data-dact="openAccessibility">'+escH(T('Accessibility'))+'</button>'+
+  '</p>';
 }
 
 /* THE MENU OPENED OFF THE TOP OF THE SCREEN.

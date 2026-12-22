@@ -19,7 +19,7 @@ const { page, errors } = app;
 await page.waitForTimeout(500);
 
 section('Signed out, there is no bell');
-ok(await page.evaluate(() => { const b = document.getElementById('notif-btn'); return !!b && b.hidden; }), 'the bell is hidden');
+ok(await page.evaluate(() => { const b = document.getElementById('notif-btn'); return !!b && b.hidden && !b.getClientRects().length; }), 'the bell is hidden');
 
 const setup = async (failActivity) => page.evaluate(async (failActivity) => {
   S.user = { name: 'A', email: 'a@x.com', ini: 'A' };

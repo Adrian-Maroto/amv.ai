@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { tmpdir } from 'os';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { secondsIn } from '../../scripts/suite-times.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUNNER = join(ROOT, 'tests', 'run.mjs');
@@ -51,6 +52,17 @@ section('The gate believes only a full set of records from this tree');
   no('a suite in two parts', [one, { ...two, suites: good.slice(0, 1) }], /is in two parts/);
   no('a record made from another tree', [{ ...one, tree: 'f'.repeat(40) }, two], /another tree/);
   no('and no records at all', [], /never reported/);
+}
+
+section('How long each took is on record, for the next share-out');
+{
+  /* Read from records, which starts nothing: the runner lets one run go at a time, and this is inside one. */
+  const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: ROOT, encoding: 'utf8' }).trim(), names = list('a-release-');
+  const dir = mkdtempSync(join(tmpdir(), 'secs-')), out = mkdtempSync(join(tmpdir(), 'secs-out-')); writeFileSync(join(dir, 'r.json'), JSON.stringify({ tree, part: 1, of: 1, suites: names.map((name, i) => ({ name, code: 0, secs: 2.5 + i })) }));
+  const r = spawnSync('node', [RUNNER, 'a-release-', '--record=' + join(out, 'again.json')], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, AMV_SUITES_PROVED: dir } });
+  for (const d of [dir, out]) rmSync(d, { recursive: true, force: true }); const got = secondsIn(r.stdout) || {};
+  ok(r.status === 0 && names.length > 0 && names.every((n, i) => got[n] === 2.5 + i), 'each suite, with its seconds, in the log', { code: r.status, got, said: r.stderr.slice(-200) });
+  ok(secondsIn('nothing here') === null && !Object.keys(secondsIn('SECONDS {"../x":3,"worker/a.test.mjs":0}')).length, 'and what is not a suite’s time is not taken for one');
 }
 
 section('CI does what this rests on');

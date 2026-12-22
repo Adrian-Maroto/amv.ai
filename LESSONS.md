@@ -17592,3 +17592,14 @@ somewhere else, which nobody is told.
 menu in Arial sat in a page in Inter for weeks, and "it looks off" was the only report.
 **Rule:** the sheet's first line about type names the form controls too, and the typeface is measured on
 what is drawn, not read from the sheet.
+
+## 777 (Dec 22) - a test that presses a button by its id can press one nobody can see
+
+Three suites proved that the Privacy Policy, the Terms, the Usage Policy and the accessibility statement
+open "from the footer". The footer was on a front page AMV never shows: it opens on its own start screen,
+and a visitor without an account reached no policy at all until they pressed Sign up. The suites passed
+for months, because `document.getElementById(id).click()` works on a thing that is not drawn.
+The bell had the same fault the other way round: its suite read the `hidden` mark, the sheet drew the
+bell anyway, and every visitor had a bell that could hold nothing.
+**Rule:** a suite about what somebody can do presses where the thing IS, with the mouse, and checks that
+nothing stands on it. `hidden` is a mark; what is drawn is `getClientRects()`.
