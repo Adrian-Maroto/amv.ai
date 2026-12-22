@@ -127,7 +127,7 @@
   function paint(panel, loading){
     const allRows = rows(), sh = shown(allRows), list = sh.list, unread = allRows.filter(r => r.unread).length;
     const body = loading && !list.length
-      ? '<div class="ntf-empty" role="status">' + escH(T('Loading…')) + '</div>'
+      ? '<div class="ntf-empty">' + _waitSpin() + '</div>'
       : list.length
         ? '<ul class="ntf-list">' + list.map((r, i) =>
             '<li><button type="button" class="ntf-row' + (r.unread ? ' unread' : '') + '" data-ntf="' + i + '" aria-label="' + escH([r.title, r.sub, r.action].filter(Boolean).join('. ')) + '">' +

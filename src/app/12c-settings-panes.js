@@ -408,18 +408,18 @@ function _setPanesHere(){ return typeof window._renderSetPaneInner === 'function
 function renderSetPane(){
   if(!_setPanesHere()){
     const pane = $('set-pane');
-    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div class="lab-placeholder" data-set-loading="1" role="status" aria-live="polite">' + escH(T('Loading\u2026')) + '</div>';
+    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div data-set-loading="1" aria-live="polite">' + _waitRows(5) + '</div>';
     _lazyLoad('settings-panes.js', _setPanesHere).then(ok => {
       if(ok){ if(S.tab === 'settings' || $('set-pane')) renderSetPane(); return; }
       const ph = document.querySelector('#set-pane [data-set-loading]'); if(!ph) return;
-      ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
+      ph.className = 'lab-placeholder'; ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
       on(ph.querySelector('[data-set-retry]'), 'click', () => { ph.removeAttribute('data-set-loading'); renderSetPane(); });
     });
     return;
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const bar = $('set-bar'); if(bar && bar._seen) _secBar('set-bar'); if(bar) bar._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).
@@ -751,49 +751,5 @@ window.openShortcuts=openShortcuts;
 
 function setupLanding(){
   try{ if(!sessionStorage.getItem('amv_visit_marked')){ sessionStorage.setItem('amv_visit_marked','1'); AEGIS.log('page',{name:'landing'}); } }catch(e){ try{ AEGIS.log('page',{name:'landing'}); }catch(_){} }
-  on($('brand-land'),'click',()=>{ window.scrollTo(0,0); });
-  on($('land-login'),'click',()=>{  openAuth('login'); });
-  on($('land-signup'),'click',()=>{  openAuth('signup'); });
-  on($('cta-btn'),'click',()=>openAuth('signup'));
-  on($('hero-go'),'click',()=>openAuth('signup'));
-  on($('hero-inp'),'keydown',e=>{if(e.key==='Enter')openAuth('signup');});
-  /* Each footer link opens the document it names. All three opened the
-     Terms, so the Privacy Policy could not be reached from the landing page.
-     Cookies are explained in the Privacy Policy's own section on them. */
-  on($('fp-btn'),'click',openPrivacy);
-  on($('ft-btn'),'click',openTerms);
-  on($('fc-btn'),'click',openPrivacy);
-  on($('fa-btn'),'click',openAccessibility);
-  on($('fu-btn'),'click',openUsage);
-  // Fill landing pricing
-  /* The landing page is where most pricing decisions actually get made, so
-     Teams belongs here too - it was only on a tab you have to sign in to
-     reach, which is a strange place to keep the plan worth ten times the
-     others. Guarded on .cpb so a re-render does not stack duplicates. */
-  const lp=$('land-pricing'); if(lp){ lp.classList.add('pg-4'); lp.innerHTML=planCards(false); if(lp.parentNode && !lp.parentNode.querySelector('.cpb')){ lp.insertAdjacentHTML('afterend', _teamPlanBanner(false) + (_CUSTOM_SOLD ? _customPlanBanner(false) : '')); } }
-  // Hero tags
-  const tags=[
-    ['Research my competitors','Research my top 5 competitors and build a comparison table with pricing, positioning, and weaknesses'],
-    ['Build me a landing page','Build me a complete landing page for my product with a hero, features, pricing, and a call to action'],
-    ['Plan & run my week','Plan my week from my calendar, find conflicts, and block focus time'],
-    ['Draft my emails','Read my inbox, rank what needs attention, and draft a reply for each'],
-    ['Daily market brief','Every morning, brief me on overnight market moves and the 3 headlines that matter'],
-    ['Design a brand','Design a brand identity - logo concept, colors, and a landing page in that style'],
-    ['Build a working app','Build a complete, working web app and run it live'],
-    ['Write & ship content','Write a week of social posts for X and LinkedIn, ready to publish'],
-  ];
-  const htags=$('htags');
-  if(htags){
-    tags.forEach(([label,q])=>{
-      const btn=document.createElement('span');
-      btn.className='htag'; btn.textContent=label;
-      on(btn,'click',()=>{ const inp=$('hero-inp');if(inp)inp.value=q; openAuth('signup'); });
-      htags.appendChild(btn);
-    });
-  }
-  // Marquee
-  const items=['Autonomous agents','Runs in the background','Builds real apps','Designs live','Researches deeply','Drafts your email','Plans your week','Connects your mail & files','Hands off to teammates','Scheduled work','Multi-step tasks','Approval before sending','Live code sandbox','Brand & landing pages','Market briefs','Inbox triage'];
-  const track=$('mtrack');
-  if(track) track.innerHTML=[...items,...items].map(t=>'<div class="mitem"><div class="mdot"></div>'+t+'</div>').join('');
 }
 

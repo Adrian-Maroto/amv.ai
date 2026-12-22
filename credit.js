@@ -12,7 +12,7 @@ async function _creditPicker(){
     + '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'
     + '<h2 id="cr-h">Extra usage</h2>'
     + '<p class="ob-sub">Keep going when your plan’s limit is reached. It is used only after your plan’s own allowance, and never expires.</p>'
-    + '<div id="cr-body"><p class="cr-say">Loading…</p></div></div></div>';
+    + '<div id="cr-body">' + _waitSpin() + '</div></div></div>';
   try{ r.classList.add('on'); }catch(e){}
   let d = null;
   try{ const res = await AMV_API._fetch('/v1/credit', { method: 'GET', timeout: 10000 }); d = await res.json(); }catch(e){}

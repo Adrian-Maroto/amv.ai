@@ -336,7 +336,7 @@ function _legalOpen(name, title){
   });
   if(window.__amvLegal===true){ load(); return; }
   r.innerHTML='<div class="ov" id="legal-bg"><div class="ob wide"><button class="oc" data-dact="closeOvr" aria-label="'+escH(T('Close'))+'">&#215;</button>'+
-    '<h2>'+escH(T(title))+'</h2><div id="legal-wait" role="status" aria-live="polite">'+escH(T('Loading\u2026'))+'</div></div></div>';
+    '<h2>'+escH(T(title))+'</h2><div id="legal-wait" aria-live="polite">'+_waitRows(6)+'</div></div></div>';
   onBackdrop($('legal-bg'),closeOvr);
   load();
 }
@@ -684,21 +684,6 @@ try {
 } catch(e) {
   console.error('Boot error:', e);
 }
-
-// Nav scroll behavior
-(function(){
-  const land = document.getElementById('land');
-  const nav = document.getElementById('lnav');
-  if(land && nav){
-    land.addEventListener('scroll', function(){
-      if(land.scrollTop > 60){
-        nav.classList.add('scrolled');
-      } else {
-        nav.classList.remove('scrolled');
-      }
-    }, {passive: true});
-  }
-})();
 
 /* THEME: Light, Dark or System. System follows the device and keeps
    following it - the evening switch to dark happens on an open page too -

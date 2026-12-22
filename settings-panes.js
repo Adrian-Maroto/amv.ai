@@ -30,7 +30,7 @@ function _activeSessionsHTML(){
     const live=!!(window.AMV_API && AMV_API.live && AMV_API.hasSession);
     return '<div class="ss2"><h3>'+escH(T('Where you are signed in'))+'</h3>'+
       '<div class="set-sub" style="margin-top:-2px;margin-bottom:12px">'+escH(T('Every browser and app signed in to your account. Sign one out if you do not recognise it - it stops working within a minute.'))+'</div>'+
-      '<div id="sess-list" class="sess-list" aria-live="polite">'+(live?'<div class="set-sub">'+escH(T('Loading…'))+'</div>':'')+'</div>'+
+      '<div id="sess-list" class="sess-list" aria-live="polite">'+(live?_waitRows(2):'')+'</div>'+
       '<button class="btn bs" id="signout-others" style="margin-top:12px;font-size:var(--t-sm)"'+(live?'':' disabled')+'>'+escH(T('Sign out everywhere'))+'</button>'+
       '<div class="set-sub" style="margin-top:8px">'+escH(live
         ? T('Ends every session on your account, including this one. You will be asked to sign in again.')
@@ -357,10 +357,10 @@ function _renderSetPaneInner0(only, into){
         '<div class="set-sub" id="acct-push-msg" role="status" aria-live="polite" style="margin:6px 0 0"></div>' : '')+
         ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
         '<div class="prv-pref-t" style="margin-top:18px">'+escH(T('Email me about'))+'</div>'+
-        '<div id="acct-mail-kinds" aria-live="polite"><div class="set-sub">'+escH(T('Loading…'))+'</div></div>'+
+        '<div id="acct-mail-kinds" aria-live="polite">'+_waitSpin()+'</div>'+
         '<div class="set-sub" style="margin:6px 0 0">'+escH(T('Emails about your account\u2019s security always come - they are how you find out it changed.'))+'</div>' : '')+
       '</div>'+
-      ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ? '<div id="sec-mfa" aria-live="polite"><div class="ss2"><h3>'+escH(T('Passkeys'))+'</h3><div class="set-sub">'+escH(T('Loading…'))+'</div></div></div>' : '')+
+      ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ? '<div id="sec-mfa" aria-live="polite"><div class="ss2"><h3>'+escH(T('Passkeys'))+'</h3>'+_waitSpin()+'</div></div>' : '')+
       _activeSessionsHTML();
     _pushPrefInit();
     _mailKindsLoad();
@@ -1055,7 +1055,7 @@ function _renderSetPaneInner0(only, into){
   } else if(sp==='skills'){
     /* The skill editor and plugins are one file, fetched the first time this
        is drawn (src/skills/skills.js). */
-    pane.innerHTML='<h2 class="set-title">'+escH(T('Skills'))+'</h2><div class="skill-empty" role="status">'+escH(T('Loading…'))+'</div>';
+    pane.innerHTML='<h2 class="set-title">'+escH(T('Skills'))+'</h2><div class="skill-empty">'+_waitRows(4)+'</div>';
     _skillsLoad().then(ok=>{
       if(!pane.isConnected) return;
       if(ok) window._renderSkillsPane(pane);
@@ -1096,7 +1096,7 @@ function _renderSetPaneInner0(only, into){
     /* Rendered from api-keys.js, fetched the first time the pane is opened -
        developers are the only people who come here, so nobody else pays for
        its docs on every visit. */
-    pane.innerHTML = '<h2 class="set-title">API keys</h2><div class="ss2"><div class="ak-load">'+escH(T('Loading\u2026'))+'</div></div>';
+    pane.innerHTML = '<h2 class="set-title">API keys</h2><div class="ss2"><div class="ak-load">'+_waitRows(3)+'</div></div>';
     _apiKeysLoad().then(ok => {
       if(!pane.isConnected) return;
       if(ok){ window._renderApiKeysPane(pane); return; }

@@ -2342,7 +2342,7 @@ function _cjdPaint(){
   box.innerHTML = shown.length
     ? '<div>' + shown.map(_cjdRow).join('') + '</div>'
       + (total > shown.length ? `<div class="cj-more-w"><button class="btn bs" id="cxd-more">${escH(T('Show more'))} <span class="cj-n">${(total - shown.length).toLocaleString(_loc())}</span></button></div>` : '')
-    : `<div class="cj-empty">${_cjdLoading ? escH(T('Loading…')) : escH(T('No job matches that.'))}</div>`;
+    : _cjdLoading ? _waitRows(6) : `<div class="cj-empty">${escH(T('No job matches that.'))}</div>`;
   on(document.getElementById('cxd-more'), 'click', function(){
     const from = _cjdN; _cjdN += 120;
     const { n: all, rows } = _cjdRows();

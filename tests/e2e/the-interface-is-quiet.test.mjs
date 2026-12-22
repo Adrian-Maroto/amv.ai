@@ -46,7 +46,7 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
       if (e.closest('button,a,label,summary,td,th,option,select,input,textarea,[role=button],[role=menuitem],time') || c.display === 'inline' || NOTE.test(String(e.className))) continue;
       let n = next(e); if (!n && e.parentElement && e.parentElement.children.length === 1) n = next(e.parentElement);
       if (!n) continue; const a = e.getBoundingClientRect(), b = n.getBoundingClientRect();
-      if (b.top >= a.bottom - 4 && b.height > 24 && a.width > 0) out.push(['grey label', who, Math.round(px)]);
+      if (b.top >= a.bottom - 4 && b.height > 18 && a.width > 0) out.push(['grey label', who, Math.round(px)]);
     }
     return out.slice(0, 40);
   }, NOTES.source);

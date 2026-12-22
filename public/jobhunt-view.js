@@ -127,7 +127,7 @@ async function _jobBoardsLoad(){
 async function openJobBoards(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'jb', eyebrow:'Job hunt', title:'Job boards',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(4) });
   _ovWire('jb');
 
   const cat=await _jobBoardsLoad();

@@ -86,7 +86,7 @@ function _gamesHTML(games){
 async function renderGames(){
   const el = $('crew-games');
   if(!el) return;
-  el.innerHTML = '<p class="ob-sub">Loading…</p>';
+  el.innerHTML = _waitRows(2);
   try{
     const d = await AMVGames.mine();
     el.innerHTML = _gamesHTML(d.games);

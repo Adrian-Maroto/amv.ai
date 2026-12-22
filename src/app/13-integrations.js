@@ -1948,7 +1948,7 @@ async function openMailConnect(preset, back){
   const leave=()=>{ if(typeof back==='function'){ try{ back(); return; }catch(e){} } close(); };
   /* Drawn at once, so the press answers before the provider list arrives. */
   if(!_MAILP){
-    r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card"><p class="mu" role="status">'+escH(T('Loading…'))+'</p></div>');
+    r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card">'+_waitRows(4)+'</div>');
     r.classList.add('on');
     on($('ml-x'),'click',close);
   }
@@ -2120,7 +2120,7 @@ async function openCoverage(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'cv', wide:true, eyebrow:'AMV worldwide',
                          title:'What AMV does in your country',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(5) });
   _ovWire('cv');
 
   let d=null; try{ d=await AMV_API.coverage(); }catch(e){ d=null; }
@@ -2241,7 +2241,7 @@ async function openEveryday(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'ed', wide:true, eyebrow:'Everyday life',
                          title:'What you already do, every week',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(5) });
   _ovWire('ed');
 
   const saved = loadStr('amv_everyday_country') || '';

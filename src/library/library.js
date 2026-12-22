@@ -60,7 +60,7 @@ function _libOpenNow(opts){
     + '<p class="ob-sub">' + escH(T('Everything you have sent AMV in a chat, kept so you can use it again. Temporary chats add nothing here.')) + '</p>'
     + '<input type="search" id="lib-q" class="lib-q" placeholder="' + escH(T('Search your files')) + '" aria-label="' + escH(T('Search your files')) + '">'
     + '<div class="lib-folders" id="lib-folders" role="group" aria-label="' + escH(T('Folders')) + '"></div>'
-    + '<div id="lib-body" aria-live="polite"><p class="shelf-empty">' + escH(T('Loading…')) + '</p></div></div></div>';
+    + '<div id="lib-body" aria-live="polite">' + _waitRows(4) + '</div></div></div>';
   on($('lib-q'), 'input', () => _renderFileLibrary());
   _renderFileLibrary();
 }

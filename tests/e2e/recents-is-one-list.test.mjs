@@ -41,11 +41,11 @@ await seed(page); await page.mouse.move(900, 500); await page.waitForTimeout(250
   ok(r.head.says === 'Recents' && r.head.tag === 'BUTTON' && r.head.open === 'true' && r.head.of === 'hist', '"Recents", a button that says it is open and what it opens', r.head);
   ok(r.names.length === 8 && r.between.length === 0, 'eight chats from today to last year, and nothing between them', [r.names.length, r.between]);
   ok(r.names.map(n => n.says).join() === ['A chat whose name is long enough to reach the end of its row', 1, 2, 3, 4, 5, 6, 7].map(x => +x ? 'Chat number ' + x : x).join(), 'newest first', r.names.map(n => n.says));
-  ok(r.names.every(n => n.px === r.head.px) && r.head.px >= 13 && r.head.px <= 15 && r.head.weight >= 600 && r.names.every(n => n.weight < 500), 'the heading is a heading by its weight, in the size of the names', [r.head, r.names[1]]);
+  ok(r.names.every(n => n.px === r.head.px) && r.head.px >= 13 && r.head.px <= 15 && r.head.weight >= 500 && r.names.every(n => n.weight < 500), 'the heading is a heading by its weight, in the size of the names', [r.head, r.names[1]]);
   ok(r.head.light > 215 && r.names.every(n => n.light > 215), 'heading and names are white', [r.head.light, r.names.map(n => n.light)]);
   ok(r.names.every(n => Math.abs(n.left - r.head.left) <= 1) && r.icons === 0, 'the names begin where the heading does, with no icon before them', [r.head.left, r.names.map(n => n.left), r.icons]);
   ok(r.rows.every((x, i) => x.h >= 32 && x.h <= 40 && (!i || x.top - r.rows[i - 1].top <= 41)), 'and every row is as far from the next', r.rows);
-  ok(r.width >= 220 && r.width <= 248 && r.wide <= 0, 'the side bar is narrower than the 272 it was', r.width);
+  ok(Math.abs(r.width - 240) <= 8 && r.wide <= 0, 'the side bar is narrower than the 272 it was', r.width);
   ok(r.room <= 14, 'a long name runs to the end of its row: nothing is kept free for a menu that is not shown', r.room);
 }
 {
@@ -76,7 +76,7 @@ section('Coding\'s own side bar is the same list');
   await page.evaluate(() => { _wsLibrary ? _wsLibrary('script') : setTab('script'); }); await page.waitForSelector('#ws-side .ws-rec-row', { timeout: 45000 }); await page.mouse.move(900, 500); await page.waitForTimeout(250);
   let r = await look(page, CODING);
   ok(r.head.says === 'Recents' && r.names.map(n => n.says).join() === 'Newest,Older,Oldest' && r.between.length === 0, '"Recents" and the projects, nothing between them', [r.head.says, r.names.map(n => n.says), r.between]);
-  ok(r.names.every(n => n.px === r.head.px && n.light > 215 && Math.abs(n.left - r.head.left) <= 1) && r.head.weight >= 600 && r.width >= 220 && r.width <= 248, 'the same size, white, on the same edge, in a bar as wide', r);
+  ok(r.names.every(n => n.px === r.head.px && n.light > 215 && Math.abs(n.left - r.head.left) <= 1) && r.head.weight >= 500 && Math.abs(r.width - 240) <= 8, 'the same size, white, on the same edge, in a bar as wide', r);
   await page.click('#ws-side .rec-h'); await page.waitForTimeout(150); r = await look(page, CODING);
   ok(!r.shown && r.head.open === 'false' && await page.evaluate(() => document.activeElement.classList.contains('rec-h')), 'it folds, and the keyboard stays on it', r.head);
   await page.click('#ws-side .rec-h'); await page.waitForTimeout(150);

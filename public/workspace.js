@@ -99,6 +99,8 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
   const IC = {
     search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm20 20-3.5-3.5' }]],
     add: [['path', { d: 'M12 5v14M5 12h14' }]],
+    down: [['path', { d: 'm6 9 6 6 6-6' }]],
+    pin: [['path', { d: 'M12 17v5' }], ['path', { d: 'M9 4h6l-1 6 3 3v2H7v-2l3-3z' }]],
     library: [['path', { d: 'M4 19V5M8 19V5' }], ['path', { d: 'm12 19 4-14 4 14' }]],
     plugins: [['path', { d: 'M9 3v4M15 3v4' }], ['path', { d: 'M6 7h12v4a6 6 0 0 1-12 0z' }], ['path', { d: 'M12 17v4' }]],
     more: [['circle', { cx: 5, cy: 12, r: 1 }], ['circle', { cx: 12, cy: 12, r: 1 }], ['circle', { cx: 19, cy: 12, r: 1 }]],
@@ -230,7 +232,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     /* One heading over one list, as in chat (owner, Dec 22): it folds, and what is pinned
        is on top of it with a pin, not under a heading of its own. */
     const h = el('button', 'rec-h', tr('Recents')); h.type = 'button'; h.setAttribute('aria-controls', 'ws-rec-l');
-    h.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    h.appendChild(svg(IC.down, 14));
     h.addEventListener('click', () => { _recentsFlip('amv_recents_shut_ws'); side(p); const again = nav.querySelector('.rec-h'); if (again) again.focus(); });
     rec.appendChild(h);
     const body = el('div', 'ws-rec-l'); body.id = 'ws-rec-l'; body.hidden = _recentsHead(h, 'amv_recents_shut_ws', !!q); rec.appendChild(body);
@@ -244,7 +246,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const m = el('button', 'ws-rec-m'); m.type = 'button'; m.setAttribute('aria-label', fill('More for {0}', s.title || tr('Untitled')));
       m.appendChild(svg(IC.more, 15));
       m.addEventListener('click', (e) => { e.stopPropagation(); sessMenu(m, s); });
-      row.appendChild(b); if (s.pinned) row.insertAdjacentHTML('beforeend', _pinMark()); row.appendChild(m); body.appendChild(row);
+      row.appendChild(b); if (s.pinned) { const pin = svg(IC.pin, 13); pin.classList.add('rec-pin'); pin.removeAttribute('aria-hidden'); pin.setAttribute('role', 'img'); pin.setAttribute('aria-label', tr('Pinned')); row.appendChild(pin); } row.appendChild(m); body.appendChild(row);
     }
     nav.replaceChildren(list, rec);
   }
@@ -506,7 +508,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     const vc = document.getElementById('vc'); if (!vc) return;
     const root = el('div', 'ws-lib ws-plugins');
     /* The pane brings its own heading, with Import and From GitHub in it. */
-    const host = el('div', 'ws-pl'); host.appendChild(el('p', 'ws-none', tr('Loading…')));
+    const host = el('div', 'ws-pl'); const w = el('span', 'wait'); w.setAttribute('role', 'status'); w.append(el('span', 'spin'), el('span', 'sr-only', tr('Loading…'))); host.appendChild(w);
     root.appendChild(host); vc.replaceChildren(root);
     _skillsLoad().then(ok => {
       if (!host.isConnected) return;

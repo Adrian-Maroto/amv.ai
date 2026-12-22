@@ -2154,13 +2154,43 @@ function _lazyLoad(file, here){
 /* ONE LOADING SHAPE FOR A LIST THAT IS ON ITS WAY (Build 26 audit A207):
    quiet rows where the rows will be, so the box opens near its final height
    instead of a word that is then replaced by a list. */
-function _waitRows(n){ return '<div class="dlg-wait" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
+function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="sr-only">' + escH(T('Loading\u2026')) + '</span><div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
+/* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
+   "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
+function _waitSpin(){ return '<span class="wait" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
+/* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
+   line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
+   the line is over in under half a second - unless the screen still has something on its way, and
+   then it holds near the end until that is here. While the page is empty the mark is drawn instead
+   (#vc-load), so the first screen of a visit has no line. Reduced motion: it stands still, and only
+   while something is really on its way. */
+/* Never while the app starts: it draws its first screen more than once (the address is read when
+   everything is here), and those draws are nobody's press. Set at the end of the bundle. */
+let _secBarFrom = Infinity;
+function _secBar(id){
+  const b = $(id || 'vc-bar'), host = b && b.parentElement; if(!b || !b.animate || performance.now() < _secBarFrom) return;
+  const n = b._n = (b._n || 0) + 1, t0 = performance.now(), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const waits = () => [...host.querySelectorAll('[aria-busy="true"],.skel,.lz-wait,.wait')].some(e => e.getClientRects().length);
+  let run = null;
+  b.getAnimations().forEach(a => a.cancel()); b.classList.remove('on');
+  if(!still) run = b.animate([{ transform:'scaleX(0)', opacity:1 }, { transform:'scaleX(.88)', opacity:1 }], { duration:8000, easing:'cubic-bezier(.04,.86,.16,1)', fill:'forwards' });
+  const look = () => {
+    if(n !== b._n) return;
+    const age = performance.now() - t0;
+    if((age < 260 && !still) || (age < 20000 && waits())){ if(still) b.classList.add('on'); setTimeout(look, 90); return; }
+    b.classList.remove('on'); if(!run) return;
+    const at = getComputedStyle(b).transform; run.cancel();
+    b.animate([{ transform:at, opacity:1 }, { transform:'scaleX(1)', opacity:1, offset:.6 }, { transform:'scaleX(1)', opacity:0 }], { duration:340, easing:'ease-out' });
+  };
+  setTimeout(look, 90);
+}
+try{ window._secBar = _secBar; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
   /* A spinner that shows only if the wait passes a third of a second - a
      quick arrival flashes nothing (owner, Dec 15, queue 38). */
-  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin"></span> ' + escH(T('Loading\u2026')) + '</div>';
+  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'

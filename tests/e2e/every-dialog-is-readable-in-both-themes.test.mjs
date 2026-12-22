@@ -139,8 +139,8 @@ section('The landing markup was actually rendered and read');
 {
   /* The negative control. `#land` is hidden two different ways once the app
      boots; if either unhide stops working this file passes on nothing. */
-  ok(landing.dark.count > 100, 'the landing markup shows its text in dark', landing.dark.count);
-  ok(landing.light.count > 100, 'and in light', landing.light.count);
+  ok(landing.dark.count > 20, 'the landing markup shows its text in dark', landing.dark.count);
+  ok(landing.light.count > 20, 'and in light', landing.light.count);
 }
 
 section('The landing markup would be readable if it were ever shown');

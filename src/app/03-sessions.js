@@ -2337,6 +2337,7 @@ function setTab(t){
     }
   }catch(e){}
   renderView();
+  if(t !== 'settings') _secBar();
   try{ _mountMobilePaneToggle(t); }catch(e){}
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
@@ -2728,6 +2729,7 @@ const _SIGNOUT_CLEAR_GLOBAL = [
 const _DEVICE_GLOBAL_KEYS = [
   'amv_user','amv_api_token','amv_api_refresh','amv_token_exp',
   'amv_theme','amv_accent','amv_sb_rail','amv_session_started','amv_reduce_motion',
+  'amv_recents_shut','amv_recents_shut_ws',   /* whether the list in the side bar is folded, like the bar itself */
   'amv_mute_chime','amv_api_base','amv_lang','amv_support_email','amv_gauth',
   /* Which auth mode this deployment uses. A fact about the server, not about
      the person, so it survives a sign-out - the next person to sign in on this

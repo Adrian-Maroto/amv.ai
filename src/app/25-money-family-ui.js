@@ -65,7 +65,7 @@ function _spendingLoad(){
 function _renderSpendingPane(pane, redraw){
   if(typeof window._renderSpendingPaneNow === 'function') return window._renderSpendingPaneNow(pane, redraw);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading\u2026')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _spendingLoad().then(ok => {
     if(ok) window._renderSpendingPaneNow(pane, redraw);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';
@@ -127,7 +127,7 @@ function _familyLoad(){
 function _renderFamilyPane(pane){
   if(typeof window._renderFamilyPaneNow === 'function') return window._renderFamilyPaneNow(pane);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading\u2026')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _familyLoad().then(ok => {
     if(ok) window._renderFamilyPaneNow(pane);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';

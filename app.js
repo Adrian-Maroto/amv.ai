@@ -2154,13 +2154,43 @@ function _lazyLoad(file, here){
 /* ONE LOADING SHAPE FOR A LIST THAT IS ON ITS WAY (Build 26 audit A207):
    quiet rows where the rows will be, so the box opens near its final height
    instead of a word that is then replaced by a list. */
-function _waitRows(n){ return '<div class="dlg-wait" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
+function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="sr-only">' + escH(T('Loading\u2026')) + '</span><div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
+/* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
+   "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
+function _waitSpin(){ return '<span class="wait" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
+/* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
+   line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
+   the line is over in under half a second - unless the screen still has something on its way, and
+   then it holds near the end until that is here. While the page is empty the mark is drawn instead
+   (#vc-load), so the first screen of a visit has no line. Reduced motion: it stands still, and only
+   while something is really on its way. */
+/* Never while the app starts: it draws its first screen more than once (the address is read when
+   everything is here), and those draws are nobody's press. Set at the end of the bundle. */
+let _secBarFrom = Infinity;
+function _secBar(id){
+  const b = $(id || 'vc-bar'), host = b && b.parentElement; if(!b || !b.animate || performance.now() < _secBarFrom) return;
+  const n = b._n = (b._n || 0) + 1, t0 = performance.now(), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const waits = () => [...host.querySelectorAll('[aria-busy="true"],.skel,.lz-wait,.wait')].some(e => e.getClientRects().length);
+  let run = null;
+  b.getAnimations().forEach(a => a.cancel()); b.classList.remove('on');
+  if(!still) run = b.animate([{ transform:'scaleX(0)', opacity:1 }, { transform:'scaleX(.88)', opacity:1 }], { duration:8000, easing:'cubic-bezier(.04,.86,.16,1)', fill:'forwards' });
+  const look = () => {
+    if(n !== b._n) return;
+    const age = performance.now() - t0;
+    if((age < 260 && !still) || (age < 20000 && waits())){ if(still) b.classList.add('on'); setTimeout(look, 90); return; }
+    b.classList.remove('on'); if(!run) return;
+    const at = getComputedStyle(b).transform; run.cancel();
+    b.animate([{ transform:at, opacity:1 }, { transform:'scaleX(1)', opacity:1, offset:.6 }, { transform:'scaleX(1)', opacity:0 }], { duration:340, easing:'ease-out' });
+  };
+  setTimeout(look, 90);
+}
+try{ window._secBar = _secBar; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
   /* A spinner that shows only if the wait passes a third of a second - a
      quick arrival flashes nothing (owner, Dec 15, queue 38). */
-  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin"></span> ' + escH(T('Loading\u2026')) + '</div>';
+  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'
@@ -7474,6 +7504,7 @@ function setTab(t){
     }
   }catch(e){}
   renderView();
+  if(t !== 'settings') _secBar();
   try{ _mountMobilePaneToggle(t); }catch(e){}
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
@@ -7865,6 +7896,7 @@ const _SIGNOUT_CLEAR_GLOBAL = [
 const _DEVICE_GLOBAL_KEYS = [
   'amv_user','amv_api_token','amv_api_refresh','amv_token_exp',
   'amv_theme','amv_accent','amv_sb_rail','amv_session_started','amv_reduce_motion',
+  'amv_recents_shut','amv_recents_shut_ws',   /* whether the list in the side bar is folded, like the bar itself */
   'amv_mute_chime','amv_api_base','amv_lang','amv_support_email','amv_gauth',
   /* Which auth mode this deployment uses. A fact about the server, not about
      the person, so it survives a sign-out - the next person to sign in on this
@@ -9822,7 +9854,7 @@ function _renderSharedArtifact(data){
     /* Same defect as the artifact panel: a blob: document inherits this page's
        policy, so a shared artifact opened by its link ran none of its own
        script. Filled below, once the frame is in the document. */
-    bodyHTML='<p class="shared-wait" role="status">Loading\u2026</p><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
+    bodyHTML='<div class="shared-wait">'+_waitSpin()+'</div><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
   } else {
     bodyHTML='<pre class="shared-art-code" data-no-i18n><code>'+escH(data.c||'')+'</code></pre>';
   }
@@ -14490,131 +14522,6 @@ function _localizePrices(root){
 }
 try{ window._localizePrices=_localizePrices; }catch(e){}
 
-/* === PLANS === */
-function planCards(inApp){
-  /* Every tier has to end up with a button that does something.
-
-     `ultra` had no branch, so it fell to the last line - a <button> with no
-     handler of any kind. The $200 plan's only in-app buy button did nothing
-     when clicked, silently, and it looked identical to the ones that worked.
-     The default now routes to checkout, so a tier added later cannot be dead
-     by omission; the named branches only exist for the two operator-configured
-     payment links. */
-
-function pBtn(label, cls, plan, isLand){
-    if(isLand) return '<button class="plnbtn pbs" data-auth="signup">'+label+'</button>';
-    if(plan==='free'){
-      /* Nothing to buy. Saying so beats a button that appears to sell the plan
-         they are already on - and beats calling openCheckout('free'), which
-         would quietly downgrade a paying customer on a single click. */
-      const onFree=(loadStr('amv_plan')||'free')==='free';
-      return onFree
-        ? '<button class="plnbtn pbs" disabled aria-disabled="true">Your current plan</button>'
-        : '<button class="plnbtn pbs" data-gs="billing">Manage plan</button>';
-    }
-    /* THE PLAN'S OWN PAGE FIRST, NOT THE CARD SLOT MACHINE.
-
-       These went straight to the payment sheet. A card in a row of four gives a
-       plan a price, a one-line anchor and six or seven clipped bullets, and the
-       button under it took somebody's money on the strength of that - with
-       Elite's list opening "Everything in Pro, plus:" while Pro's card was
-       being scrolled past. Somebody deciding on $75 a month deserves to read
-       what $75 a month is before a card form.
-
-       So every one of these opens the upgrade page, which is the same thing
-       Billing's rows already do - one route to money instead of three. The
-       direct-payment-link case is not lost: `upg-pay` reproduces exactly this
-       choice at the moment it is actually needed, which keeps the decision
-       about HOW a payment starts in one place rather than two that have to
-       agree. */
-    return '<button class="plnbtn '+(plan==='pro'?'pbp':'pbs')+'" data-dact="openUpgrade" data-darg="'+escH(plan)+'">'+label+'</button>';
-  }
-  const isLand=!inApp;
-  return [
-    '<div class="plnc">'+
-      '<div class="plntier">Free</div>'+
-      '<div class="plnprice"><sup>$</sup>0</div>'+
-      '<div class="plnper">No card required</div>'+
-      _planAnchorHTML('free')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('free')+
-      pBtn('Get started free','pbs','free',isLand)+
-      _planReassureHTML('free')+
-    '</div>',
-    '<div class="plnc feat">'+
-      '<div class="plnpop">Most Popular</div>'+
-      '<div class="plntier">Pro</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.pro.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.pro.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('pro')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('pro')+
-      pBtn('Start Pro - $'+PLANS.pro.price+'/mo','pbp','pro',isLand)+
-      _planReassureHTML('pro')+
-    '</div>',
-    '<div class="plnc feat feat-elite">'+
-      '<div class="plnpop plnpop-elite">Best Value</div>'+
-      '<div class="plntier">Elite</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.elite.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.elite.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('elite')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('elite')+
-      pBtn('Go Elite - $'+PLANS.elite.price+'/mo','pbs','elite',isLand)+
-      _planReassureHTML('elite')+
-    '</div>',
-    '<div class="plnc">'+
-      '<div class="plntier">Ultra</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.ultra.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.ultra.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('ultra')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('ultra')+
-      pBtn('Go Ultra - $'+PLANS.ultra.price+'/mo','pbs','ultra',isLand)+
-      _planReassureHTML('ultra')+
-    '</div>',
-  ].join('');
-}
-/* Custom plan as a slim full-width banner below the four core tiers. */
-/* Teams on the pricing page.
-
-   The per-seat plan is not a step on the four-card ladder - it has no single
-   price, because the total depends on how many people are on it - so it gets a
-   banner of its own, the same shape Custom uses for the same reason. Without
-   this the product had exactly one entry point, on a tab most people never open,
-   which is a strange place to keep the thing that makes a company pay you ten
-   times as much. */
-function _teamPlanBanner(inApp){
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
-  const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
-  const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
-  return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
-      '<div class="cpb-t">Working with other people?</div>'+
-      '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
-        'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
-        'not one plan split ten ways. From '+min+' seats. Add somebody any time and pay for the days left; fewer seats start at your next renewal.</div></div>'+
-    '<div class="cpb-r">'+btn+'</div>'+
-  '</div>';
-}
-try{ window._teamPlanBanner=_teamPlanBanner; }catch(e){}
-
-function _customPlanBanner(inApp){
-  const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-dact="openCustomPlan">Build your plan \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Build your plan \u2192</button>';
-  return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Custom \u00b7 from $10/mo</div>'+
-      '<div class="cpb-t">Want a plan sized exactly to you?</div>'+
-      '<div class="cpb-d">Pick your budget and pay for what you use - all models including Apex, agents and the app sandbox. Hard-capped, so it\u2019s never a surprise charge. Resize or cancel anytime.</div></div>'+
-    '<div class="cpb-r">'+btn+'</div>'+
-  '</div>';
-}
 
 
 
@@ -15040,7 +14947,7 @@ function _ovWire(id){
 function _ovOpenLoading(id, eyebrow, title, wide){
   const r=$('ovr'); if(!r) return false;
   r.innerHTML=_ovShell({ id, wide:wide!==false, eyebrow, title,
-                         body:'<p class="mu">'+escH(T('Loading\u2026'))+'</p>' });
+                         body:_waitRows(4) });
   _ovWire(id);
   return true;
 }
@@ -30850,7 +30757,7 @@ function _faqsLoad(){
 function renderHelpView(){
   const vc=$('vc'); if(!vc) return;
   const stand=renderHelpView;
-  vc.innerHTML='<div class="sv fi"><div class="vi vi-help"><p class="vsub" id="faq-loading" role="status">'+escH(T('Loading…'))+'</p></div></div>';
+  vc.innerHTML='<div class="sv fi"><div class="vi vi-help"><div class="vsub" id="faq-loading">'+_waitRows(6)+'</div></div></div>';
   _faqsLoad().then(ok=>{
     if(S.tab!=='help') return;
     if(ok && window.renderHelpView!==stand){ window.renderHelpView(); return; }
@@ -31354,6 +31261,7 @@ function renderSettingsView(){
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'+
         '<span class="set-close-w">'+escH(T('Close'))+'</span>'+
       '</button>'+
+      '<div class="vc-bar" id="set-bar" aria-hidden="true"></div>'+
       '<div class="settings-nav">'+
         pickerHtml+
         '<div class="set-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
@@ -32021,18 +31929,18 @@ function _setPanesHere(){ return typeof window._renderSetPaneInner === 'function
 function renderSetPane(){
   if(!_setPanesHere()){
     const pane = $('set-pane');
-    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div class="lab-placeholder" data-set-loading="1" role="status" aria-live="polite">' + escH(T('Loading\u2026')) + '</div>';
+    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div data-set-loading="1" aria-live="polite">' + _waitRows(5) + '</div>';
     _lazyLoad('settings-panes.js', _setPanesHere).then(ok => {
       if(ok){ if(S.tab === 'settings' || $('set-pane')) renderSetPane(); return; }
       const ph = document.querySelector('#set-pane [data-set-loading]'); if(!ph) return;
-      ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
+      ph.className = 'lab-placeholder'; ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
       on(ph.querySelector('[data-set-retry]'), 'click', () => { ph.removeAttribute('data-set-loading'); renderSetPane(); });
     });
     return;
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const bar = $('set-bar'); if(bar && bar._seen) _secBar('set-bar'); if(bar) bar._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).
@@ -32364,50 +32272,6 @@ window.openShortcuts=openShortcuts;
 
 function setupLanding(){
   try{ if(!sessionStorage.getItem('amv_visit_marked')){ sessionStorage.setItem('amv_visit_marked','1'); AEGIS.log('page',{name:'landing'}); } }catch(e){ try{ AEGIS.log('page',{name:'landing'}); }catch(_){} }
-  on($('brand-land'),'click',()=>{ window.scrollTo(0,0); });
-  on($('land-login'),'click',()=>{  openAuth('login'); });
-  on($('land-signup'),'click',()=>{  openAuth('signup'); });
-  on($('cta-btn'),'click',()=>openAuth('signup'));
-  on($('hero-go'),'click',()=>openAuth('signup'));
-  on($('hero-inp'),'keydown',e=>{if(e.key==='Enter')openAuth('signup');});
-  /* Each footer link opens the document it names. All three opened the
-     Terms, so the Privacy Policy could not be reached from the landing page.
-     Cookies are explained in the Privacy Policy's own section on them. */
-  on($('fp-btn'),'click',openPrivacy);
-  on($('ft-btn'),'click',openTerms);
-  on($('fc-btn'),'click',openPrivacy);
-  on($('fa-btn'),'click',openAccessibility);
-  on($('fu-btn'),'click',openUsage);
-  // Fill landing pricing
-  /* The landing page is where most pricing decisions actually get made, so
-     Teams belongs here too - it was only on a tab you have to sign in to
-     reach, which is a strange place to keep the plan worth ten times the
-     others. Guarded on .cpb so a re-render does not stack duplicates. */
-  const lp=$('land-pricing'); if(lp){ lp.classList.add('pg-4'); lp.innerHTML=planCards(false); if(lp.parentNode && !lp.parentNode.querySelector('.cpb')){ lp.insertAdjacentHTML('afterend', _teamPlanBanner(false) + (_CUSTOM_SOLD ? _customPlanBanner(false) : '')); } }
-  // Hero tags
-  const tags=[
-    ['Research my competitors','Research my top 5 competitors and build a comparison table with pricing, positioning, and weaknesses'],
-    ['Build me a landing page','Build me a complete landing page for my product with a hero, features, pricing, and a call to action'],
-    ['Plan & run my week','Plan my week from my calendar, find conflicts, and block focus time'],
-    ['Draft my emails','Read my inbox, rank what needs attention, and draft a reply for each'],
-    ['Daily market brief','Every morning, brief me on overnight market moves and the 3 headlines that matter'],
-    ['Design a brand','Design a brand identity - logo concept, colors, and a landing page in that style'],
-    ['Build a working app','Build a complete, working web app and run it live'],
-    ['Write & ship content','Write a week of social posts for X and LinkedIn, ready to publish'],
-  ];
-  const htags=$('htags');
-  if(htags){
-    tags.forEach(([label,q])=>{
-      const btn=document.createElement('span');
-      btn.className='htag'; btn.textContent=label;
-      on(btn,'click',()=>{ const inp=$('hero-inp');if(inp)inp.value=q; openAuth('signup'); });
-      htags.appendChild(btn);
-    });
-  }
-  // Marquee
-  const items=['Autonomous agents','Runs in the background','Builds real apps','Designs live','Researches deeply','Drafts your email','Plans your week','Connects your mail & files','Hands off to teammates','Scheduled work','Multi-step tasks','Approval before sending','Live code sandbox','Brand & landing pages','Market briefs','Inbox triage'];
-  const track=$('mtrack');
-  if(track) track.innerHTML=[...items,...items].map(t=>'<div class="mitem"><div class="mdot"></div>'+t+'</div>').join('');
 }
 
 /* === APP SETUP === */
@@ -32748,7 +32612,7 @@ function _legalOpen(name, title){
   });
   if(window.__amvLegal===true){ load(); return; }
   r.innerHTML='<div class="ov" id="legal-bg"><div class="ob wide"><button class="oc" data-dact="closeOvr" aria-label="'+escH(T('Close'))+'">&#215;</button>'+
-    '<h2>'+escH(T(title))+'</h2><div id="legal-wait" role="status" aria-live="polite">'+escH(T('Loading\u2026'))+'</div></div></div>';
+    '<h2>'+escH(T(title))+'</h2><div id="legal-wait" aria-live="polite">'+_waitRows(6)+'</div></div></div>';
   onBackdrop($('legal-bg'),closeOvr);
   load();
 }
@@ -33096,21 +32960,6 @@ try {
 } catch(e) {
   console.error('Boot error:', e);
 }
-
-// Nav scroll behavior
-(function(){
-  const land = document.getElementById('land');
-  const nav = document.getElementById('lnav');
-  if(land && nav){
-    land.addEventListener('scroll', function(){
-      if(land.scrollTop > 60){
-        nav.classList.add('scrolled');
-      } else {
-        nav.classList.remove('scrolled');
-      }
-    }, {passive: true});
-  }
-})();
 
 /* THEME: Light, Dark or System. System follows the device and keeps
    following it - the evening switch to dark happens on an open page too -
@@ -35726,7 +35575,7 @@ async function openMailConnect(preset, back){
   const leave=()=>{ if(typeof back==='function'){ try{ back(); return; }catch(e){} } close(); };
   /* Drawn at once, so the press answers before the provider list arrives. */
   if(!_MAILP){
-    r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card"><p class="mu" role="status">'+escH(T('Loading…'))+'</p></div>');
+    r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card">'+_waitRows(4)+'</div>');
     r.classList.add('on');
     on($('ml-x'),'click',close);
   }
@@ -35898,7 +35747,7 @@ async function openCoverage(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'cv', wide:true, eyebrow:'AMV worldwide',
                          title:'What AMV does in your country',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(5) });
   _ovWire('cv');
 
   let d=null; try{ d=await AMV_API.coverage(); }catch(e){ d=null; }
@@ -36019,7 +35868,7 @@ async function openEveryday(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'ed', wide:true, eyebrow:'Everyday life',
                          title:'What you already do, every week',
-                         body:'<p class="mu">Loading\u2026</p>' });
+                         body:_waitRows(5) });
   _ovWire('ed');
 
   const saved = loadStr('amv_everyday_country') || '';
@@ -43142,7 +42991,7 @@ function _investLoad(){
 function _renderInvestPane(pane){
   if(typeof window._renderInvestPaneNow === 'function') return window._renderInvestPaneNow(pane);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading…')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _investLoad().then(ok => {
     if(ok) window._renderInvestPaneNow(pane);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';
@@ -43923,7 +43772,7 @@ function _spendingLoad(){
 function _renderSpendingPane(pane, redraw){
   if(typeof window._renderSpendingPaneNow === 'function') return window._renderSpendingPaneNow(pane, redraw);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading\u2026')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _spendingLoad().then(ok => {
     if(ok) window._renderSpendingPaneNow(pane, redraw);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';
@@ -43985,7 +43834,7 @@ function _familyLoad(){
 function _renderFamilyPane(pane){
   if(typeof window._renderFamilyPaneNow === 'function') return window._renderFamilyPaneNow(pane);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading\u2026')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _familyLoad().then(ok => {
     if(ok) window._renderFamilyPaneNow(pane);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';
@@ -49959,7 +49808,7 @@ function _gamesHTML(games){
 async function renderGames(){
   const el = $('crew-games');
   if(!el) return;
-  el.innerHTML = '<p class="ob-sub">Loading…</p>';
+  el.innerHTML = _waitRows(2);
   try{
     const d = await AMVGames.mine();
     el.innerHTML = _gamesHTML(d.games);
@@ -50698,6 +50547,7 @@ try {
    know whether it may honour the address bar immediately or has to wait one
    turn of the event loop for it. */
 try{ window._BUNDLE_READY = true; }catch(e){}
+_secBarFrom = performance.now() + 900;   /* _secBar, 01-core.js */
 /* The bundle is whole: draw the screen the address asked for now, in the same
    task as the first render, so the one before it is never painted. */
 try{ if(typeof _applyBootTab === 'function') _applyBootTab(); }catch(e){ try{ console.error('AMV: the addressed screen could not be opened', e); }catch(_){} }

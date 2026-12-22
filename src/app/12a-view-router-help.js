@@ -404,7 +404,7 @@ function _faqsLoad(){
 function renderHelpView(){
   const vc=$('vc'); if(!vc) return;
   const stand=renderHelpView;
-  vc.innerHTML='<div class="sv fi"><div class="vi vi-help"><p class="vsub" id="faq-loading" role="status">'+escH(T('Loading…'))+'</p></div></div>';
+  vc.innerHTML='<div class="sv fi"><div class="vi vi-help"><div class="vsub" id="faq-loading">'+_waitRows(6)+'</div></div></div>';
   _faqsLoad().then(ok=>{
     if(S.tab!=='help') return;
     if(ok && window.renderHelpView!==stand){ window.renderHelpView(); return; }

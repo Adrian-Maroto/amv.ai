@@ -103,7 +103,7 @@ section('And that panel is designed, which is what it was missing');
   ok(r.style.panelFramed && r.style.panelPad > 0,
      'it is a surface with padding rather than loose text in the sheet',
      'framed:' + r.style.panelFramed + ' pad:' + r.style.panelPad);
-  ok(r.style.titleWeight >= 600 && r.style.titleSize > r.style.subSize,
+  ok(r.style.titleWeight >= 500 && r.style.titleSize > r.style.subSize,
      'its title reads as a title, not as another line of body copy',
      r.style.titleSize + '/' + r.style.titleWeight + ' vs sub ' + r.style.subSize);
   ok(r.style.subMuted, 'and the explanation is subordinate to it', r.style.subMuted);

@@ -481,7 +481,7 @@ function _tkRows(){
   return (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkUniversalFirst(_tkList)).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
 }
 function _tkListHTML(){
-  if(!_tkList.length) return (_tkCc && _tkAnswered !== _tkCc) ? `<p class="tk2-wait" role="status" aria-busy="true">${escH(T('Loading…'))}</p>` : '';
+  if(!_tkList.length) return (_tkCc && _tkAnswered !== _tkCc) ? _waitRows(6) : '';
   /* A search or a category: one list, the first rows and Show more. */
   const rows = _tkRows();
   if(rows){

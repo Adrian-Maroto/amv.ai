@@ -422,7 +422,7 @@ function _renderSharedArtifact(data){
     /* Same defect as the artifact panel: a blob: document inherits this page's
        policy, so a shared artifact opened by its link ran none of its own
        script. Filled below, once the frame is in the document. */
-    bodyHTML='<p class="shared-wait" role="status">Loading\u2026</p><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
+    bodyHTML='<div class="shared-wait">'+_waitSpin()+'</div><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
   } else {
     bodyHTML='<pre class="shared-art-code" data-no-i18n><code>'+escH(data.c||'')+'</code></pre>';
   }
@@ -5090,131 +5090,6 @@ function _localizePrices(root){
 }
 try{ window._localizePrices=_localizePrices; }catch(e){}
 
-/* === PLANS === */
-function planCards(inApp){
-  /* Every tier has to end up with a button that does something.
-
-     `ultra` had no branch, so it fell to the last line - a <button> with no
-     handler of any kind. The $200 plan's only in-app buy button did nothing
-     when clicked, silently, and it looked identical to the ones that worked.
-     The default now routes to checkout, so a tier added later cannot be dead
-     by omission; the named branches only exist for the two operator-configured
-     payment links. */
-
-function pBtn(label, cls, plan, isLand){
-    if(isLand) return '<button class="plnbtn pbs" data-auth="signup">'+label+'</button>';
-    if(plan==='free'){
-      /* Nothing to buy. Saying so beats a button that appears to sell the plan
-         they are already on - and beats calling openCheckout('free'), which
-         would quietly downgrade a paying customer on a single click. */
-      const onFree=(loadStr('amv_plan')||'free')==='free';
-      return onFree
-        ? '<button class="plnbtn pbs" disabled aria-disabled="true">Your current plan</button>'
-        : '<button class="plnbtn pbs" data-gs="billing">Manage plan</button>';
-    }
-    /* THE PLAN'S OWN PAGE FIRST, NOT THE CARD SLOT MACHINE.
-
-       These went straight to the payment sheet. A card in a row of four gives a
-       plan a price, a one-line anchor and six or seven clipped bullets, and the
-       button under it took somebody's money on the strength of that - with
-       Elite's list opening "Everything in Pro, plus:" while Pro's card was
-       being scrolled past. Somebody deciding on $75 a month deserves to read
-       what $75 a month is before a card form.
-
-       So every one of these opens the upgrade page, which is the same thing
-       Billing's rows already do - one route to money instead of three. The
-       direct-payment-link case is not lost: `upg-pay` reproduces exactly this
-       choice at the moment it is actually needed, which keeps the decision
-       about HOW a payment starts in one place rather than two that have to
-       agree. */
-    return '<button class="plnbtn '+(plan==='pro'?'pbp':'pbs')+'" data-dact="openUpgrade" data-darg="'+escH(plan)+'">'+label+'</button>';
-  }
-  const isLand=!inApp;
-  return [
-    '<div class="plnc">'+
-      '<div class="plntier">Free</div>'+
-      '<div class="plnprice"><sup>$</sup>0</div>'+
-      '<div class="plnper">No card required</div>'+
-      _planAnchorHTML('free')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('free')+
-      pBtn('Get started free','pbs','free',isLand)+
-      _planReassureHTML('free')+
-    '</div>',
-    '<div class="plnc feat">'+
-      '<div class="plnpop">Most Popular</div>'+
-      '<div class="plntier">Pro</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.pro.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.pro.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('pro')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('pro')+
-      pBtn('Start Pro - $'+PLANS.pro.price+'/mo','pbp','pro',isLand)+
-      _planReassureHTML('pro')+
-    '</div>',
-    '<div class="plnc feat feat-elite">'+
-      '<div class="plnpop plnpop-elite">Best Value</div>'+
-      '<div class="plntier">Elite</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.elite.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.elite.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('elite')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('elite')+
-      pBtn('Go Elite - $'+PLANS.elite.price+'/mo','pbs','elite',isLand)+
-      _planReassureHTML('elite')+
-    '</div>',
-    '<div class="plnc">'+
-      '<div class="plntier">Ultra</div>'+
-      '<div class="plnprice"><sup>$</sup>'+PLANS.ultra.price+'</div>'+
-      '<div class="plnper">per month &middot; cancel anytime</div>'+
-      '<div class="plnlocal px-local" data-usd="'+PLANS.ultra.price+'" data-per="mo"></div>'+
-      _planAnchorHTML('ultra')+
-      '<div class="plndiv"></div>'+
-      _planFeatsHTML('ultra')+
-      pBtn('Go Ultra - $'+PLANS.ultra.price+'/mo','pbs','ultra',isLand)+
-      _planReassureHTML('ultra')+
-    '</div>',
-  ].join('');
-}
-/* Custom plan as a slim full-width banner below the four core tiers. */
-/* Teams on the pricing page.
-
-   The per-seat plan is not a step on the four-card ladder - it has no single
-   price, because the total depends on how many people are on it - so it gets a
-   banner of its own, the same shape Custom uses for the same reason. Without
-   this the product had exactly one entry point, on a tab most people never open,
-   which is a strange place to keep the thing that makes a company pay you ten
-   times as much. */
-function _teamPlanBanner(inApp){
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
-  const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
-  const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
-  return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
-      '<div class="cpb-t">Working with other people?</div>'+
-      '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
-        'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
-        'not one plan split ten ways. From '+min+' seats. Add somebody any time and pay for the days left; fewer seats start at your next renewal.</div></div>'+
-    '<div class="cpb-r">'+btn+'</div>'+
-  '</div>';
-}
-try{ window._teamPlanBanner=_teamPlanBanner; }catch(e){}
-
-function _customPlanBanner(inApp){
-  const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-dact="openCustomPlan">Build your plan \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Build your plan \u2192</button>';
-  return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Custom \u00b7 from $10/mo</div>'+
-      '<div class="cpb-t">Want a plan sized exactly to you?</div>'+
-      '<div class="cpb-d">Pick your budget and pay for what you use - all models including Apex, agents and the app sandbox. Hard-capped, so it\u2019s never a surprise charge. Resize or cancel anytime.</div></div>'+
-    '<div class="cpb-r">'+btn+'</div>'+
-  '</div>';
-}
 
 
 
@@ -5640,7 +5515,7 @@ function _ovWire(id){
 function _ovOpenLoading(id, eyebrow, title, wide){
   const r=$('ovr'); if(!r) return false;
   r.innerHTML=_ovShell({ id, wide:wide!==false, eyebrow, title,
-                         body:'<p class="mu">'+escH(T('Loading\u2026'))+'</p>' });
+                         body:_waitRows(4) });
   _ovWire(id);
   return true;
 }
