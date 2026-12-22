@@ -41019,5 +41019,24 @@
   "it": "AMV sta ancora completando il tuo ultimo cambio di team. Riprova tra un momento.",
   "ko": "AMV가 이전 팀 변경을 아직 마무리하고 있습니다. 잠시 후 다시 시도하세요.",
   "ta": "உங்கள் கடைசிக் குழு மாற்றத்தை AMV இன்னும் முடித்துக்கொண்டிருக்கிறது. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்."
+ },
+ "{0} each a month": {
+  "es": "{0} cada uno al mes",
+  "zh": "每人每月 {0}",
+  "hi": "प्रत्येक {0} प्रति माह",
+  "ar": "{0} لكل شخص شهريًا",
+  "pt": "{0} cada por mês",
+  "fr": "{0} chacun par mois",
+  "de": "je {0} pro Monat",
+  "ja": "1人あたり月額 {0}",
+  "ru": "по {0} в месяц",
+  "ko": "1인당 월 {0}",
+  "it": "{0} ciascuno al mese",
+  "tr": "Kişi başı aylık {0}",
+  "vi": "{0} mỗi người mỗi tháng",
+  "id": "{0} per orang per bulan",
+  "bn": "প্রত্যেকে মাসে {0}",
+  "ur": "ہر ایک {0} ماہانہ",
+  "ta": "ஒவ்வொருவருக்கும் மாதம் {0}"
  }
 }
