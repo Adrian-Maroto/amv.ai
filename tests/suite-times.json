@@ -177,6 +177,7 @@
 "e2e/a-question-waits-for-its-chat-to-be-seen.test.mjs": 3.7,
 "e2e/a-quiz-says-where-and-remembers-weak-topics.test.mjs": 3.5,
 "e2e/a-reading-question-gets-no-website-guide.test.mjs": 3.3,
+"e2e/a-ready-made-task-is-asked-in-your-language.test.mjs": 14.0,
 "e2e/a-real-refusal-reaches-the-person.test.mjs": 2.6,
 "e2e/a-recent-is-still-a-recent-on-another-computer.test.mjs": 5.5,
 "e2e/a-recording-becomes-a-transcript.test.mjs": 3.5,

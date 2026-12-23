@@ -884,6 +884,22 @@ const CC_LEADS = [
    A task is listed when the country has services of its kind, or of its
    category (a country with no airline in the data still has flights), so
    the list stays the country's - only the company names are gone. */
+/* WHAT A TASK PUTS IN THE BOX, IN THE PERSON'S LANGUAGE (Dec 23). Only the titles were
+   translated: "Comparar tipos de ahorro" filled the box with "Compare the current savings rates
+   at the main banks in el país donde vivo, from their official sites".
+
+   {c} is the country. Where a language bends a country's name to the sentence ("en France", "aux
+   États-Unis", "в Германии"), the text says the country in a line of its own at the end
+   ("Pays : France."), so no name is ever bent by hand. A task for anyone anywhere says "the one I
+   live in" there, "the country I live in" inside a sentence - and nothing beside a city, which
+   says it already. `said` is the translation when the caller has looked it up. */
+const _CC_LAST_LINE = /[:：]\s*\{c\}\s*[.।۔]\s*$/;
+const _ccAsk = (prompt, cc, said) => {
+  const p = said || T(prompt);
+  if(cc) return p.replace(/\{c\}/g, () => _ccPlace(cc, p === prompt));
+  const here = _CC_LAST_LINE.test(p) ? T('the one I live in') : T('the country I live in');
+  return p.replace(/\][,،] ?\{c\}[,،]?/g, ']').replace(/\{c\}[の ]?(?=\[)/g, '').replace(/\{c\}/g, () => here);
+};
 function ccLeads(d){
   const have = new Set(), cats = new Set();
   const cat = k => (typeof CJ_KIND_CAT !== 'undefined' && CJ_KIND_CAT[k]) || '';
@@ -897,7 +913,7 @@ function ccLeads(d){
        (Build 19 audit NEW-07). */
     out.push({ id:'cl-' + d.cc + '-' + i, kind, lead:true, tpl:title,
       title:tr.replace(/\{c\}/g, () => _ccPlace(d.cc, tr === title)),
-      prompt:prompt.replace(/\{c\}/g, () => _ccPlace(d.cc, true)) });
+      prompt:_ccAsk(prompt, d.cc) });
   });
   return out;
 }
@@ -913,10 +929,10 @@ function ccLeads(d){
 const CC_TASK_COUNTRIES = ["GB", "DE", "CA", "US", "AU", "FR", "NL", "IT", "ES", "JP", "CH", "BE", "SE", "AT", "DK", "RU", "NZ", "IE", "MX", "IN", "IL", "CN", "PL", "NO", "UA", "BR", "FI", "CZ", "KR", "NG", "TR", "SG", "AR", "PT", "ID", "GH", "GR", "RO", "ZA", "TW", "AE", "EG", "PH", "UG", "MY", "MA", "EE", "HU", "CL", "CO", "BG", "HR", "NA", "SA", "GE", "TN", "BW", "HK", "KE", "AM", "ZW", "TH", "BD", "SN", "RS", "PK", "CM", "DZ", "PE", "RW", "LV", "KZ", "AZ", "QA", "LT", "LB", "SK", "VN", "VE", "LK", "BH", "CR", "DO", "TZ", "UZ", "SI", "EC", "ET", "KW", "MZ", "JO", "AO", "NP", "OM", "UY", "ZM", "BO", "PA", "IQ", "GT", "MN", "KH", "PY", "MM", "CI"];
 const CC_TASK_GENERAL_TITLE = { 'See a doctor in {c}':'See a doctor', 'Today’s top news in {c}':'Today’s top news', 'Apply to a university in {c}':'Apply to a university' };
 function ccWorldTasks(){
-  const here = T('the country I live in'), general = [], local = [];
+  const general = [], local = [], said = CC_LEADS.map(l => T(l[2]));
   CC_LEADS.forEach(([kind, title, prompt], i) => {
     const gt = CC_TASK_GENERAL_TITLE[title] || title;
-    general.push({ id:'cw-' + i, kind, lead:true, tpl:title, title:T(gt), prompt:prompt.replace(/\{c\}/g, here) });
+    general.push({ id:'cw-' + i, kind, lead:true, tpl:title, title:T(gt), prompt:_ccAsk(prompt, '', said[i]) });
   });
   CC_TASK_COUNTRIES.forEach(cc => {
     if(!_cwCountryRow(cc)) return;
@@ -924,7 +940,7 @@ function ccWorldTasks(){
       if(!/\{c\}/.test(prompt)) return;
       const tr = T(title), name = _ccPlace(cc, tr === title);
       const t = /\{c\}/.test(title) ? tr.replace(/\{c\}/g, () => name) : T('{0} in {1}').replace('{0}', tr).replace('{1}', name);
-      local.push({ id:'cl-' + cc + '-' + i, kind, lead:true, local:true, cc, tpl:title, title:t, prompt:prompt.replace(/\{c\}/g, () => _ccPlace(cc, true)) });
+      local.push({ id:'cl-' + cc + '-' + i, kind, lead:true, local:true, cc, tpl:title, title:t, prompt:_ccAsk(prompt, cc, said[i]) });
     });
   });
   /* Popular: a turn across the everyday areas (CC_POP_AREAS), each taking
