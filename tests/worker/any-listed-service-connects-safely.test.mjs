@@ -25,14 +25,15 @@ mkdirSync(join(__dir, '.build'), { recursive: true });
 const GOOD = 'x-acme-11111111', EVIL = 'x-evil-22222222';
 const LIST = [[GOOD, 'Acme', 'https://mcp.acme-tools.com/mcp', 'acme-tools.com', 'login.acme-id.com'], [EVIL, 'Evil', 'https://mcp.evil-tools.com/mcp', 'evil-tools.com', 'mcp.evil-tools.com']];
 let n = 0;
-/* The server with these on its list, and the first look cut short so a silent service is quick to test. */
+/* The server as it is, with these on its list instead of its own. Its source is not altered, so what this
+   suite reaches counts as covered (scripts/coverage.mjs). The first look at a silent service lasts twelve
+   seconds; here that one wait is cut to a third of one. */
+const wait = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => wait(f, ms === 12000 ? 300 : ms, ...a);
 async function server(list) {
-  const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8')
-    .replace(/const CONNECTOR_LIST = "(?:[^"\\]|\\.)*";/, () => 'const CONNECTOR_LIST = ' + JSON.stringify(JSON.stringify(list || LIST)) + ';')
-    .replace('const RMCP_FIRST_LOOK_MS = 12000;', 'const RMCP_FIRST_LOOK_MS = 300;');
   const f = join(__dir, '.build', 'listed.' + (++n) + '.harness.mjs');
-  writeFileSync(f, src + '\nexport { issueTokens, DB, connOpen, _listedApps };\n');
-  return import(f + '?t=' + Date.now());
+  writeFileSync(f, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { issueTokens, DB, connOpen, _listedApps, RMCP_FIRST_LOOK_MS };\nexport const listInstead = (rows) => { _listedMap = new Map(rows.map(([slug, name, url, site, at]) => [slug, { name, url, site, at, listed: true }])); };\n');
+  const W = await import(f + '?t=' + Date.now()); if (W.RMCP_FIRST_LOOK_MS !== 12000) throw new Error('the first look lasts ' + W.RMCP_FIRST_LOOK_MS + ' ms now: cut that one short above');
+  W.listInstead(list || LIST); return W;
 }
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 function mkEnv(off, map) {
