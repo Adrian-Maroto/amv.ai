@@ -730,17 +730,18 @@ async function _autoAccountContext(env, item, email, never){
         + acts.map(a => '- ' + a.sub.merchant + ': ' + a.v.say).join('\n');
       const sendable = acts.filter(a => a.v.can);
       for(const a of sendable){
-        const d = _cancelDraft(a.sub, email);
+        const d = _cancelDraft(a.sub, email, item && item.lang);
         drafts.push({ merchant: d.merchant, to: d.to, subject: d.subject, body: d.body });
       }
       if(sendable.length){
         sb += '\n\nFOR THE ONES THAT CAN BE EMAILED, THIS IS THE EXACT TEXT AMV WOULD SEND IF THEY ASK. It has NOT been sent and you must not say or imply that it has. Offer it; do not act on it:\n'
           + sendable.map(a => {
-              const d = _cancelDraft(a.sub, email);
+              const d = _cancelDraft(a.sub, email, item && item.lang);
               return '- To ' + d.to + ' | subject: ' + d.subject + '\n' + d.body.split('\n').map(l => '  | ' + l).join('\n');
             }).join('\n');
       }
       sb += '\n\nNOTHING ON THIS ROUTE CANCELS ANYTHING BY ITSELF. AMV cannot send mail on a schedule at all, so no cancellation has gone out and none will without them asking. '
+        + (sendable.length ? 'Each letter is under this result with a button that sends it from their own mailbox once they have read it - say that, and do not repeat the letters. ' : '')
         + 'Never tell them a subscription is cancelled - the most that is ever true here is that a request was sent, and even then AMV cannot see whether the provider acted on it.';
       parts.push(sb);
     }
@@ -1221,7 +1222,9 @@ async function _autoEmailBatch(env, email, entries){
   if(list.length === 1) return _autoEmailResult(env, email, list[0].item, list[0].out);
 
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
-  const subject = 'AMV: ' + list.length + ' updates';
+  /* In the language of the jobs in it; the newest one's, when they differ. */
+  const L = (list.slice().reverse().find(e => e.item.lang) || { item: {} }).item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), n = { n: list.length };
+  const subject = w('many.subject', n);
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
     return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
@@ -1229,18 +1232,17 @@ async function _autoEmailBatch(env, email, entries){
       + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
   }).join('');
   const html = _emailShell(
-    list.length + ' updates from your background jobs',
-    '<p style="margin:0 0 16px;font-size:13px;color:#777">'
-      + 'These ran together, so AMV has sent them together rather than one email each.</p>'
+    w('many.title', n),
+    '<p style="margin:0 0 16px;font-size:13px;color:#777">' + _autoMailEsc(w('many.line')) + '</p>'
     + sections,
-    appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set these recurring checks up in AMV. Manage or stop any of them in the Tasks tab.</p>',
-    'Automated update from AMV.'
+    appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
+    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">' + _autoMailEsc(w('manage')) + '</p>',
+    w('footnote'), L
   );
-  const text = list.length + ' updates from AMV\n\n'
+  const text = w('many.title', n) + '\n\n'
     + list.map(e => '— ' + String((e.item && e.item.detail) || 'Background job').slice(0, 80)
                   + '\n\n' + e.out).join('\n\n\n')
-    + '\n\nManage these recurring checks in AMV -> Tasks.'
+    + '\n\n' + w('manage')
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
   return _sendEmail(env, email, subject, html, text, 'auto');
 }
@@ -1249,7 +1251,8 @@ async function _autoEmailBatch(env, email, entries){
 async function _autoEmailResult(env, email, item, out, say){
   const isResearch = item.kind === 'research';
   const label = String(item.detail||'').slice(0, 80);
-  const subject = (isResearch ? 'AMV watch: ' : 'AMV update: ') + label;
+  const L = item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), kind = isResearch ? 'watch' : 'update';
+  const subject = w('subject.' + kind, { what: label });
   const esc = _autoMailEsc;
   /* AMV-080. These four patterns were written with doubled backslashes, which
      changed what every one of them meant. An escaped backslash followed by a
@@ -1268,16 +1271,15 @@ async function _autoEmailResult(env, email, item, out, say){
      moment they were most likely to return. */
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
-    isResearch ? 'Your research watch' : 'Your scheduled update',
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
+    w('title.' + kind),
+    '<p style="margin:0 0 12px;font-size:13px;color:#777">'+esc(w('asked'))+' <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
     '<div style="font-size:14px">'+htmlBody+'</div>',
-    appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set up this recurring check in AMV. Manage or stop it anytime in the Tasks tab.</p>',
-    'Automated update from AMV.'
+    appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
+    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">'+esc(w('manage'))+'</p>',
+    w('footnote'), L
   );
-  const text = (isResearch ? 'AMV research watch\n\n' : 'AMV scheduled update\n\n')
-    + 'Subject: ' + label + '\n\n' + out
-    + '\n\nManage this recurring check in AMV -> Tasks.'
+  const text = w('title.' + kind) + '\n\n' + w('asked') + ' ' + label + '\n\n' + out
+    + '\n\n' + w('manage')
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
   return _sendEmail(env, email, subject, html, text, 'auto', say);
 }

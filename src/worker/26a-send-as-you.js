@@ -227,6 +227,42 @@ async function _apvSendApproved(env, user, item, via, digest){
     sent: { by: way.by, to: way.to, name: way.name, account: way.account, link: out.result.link || '' }, receipt: out.receipt });
 }
 
+/* POST /api/approvals/letter { result, index }: A LETTER A RUN WROTE, PUT WITH THE DRAFTS
+   (OWNER-QUEUE 36, Dec 23).
+
+   The letter that cancels a subscription could only be handed to the person's mail app: on a
+   computer without one nothing opened, and nobody could say afterwards what had gone where. It
+   goes the way a job's draft does now - read whole, changed if they like, and sent once, from
+   their own mailbox, at their press. This makes it such a draft. It sends nothing.
+
+   The page names the run and which of its letters, and that is all it says: the words and the
+   address are the ones the run stored, and the address is where the receipt came from
+   (_cancelDraft, _cancelDeliverable). Asked for twice, it is one draft. */
+async function crewLetter(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const blocked = await guardAction(env, 'apvletter:' + user.email, 20, 200, 'letters');
+  if(blocked) return blocked;
+  const body = await request.json().catch(()=>({})), rid = String(body.result || ''), i = Number.isInteger(body.index) ? body.index : -1;
+  const rec = await DB.get(env, 'auto', _autoKey(user.email)) || {};
+  const run = (rec.results || []).find(x => x && x.id === rid), d = run && Array.isArray(run.drafts) ? run.drafts[i] : null;
+  if(!d || !d.to || !d.body) return json({ error:'That letter is no longer here. Run the job again for a fresh one.', code:'letter_gone' }, 404);
+  if(d.sentAt) return json({ error:'That letter has already gone out.', code:'letter_sent' }, 409);
+  const now = Date.now(), key = rid + ':' + i;
+  let item = null;
+  await _withKind(env, 'approvals', user.email, (a) => {
+    item = (a.items || []).find(x => x && x.letter === key && !_apvExpired(x, now)) || null;
+    if(item) return { commit: false };
+    item = { id: _approvalId(now), icon: '\u2709\uFE0F', title: String(d.subject || '').slice(0, 140), actionType: 'review', letter: key,
+      resultType: 'email', sendTo: { by: 'mail', to: String(d.to).toLowerCase() }, result: { type: 'email', subject: String(d.subject || '').slice(0, SEND_SUBJECT_MAX), body: String(d.body).slice(0, APV_BODY_MAX) },
+      preview: String(d.body).slice(0, 4000), startedAt: now, readyAt: now, autoApprove: false, destination: '', recipients: null, expiresAt: now + AUTO_APPROVAL_TTL_MS, reversible: true };
+    a.items = (a.items || []).filter(x => x && x.letter !== key).concat(item).slice(-AUTO_APPROVALS_MAX);
+    _apvForget(a, now);
+  }, { items: [] });
+  audit(env, 'letter_drafted', { by: user.email, id: item.id });
+  return json({ ok: true, approval: await _apvShown(item, _apvWay(item, await _sendWays(env, user.email))) });
+}
+
 /* DECIDED: off the list, and the run that made it says what became of it. It said
    "Waiting for your approval" in Crew's history for ever, whatever was decided. */
 async function _apvSettled(env, email, item, end){
@@ -234,6 +270,7 @@ async function _apvSettled(env, email, item, end){
   await _apvResultSays(env, email, item, end);
 }
 async function _apvResultSays(env, email, item, end){
+  if(item && item.letter) return _letterSays(env, email, item, end);
   if(!item || !item.fromJob) return;
   try{
     await _withAuto(env, _autoKey(email), (fresh) => {
@@ -244,6 +281,18 @@ async function _apvResultSays(env, email, item, end){
       if(!r) return;
       r.outcome = end.outcome; r.decidedAt = Date.now();
       for(const [k, v] of [['sentTo', end.to], ['sentFrom', end.from], ['sentLink', end.link]]){ if(v) r[k] = String(v).slice(0, 400); else delete r[k]; }
+    }, { items: [], results: [] });
+  }catch(e){ audit(env, 'approval_result_unsaid', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
+}
+/* The letter under its run: who it went to, from which mailbox, and when. Not sent, it is a letter
+   that can still be sent. */
+async function _letterSays(env, email, item, end){
+  if(end.outcome !== 'sent') return;
+  const at = String(item.letter).lastIndexOf(':'), rid = item.letter.slice(0, at), i = Number(item.letter.slice(at + 1));
+  try{
+    await _withAuto(env, _autoKey(email), (fresh) => {
+      const r = ((fresh && fresh.results) || []).find(x => x && x.id === rid), d = r && Array.isArray(r.drafts) ? r.drafts[i] : null;
+      if(d) Object.assign(d, { sentAt: Date.now(), sentTo: String(end.to || d.to).slice(0, 400), sentFrom: String(end.from || '').slice(0, 80) });
     }, { items: [], results: [] });
   }catch(e){ audit(env, 'approval_result_unsaid', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
 }

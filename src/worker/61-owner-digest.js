@@ -748,20 +748,19 @@ async function authResetConfirm(request, env) {
 }
 
 /* Notify a teammate that work was assigned to them. */
-async function sendTaskAssignedEmail(env, to, { assignerName, taskTitle, priority, teamName, appUrl }) {
-  const safeTitle = _escHtml(taskTitle || 'a task');
-  const who = _escHtml(assignerName || 'A teammate');
-  const team = _escHtml(teamName || 'your team');
-  const prio = priority && priority !== 'normal' ? ` <span style="font-size:11px;color:${priority==='high'?'#d23':'#888'};font-weight:600">(${_escHtml(priority)} priority)</span>` : '';
-  const link = appUrl || '';
-  return _sendEmail_task(env, to, `${assignerName||'A teammate'} assigned you: ${taskTitle||'a task'}`,
-    _emailShell('You\u2019ve been assigned work',
-      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">${who} assigned you a task in <b>${team}</b> on AMV:</p>`+
-      `<div style="background:#f6f6f9;border:1px solid #ececf3;border-radius:10px;padding:16px;margin:0 0 22px"><div style="font-size:15px;font-weight:600;color:#15131f">${safeTitle}${prio}</div></div>`,
-      link ? { label: 'Open in AMV', url: link } : null,
-      `<p style="margin:0;font-size:12px;line-height:1.6;color:#999">You can view, update, and complete this task from the Team page in AMV.</p>`,
-      'You received this because you\u2019re a member of this team on AMV.'),
-    `${assignerName||'A teammate'} assigned you a task in ${teamName||'your team'} on AMV:\n\n"${taskTitle||'a task'}"${priority&&priority!=='normal'?' ('+priority+' priority)':''}\n\nOpen AMV to view and update it: ${link}\n\n- The AMV team`);
+async function sendTaskAssignedEmail(env, to, { assignerName, taskTitle, priority, teamName, appUrl, lang }) {
+  const L = _langOk(lang) || 'en', w = (k, v) => _ew(L, 'task.' + k, v);
+  const who = String(assignerName || 'AMV'), team = String(teamName || 'AMV'), what = String(taskTitle || '');
+  const prio = priority === 'high' || priority === 'low' ? w(priority) : '';
+  return _sendEmail_task(env, to, w('subject', { who, what }),
+    _emailShell(w('title'),
+      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">${_escHtml(w('line', { who, team }))}</p>`+
+      `<div style="background:#f6f6f9;border:1px solid #ececf3;border-radius:10px;padding:16px;margin:0 0 22px"><div${_rtlAttr(what)} style="font-size:15px;font-weight:500;color:#15131f">${_escHtml(what)}</div>`+
+      (prio ? `<div style="margin-top:4px;font-size:12px;color:${priority === 'high' ? '#b3261e' : '#777'}">${_escHtml(prio)}</div>` : '') + '</div>',
+      appUrl ? { label: _ew(L, 'auto.open'), url: appUrl } : null,
+      `<p style="margin:0;font-size:12px;line-height:1.6;color:#999">${_escHtml(w('where'))}</p>`,
+      w('footnote'), L),
+    w('line', { who, team }) + '\n\n' + what + (prio ? ' (' + prio + ')' : '') + '\n\n' + w('where') + (appUrl ? '\n' + appUrl : ''));
 }
 
 /* Generic Resend sender - one place that talks to the email provider. */

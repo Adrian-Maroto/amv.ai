@@ -17681,3 +17681,20 @@ that read the list between two of those draws failed once, on GitHub, and that f
 what everybody saw.
 **Rule:** when the real answer is being asked for, wait for it, with an end to the waiting (a second and a
 half), and draw once. A suite that fails now and then is read for what it caught before it is made patient.
+
+## 786 (Dec 23) - work done while nobody is there carries the reader's language with it
+
+Every screen spoke eighteen languages and the emails a job sends each morning spoke one: a schedule has no
+browser to ask, and nothing had written down which language the person reads. The letter it wrote to cancel a
+subscription was English for the same reason, glued from pieces ("the" + " monthly" + " charge of ...") that no
+other language could have used.
+**Rule:** what runs later stores, when it is made, everything it will need from the page: the time zone, the
+country, the language. And a text that will be sent is made of whole sentences, each with its own row.
+
+## 787 (Dec 23) - a name decided once can be undone by an older row
+
+Crew was decided to be a name, the same in every language, and 59 sentences say "Crew". The side bar still said
+"Equipo", which is also what the Team page is called: two rows from before that decision stood in the older
+half of the dictionary, which wins. Nothing compared the two.
+**Rule:** after deciding what something is called, look at what the screen says, not at the row that was
+changed. An entry that is overridden is not an entry.
