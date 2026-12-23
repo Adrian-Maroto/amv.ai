@@ -11,7 +11,7 @@
    going on to "Forgot password" is still deciding, and signing in keeps you
    signed in. Why sessions were ending is the server's half:
    tests/worker/a-renewal-is-not-a-theft. */
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, toNewPageBy } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'Valeria', email: 'v@test.com', ini: 'V' } });
@@ -39,7 +39,7 @@ const until = async (fn, ms = 10000) => { const s = Date.now(); while (Date.now(
 section('Closing "Sign in to continue" signs this device out');
 {
   ok(await ask(), 'the question is asked');
-  await page.click('#auth-x');
+  await toNewPageBy(page, () => page.click('#auth-x'));
   const out = await until(() => !(S.user && S.user.email));
   const r = await page.evaluate(() => ({ user: !!(S.user && S.user.email), stored: localStorage.getItem('amv_user'),
     toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') }));
@@ -50,7 +50,7 @@ section('Closing "Sign in to continue" signs this device out');
 section('Esc is the same answer as X');
 {
   await ask();
-  await page.keyboard.press('Escape');
+  await toNewPageBy(page, () => page.keyboard.press('Escape'));
   ok(await until(() => !(S.user && S.user.email)), 'Esc signs out too');
 }
 
@@ -64,7 +64,7 @@ section('Going on to "Forgot password" is still deciding');
   await page.evaluate(() => { const x = document.getElementById('fp-x'); if (x) x.click(); });
   await until(() => !!document.getElementById('auth-bg'));
   ok(await page.evaluate(() => !!document.getElementById('auth-bg') && !!(S.user && S.user.email)), 'closing the reset goes back to the sign-in, still deciding');
-  await page.keyboard.press('Escape');
+  await toNewPageBy(page, () => page.keyboard.press('Escape'));
   ok(await until(() => !(S.user && S.user.email)), 'and closing that without signing in ends it');
 }
 

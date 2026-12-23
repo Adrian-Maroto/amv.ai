@@ -1129,8 +1129,8 @@ async function _accountHold(env, subject, what) {
    total and hoping nothing else arrives before the charge lands.
 
    `usd` is what this call will cost. Where the price is published and fixed the
-   reservation is exact; where it is not - SMS reserves a full-length reply at
-   the tier's rate before knowing what the turn will use - it is an upper bound,
+   reservation is exact; where it is not - a run reserves what its longest
+   answer could cost before knowing what it will use - it is an upper bound,
    and the difference is settled afterwards.
 
    `out` is filled in with what was booked, per counter, so the caller MUST pass

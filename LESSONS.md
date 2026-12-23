@@ -17639,3 +17639,25 @@ the page never opened - stopped by the person, refused by the network - nothing 
 service could be connected until a reload. The happy path left the page, so nobody saw it.
 **Rule:** whatever is locked until "we have left" is let go after a time as well, and one thing being busy does
 not lock the next.
+
+## 782 (Dec 23) - one browser is not one person
+
+Two tabs. In the second, one person signed out and another signed in. The first went on showing the first
+person, and when its session ran out it was renewed - by the cookie, which every tab of a browser shares and
+which was the second person's by then. Nothing compared the two. The next save wrote the first person's chats
+into the second person's account, on the server, for good. Reproduced on the real server in one minute, once
+somebody asked what a second tab does.
+In a single tab the same thing in small: signing out emptied a list of things kept by hand, and 60 more held
+on to the last person's mailbox address, results, limits and family.
+**Rule:** a page belongs to one account and is never handed over; it ends and a new one starts (`_freshPage`,
+03-sessions.js). Anything that renews, resumes or saves in somebody's name says whose name, and is refused
+when that is not who is on the screen. And what is shared by a browser - cookies, storage - is tested with
+two tabs and two people.
+
+## 783 (Dec 23) - what is stored on the server has to be asked for again
+
+A mailbox connected with an app password, and a Telegram bot, were shown the moment they were connected and
+never again: after a reload nothing asked the server, so Connections listed neither and every job that reads
+mail asked for a mailbox it already had. The suites connected and looked, in one visit.
+**Rule:** a suite about something that is kept looks again after a reload. "Not connected" is said only when
+somebody asked and was told so.

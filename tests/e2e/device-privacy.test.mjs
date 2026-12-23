@@ -4,7 +4,7 @@
    person your chats, memories and uploaded resume. These assertions cover
    both halves: accounts never see each other's data, and there is a real
    erase for when the computer is not yours. */
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, toNewPage } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ user: { name: 'Alice', email: 'alice@x.com', ini: 'A' } });
@@ -38,10 +38,12 @@ ok(iso.age === false, 'age is NOT inherited - a minor cannot pick up an adult’
 ok(iso.consent === false, 'accepted terms are not inherited either', iso.consent);
 
 section('Ordinary sign-out keeps your work (personal device)');
-const kept = await page.evaluate(() => {
+await toNewPage(page, () => {
   S.user = { name: 'Alice', email: 'alice@x.com', ini: 'A' };
   store('amv_memory', [{ id: 'm', text: 'KEEP_ME', added: 1 }]);
   signOut();
+});
+const kept = await page.evaluate(() => {
   // signing back in must restore it
   S.user = { name: 'Alice', email: 'alice@x.com', ini: 'A' };
   return JSON.stringify(load('amv_memory') || []).includes('KEEP_ME');

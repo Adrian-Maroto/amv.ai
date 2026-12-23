@@ -75,12 +75,6 @@ const ACT_LABEL = {
   /* Raising a spending limit is the quiet half of taking money out: the
      withdrawal is loud, the permission that allowed it is not. Marked. */
   spend_limits_changed:   ['Spending limits changed', 'warn'],
-  /* AMV-024. The number that can text AMV as you IS a way in - somebody who
-     takes an account and moves the phone to a handset they hold keeps a channel
-     that survives a password change. It is warned for the same reason an API
-     key being minted is. The event carries only the last four digits, so this
-     row can say which number without putting one on a screen. */
-  phone_changed:          ['The phone number for texting was changed', 'warn'],
 };
 /* How somebody got in, in the words the server records it by. */
 const ACT_HOW = { Google:'Signed in with Google', 'company sign-in':'Signed in through your company', passkey:'Signed in with a passkey',
@@ -103,10 +97,6 @@ function _actLabel(ev){
   if(k === 'recovery_code_used' && ev.count != null) text = _tf('A recovery code was used to sign in. Codes left: {0}.', ev.count);
   if(k === 'session_ended' && ev.from && ev.from !== 'a device') text = _tf('A sign-in was ended from the device list: {0}', _devSay(ev.from));
   if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
-  /* Which number, without putting one on a screen. Somebody reading this row is
-     asking "was that me?", and the last four digits is the whole of what they
-     need to answer it. */
-  if(k === 'phone_changed' && ev.endsWith) text = _tf('The phone number for texting was changed. It now ends in {0}.', ev.endsWith);
   return { text, tone: m ? m[1] : '' };
 }
 function _actMoney(n, c){ try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n); }catch(e){ return n + ' ' + (c || ''); } }
@@ -206,8 +196,7 @@ function _actSignOutEverywhere(sayId){
     if(ok === 'pending'){
       /* This browser is out; the others are not confirmed out. Said as that,
          and this device signs out - the person asked for it to. */
-      try{ toast(T('Signed out here. AMV could not yet confirm your other devices are signed out - sign in and try again in a minute.'),'error',9000); }catch(e){}
-      signOut();
+      signOut({ say:[T('Signed out here. AMV could not yet confirm your other devices are signed out - sign in and try again in a minute.'),'error',9000] });
       return;
     }
     if(!ok){
@@ -215,9 +204,8 @@ function _actSignOutEverywhere(sayId){
       try{ toast('Sign out everywhere failed - nothing was changed','error',5000); }catch(e){}
       return;
     }
-    try{ toast('Signed out of all devices','success',3000); }catch(e){}
     _signoutPendingClear();
-    signOut();
+    signOut({ say:[T('Signed out of all devices'),'success',4000] });
   };
   /* Same correction as the other two: the return value decides, and the
      fallback ASKS rather than doing it. Signing every device out without a

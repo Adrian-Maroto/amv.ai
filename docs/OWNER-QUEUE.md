@@ -704,7 +704,12 @@ To be done when the work above is finished, in the owner's own order.
     should look minimalistic: professional." Two weights in the whole interface: what is read, and,
     one step heavier, what has a name or does something. A page's title is 20 pixels, a section's 16,
     a card's 14, and nothing is smaller than 11 (`the-sheet-has-two-weights`, `the-interface-is-quiet`).
-49. **Text messages go.** "Remove text messages."
+49. **(Done Dec 23.) Text messages are gone.** "Remove text messages." Linking a phone number, texting AMV
+    and everything the server kept for it are out of the product, the settings, the Privacy Policy, the
+    keys to set and the documents. Deleting an account still removes a number linked before. Asked to
+    text somebody, AMV says it does not send text messages and what it can do instead
+    (`telegram-lives-in-notifications`). Found beside it: a mailbox or a Telegram bot connected on
+    another day was shown nowhere, so a job that reads mail asked for a mailbox it already had.
 50. **(Standing.) Everything goes to main, always:** "I want all always pushed to main so I can always
     refresh and make changes." Nothing finished waits for a yes any more (docs/OWNER-DECISIONS.md).
 51. **(Done Dec 22.) The same work, faster.** "It's taking hours to do something ... find out where you

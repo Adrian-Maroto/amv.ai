@@ -791,11 +791,10 @@ async function _route(request, env, ctx) {
   /* AMV-003: THE EMERGENCY STOP STOPPED ONE NAMESPACE.
 
      This was `path.startsWith('/v1/')`, which reads like "the API" and is not.
-     /sms/incoming is outside it and calls the model through runSmsAgent, so
-     the one control that exists to stop AMV spending money did not stop the
-     one inbound channel a stranger can trigger by sending a text. The switch
-     that is supposed to be the last line of defence had a hole in exactly the
-     place an attacker does not need an account to reach.
+     A route for incoming text messages stood outside it and called the model,
+     so the one control that exists to stop AMV spending money did not stop the
+     one channel a stranger could trigger without an account. (Text messages
+     are gone since Dec 23; the rule they taught stays.)
 
      Now everything is stopped except a named few, so a route added tomorrow is
      covered by default rather than by remembering. The exceptions, each for a
@@ -1220,9 +1219,7 @@ async function _route(request, env, ctx) {
     case '/v1/account/access':           return accountAccessLog(request, env);
     case '/v1/tasks/cancel':             return tasksCancel(request, env);
     case '/v1/usage':        return usageReport(request, env);
-    case '/sms/register':    return smsRegister(request, env);
     case '/waitlist':        return waitlistAdd(request, env);
-    case '/sms/incoming':    return smsIncoming(request, env, ctx);
     // --- PAYMENTS (real Stripe + PayPal) ---
     case '/v1/stripe/checkout': return stripeCheckout(request, env);
     case '/v1/stripe/portal':   return stripePortal(request, env);

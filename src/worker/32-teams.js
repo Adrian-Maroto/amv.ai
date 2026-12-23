@@ -60,7 +60,7 @@ function _teamPlanPrice(cfg){ return _teamSeatCount(cfg) * TEAM_SEAT_PRICE_USD; 
 /* What this plan costs per month, in dollars. ONE definition.
 
    There were three copies of `{pro:15, elite:75, ultra:200}` - the chat cost
-   backstop, the SMS backstop and the automation budget - each with its own
+   backstop, the one for text messages and the automation budget - each with its own
    handling of a custom plan. Three copies of a price table is three chances for
    one of them to be a month out of date while still looking authoritative, and
    the number they compute is the profit guarantee. A per-seat plan would have

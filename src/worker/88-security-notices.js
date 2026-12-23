@@ -22,7 +22,7 @@
    the change itself has already happened and must not be undone by mail.
    ════════════════════════════════════════════════════════════════════════ */
 const SECURITY_NOTICE_KINDS = new Set(['password_changed', 'password_reset_admin', 'mfa_on', 'mfa_off',
-  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'phone_changed', 'new_sign_in',
+  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'new_sign_in',
   'account_deleted']);
 const SECURITY_WORDS = {
  "sec.subject": {
@@ -204,26 +204,6 @@ const SECURITY_WORDS = {
   "it": "È stato usato un codice di recupero per accedere",
   "ko": "로그인에 복구 코드가 사용되었습니다",
   "ta": "உள்நுழைய ஒரு மீட்புக் குறியீடு பயன்படுத்தப்பட்டது"
- },
- "sec.phone_changed": {
-  "en": "Your phone number was changed",
-  "es": "Se cambió tu número de teléfono",
-  "zh": "你的手机号码已更改",
-  "hi": "आपका फ़ोन नंबर बदल दिया गया",
-  "ar": "تم تغيير رقم هاتفك",
-  "pt": "Seu número de telefone foi alterado",
-  "fr": "Votre numéro de téléphone a été modifié",
-  "de": "Deine Telefonnummer wurde geändert",
-  "ja": "電話番号が変更されました",
-  "ru": "Ваш номер телефона изменён",
-  "id": "Nomor telepon Anda telah diubah",
-  "bn": "আপনার ফোন নম্বর পরিবর্তন করা হয়েছে",
-  "ur": "آپ کا فون نمبر تبدیل کر دیا گیا",
-  "tr": "Telefon numaranız değiştirildi",
-  "vi": "Số điện thoại của bạn đã được thay đổi",
-  "it": "Il tuo numero di telefono è stato cambiato",
-  "ko": "전화번호가 변경되었습니다",
-  "ta": "உங்கள் தொலைபேசி எண் மாற்றப்பட்டது"
  },
  "sec.new_sign_in": {
   "en": "New sign-in to your account",

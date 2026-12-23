@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
    TELEGRAM - one integration, and a large part of the world.
 
-   AMV can be reached by text message, which costs money per message and is
-   really a United States and Western Europe assumption. Telegram is the
+   A text message costs money each time and is really a United States and
+   Western Europe assumption (AMV had them, until Dec 23). Telegram is the
    default messenger across Russia, Ukraine, Iran, much of Central Asia, and
    is enormous in Brazil, India, Indonesia and Nigeria. Its Bot API is
    official, free, needs no business verification, and is a plain HTTPS call -

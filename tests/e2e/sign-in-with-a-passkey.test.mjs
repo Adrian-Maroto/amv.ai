@@ -17,7 +17,7 @@ import { createHmac } from 'crypto';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LAUNCH, armGeom } from '../lib/harness.mjs';
+import { LAUNCH, armGeom, toNewPage } from '../lib/harness.mjs';
 import { makeEnv, serveArtifact } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -135,7 +135,7 @@ section('Settings: a passkey is added, proved with the password');
 
 section('Signed out, the passkey alone signs back in');
 {
-  await A.page.evaluate(() => signOut());
+  await toNewPage(A.page, () => signOut());
   await until(A.page, () => !(window.AMV_API && AMV_API.token));
   await A.page.evaluate(() => openAuth('login'));
   await until(A.page, () => !!document.getElementById('pk-btn'));
@@ -196,7 +196,7 @@ section('Sign up with a passkey alone: no password, signed straight in, and back
   ok(await signedIn(C.page), 'one tap and the device\u2019s fingerprint make the account and sign in', true);
   const creds = (await C.cdp.send('WebAuthn.getCredentials', { authenticatorId: C.authenticatorId })).credentials;
   ok(creds.length === 1 && creds[0].isResidentCredential, 'the phone really holds the passkey', creds.length);
-  await C.page.evaluate(() => signOut());
+  await toNewPage(C.page, () => signOut());
   await until(C.page, () => !(S.user && S.user.email));
   await C.page.evaluate(() => openAuth('login'));
   await until(C.page, () => !!document.getElementById('pk-btn'));

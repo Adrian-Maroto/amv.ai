@@ -401,7 +401,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
 
      That ceiling could therefore never be reached by a widget, however much a
      stranger on somebody else's website typed into it. It is the same shape as
-     the SMS ceiling and the wash-trading signal: a control that reads a number
+     the wash-trading signal: a control that reads a number
      nothing feeds. */
   if (acctCostName) {
     const dOwner = cost - (reservedAcctUSD || 0);

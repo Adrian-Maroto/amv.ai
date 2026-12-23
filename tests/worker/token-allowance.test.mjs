@@ -123,21 +123,15 @@ section('Margin is still guaranteed by the dollar backstop, not by these caps');
   ok(/\* 0\.45/.test(ceiling), 'and it is still 45% of the plan price', /\* 0\.45/.test(ceiling));
   ok(/_planPriceUSD\(/.test(ceiling), 'derived from the price, not a hardcoded figure', true);
   /* And every path that spends asks it rather than recomputing. Counting the
-     arithmetic found three copies in code: this helper, the SMS path, and
-     _autoBudget. The SMS one now asks the helper. _autoBudget takes an
+     arithmetic found three copies in code: this helper, the path for text
+     messages (gone since), and _autoBudget. _autoBudget takes an
      entitlement rather than a user, so it cannot see family limits at all -
      that is a real gap, recorded rather than papered over here. */
   const code = codeOnly(src);
   const copies = (code.match(/\* 0\.45/g) || []).length;
   ok(copies <= 2, 'the 45% arithmetic is not spread across the worker', copies);
-  /* Anchored on the handler rather than on a sentence inside it. The window
-     used to start at the words "Keyed by the billing subject so a team", so
-     rewording that comment moved the check onto whatever followed. */
-  const sms = codeOnly(functionBody(src, 'smsIncoming'));
-  ok(/_spendGate\(env, user, 'sms'/.test(sms),
-     'the SMS path asks the shared gate, so a parent’s limit reaches it', true);
   ok(/_monthlyCeiling\(user\)/.test(codeOnly(functionBody(src, '_spendGate'))),
-     'and that gate is where the ceiling is read, once, for every path that spends', true);
+     'and the shared gate is where the ceiling is read, once, for every path that spends', true);
   ok(/anti-abuse guard/.test(src), 'and the token caps are documented as the secondary guard they are');
 }
 

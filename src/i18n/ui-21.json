@@ -56,25 +56,6 @@
   "ko": "테스트 및 QA",
   "ta": "சோதனை & தர உறுதி"
  },
- "Text messages (SMS)": {
-  "es": "Mensajes de texto (SMS)",
-  "zh": "短信(SMS)",
-  "hi": "टेक्स्ट संदेश (SMS)",
-  "ar": "الرسائل النصية (SMS)",
-  "pt": "Mensagens de texto (SMS)",
-  "fr": "SMS",
-  "de": "SMS",
-  "ja": "テキストメッセージ(SMS)",
-  "ru": "Текстовые сообщения (SMS)",
-  "id": "Pesan teks (SMS)",
-  "bn": "টেক্সট বার্তা (SMS)",
-  "ur": "ٹیکسٹ پیغامات (SMS)",
-  "tr": "Kısa mesajlar (SMS)",
-  "vi": "Tin nhắn văn bản (SMS)",
-  "it": "Messaggi di testo (SMS)",
-  "ko": "문자 메시지(SMS)",
-  "ta": "குறுஞ்செய்திகள் (SMS)"
- },
  "That decides what they can change, not what they can use. The owner or an admin can also choose which engines the whole team uses.": {
   "es": "Eso decide qué pueden cambiar, no qué pueden usar. El propietario o un administrador también pueden elegir qué motores usa todo el equipo.",
   "zh": "这决定他们能更改什么,而不是能使用什么。所有者或管理员还可以选择整个团队使用哪些引擎。",

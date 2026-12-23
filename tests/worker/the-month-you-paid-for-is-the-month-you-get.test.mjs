@@ -175,14 +175,14 @@ section('A team member is measured over the TEAM’s period');
   ok(/out\.renewedAt = \+team\.renewedAt/.test(sub),
      'and a seated member takes the team’s, not their own', true);
   /* Read from the shared principal rather than from requireUser. The
-     resolution moved there when the API key and SMS paths were found to be
+     resolution moved there when the API key and another path were found to be
      building their own thinner copies (AMV-006/023), so anchoring on the
      browser door alone would now check one entrance out of three - and would
      have gone green while the other two carried no anniversary at all. */
   const prin = codeOnly(functionBody(src, '_principalOf'));
   ok(/billingRenewedAt = sub\.renewedAt/.test(prin),
      'which is what reaches every check downstream', true);
-  for (const fn of ['requireUser', '_userFromApiKey', 'smsIncoming']) {
+  for (const fn of ['requireUser', '_userFromApiKey']) {
     ok(/_principalOf\(/.test(codeOnly(functionBody(src, fn))),
        'and ' + fn + ' resolves through it', true);
   }

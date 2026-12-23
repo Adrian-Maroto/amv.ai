@@ -7,7 +7,7 @@
        user's wifi for our config is not acceptable.
      - The auto sign-in silently never fired, because AMV_API._fetch returns a
        raw Response (not parsed JSON) and the code checked `r.token`. */
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, toNewPage } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ user: null, tab: 'chat' });
@@ -291,17 +291,18 @@ section('Old sessions a reset could not end: said, kept, and fixable (Build 21 a
     /* Signed in again to the same account after the reload. */
     _completeIntroLogin({ name: 'Valeria', email: 'v@test.com', ini: 'V', provider: 'email' });
     await new Promise(r => setTimeout(r, 200));
-    const forMe = !!document.getElementById('amv-sop');
-    /* Somebody else on this device is not shown another account's notice. */
-    _completeIntroLogin({ name: 'Ola', email: 'other@test.com', ini: 'O', provider: 'email' });
-    await new Promise(r => setTimeout(r, 200));
-    const forOther = !!document.getElementById('amv-sop');
-    _completeIntroLogin({ name: 'Valeria', email: 'v@test.com', ini: 'V', provider: 'email' });
-    await new Promise(r => setTimeout(r, 200));
-    return { forMe, forOther, back: !!document.getElementById('amv-sop') };
+    return { forMe: !!document.getElementById('amv-sop') };
   });
+  /* Somebody else on this device gets a page of their own, and is not shown another account's notice. */
+  await toNewPage(page, () => _completeIntroLogin({ name: 'Ola', email: 'other@test.com', ini: 'O', provider: 'email' }));
+  await page.waitForTimeout(300);
+  after.who = await page.evaluate(() => S.user && S.user.email);
+  after.forOther = await page.evaluate(() => !!document.getElementById('amv-sop'));
+  await toNewPage(page, () => _completeIntroLogin({ name: 'Valeria', email: 'v@test.com', ini: 'V', provider: 'email' }));
+  await page.waitForTimeout(300);
+  after.back = await page.evaluate(() => !!document.getElementById('amv-sop'));
   ok(after.forMe && after.back, 'after a reload and signing in again, the notice is still there - not a toast that is gone before it is read', after);
-  ok(!after.forOther, 'and it is never shown to another account on the same device', after);
+  ok(after.who === 'other@test.com' && !after.forOther, 'and it is never shown to another account on the same device', after);
 
   const done = await page.evaluate(async () => {
     Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
@@ -311,6 +312,8 @@ section('Old sessions a reset could not end: said, kept, and fixable (Build 21 a
       if (/\/auth\/logout/.test(path)) { window.__out.push(JSON.parse((o && o.body) || '{}')); return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
       return real(path, o);
     };
+    /* Held back: the new page that signing out starts, so what is left in this one can be read. */
+    window._freshPage = () => true;
     window.confirmDestructive = (t, b, fn) => { fn(); return true; };
     document.getElementById('amv-sop-go').click();
     await new Promise(r => setTimeout(r, 800));

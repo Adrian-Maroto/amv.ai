@@ -68,7 +68,7 @@ export const APP_SITES = {
   'Google Calendar': 'calendar.google.com', 'Outlook Calendar': 'outlook.live.com', 'Apple iCloud Calendar': 'icloud.com',
   'Any other calendar': null, 'Calendly': 'calendly.com', 'Fantastical': 'flexibits.com',
   // Messaging
-  'Telegram': 'telegram.org', 'Text messages (SMS)': null, 'Slack': 'slack.com', 'Discord': 'discord.com',
+  'Telegram': 'telegram.org',  'Slack': 'slack.com', 'Discord': 'discord.com',
   'Zoom': 'zoom.us', 'Signal': 'signal.org', 'LINE': 'line.me', 'KakaoTalk': ['kakaocorp.com', 'kakao.com'], 'iMessage': null,
   // Files
   'Google Drive': 'drive.google.com', 'Google Docs': 'docs.google.com', 'Google Sheets': 'docs.google.com', 'Google Slides': 'docs.google.com',

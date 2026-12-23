@@ -95,8 +95,6 @@ section('It NEVER returns a secret, in any form');
     PAYPAL_WEBHOOK_ID: 'ppwh-SUPERSECRET', PAYPAL_MODE: 'live',
     PAYPAL_PLAN_PRO: 'P-pro-SUPERSECRET', PAYPAL_PLAN_ELITE: 'P-elite-SUPERSECRET',
     PAYPAL_PLAN_ULTRA: 'P-ultra-SUPERSECRET',
-    TWILIO_ACCOUNT_SID: 'AC-SUPERSECRET', TWILIO_AUTH_TOKEN: 'tw-SUPERSECRET',
-    TWILIO_FROM_NUMBER: '+15550000000',
     SUPPORT_EMAIL: 'help@amv.test', AUDIT_WEBHOOK: 'https://audit.example/SUPERSECRET',
     GH_CLIENT_ID: 'ghid-SUPERSECRET', GH_CLIENT_SECRET: 'ghsec-SUPERSECRET',
     /* The connected apps with a public API - each its own registration. */

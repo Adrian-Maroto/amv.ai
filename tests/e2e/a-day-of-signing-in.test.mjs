@@ -16,7 +16,7 @@ import { createServer } from 'http';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LAUNCH } from '../lib/harness.mjs';
+import { LAUNCH, toNewPage } from '../lib/harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -127,7 +127,7 @@ section('A reload keeps you signed in');
 
 section('Signing in is the password - no email, no code');
 {
-  await page.evaluate(() => signOut());
+  await toNewPage(page, () => signOut());
   await until(() => !(S.user && S.user.email));
   const before = mails.length;
   const r = await signIn();
@@ -137,13 +137,13 @@ section('Signing in is the password - no email, no code');
 
 section('After a run of wrong passwords the code is asked for; after that, this browser is trusted');
 {
-  await page.evaluate(() => signOut());
+  await toNewPage(page, () => signOut());
   await until(() => !(S.user && S.user.email));
   await underAttack();
   const first = await signIn();
   ok(first.asked, 'six wrong guesses, then the right password: now the code is emailed', first);
   ok(await enterCode(), 'and the code signs in');
-  await page.evaluate(() => signOut());
+  await toNewPage(page, () => signOut());
   await until(() => !(S.user && S.user.email));
   const before = mails.length;
   const r = await signIn();
@@ -156,7 +156,7 @@ section('After "sign out everywhere", a code - and the reason, not "new device"'
   await page.waitForTimeout(1100);   // the revocation epoch is per second
   const out = await page.evaluate(async () => { try { return await AMV_API.logout(true); } catch (e) { return String(e); } });
   ok(out === true, 'every session on the account is ended', out);
-  await page.evaluate(() => signOut());
+  await toNewPage(page, () => signOut());
   await until(() => !(S.user && S.user.email));
   await underAttack();
   const r = await signIn();
@@ -167,7 +167,7 @@ section('After "sign out everywhere", a code - and the reason, not "new device"'
 
 section('Trusted again: the next sign-in on this browser needs no code');
 {
-  await page.evaluate(() => signOut());
+  await toNewPage(page, () => signOut());
   await until(() => !(S.user && S.user.email));
   const r = await signIn();
   ok(!r.asked, 'confirmed once more, so not asked again', r);
@@ -178,7 +178,7 @@ section('A browser that dropped its cookies is still recognised');
   /* Safari expires cookies set by a server on another address after seven
      days; this is that, all at once. The page keeps its own copy of the proof,
      so the device is still itself. */
-  await page.evaluate(() => signOut());
+  await toNewPage(page, () => signOut());
   await until(() => !(S.user && S.user.email));
   await context.clearCookies();
   /* While somebody is guessing - when the code is asked for at all. */

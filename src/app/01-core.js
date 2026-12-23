@@ -855,6 +855,10 @@ const AMV_API = {
   get live(){ return !!this.base; },
 
   async _fetch(path, opts, _retried){
+    /* This page is over (_freshPage, 03-sessions.js): nothing more goes out in the name of whoever it was. */
+    if(this._over) throw _abortError();
+    /* Where the token is kept on the device (no renewal cookie), its tabs share that too. */
+    if(this.token && this._anothers({ token:this.token })) throw _abortError();
     /* NO SERVER IS NOT A SUCCESS (customer test 79, Dec 20): with no server
        address the request went to the page's own host, which answers with a
        page - so a caller reading r.ok said "Telegram connected" for a token
@@ -1097,6 +1101,20 @@ const AMV_API = {
      Cheaper than cancelling the request and correct even if it is already
      past the point of cancelling. */
   _authGen: 0,
+  /* WHOSE SESSION IT IS (Dec 23). The cookie that renews one belongs to the browser, not to this tab.
+     With two tabs open, one signed out and somebody else signed in there; this one, still showing the
+     first person, renewed and was given the second person's session - and its next save put the first
+     person's chats into the second person's account. A renewal is for the person on the screen or it
+     is not taken, and the page starts again as whoever the browser is signed in as. */
+  _anothers(d){
+    const on = S.user && S.user.email, who = d.email || this._emailIn(d.token);
+    if(!on || !who || _sameAccount(on, who)) return false;
+    _pageIsAnothers({ email:who, name:d.name });
+    return true;
+  },
+  _emailIn(token){
+    try{ return String(JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email || ''); }catch(e){ return ''; }
+  },
   async _doRefresh(){
     if(this._refreshInFlight) return this._refreshInFlight;
     const _gen = this._authGen || 0;
@@ -1154,7 +1172,7 @@ const AMV_API = {
         /* Signed out while this was in flight: the answer is real, and it is
            for a session that no longer exists. Dropped rather than applied. */
         if((this._authGen || 0) !== _gen) return false;
-        if(d.token){ this._setTokens(d); return true; }
+        if(d.token){ if(this._anothers(d)) return false; this._setTokens(d); return true; }
         return false;
       }catch(e){ return false; }
       finally{ clearTimeout(to); }
@@ -1201,7 +1219,7 @@ const AMV_API = {
       const now = await post(this.base.replace(/\/$/,'') + '/auth/refresh', carried, _authCreds());
       if(!now.ok) return false;
       const d2 = await now.json().catch(()=>({}));
-      if(!d2.token || (this._authGen || 0) !== gen) return false;
+      if(!d2.token || (this._authGen || 0) !== gen || this._anothers(d2)) return false;
       this._setTokens(d2);
       return true;
     }catch(e){ return false; }
@@ -1263,7 +1281,8 @@ const AMV_API = {
   },
   async syncPush(data, _retried){
     if(!this.live || !this.hasSession) return false;
-    try{ const r = await this._fetch('/sync/push', {method:'POST', body:JSON.stringify({data, baseRev:this.syncRev})}); const d = await r.json();
+    try{ const r = await this._fetch('/sync/push', {method:'POST', body:JSON.stringify({data, baseRev:this.syncRev, of:_pageOf})}); const d = await r.json();
+      if(d && d.code === 'other_account'){ _pageIsAnothers(null); return false; }
       if(d && d.ok){
         this.syncRev = d.rev || 0;
         if(d.retention !== undefined) this.retention = d.retention || null;
@@ -3166,7 +3185,7 @@ function _showModalAsync({title, body, okText='OK', cancelText, placeholder, def
 
        Thirty-one call sites await this, and they are not small ones - cancelling
        a subscription, pausing the entire service for every user, disconnecting a
-       mailbox, typing the six-digit code from a text message, and the approval
+       mailbox, typing a six-digit code, and the approval
        gate that stands in front of a real action on somebody's connected
        account. Pressing Escape on any of them stopped the flow silently and
        left nothing on screen to say so, so the natural next move is to press the

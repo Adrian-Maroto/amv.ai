@@ -21,7 +21,7 @@ import { createServer } from 'http';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LAUNCH } from '../lib/harness.mjs';
+import { LAUNCH, toNewPageBy } from '../lib/harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -288,7 +288,7 @@ section('Closing "Sign in to continue" signs the device out - and opens nothing 
   await device2.clearCookies();
   await page2.reload({ waitUntil: 'load' });
   await until('the sign-in sheet', () => page2.evaluate(() => !!document.getElementById('auth-bg')), 15000);
-  await page2.evaluate(() => document.getElementById('auth-x').click());
+  await toNewPageBy(page2, () => page2.evaluate(() => document.getElementById('auth-x').click()));
   await until('the sheet to close', () => page2.evaluate(() => !document.getElementById('auth-bg')));
   await page2.waitForTimeout(400);
   const r = await page2.evaluate(() => ({ user: !!(S.user && S.user.email), tab: S.tab, sheet: !!document.getElementById('auth-bg'), hash: location.hash }));

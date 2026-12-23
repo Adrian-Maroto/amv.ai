@@ -377,8 +377,8 @@ function _resolveEffort(eng, want, rank) {
 
 /* The model behind a tier, read from the one place that defines it.
    Three worker paths hardcoded a model id instead - the browser agent's
-   per-step decision (up to WEB_MAX_STEPS calls per run), the SMS agent, and the
-   chat default. Retuning ENGINES therefore missed exactly the paths that fire
+   per-step decision (up to WEB_MAX_STEPS calls per run), a text-message agent
+   that is gone since, and the chat default. Retuning ENGINES therefore missed exactly the paths that fire
    most often, which is the opposite of what a tier table is for: switching to a
    cheaper provider has to be one edit, not a hunt for literals. */
 function engineModel(key){
@@ -487,15 +487,6 @@ function _modelHeaders(env, extra){
 /* Long enough for a slow streamed answer, short enough that a stalled
    provider fails as a request rather than as a dead Worker. */
 const MODEL_DEADLINE_MS = 120000;
-
-/* What one inbound text can cost, for the reservation the SMS path takes before
-   it runs. The output figure is runSmsAgent's own max_tokens; the input one is
-   a generous allowance for a 1600-character message plus the system prompt.
-   Both are upper bounds - the reservation is settled against the real usage the
-   moment the turn returns, so over-reserving costs nothing but a slightly
-   earlier refusal for somebody already at their ceiling. */
-const SMS_MAX_OUT_TOK = 400;
-const SMS_EST_IN_TOK = 1200;
 
 /* WHAT AMV ITSELF ADDS TO EVERY REQUEST, IN TOKENS.
 

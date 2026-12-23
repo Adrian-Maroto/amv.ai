@@ -311,7 +311,6 @@ one except the two in the first table.
 | Team seats | `STRIPE_PRICE_TEAM_SEAT` | Same. Without it Teams still works on Elite and Ultra. |
 | Extra usage packs ($10 / $25 / $50, paid plans) | Nothing more - the same `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` | Stripe's per-transaction fee. Spent only after a plan's own allowance, at 2.2x what the engines cost (the same margin as the plans), never past what was paid. A refund or chargeback takes the credit back and leaves the subscription alone. |
 | PayPal | `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_WEBHOOK_ID`, the three `PAYPAL_PLAN_*`, `PAYPAL_MODE=live` | PayPal's per-transaction fee. |
-| Text messages | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Twilio: a number, monthly, plus per message. All three or nothing sends. |
 | Bot protection on sign-up | `TURNSTILE_SITE_KEY` **and** `TURNSTILE_SECRET` | Free (Cloudflare). Both halves or neither. |
 | Google sign-in and Gmail / Calendar / Drive | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` | Free to register. Redirect URI: `https://amv.homes/` exactly. Google review is required before you can ask the public for sensitive scopes. |
 | Microsoft: Outlook mail and calendar | `MS_CLIENT_ID` + `MS_CLIENT_SECRET` | Free to register. Redirect URI: `https://amv.homes/` exactly. |
@@ -524,7 +523,6 @@ moving in a direction somebody has to know about:
 | Secret | Unlocks |
 |---|---|
 | `GOOGLE_CLIENT_ID` | Google sign-in **and** the agent's real Gmail / Calendar / Drive actions. Served to every visitor's browser automatically via `/v1/public-config` - you do not paste it anywhere in the app. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS / phone verification |
 | `TURNSTILE_SITE_KEY` **and** `TURNSTILE_SECRET` | Cloudflare Turnstile bot protection on sign-up and sign-in. Set **both** or neither. The site key renders the widget (served to browsers via `/v1/public-config`); the secret checks its answer. With only the secret set, no browser can produce a token, so AMV skips the captcha rather than refusing every sign-up, and readiness reports it as **HALF SET UP**. |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_MODE`, `PAYPAL_WEBHOOK_ID` | PayPal as an alternative to Stripe |
 | `PAY_TEST_OPEN` | Leave it unset here. With test payment keys only the owner can buy; `1` lets everybody, which is right on a staging copy (it sets it by itself) and never on the real site. |

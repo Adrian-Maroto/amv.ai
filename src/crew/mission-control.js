@@ -2456,7 +2456,7 @@ function renderCrewView(){
        mailbox says "runs with AMV closed" or "connect the account to run it
        closed". Without this the screen answers that question from an empty
        list and always gives the pessimistic answer. */
-    try{ if(typeof _connLoad === 'function') _connLoad(false).then(_cwRedrawIfChanged); }catch(e){}
+    try{ Promise.all([_connLoad(false), _waysLoad()]).then(_cwRedrawIfChanged); }catch(e){}
   }
   const paused=_autonomyPaused();
   const running = st.server.length + _mcLocalOnly(st).length + st.auton.length;

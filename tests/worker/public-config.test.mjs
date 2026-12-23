@@ -88,7 +88,6 @@ section('It never serves anything that can sign, spend or authenticate');
     AMV_MODEL_KEY: 'SHOULD-NEVER-APPEAR',
     EMAIL_API_KEY: 'SHOULD-NEVER-APPEAR',
     FINANCE_SECRET: 'SHOULD-NEVER-APPEAR',
-    TWILIO_AUTH_TOKEN: 'SHOULD-NEVER-APPEAR',
     PAYPAL_SECRET: 'SHOULD-NEVER-APPEAR',
   }));
   const body = await r.text();

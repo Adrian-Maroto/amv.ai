@@ -21,7 +21,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, toNewPage } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -121,7 +121,7 @@ section('Signing out does not hand the next account your Google connection');
      'every unscoped key is either cleared on sign-out or declared a device setting',
      unclassified.join(', ') + (unclassified.length ? ' - add to _SIGNOUT_CLEAR_GLOBAL or _DEVICE_GLOBAL_KEYS' : ''));
 
-  const out = await page.evaluate(async () => {
+  const out = await toNewPage(page, async () => {
     S.user = { name: 'Alice', email: 'alice@corp.com', ini: 'A' };
     localStorage.setItem('amv_user', JSON.stringify(S.user));
     saveStr('amv_gtoken', 'ya29.ALICE-PRIVATE-TOKEN');
@@ -131,11 +131,12 @@ section('Signing out does not hand the next account your Google connection');
     saveStr('amv_theme', 'dark');
     const alice = { token: loadStr('amv_gtoken'), owner: loadStr('amv_owner'), credits: loadStr('amv_credits') };
     signOut();
-    await new Promise(s => setTimeout(s, 250));
+    return { alice };
+  });
+  out.bob = await page.evaluate(() => {
     S.user = { name: 'Bob', email: 'bob@other.com', ini: 'B' };
     localStorage.setItem('amv_user', JSON.stringify(S.user));
-    return { alice, bob: { token: loadStr('amv_gtoken'), owner: loadStr('amv_owner'),
-                           credits: loadStr('amv_credits'), theme: loadStr('amv_theme') } };
+    return { token: loadStr('amv_gtoken'), owner: loadStr('amv_owner'), credits: loadStr('amv_credits'), theme: loadStr('amv_theme') };
   });
   ok(out.alice.token.length > 0, 'Alice really had a Google token connected', out.alice.token.slice(0, 12));
   ok(out.bob.token === '', 'and the next account does not get it', out.bob.token.slice(0, 24));

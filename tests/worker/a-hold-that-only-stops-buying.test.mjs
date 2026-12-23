@@ -82,7 +82,7 @@ for (const m of code.matchAll(/`cost:\$\{/g)) {
   if (/op:\s*'checkCap'/.test(body) || /_reserveUSD\(/.test(body)) SPENDERS.add(fn);
 }
 /* AND the paths that ask the shared gate instead of building the counter name
-   themselves, which is the better spelling and is where SMS ended up. The
+   themselves, which is the better spelling. The
    derivation above finds a path by the counter it names; a path that delegates
    names none, so it would have dropped out of the roster the moment it was
    improved - and dropping out of a roster looks exactly like being in order.
@@ -100,7 +100,7 @@ section('The paths that spend an account’s money were found');
   /* Named, because the whole defect was that four of these five were not
      considered. If the derivation narrows, it must not narrow back to the
      blind spot it was written for. */
-  ['_spendGate', 'aiProxy', 'widgetChat', 'smsIncoming', '_autoRunAccount'].forEach(fn => {
+  ['_spendGate', 'aiProxy', 'widgetChat', '_autoRunAccount'].forEach(fn => {
     ok(SPENDERS.has(fn), fn + ' is counted as a path that spends', fn);
   });
 }
@@ -255,13 +255,13 @@ section('Nothing that costs money will run for it');
   ok(chat.body.code === 'account_blocked', 'and says why in a code the client can act on', chat.body.code);
 
   /* The gate every non-chat spending path goes through, asked directly. It is
-     what SMS, the widget and the automation tick all reach the hold through,
+     what the widget, the automation tick and the rest all reach the hold through,
      and it refuses before a ceiling is even consulted - so a blocked account
      cannot spend by taking a route that is cheap rather than one that is
      watched. */
   const blocked = await W.DB.get(env, 'ent', SELLER);
   const gated = await W._spendGate(env, { email: SELLER, plan: 'pro', billingSubject: SELLER,
-                                          blocked: true, blockedReason: blocked.blockedReason }, 'sms', 0.02, {});
+                                          blocked: true, blockedReason: blocked.blockedReason }, 'meaning', 0.02, {});
   ok(gated && gated.status === 403, 'the shared spending gate refuses too', gated && gated.status);
   ok((await gated.json()).code === 'account_blocked', 'with the same code', true);
 

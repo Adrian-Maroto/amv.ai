@@ -335,7 +335,7 @@ const CHAT_CAPABILITIES = [
 /* Integrations with no way in at all yet. If a user asks for one of these,
    we name exactly what is missing. */
 const PLANNED_CAPABILITIES = [
-  { integration:'SMS / Text messaging', api:'Twilio API', auth:'Twilio number + credentials (set up by operator)',
+  { integration:'Text messages', says:'AMV does not send text messages. It can email you, or show a notification on your phone or computer: Settings, Notifications.',
     keywords:['text me','send a text',' sms','text message'] },
   { integration:'X / Twitter', api:'X API', auth:'X developer credentials',
     keywords:['tweet','twitter','post to x','x.com'] },
@@ -359,7 +359,7 @@ function analyzeTaskIntent(instruction){
   for(const cap of PLANNED_CAPABILITIES){
     if(cap.keywords.some(k=>text.includes(k))){
       if(seen.has(cap.integration)) continue; seen.add(cap.integration);
-      unsupported.push({ integration:cap.integration, api:cap.api, auth:cap.auth });
+      unsupported.push(cap.says ? { integration:cap.integration, says:cap.says } : { integration:cap.integration, api:cap.api, auth:cap.auth });
     }
   }
   const inChat=[];
@@ -384,6 +384,7 @@ function taskRequirementMessage(analysis){
   let out='';
   if(analysis.unsupported.length){
     analysis.unsupported.forEach(u=>{
+      if(u.says){ out+=T(u.says)+'\n\n'; return; }
       out+='\u26D4 This task requires the **'+u.integration+'** ('+u.api+'), which is not currently available in AMV. '+
            'It needs '+u.auth+'. I can\u2019t run it until that integration is supported.\n\n';
     });
@@ -1564,8 +1565,16 @@ let _MAIL_STATUS = null;  // what is connected right now
    answer to "is this connected" comes from the server. */
 let _TG_STATUS = null;
 
+/* An answer says whether something is connected. Anything else - no network, a sign-in that ended, a
+   server in trouble - is not "nothing is connected": what was known stays. And an answer about the
+   account that has since signed out is nobody's. */
+async function _wayAsk(ask){
+  const who = _rmcpCtx(); let d = null;
+  try{ d = await ask(); }catch(e){}
+  return d && typeof d.connected === 'boolean' && who === _rmcpCtx() ? d : null;
+}
 async function refreshTelegramStatus(){
-  try{ _TG_STATUS = await AMV_API.telegramStatus(); }catch(e){ _TG_STATUS = null; }
+  _TG_STATUS = await _wayAsk(() => AMV_API.telegramStatus()) || _TG_STATUS;
   return _TG_STATUS;
 }
 function _telegramConnectedBot(){
@@ -1579,9 +1588,39 @@ async function _mailLoadProviders(){
 }
 
 async function refreshMailStatus(){
-  try{ _MAIL_STATUS = await AMV_API.mailStatus(); }catch(e){ _MAIL_STATUS = null; }
+  _MAIL_STATUS = await _wayAsk(() => AMV_API.mailStatus()) || _MAIL_STATUS;
   return _MAIL_STATUS;
 }
+/* A MAILBOX OR A BOT CONNECTED ON ANOTHER DAY (Dec 23). Both are held by the server, and after a reload
+   nothing asked it: Connections showed neither, so there was no way to see or remove them, and every job
+   that reads mail asked for a mailbox it already had. Every screen that shows what is connected asks
+   this beside the accounts; it goes out once for each account, and again half a minute after a server
+   that did not answer. True when what is known changed. */
+let _waysWho = '', _waysP = null, _waysAt = 0;
+const _waysSig = () => (_mailConnectedAccount() || {}).address + '|' + _telegramConnectedBot();
+function _waysLoad(){
+  const who = _rmcpCtx();
+  if(!/^1\|./.test(who)) return Promise.resolve(false);
+  /* On its way: the same answer for whoever asks meanwhile. Answered: nothing new, or a screen that
+     draws itself again when something changed would never stop. */
+  if(_waysWho === who && (_waysP || (_MAIL_STATUS && _TG_STATUS) || Date.now() - _waysAt < 30000)) return _waysP || Promise.resolve(false);
+  _waysWho = who;
+  const was = _waysSig(), p = _waysP = Promise.all([refreshMailStatus(), refreshTelegramStatus()]).then(() => {
+    if(_waysP === p){ _waysP = null; _waysAt = Date.now(); }
+    return _waysSig() !== was;
+  });
+  return p;
+}
+/* Everything a screen that shows connections needs beside the accounts themselves. */
+const _connWaysToo = () => Promise.all([_rmcpLoad(false), _waysLoad()]).then(ch => ch.some(Boolean));
+/* What was connected belongs to the account that connected it. */
+function _connForget(){
+  _connState = { state:'idle', data:null, err:'' }; _connTried = ''; _connGen++; _connLatest = null; _connWanted = '';
+  _MAIL_STATUS = _TG_STATUS = null; _waysWho = ''; _waysP = null; _waysAt = 0;
+  Object.assign(_RMCP, { state:'idle', tried:'', apps:{}, gen:_RMCP.gen + 1 });
+  for(const id of Object.keys(MCP.remote)) delete MCP.remote[id];
+}
+try{ window._waysLoad = _waysLoad; }catch(e){}
 
 function _mailConnectedAccount(){
   return (_MAIL_STATUS && _MAIL_STATUS.connected && _MAIL_STATUS.account) ? _MAIL_STATUS.account : null;
