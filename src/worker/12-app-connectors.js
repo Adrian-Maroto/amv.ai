@@ -1087,6 +1087,8 @@ async function autoCreate(request, env){
        (90b-jobs-finished.js). Absent for anything typed from scratch. */
     ...(srcId ? { src: srcId } : {}),
     ...(agent ? { agent } : {}),
+    /* The language of the page it was made on, for what it emails and the letters it writes. */
+    ...(_langOk(body.lang) ? { lang: _langOk(body.lang) } : {}),
     tier: budget.free ? 'free' : 'paid',
     created: Date.now(), runs: 0, lastError: null, active: true
   };
@@ -1213,6 +1215,7 @@ async function _autoCreateSteps(request, env, user, body){
       uses: _autoUsesFromText(s.detail).slice(0, 4), boosts: [], country, tier: 'paid',
       created: now, runs: 0, lastError: null, active: true,
       group, step: { n: n + 1, of: steps.length, title: s.title },
+      ...(_langOk(body.lang) ? { lang: _langOk(body.lang) } : {}),
       ...(s.agent ? { agent: s.agent } : {}),
       ...(s.role ? { role: s.role } : {}),
       /* One step: its id, as tasks have always been stored. Several: the

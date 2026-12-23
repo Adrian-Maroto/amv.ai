@@ -488,18 +488,53 @@ function _mcMailto(d){
 function _mcDraftText(d){
   return _tf('To: {0}', String(d.to || '')) + '\n' + _tf('Subject: {0}', String(d.subject || '')) + '\n\n' + String(d.body || '');
 }
+/* SENT FROM HERE SINCE DEC 23 (OWNER-QUEUE 36), the way any other draft is: one press opens the
+   whole letter with who it goes to and which mailbox it is from, and it goes out from there, once.
+   The mail app and the copy stay, for a mailbox that cannot be connected or is not here. */
 function _mcDraftsHTML(r){
   const ds = (r && Array.isArray(r.drafts)) ? r.drafts : [];
   if(!ds.length) return '';
+  const open = ds.filter(d => !d.sentAt).length, can = !!(window.AMV_API && AMV_API.live) && _cwSendWays('mail').length > 0;
+  const row = (d, i) => {
+    const who = escH(String(d.merchant || T('Subscription'))), key = escH(String(r.id)) + '|' + i;
+    if(d.sentAt) return `<span class="mc-draft-row"><span class="mc-draft-t">${who} · ${escH(_tf('Sent to {0}', String(d.sentTo || d.to || '')) + ' · ' + new Date(Number(d.sentAt)).toLocaleDateString(_loc()))}</span></span>`;
+    return `<span class="mc-draft-row">
+      <span class="mc-draft-t">${who} · ${escH(_tf('It goes to: {0}', String(d.to || '')))}</span>
+      ${can ? `<button class="btn mc-mini bp mc-draft-go" data-dact="mcSendDraft" data-darg="${key}">${escH(T('Send from my mailbox'))}</button>` : ''}
+      <a class="btn mc-mini ${can ? 'ghost' : 'bp'} mc-draft-go" href="${escH(_mcMailto(d))}">${escH(T('Open in your mail app'))}</a>
+      <button class="btn mc-mini ghost mc-draft-go" data-dact="mcCopyDraft" data-darg="${key}">${escH(T('Copy it'))}</button>
+    </span>`; };
   return `<span class="mc-draft">
-    <span class="mc-draft-h">${escH(ds.length === 1 ? T('A cancellation is ready to send') : _tf('{0} cancellations are ready to send', ds.length))}</span>
-    ${ds.map((d, i) => `<span class="mc-draft-row">
-      <span class="mc-draft-t">${escH(String(d.merchant || T('Subscription')))} · ${escH(_tf('It goes to: {0}', String(d.to || '')))}</span>
-      <a class="btn mc-mini bp mc-draft-go" href="${escH(_mcMailto(d))}">${escH(T('Open in your mail app'))}</a>
-      <button class="btn mc-mini ghost mc-draft-go" data-dact="mcCopyDraft" data-darg="${escH(String(r.id))}|${i}">${escH(T('Copy it'))}</button>
-    </span>`).join('')}
-    <span class="mc-draft-note">${escH(T('AMV cannot send these itself. Opening one puts it in your own mail app, from your own address - which is the version a provider will act on, and the only one you can check in your Sent folder.'))}</span>
+    <span class="mc-draft-h">${escH(!open ? T('Cancellations you sent') : open === 1 ? T('A cancellation is ready to send') : _tf('{0} cancellations are ready to send', open))}</span>
+    ${ds.map(row).join('')}
+    ${open ? `<span class="mc-draft-note">${escH(can
+      ? T('You read the whole letter first, and it goes out only when you press send. It comes from your own address, so the company can see it is you, and it is in your Sent folder.')
+      : T('AMV cannot send these itself. Opening one puts it in your own mail app, from your own address - which is the version a provider will act on, and the only one you can check in your Sent folder.'))}</span>` : ''}
   </span>`;
+}
+/* The letter becomes a draft waiting for them, and opens: all of it, where it goes and from which
+   mailbox, with Edit beside it. Nothing has gone out yet, and a second press opens the same one. */
+let _mcLetterAsked = '';
+async function mcSendDraft(arg){
+  const [id, ix] = String(arg || '').split('|');
+  if(_mcLetterAsked === arg) return;
+  _mcLetterAsked = arg;
+  try{
+    const d = await AMV_API.draftLetter(id, Number(ix)), a = d.approval;
+    _cwSaveApprovals(_cwApprovals().filter(x => x.id !== a.id).concat(Object.assign({}, a, { srv: 1 })));
+    renderCrewView(); apvPreview(a.id);
+  }catch(e){
+    toast(T('Nothing was sent.') + _whySaid(e), 'error', 7000);
+    if(/^letter_/.test(String(e && e.code || ''))) _autoRefresh().then(renderCrewView, () => {});
+  }
+  finally{ _mcLetterAsked = ''; }
+}
+try{ window.mcSendDraft = mcSendDraft; }catch(e){}
+/* It went: the letter under its run says so at once, as the server already does. */
+function _mcLetterSent(a){
+  const at = String(a.letter || '').lastIndexOf(':'); if(at < 0) return;
+  const r = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).find(x => String(x.id) === a.letter.slice(0, at)), d = r && Array.isArray(r.drafts) ? r.drafts[Number(a.letter.slice(at + 1))] : null;
+  if(d) Object.assign(d, { sentAt: Date.now(), sentTo: a.way && a.way.to || d.to });
 }
 /* Copy is a real action with a real failure mode - a browser that refuses the
    clipboard, a page without focus - and saying "Copied" on a clipboard that is
@@ -2912,6 +2947,7 @@ async function _apvSend(a){
     return stay('unconfirmed', T('AMV could not confirm that this was sent. It is still in your approvals - check Activity before approving it again.'), 9000, { delivered:null });
   if(!sends) return gone(T('Approved'),'success');
   if(out && d.delivered===true){
+    if(a.letter) _mcLetterSent(a);
     const w=a.way, undo=d.receipt&&d.receipt.undo, words=w.by==='slack' ? _tf('Posted in {0}', w.to) : _tf('Sent to {0}', w.to);
     if(d.confirmed===false) return gone(_tf('{0} took it, for {1}. It does not say whether it went, so look in your Sent folder.', w.name, w.to),'info',9000,{ delivered:true });
     if(!undo) return gone(words,'success',5000,{ delivered:true });

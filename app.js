@@ -1571,6 +1571,7 @@ const AMV_API = {
   async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); this.sendWays = Array.isArray(d.ways) ? d.ways : []; return d.approvals; },
   /* `via` is the account named on the button: a draft that goes out from the
      person's own Slack or mailbox says which (26a-send-as-you.js). */
+  async draftLetter(result,index){ return this._wrote('/api/approvals/letter',{result,index},'That letter could not be opened.'); },
   async actApproval(id,action,digest,via){ return this._wrote('/api/approvals/act',{id,action,digest,via:via||undefined}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
@@ -1758,7 +1759,7 @@ const AMV_API = {
   /* "Email me when AMV is done". {probe:true} only asks whether this AMV can
      send email; {ok} reports how the work ended. The server picks the address
      and the words - see notifyDone. */
-  async notifyDone(body){ const r=await this._fetch('/v1/notify/done',{method:'POST',body:JSON.stringify(body||{})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
+  async notifyDone(body){ const r=await this._fetch('/v1/notify/done',{method:'POST',body:JSON.stringify(Object.assign({ lang:_lang() }, body))}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
   async familyGet(){ const r=await this._fetch('/v1/family/get',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
   async familyLimits(child,limits){ const r=await this._fetch('/v1/family/limits',{method:'POST',body:JSON.stringify({child,limits})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
   async familyLeave(){ const r=await this._fetch('/v1/family/leave',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
@@ -17286,8 +17287,8 @@ const AMVTeam = {
      first one above" to a team that HAS tasks is how two people end up doing
      the same piece of work. */
   async tasks(){ const r=await AMV_API._fetch('/team/tasks',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.tasks)) throw this._no(d, T('The team\u2019s tasks could not be loaded.')); return d; },
-  async taskCreate(title,assignee,notes,priority){ const r=await AMV_API._fetch('/team/task/create',{method:'POST',body:JSON.stringify({title,assignee,notes,priority})}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
-  async taskUpdate(id,patch){ const r=await AMV_API._fetch('/team/task/update',{method:'POST',body:JSON.stringify(Object.assign({id},patch))}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
+  async taskCreate(title,assignee,notes,priority){ const r=await AMV_API._fetch('/team/task/create',{method:'POST',body:JSON.stringify({title,assignee,notes,priority,lang:_lang()})}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
+  async taskUpdate(id,patch){ const r=await AMV_API._fetch('/team/task/update',{method:'POST',body:JSON.stringify(Object.assign({id,lang:_lang()},patch))}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
   // ── Shared library: push a project/prompt into the team's shared data ──
   async share(kind, item){
     const r=await AMV_API._fetch('/team/share',{method:'POST',body:JSON.stringify({kind,item})});
@@ -39014,6 +39015,9 @@ async function _autoApi(path, body){
   if((path === '/auto/create' || path === '/auto/update') && body && !body.tz){
     try{ body = Object.assign({}, body, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '' }); }catch(e){}
   }
+  /* And in the language they are reading: a run has nobody to ask, and what it emails
+     and the letters it writes are in it. */
+  if((path === '/auto/create' || path === '/auto/update') && body) body = Object.assign({ lang: _lang() }, body);
   const r = await fetchDeadline(AMV_API.base.replace(/\/$/,'') + path, {
     method:'POST',
     headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+AMV_API.token },

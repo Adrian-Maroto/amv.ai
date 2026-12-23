@@ -59,17 +59,15 @@ async function notifyDone(request, env){
   if(!emailReady) return json({ ok:true, emailReady:false, sent:false });
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const failed = !!(body && body.ok === false);
-  const subject = failed ? 'AMV stopped before it finished' : 'AMV is done';
-  const line = failed
-    ? 'The work you left running stopped before it finished. Open AMV to see where it got to and pick it up again.'
-    : 'The answer you were waiting for is ready.';
+  const L = _emailLang(request, body && body.lang), w = (k) => _ew(L, 'done.' + k), end = failed ? 'stopped' : 'ok';
+  const subject = w('title.' + end), line = w('line.' + end);
   const html = _emailShell(subject,
     '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#333">' + _escHtml(line) + '</p>',
-    appUrl ? { label: 'Open AMV', url: appUrl } : null,
-    '<p style="margin:0;font-size:11px;color:#999">You asked AMV to email you when long work finishes while you are away. Turn it off in Settings &rarr; Account.</p>',
-    'Sent because you asked to be told.');
-  const text = line + (appUrl ? '\n\nOpen AMV: ' + appUrl : '')
-    + '\n\nYou asked AMV to email you when long work finishes while you are away. Turn it off in Settings -> Account.';
+    appUrl ? { label: w('open'), url: appUrl } : null,
+    '<p style="margin:0;font-size:11px;color:#999">' + _escHtml(w('why')) + '</p>',
+    w('footnote'), L);
+  const text = line + (appUrl ? '\n\n' + w('open') + ': ' + appUrl : '')
+    + '\n\n' + w('why');
   const sent = await _sendEmail(env, user.email, subject, html, text, 'done');
   return json({ ok:true, emailReady:true, sent });
 }

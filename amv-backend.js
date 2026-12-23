@@ -11120,6 +11120,8 @@ async function autoCreate(request, env){
        (90b-jobs-finished.js). Absent for anything typed from scratch. */
     ...(srcId ? { src: srcId } : {}),
     ...(agent ? { agent } : {}),
+    /* The language of the page it was made on, for what it emails and the letters it writes. */
+    ...(_langOk(body.lang) ? { lang: _langOk(body.lang) } : {}),
     tier: budget.free ? 'free' : 'paid',
     created: Date.now(), runs: 0, lastError: null, active: true
   };
@@ -11246,6 +11248,7 @@ async function _autoCreateSteps(request, env, user, body){
       uses: _autoUsesFromText(s.detail).slice(0, 4), boosts: [], country, tier: 'paid',
       created: now, runs: 0, lastError: null, active: true,
       group, step: { n: n + 1, of: steps.length, title: s.title },
+      ...(_langOk(body.lang) ? { lang: _langOk(body.lang) } : {}),
       ...(s.agent ? { agent: s.agent } : {}),
       ...(s.role ? { role: s.role } : {}),
       /* One step: its id, as tasks have always been stored. Several: the
@@ -12145,6 +12148,8 @@ async function autoUpdate(request, env){
     }
   }
   else return json({ error:'unknown action' }, 400);
+  /* Changed on a page in another language: what it writes from now on is in that one. */
+  if(items[i] && items[i].id === id && _langOk(body.lang)) items[i].lang = _langOk(body.lang);
 
   /* Under the lock, and the ITEM LIST only.
 
@@ -12331,6 +12336,7 @@ async function _enqueueApproval(env, email, item, out, o){
       preview: String(out||'').slice(0,4000),
     }),
     ...(o && o.resultId ? { fromResult: o.resultId } : {}),
+    ...(item.lang ? { lang: item.lang } : {}),
     startedAt: now, readyAt: now, autoApprove: false,
     /* WHO GETS IT, ON THE PATH THAT MATTERS MOST.
 
@@ -13057,37 +13063,23 @@ function _offerFor(rec, item){
    It asks for two things the person actually needs and would forget to ask
    for: written confirmation, and the date billing stops. Without those, "I
    cancelled it" is a belief rather than a fact. */
-const CANCEL_BODY_MAX = 1200;
-function _cancelDraft(sub, accountEmail){
-  const s = sub || {};
-  const merchant = String(s.merchant || 'your service').slice(0, 60);
+const CANCEL_BODY_MAX = 1600;
+function _cancelDraft(sub, accountEmail, lang){
+  const s = sub || {}, w = (k, v) => _ew(lang || 'en', 'letter.' + k, v);
+  const merchant = String(s.merchant || String(s.from || '').split('@')[1] || '').slice(0, 60);
+  /* What is claimed is only what was read. No amount and no cadence means the
+     letter has no line about a charge, rather than one describing it in terms
+     nobody verified. Each line is a whole sentence of its own: glued from
+     pieces it could only ever have been said in English. */
   const money = (s.amount !== null && s.amount !== undefined && s.currency)
     ? (s.currency + ' ' + Number(s.amount).toFixed(2)) : '';
-  const every = s.cadence ? (' ' + s.cadence) : '';
-  /* What is claimed is only what was read. No amount and no cadence means the
-     letter simply does not mention them, rather than describing a charge in
-     terms nobody verified. */
-  const charge = money
-    ? ('the' + every + ' charge of ' + money)
-    : (s.cadence ? ('the' + every + ' charge') : 'the recurring charge');
-
-  const lines = [
-    'Hello,',
-    '',
-    'Please cancel my subscription and stop ' + charge + ' on this account'
-      + (s.evidence ? ' (most recently: "' + String(s.evidence).slice(0, 120) + '")' : '') + '.',
-    '',
-    'Please confirm in writing that it is cancelled, and tell me the date the '
-      + 'last billing period ends so I know when charges stop.',
-    '',
-    'If this address is not the right one for cancellations, please forward '
-      + 'this or tell me where to send it.',
-    '',
-    'Thank you,',
-    String(accountEmail || ''),
-  ];
+  const every = /^(weekly|monthly|quarterly|yearly)$/.test(String(s.cadence || '')) ? w(s.cadence) : '';
+  const charge = money && every ? money + ' (' + every + ')' : money || every;
+  const read = [charge ? w('charge', { c: charge }) : '', s.evidence ? w('receipt', { r: String(s.evidence).slice(0, 120) }) : ''].filter(Boolean);
+  const lines = [w('hello'), '', w('ask', { m: merchant })].concat(read.length ? [''].concat(read) : [],
+    ['', w('confirm'), '', w('elsewhere'), '', w('thanks'), String(accountEmail || '')]);
   return {
-    subject: ('Cancel my subscription - ' + merchant).slice(0, 160),
+    subject: w('subject', { m: merchant }).slice(0, 160),
     body: lines.join('\n').slice(0, CANCEL_BODY_MAX),
     to: String(s.from || ''),
     merchant,
@@ -14361,17 +14353,18 @@ async function _autoAccountContext(env, item, email, never){
         + acts.map(a => '- ' + a.sub.merchant + ': ' + a.v.say).join('\n');
       const sendable = acts.filter(a => a.v.can);
       for(const a of sendable){
-        const d = _cancelDraft(a.sub, email);
+        const d = _cancelDraft(a.sub, email, item && item.lang);
         drafts.push({ merchant: d.merchant, to: d.to, subject: d.subject, body: d.body });
       }
       if(sendable.length){
         sb += '\n\nFOR THE ONES THAT CAN BE EMAILED, THIS IS THE EXACT TEXT AMV WOULD SEND IF THEY ASK. It has NOT been sent and you must not say or imply that it has. Offer it; do not act on it:\n'
           + sendable.map(a => {
-              const d = _cancelDraft(a.sub, email);
+              const d = _cancelDraft(a.sub, email, item && item.lang);
               return '- To ' + d.to + ' | subject: ' + d.subject + '\n' + d.body.split('\n').map(l => '  | ' + l).join('\n');
             }).join('\n');
       }
       sb += '\n\nNOTHING ON THIS ROUTE CANCELS ANYTHING BY ITSELF. AMV cannot send mail on a schedule at all, so no cancellation has gone out and none will without them asking. '
+        + (sendable.length ? 'Each letter is under this result with a button that sends it from their own mailbox once they have read it - say that, and do not repeat the letters. ' : '')
         + 'Never tell them a subscription is cancelled - the most that is ever true here is that a request was sent, and even then AMV cannot see whether the provider acted on it.';
       parts.push(sb);
     }
@@ -14852,7 +14845,9 @@ async function _autoEmailBatch(env, email, entries){
   if(list.length === 1) return _autoEmailResult(env, email, list[0].item, list[0].out);
 
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
-  const subject = 'AMV: ' + list.length + ' updates';
+  /* In the language of the jobs in it; the newest one's, when they differ. */
+  const L = (list.slice().reverse().find(e => e.item.lang) || { item: {} }).item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), n = { n: list.length };
+  const subject = w('many.subject', n);
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
     return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
@@ -14860,18 +14855,17 @@ async function _autoEmailBatch(env, email, entries){
       + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
   }).join('');
   const html = _emailShell(
-    list.length + ' updates from your background jobs',
-    '<p style="margin:0 0 16px;font-size:13px;color:#777">'
-      + 'These ran together, so AMV has sent them together rather than one email each.</p>'
+    w('many.title', n),
+    '<p style="margin:0 0 16px;font-size:13px;color:#777">' + _autoMailEsc(w('many.line')) + '</p>'
     + sections,
-    appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set these recurring checks up in AMV. Manage or stop any of them in the Tasks tab.</p>',
-    'Automated update from AMV.'
+    appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
+    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">' + _autoMailEsc(w('manage')) + '</p>',
+    w('footnote'), L
   );
-  const text = list.length + ' updates from AMV\n\n'
+  const text = w('many.title', n) + '\n\n'
     + list.map(e => '— ' + String((e.item && e.item.detail) || 'Background job').slice(0, 80)
                   + '\n\n' + e.out).join('\n\n\n')
-    + '\n\nManage these recurring checks in AMV -> Tasks.'
+    + '\n\n' + w('manage')
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
   return _sendEmail(env, email, subject, html, text, 'auto');
 }
@@ -14880,7 +14874,8 @@ async function _autoEmailBatch(env, email, entries){
 async function _autoEmailResult(env, email, item, out, say){
   const isResearch = item.kind === 'research';
   const label = String(item.detail||'').slice(0, 80);
-  const subject = (isResearch ? 'AMV watch: ' : 'AMV update: ') + label;
+  const L = item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), kind = isResearch ? 'watch' : 'update';
+  const subject = w('subject.' + kind, { what: label });
   const esc = _autoMailEsc;
   /* AMV-080. These four patterns were written with doubled backslashes, which
      changed what every one of them meant. An escaped backslash followed by a
@@ -14899,16 +14894,15 @@ async function _autoEmailResult(env, email, item, out, say){
      moment they were most likely to return. */
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
-    isResearch ? 'Your research watch' : 'Your scheduled update',
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
+    w('title.' + kind),
+    '<p style="margin:0 0 12px;font-size:13px;color:#777">'+esc(w('asked'))+' <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
     '<div style="font-size:14px">'+htmlBody+'</div>',
-    appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set up this recurring check in AMV. Manage or stop it anytime in the Tasks tab.</p>',
-    'Automated update from AMV.'
+    appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
+    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">'+esc(w('manage'))+'</p>',
+    w('footnote'), L
   );
-  const text = (isResearch ? 'AMV research watch\n\n' : 'AMV scheduled update\n\n')
-    + 'Subject: ' + label + '\n\n' + out
-    + '\n\nManage this recurring check in AMV -> Tasks.'
+  const text = w('title.' + kind) + '\n\n' + w('asked') + ' ' + label + '\n\n' + out
+    + '\n\n' + w('manage')
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
   return _sendEmail(env, email, subject, html, text, 'auto', say);
 }
@@ -18991,17 +18985,15 @@ async function notifyDone(request, env){
   if(!emailReady) return json({ ok:true, emailReady:false, sent:false });
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const failed = !!(body && body.ok === false);
-  const subject = failed ? 'AMV stopped before it finished' : 'AMV is done';
-  const line = failed
-    ? 'The work you left running stopped before it finished. Open AMV to see where it got to and pick it up again.'
-    : 'The answer you were waiting for is ready.';
+  const L = _emailLang(request, body && body.lang), w = (k) => _ew(L, 'done.' + k), end = failed ? 'stopped' : 'ok';
+  const subject = w('title.' + end), line = w('line.' + end);
   const html = _emailShell(subject,
     '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#333">' + _escHtml(line) + '</p>',
-    appUrl ? { label: 'Open AMV', url: appUrl } : null,
-    '<p style="margin:0;font-size:11px;color:#999">You asked AMV to email you when long work finishes while you are away. Turn it off in Settings &rarr; Account.</p>',
-    'Sent because you asked to be told.');
-  const text = line + (appUrl ? '\n\nOpen AMV: ' + appUrl : '')
-    + '\n\nYou asked AMV to email you when long work finishes while you are away. Turn it off in Settings -> Account.';
+    appUrl ? { label: w('open'), url: appUrl } : null,
+    '<p style="margin:0;font-size:11px;color:#999">' + _escHtml(w('why')) + '</p>',
+    w('footnote'), L);
+  const text = line + (appUrl ? '\n\n' + w('open') + ': ' + appUrl : '')
+    + '\n\n' + w('why');
   const sent = await _sendEmail(env, user.email, subject, html, text, 'done');
   return json({ ok:true, emailReady:true, sent });
 }
@@ -20438,7 +20430,7 @@ async function crewApprovalAct(request, env){
            this function is being fixed for, one layer down. */
         const how = {};
         const wentOut = await _autoEmailResult(env, user.email,
-          { kind:'task', detail: item.title, notify:'email' },
+          { kind:'task', detail: item.title, notify:'email', lang: _langOk(item.lang) },
           (item.result && item.result.body) || item.preview || '', how);
         /* NO CLEAR ANSWER IS NOT "NOTHING WAS SENT" (release case T035). The
            provider may have taken it before the answer was lost, and the
@@ -21023,6 +21015,42 @@ async function _apvSendApproved(env, user, item, via, digest){
     sent: { by: way.by, to: way.to, name: way.name, account: way.account, link: out.result.link || '' }, receipt: out.receipt });
 }
 
+/* POST /api/approvals/letter { result, index }: A LETTER A RUN WROTE, PUT WITH THE DRAFTS
+   (OWNER-QUEUE 36, Dec 23).
+
+   The letter that cancels a subscription could only be handed to the person's mail app: on a
+   computer without one nothing opened, and nobody could say afterwards what had gone where. It
+   goes the way a job's draft does now - read whole, changed if they like, and sent once, from
+   their own mailbox, at their press. This makes it such a draft. It sends nothing.
+
+   The page names the run and which of its letters, and that is all it says: the words and the
+   address are the ones the run stored, and the address is where the receipt came from
+   (_cancelDraft, _cancelDeliverable). Asked for twice, it is one draft. */
+async function crewLetter(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const blocked = await guardAction(env, 'apvletter:' + user.email, 20, 200, 'letters');
+  if(blocked) return blocked;
+  const body = await request.json().catch(()=>({})), rid = String(body.result || ''), i = Number.isInteger(body.index) ? body.index : -1;
+  const rec = await DB.get(env, 'auto', _autoKey(user.email)) || {};
+  const run = (rec.results || []).find(x => x && x.id === rid), d = run && Array.isArray(run.drafts) ? run.drafts[i] : null;
+  if(!d || !d.to || !d.body) return json({ error:'That letter is no longer here. Run the job again for a fresh one.', code:'letter_gone' }, 404);
+  if(d.sentAt) return json({ error:'That letter has already gone out.', code:'letter_sent' }, 409);
+  const now = Date.now(), key = rid + ':' + i;
+  let item = null;
+  await _withKind(env, 'approvals', user.email, (a) => {
+    item = (a.items || []).find(x => x && x.letter === key && !_apvExpired(x, now)) || null;
+    if(item) return { commit: false };
+    item = { id: _approvalId(now), icon: '\u2709\uFE0F', title: String(d.subject || '').slice(0, 140), actionType: 'review', letter: key,
+      resultType: 'email', sendTo: { by: 'mail', to: String(d.to).toLowerCase() }, result: { type: 'email', subject: String(d.subject || '').slice(0, SEND_SUBJECT_MAX), body: String(d.body).slice(0, APV_BODY_MAX) },
+      preview: String(d.body).slice(0, 4000), startedAt: now, readyAt: now, autoApprove: false, destination: '', recipients: null, expiresAt: now + AUTO_APPROVAL_TTL_MS, reversible: true };
+    a.items = (a.items || []).filter(x => x && x.letter !== key).concat(item).slice(-AUTO_APPROVALS_MAX);
+    _apvForget(a, now);
+  }, { items: [] });
+  audit(env, 'letter_drafted', { by: user.email, id: item.id });
+  return json({ ok: true, approval: await _apvShown(item, _apvWay(item, await _sendWays(env, user.email))) });
+}
+
 /* DECIDED: off the list, and the run that made it says what became of it. It said
    "Waiting for your approval" in Crew's history for ever, whatever was decided. */
 async function _apvSettled(env, email, item, end){
@@ -21030,6 +21058,7 @@ async function _apvSettled(env, email, item, end){
   await _apvResultSays(env, email, item, end);
 }
 async function _apvResultSays(env, email, item, end){
+  if(item && item.letter) return _letterSays(env, email, item, end);
   if(!item || !item.fromJob) return;
   try{
     await _withAuto(env, _autoKey(email), (fresh) => {
@@ -21040,6 +21069,18 @@ async function _apvResultSays(env, email, item, end){
       if(!r) return;
       r.outcome = end.outcome; r.decidedAt = Date.now();
       for(const [k, v] of [['sentTo', end.to], ['sentFrom', end.from], ['sentLink', end.link]]){ if(v) r[k] = String(v).slice(0, 400); else delete r[k]; }
+    }, { items: [], results: [] });
+  }catch(e){ audit(env, 'approval_result_unsaid', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
+}
+/* The letter under its run: who it went to, from which mailbox, and when. Not sent, it is a letter
+   that can still be sent. */
+async function _letterSays(env, email, item, end){
+  if(end.outcome !== 'sent') return;
+  const at = String(item.letter).lastIndexOf(':'), rid = item.letter.slice(0, at), i = Number(item.letter.slice(at + 1));
+  try{
+    await _withAuto(env, _autoKey(email), (fresh) => {
+      const r = ((fresh && fresh.results) || []).find(x => x && x.id === rid), d = r && Array.isArray(r.drafts) ? r.drafts[i] : null;
+      if(d) Object.assign(d, { sentAt: Date.now(), sentTo: String(end.to || d.to).slice(0, 400), sentFrom: String(end.from || '').slice(0, 80) });
     }, { items: [], results: [] });
   }catch(e){ audit(env, 'approval_result_unsaid', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
 }
@@ -24174,6 +24215,7 @@ async function _route(request, env, ctx) {
     case '/api/approvals':       return crewApprovals(request, env);
     case '/api/approvals/act':   return crewApprovalAct(request, env);
     case '/api/approvals/edit':  return crewApprovalEdit(request, env);
+    case '/api/approvals/letter': return crewLetter(request, env);
     case '/api/handoff':         return request.method === 'POST' ? handoffCreate(request, env) : handoffList(request, env);
     case '/api/handoff/act':     return handoffAct(request, env);
     case '/api/handoff/item':    return handoffItemGet(request, env);
@@ -28769,7 +28811,7 @@ async function teamTaskCreate(request, env){
   const team = await _teamOf(env, user.email);
   if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
-  const { title, assignee, notes, priority } = await request.json().catch(()=>({}));
+  const { title, assignee, notes, priority, lang } = await request.json().catch(()=>({}));
   if(!title || !String(title).trim()) return json({ error:'title required' }, 400);
   // assignee, if given, must be a real member of this team
   const asg = (assignee||'').toLowerCase().trim();
@@ -28815,13 +28857,15 @@ async function teamTaskCreate(request, env){
                   code: 'task_limit' }, 429);
   }
   await _teamAudit(env, team, user.email, 'task_created', { target: asg || '(unassigned)', title: task.title });
-  if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, task);
+  if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, task, _emailLang(request, lang));
   return json({ ok:true, task, tasks });
 }
 
 /* Email a teammate when work lands on them (no-op if email isn't configured,
    never throws - notification must not break the assignment). */
-async function _notifyAssignee(env, team, assigner, assigneeEmail, task) {
+/* In the language of the page it was given on: whose the reader's is, nothing here knows, and a team
+   mostly shares one. */
+async function _notifyAssignee(env, team, assigner, assigneeEmail, task, lang) {
   try {
     const appUrl = (env.APP_URL || '').replace(/\/$/, '');
     await sendTaskAssignedEmail(env, assigneeEmail, {
@@ -28829,7 +28873,7 @@ async function _notifyAssignee(env, team, assigner, assigneeEmail, task) {
       taskTitle: task.title,
       priority: task.priority,
       teamName: team.name,
-      appUrl: appUrl ? appUrl + '?tab=team' : '',
+      appUrl: appUrl ? appUrl + '?tab=team' : '', lang,
     });
   } catch (e) { /* email failure must not affect the operation */ }
 }
@@ -28840,7 +28884,7 @@ async function teamTaskUpdate(request, env){
   const team = await _teamOf(env, user.email);
   if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
-  const { id, status, assignee, del } = await request.json().catch(()=>({}));
+  const { id, status, assignee, del, lang } = await request.json().catch(()=>({}));
   const tasks = await _teamTasks(env, team.id);
   const i = tasks.findIndex(t=>t.id===id);
   if(i<0) return _teamNoRes('task_gone');
@@ -28878,7 +28922,7 @@ async function teamTaskUpdate(request, env){
     /* The same for reassigning. */
     if(asg && _role(team, asg) === 'viewer') return json({ error:'A viewer cannot work on tasks. Give it to a member, or change their role first.', code:'assignee_viewer' }, 400);
     await _teamAudit(env, team, user.email, 'task_reassigned', { target: asg||'(unassigned)', title: tasks[i].title });
-    if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, tasks[i]);
+    if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, tasks[i], _emailLang(request, lang));
   }
   /* Applied inside the lock, to the task as it is at that moment. The
      permission checks above are decided from the copy read beforehand, which is
@@ -46233,20 +46277,19 @@ async function authResetConfirm(request, env) {
 }
 
 /* Notify a teammate that work was assigned to them. */
-async function sendTaskAssignedEmail(env, to, { assignerName, taskTitle, priority, teamName, appUrl }) {
-  const safeTitle = _escHtml(taskTitle || 'a task');
-  const who = _escHtml(assignerName || 'A teammate');
-  const team = _escHtml(teamName || 'your team');
-  const prio = priority && priority !== 'normal' ? ` <span style="font-size:11px;color:${priority==='high'?'#d23':'#888'};font-weight:600">(${_escHtml(priority)} priority)</span>` : '';
-  const link = appUrl || '';
-  return _sendEmail_task(env, to, `${assignerName||'A teammate'} assigned you: ${taskTitle||'a task'}`,
-    _emailShell('You\u2019ve been assigned work',
-      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">${who} assigned you a task in <b>${team}</b> on AMV:</p>`+
-      `<div style="background:#f6f6f9;border:1px solid #ececf3;border-radius:10px;padding:16px;margin:0 0 22px"><div style="font-size:15px;font-weight:600;color:#15131f">${safeTitle}${prio}</div></div>`,
-      link ? { label: 'Open in AMV', url: link } : null,
-      `<p style="margin:0;font-size:12px;line-height:1.6;color:#999">You can view, update, and complete this task from the Team page in AMV.</p>`,
-      'You received this because you\u2019re a member of this team on AMV.'),
-    `${assignerName||'A teammate'} assigned you a task in ${teamName||'your team'} on AMV:\n\n"${taskTitle||'a task'}"${priority&&priority!=='normal'?' ('+priority+' priority)':''}\n\nOpen AMV to view and update it: ${link}\n\n- The AMV team`);
+async function sendTaskAssignedEmail(env, to, { assignerName, taskTitle, priority, teamName, appUrl, lang }) {
+  const L = _langOk(lang) || 'en', w = (k, v) => _ew(L, 'task.' + k, v);
+  const who = String(assignerName || 'AMV'), team = String(teamName || 'AMV'), what = String(taskTitle || '');
+  const prio = priority === 'high' || priority === 'low' ? w(priority) : '';
+  return _sendEmail_task(env, to, w('subject', { who, what }),
+    _emailShell(w('title'),
+      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">${_escHtml(w('line', { who, team }))}</p>`+
+      `<div style="background:#f6f6f9;border:1px solid #ececf3;border-radius:10px;padding:16px;margin:0 0 22px"><div${_rtlAttr(what)} style="font-size:15px;font-weight:500;color:#15131f">${_escHtml(what)}</div>`+
+      (prio ? `<div style="margin-top:4px;font-size:12px;color:${priority === 'high' ? '#b3261e' : '#777'}">${_escHtml(prio)}</div>` : '') + '</div>',
+      appUrl ? { label: _ew(L, 'auto.open'), url: appUrl } : null,
+      `<p style="margin:0;font-size:12px;line-height:1.6;color:#999">${_escHtml(w('where'))}</p>`,
+      w('footnote'), L),
+    w('line', { who, team }) + '\n\n' + what + (prio ? ' (' + prio + ')' : '') + '\n\n' + w('where') + (appUrl ? '\n' + appUrl : ''));
 }
 
 /* Generic Resend sender - one place that talks to the email provider. */
@@ -54480,8 +54523,8 @@ async function sourcePreview(request, env) {
    and reset requests), else the browser's own (Accept-Language), else
    English. In the body, not a header: a custom header has to be allowed by
    every server the page might reach, and a page newer than its server would
-   have failed every request. Only these two emails
-   for now: they decide whether somebody gets in at all.
+   have failed every request. The security notices have a table of their own
+   (88-security-notices.js), and a job's emails and letters are here.
    ══════════════════════════════════════════════════════════════════════════ */
 const EMAIL_LANGS = new Set(['en', 'es', 'zh', 'hi', 'ar', 'pt', 'fr', 'de', 'ja', 'ru', 'id', 'bn', 'ur', 'tr', 'vi', 'it', 'ko', 'ta']);
 const EMAIL_RTL = new Set(['ar', 'ur']);
@@ -54494,6 +54537,9 @@ function _rtlAttr(text) {
   const r = w.filter(x => _RTL_LETTER.test(x)).length / (w.length || 1);
   return r >= .5 || (r > .15 && _RTL_LETTER.test(w[0])) ? ' dir="rtl"' : '';
 }
+/* A language the page says, or nothing: what a job carries, because it runs when nobody is
+   there to ask - what it emails and the letters it writes are in it (Dec 23). */
+function _langOk(said) { const s = String(said || '').toLowerCase().trim(); return EMAIL_LANGS.has(s) ? s : ''; }
 function _emailLang(request, said) {
   try {
     const s = String(said || '').toLowerCase().trim();
@@ -54786,6 +54832,746 @@ const EMAIL_WORDS = {
   "it": "Questa è un’email di sicurezza automatica.",
   "ko": "자동으로 발송된 보안 메일입니다.",
   "ta": "இது ஒரு தானியங்கி பாதுகாப்பு மின்னஞ்சல்."
+ },
+ "letter.subject": {
+  "en": "Cancel my subscription - {m}",
+  "es": "Cancelación de mi suscripción: {m}",
+  "zh": "取消我的订阅 - {m}",
+  "hi": "मेरी सदस्यता रद्द करें - {m}",
+  "ar": "إلغاء اشتراكي - {m}",
+  "pt": "Cancelamento da minha assinatura - {m}",
+  "fr": "Résiliation de mon abonnement - {m}",
+  "de": "Kündigung meines Abonnements - {m}",
+  "ja": "サブスクリプションの解約依頼 - {m}",
+  "ru": "Отмена моей подписки - {m}",
+  "id": "Pembatalan langganan saya - {m}",
+  "bn": "আমার সাবস্ক্রিপশন বাতিল করুন - {m}",
+  "ur": "میری سبسکرپشن منسوخ کریں - {m}",
+  "tr": "Aboneliğimin iptali - {m}",
+  "vi": "Hủy đăng ký của tôi - {m}",
+  "it": "Disdetta del mio abbonamento - {m}",
+  "ko": "구독 해지 요청 - {m}",
+  "ta": "எனது சந்தாவை ரத்து செய்யவும் - {m}"
+ },
+ "letter.hello": {
+  "en": "Hello,",
+  "es": "Hola:",
+  "zh": "您好：",
+  "hi": "नमस्ते,",
+  "ar": "مرحبًا،",
+  "pt": "Olá,",
+  "fr": "Bonjour,",
+  "de": "Guten Tag,",
+  "ja": "ご担当者様",
+  "ru": "Здравствуйте!",
+  "id": "Halo,",
+  "bn": "হ্যালো,",
+  "ur": "السلام علیکم،",
+  "tr": "Merhaba,",
+  "vi": "Xin chào,",
+  "it": "Buongiorno,",
+  "ko": "안녕하세요,",
+  "ta": "வணக்கம்,"
+ },
+ "letter.ask": {
+  "en": "Please cancel my subscription with {m} and stop charging me for it.",
+  "es": "Por favor, cancelen mi suscripción a {m} y dejen de cobrármela.",
+  "zh": "请取消我在 {m} 的订阅，并停止为此向我收费。",
+  "hi": "कृपया {m} की मेरी सदस्यता रद्द करें और इसके लिए मुझसे शुल्क लेना बंद करें।",
+  "ar": "يُرجى إلغاء اشتراكي في {m} والتوقف عن تحصيل رسومه مني.",
+  "pt": "Por favor, cancelem minha assinatura de {m} e parem de me cobrar por ela.",
+  "fr": "Je vous prie de résilier mon abonnement {m} et de cesser de me le facturer.",
+  "de": "Bitte kündigen Sie mein Abonnement bei {m} und buchen Sie dafür nichts mehr ab.",
+  "ja": "{m} のサブスクリプションを解約し、今後の請求を停止してください。",
+  "ru": "Пожалуйста, отмените мою подписку {m} и прекратите списывать за неё деньги.",
+  "id": "Mohon batalkan langganan {m} saya dan hentikan penagihannya.",
+  "bn": "অনুগ্রহ করে {m}-এ আমার সাবস্ক্রিপশন বাতিল করুন এবং এর জন্য টাকা কাটা বন্ধ করুন।",
+  "ur": "براہِ کرم {m} کی میری سبسکرپشن منسوخ کریں اور اس کے پیسے لینا بند کریں۔",
+  "tr": "Lütfen {m} aboneliğimi iptal edin ve bunun için benden ücret almayı durdurun.",
+  "vi": "Vui lòng hủy đăng ký {m} của tôi và ngừng tính phí cho dịch vụ này.",
+  "it": "Vi chiedo di disdire il mio abbonamento a {m} e di non addebitarmelo più.",
+  "ko": "{m} 구독을 해지하고 더 이상 요금을 청구하지 말아 주세요.",
+  "ta": "{m} உடனான எனது சந்தாவை ரத்து செய்து, அதற்காக என்னிடம் கட்டணம் வசூலிப்பதை நிறுத்தவும்."
+ },
+ "letter.charge": {
+  "en": "The charge: {c}",
+  "es": "El cargo: {c}",
+  "zh": "收费：{c}",
+  "hi": "शुल्क: {c}",
+  "ar": "الرسوم: {c}",
+  "pt": "A cobrança: {c}",
+  "fr": "Le prélèvement : {c}",
+  "de": "Die Abbuchung: {c}",
+  "ja": "請求：{c}",
+  "ru": "Списание: {c}",
+  "id": "Tagihan: {c}",
+  "bn": "চার্জ: {c}",
+  "ur": "رقم: {c}",
+  "tr": "Ücret: {c}",
+  "vi": "Khoản phí: {c}",
+  "it": "L’addebito: {c}",
+  "ko": "청구 금액: {c}",
+  "ta": "கட்டணம்: {c}"
+ },
+ "letter.weekly": {
+  "en": "every week",
+  "es": "cada semana",
+  "zh": "每周",
+  "hi": "हर हफ़्ते",
+  "ar": "كل أسبوع",
+  "pt": "por semana",
+  "fr": "chaque semaine",
+  "de": "wöchentlich",
+  "ja": "毎週",
+  "ru": "каждую неделю",
+  "id": "setiap minggu",
+  "bn": "প্রতি সপ্তাহে",
+  "ur": "ہر ہفتے",
+  "tr": "haftalık",
+  "vi": "hằng tuần",
+  "it": "ogni settimana",
+  "ko": "매주",
+  "ta": "ஒவ்வொரு வாரமும்"
+ },
+ "letter.monthly": {
+  "en": "every month",
+  "es": "cada mes",
+  "zh": "每月",
+  "hi": "हर महीने",
+  "ar": "كل شهر",
+  "pt": "por mês",
+  "fr": "chaque mois",
+  "de": "monatlich",
+  "ja": "毎月",
+  "ru": "каждый месяц",
+  "id": "setiap bulan",
+  "bn": "প্রতি মাসে",
+  "ur": "ہر مہینے",
+  "tr": "aylık",
+  "vi": "hằng tháng",
+  "it": "ogni mese",
+  "ko": "매월",
+  "ta": "ஒவ்வொரு மாதமும்"
+ },
+ "letter.quarterly": {
+  "en": "every three months",
+  "es": "cada tres meses",
+  "zh": "每三个月",
+  "hi": "हर तीन महीने",
+  "ar": "كل ثلاثة أشهر",
+  "pt": "a cada três meses",
+  "fr": "tous les trois mois",
+  "de": "vierteljährlich",
+  "ja": "3か月ごと",
+  "ru": "каждые три месяца",
+  "id": "setiap tiga bulan",
+  "bn": "প্রতি তিন মাসে",
+  "ur": "ہر تین مہینے",
+  "tr": "üç ayda bir",
+  "vi": "ba tháng một lần",
+  "it": "ogni tre mesi",
+  "ko": "3개월마다",
+  "ta": "மூன்று மாதங்களுக்கு ஒருமுறை"
+ },
+ "letter.yearly": {
+  "en": "every year",
+  "es": "cada año",
+  "zh": "每年",
+  "hi": "हर साल",
+  "ar": "كل سنة",
+  "pt": "por ano",
+  "fr": "chaque année",
+  "de": "jährlich",
+  "ja": "毎年",
+  "ru": "каждый год",
+  "id": "setiap tahun",
+  "bn": "প্রতি বছর",
+  "ur": "ہر سال",
+  "tr": "yıllık",
+  "vi": "hằng năm",
+  "it": "ogni anno",
+  "ko": "매년",
+  "ta": "ஒவ்வொரு ஆண்டும்"
+ },
+ "letter.receipt": {
+  "en": "The latest receipt: “{r}”",
+  "es": "El último recibo: «{r}»",
+  "zh": "最近的收据：“{r}”",
+  "hi": "सबसे हाल की रसीद: “{r}”",
+  "ar": "أحدث إيصال: «{r}»",
+  "pt": "O recibo mais recente: “{r}”",
+  "fr": "Le dernier reçu : « {r} »",
+  "de": "Der letzte Beleg: „{r}“",
+  "ja": "直近の領収書：「{r}」",
+  "ru": "Последняя квитанция: «{r}»",
+  "id": "Tanda terima terbaru: “{r}”",
+  "bn": "সর্বশেষ রসিদ: “{r}”",
+  "ur": "تازہ ترین رسید: ”{r}“",
+  "tr": "Son makbuz: “{r}”",
+  "vi": "Biên nhận gần nhất: “{r}”",
+  "it": "L’ultima ricevuta: “{r}”",
+  "ko": "가장 최근 영수증: “{r}”",
+  "ta": "சமீபத்திய ரசீது: “{r}”"
+ },
+ "letter.confirm": {
+  "en": "Please confirm in writing that it is cancelled, and tell me the date the last billing period ends.",
+  "es": "Por favor, confírmenme por escrito que está cancelada y díganme en qué fecha termina el último periodo de facturación.",
+  "zh": "请以书面形式确认订阅已取消，并告知最后一个计费周期的结束日期。",
+  "hi": "कृपया लिखित में पुष्टि करें कि यह रद्द हो गई है, और बताएँ कि आख़िरी बिलिंग अवधि किस तारीख़ को ख़त्म होगी।",
+  "ar": "يُرجى تأكيد الإلغاء كتابةً، وإخباري بتاريخ انتهاء آخر فترة فوترة.",
+  "pt": "Por favor, confirmem por escrito que foi cancelada e informem a data em que termina o último período de cobrança.",
+  "fr": "Merci de me confirmer par écrit la résiliation et de m’indiquer la date de fin de la dernière période de facturation.",
+  "de": "Bitte bestätigen Sie mir die Kündigung schriftlich und nennen Sie mir das Datum, an dem der letzte Abrechnungszeitraum endet.",
+  "ja": "解約が完了したことを書面でご確認いただき、最後の請求期間の終了日をお知らせください。",
+  "ru": "Пожалуйста, письменно подтвердите отмену и сообщите дату окончания последнего расчётного периода.",
+  "id": "Mohon konfirmasikan pembatalannya secara tertulis dan beri tahu saya tanggal berakhirnya periode penagihan terakhir.",
+  "bn": "অনুগ্রহ করে লিখিতভাবে নিশ্চিত করুন যে এটি বাতিল হয়েছে, এবং শেষ বিলিং সময়কাল কোন তারিখে শেষ হবে তা জানান।",
+  "ur": "براہِ کرم تحریری طور پر تصدیق کریں کہ یہ منسوخ ہو گئی ہے، اور بتائیں کہ آخری بلنگ مدت کس تاریخ کو ختم ہوگی۔",
+  "tr": "Lütfen iptal edildiğini yazılı olarak onaylayın ve son fatura döneminin hangi tarihte biteceğini bildirin.",
+  "vi": "Vui lòng xác nhận bằng văn bản rằng đăng ký đã được hủy và cho tôi biết ngày kết thúc kỳ thanh toán cuối cùng.",
+  "it": "Vi chiedo di confermarmi per iscritto la disdetta e di indicarmi la data in cui termina l’ultimo periodo di fatturazione.",
+  "ko": "해지가 완료되었음을 서면으로 확인해 주시고, 마지막 청구 기간이 끝나는 날짜를 알려 주세요.",
+  "ta": "இது ரத்து செய்யப்பட்டதை எழுத்துப்பூர்வமாக உறுதிப்படுத்தி, கடைசிக் கட்டணக் காலம் முடியும் தேதியைத் தெரிவிக்கவும்."
+ },
+ "letter.elsewhere": {
+  "en": "If this address is not the right one for cancellations, please forward this or tell me where to send it.",
+  "es": "Si esta no es la dirección adecuada para cancelaciones, reenvíen este mensaje o díganme adónde debo enviarlo.",
+  "zh": "如果此邮箱不处理取消事宜，请转发本邮件，或告诉我应发送到哪里。",
+  "hi": "अगर रद्द करने के लिए यह सही पता नहीं है, तो कृपया इसे आगे भेज दें या बताएँ कि इसे कहाँ भेजना है।",
+  "ar": "إذا لم يكن هذا العنوان مخصصًا لطلبات الإلغاء، فيُرجى إعادة توجيه الرسالة أو إخباري بالعنوان الصحيح.",
+  "pt": "Se este não for o endereço certo para cancelamentos, encaminhem esta mensagem ou me digam para onde enviá-la.",
+  "fr": "Si cette adresse n’est pas la bonne pour une résiliation, merci de transmettre ce message ou de m’indiquer où l’envoyer.",
+  "de": "Falls diese Adresse nicht für Kündigungen zuständig ist, leiten Sie die Nachricht bitte weiter oder teilen Sie mir mit, wohin ich sie senden soll.",
+  "ja": "このアドレスが解約の窓口でない場合は、担当部署に転送していただくか、送付先をお知らせください。",
+  "ru": "Если этот адрес не подходит для отмены подписки, перешлите, пожалуйста, это письмо или сообщите, куда его отправить.",
+  "id": "Jika alamat ini bukan alamat yang tepat untuk pembatalan, mohon teruskan pesan ini atau beri tahu saya ke mana harus mengirimnya.",
+  "bn": "বাতিলের জন্য এটি সঠিক ঠিকানা না হলে অনুগ্রহ করে এটি ফরওয়ার্ড করুন অথবা কোথায় পাঠাতে হবে তা জানান।",
+  "ur": "اگر منسوخی کے لیے یہ درست پتہ نہیں ہے تو براہِ کرم اسے آگے بھیج دیں یا بتائیں کہ اسے کہاں بھیجنا ہے۔",
+  "tr": "İptaller için doğru adres bu değilse lütfen bu iletiyi yönlendirin veya nereye göndermem gerektiğini bildirin.",
+  "vi": "Nếu đây không phải là địa chỉ đúng để yêu cầu hủy, vui lòng chuyển tiếp thư này hoặc cho tôi biết cần gửi đến đâu.",
+  "it": "Se questo non è l’indirizzo giusto per le disdette, vi prego di inoltrare il messaggio o di indicarmi dove inviarlo.",
+  "ko": "이 주소가 해지를 담당하는 곳이 아니라면 이 메일을 전달해 주시거나 어디로 보내야 하는지 알려 주세요.",
+  "ta": "ரத்து கோரிக்கைகளுக்கு இது சரியான முகவரி இல்லையெனில், இதை உரியவருக்கு அனுப்பவும் அல்லது எங்கு அனுப்ப வேண்டும் என்று தெரிவிக்கவும்."
+ },
+ "letter.thanks": {
+  "en": "Thank you,",
+  "es": "Gracias.",
+  "zh": "谢谢！",
+  "hi": "धन्यवाद,",
+  "ar": "شكرًا لكم،",
+  "pt": "Agradeço desde já.",
+  "fr": "Cordialement,",
+  "de": "Mit freundlichen Grüßen",
+  "ja": "よろしくお願いいたします。",
+  "ru": "С уважением,",
+  "id": "Terima kasih,",
+  "bn": "ধন্যবাদ,",
+  "ur": "شکریہ،",
+  "tr": "Teşekkürler,",
+  "vi": "Xin cảm ơn,",
+  "it": "Cordiali saluti",
+  "ko": "감사합니다.",
+  "ta": "நன்றி,"
+ },
+ "auto.subject.watch": {
+  "en": "AMV watch: {what}",
+  "es": "AMV, seguimiento: {what}",
+  "zh": "AMV 关注：{what}",
+  "hi": "AMV निगरानी: {what}",
+  "ar": "متابعة AMV: {what}",
+  "pt": "AMV, acompanhamento: {what}",
+  "fr": "Suivi AMV : {what}",
+  "de": "AMV-Beobachtung: {what}",
+  "ja": "AMV ウォッチ：{what}",
+  "ru": "AMV, отслеживание: {what}",
+  "id": "Pantauan AMV: {what}",
+  "bn": "AMV পর্যবেক্ষণ: {what}",
+  "ur": "AMV نگرانی: {what}",
+  "tr": "AMV takibi: {what}",
+  "vi": "AMV theo dõi: {what}",
+  "it": "AMV, monitoraggio: {what}",
+  "ko": "AMV 모니터링: {what}",
+  "ta": "AMV கண்காணிப்பு: {what}"
+ },
+ "auto.subject.update": {
+  "en": "AMV update: {what}",
+  "es": "AMV, novedades: {what}",
+  "zh": "AMV 更新：{what}",
+  "hi": "AMV अपडेट: {what}",
+  "ar": "تحديث من AMV: {what}",
+  "pt": "AMV, novidades: {what}",
+  "fr": "Nouvelles d’AMV : {what}",
+  "de": "AMV-Update: {what}",
+  "ja": "AMV からのお知らせ：{what}",
+  "ru": "AMV, новости: {what}",
+  "id": "Kabar AMV: {what}",
+  "bn": "AMV আপডেট: {what}",
+  "ur": "AMV اپ ڈیٹ: {what}",
+  "tr": "AMV güncellemesi: {what}",
+  "vi": "Cập nhật từ AMV: {what}",
+  "it": "AMV, aggiornamento: {what}",
+  "ko": "AMV 업데이트: {what}",
+  "ta": "AMV புதுப்பிப்பு: {what}"
+ },
+ "auto.title.watch": {
+  "en": "Your research watch",
+  "es": "Tu seguimiento",
+  "zh": "你的研究关注",
+  "hi": "आपकी रिसर्च निगरानी",
+  "ar": "متابعتك البحثية",
+  "pt": "Seu acompanhamento",
+  "fr": "Votre veille",
+  "de": "Ihre Beobachtung",
+  "ja": "調査ウォッチの結果",
+  "ru": "Ваше отслеживание",
+  "id": "Pantauan riset Anda",
+  "bn": "আপনার গবেষণা পর্যবেক্ষণ",
+  "ur": "آپ کی تحقیقی نگرانی",
+  "tr": "Araştırma takibiniz",
+  "vi": "Nội dung bạn theo dõi",
+  "it": "Il tuo monitoraggio",
+  "ko": "리서치 모니터링 결과",
+  "ta": "உங்கள் ஆய்வுக் கண்காணிப்பு"
+ },
+ "auto.title.update": {
+  "en": "Your scheduled update",
+  "es": "Tu actualización programada",
+  "zh": "你的定期更新",
+  "hi": "आपका तय समय का अपडेट",
+  "ar": "تحديثك المجدول",
+  "pt": "Sua atualização programada",
+  "fr": "Votre point programmé",
+  "de": "Ihr geplantes Update",
+  "ja": "予定していた更新",
+  "ru": "Ваша сводка по расписанию",
+  "id": "Kabar terjadwal Anda",
+  "bn": "আপনার নির্ধারিত আপডেট",
+  "ur": "آپ کی طے شدہ اپ ڈیٹ",
+  "tr": "Zamanlanmış güncellemeniz",
+  "vi": "Cập nhật theo lịch của bạn",
+  "it": "Il tuo aggiornamento programmato",
+  "ko": "예약된 업데이트",
+  "ta": "உங்கள் திட்டமிட்ட புதுப்பிப்பு"
+ },
+ "auto.asked": {
+  "en": "You asked AMV for this:",
+  "es": "Esto es lo que pediste a AMV:",
+  "zh": "你请 AMV 做的事：",
+  "hi": "आपने AMV से यह माँगा था:",
+  "ar": "هذا ما طلبته من AMV:",
+  "pt": "Isto é o que você pediu ao AMV:",
+  "fr": "Voici ce que vous avez demandé à AMV :",
+  "de": "Darum haben Sie AMV gebeten:",
+  "ja": "AMV への依頼内容：",
+  "ru": "Вот о чём вы попросили AMV:",
+  "id": "Ini yang Anda minta dari AMV:",
+  "bn": "আপনি AMV-কে এটি করতে বলেছিলেন:",
+  "ur": "آپ نے AMV سے یہ کہا تھا:",
+  "tr": "AMV’den istediğiniz:",
+  "vi": "Bạn đã yêu cầu AMV:",
+  "it": "Ecco cosa hai chiesto ad AMV:",
+  "ko": "AMV에 요청한 내용:",
+  "ta": "நீங்கள் AMV-யிடம் கேட்டது:"
+ },
+ "auto.open": {
+  "en": "Open in AMV",
+  "es": "Abrir en AMV",
+  "zh": "在 AMV 中打开",
+  "hi": "AMV में खोलें",
+  "ar": "فتح في AMV",
+  "pt": "Abrir no AMV",
+  "fr": "Ouvrir dans AMV",
+  "de": "In AMV öffnen",
+  "ja": "AMV で開く",
+  "ru": "Открыть в AMV",
+  "id": "Buka di AMV",
+  "bn": "AMV-তে খুলুন",
+  "ur": "AMV میں کھولیں",
+  "tr": "AMV’de aç",
+  "vi": "Mở trong AMV",
+  "it": "Apri in AMV",
+  "ko": "AMV에서 열기",
+  "ta": "AMV-யில் திற"
+ },
+ "auto.manage": {
+  "en": "You set this up in AMV. Change it or stop it any time in Crew.",
+  "es": "Configuraste esto en AMV. Puedes cambiarlo o detenerlo cuando quieras en Crew.",
+  "zh": "这是你在 AMV 中设置的。你可以随时在 Crew 中更改或停止。",
+  "hi": "यह आपने AMV में सेट किया था। इसे Crew में कभी भी बदलें या बंद करें।",
+  "ar": "أعددتَ هذا في AMV. يمكنك تغييره أو إيقافه في أي وقت من Crew.",
+  "pt": "Você configurou isto no AMV. Mude ou pare quando quiser em Crew.",
+  "fr": "Vous avez configuré ceci dans AMV. Modifiez-le ou arrêtez-le à tout moment dans Crew.",
+  "de": "Sie haben das in AMV eingerichtet. In Crew können Sie es jederzeit ändern oder beenden.",
+  "ja": "これは AMV で設定したものです。Crew でいつでも変更または停止できます。",
+  "ru": "Вы настроили это в AMV. Изменить или остановить можно в любое время в разделе Crew.",
+  "id": "Anda menyiapkan ini di AMV. Ubah atau hentikan kapan saja di Crew.",
+  "bn": "আপনি এটি AMV-তে সেট করেছিলেন। Crew থেকে যেকোনো সময় এটি বদলান বা বন্ধ করুন।",
+  "ur": "یہ آپ نے AMV میں ترتیب دیا تھا۔ Crew میں اسے کسی بھی وقت بدلیں یا روکیں۔",
+  "tr": "Bunu AMV’de siz kurdunuz. Crew bölümünden istediğiniz zaman değiştirin veya durdurun.",
+  "vi": "Bạn đã thiết lập việc này trong AMV. Thay đổi hoặc dừng bất cứ lúc nào trong Crew.",
+  "it": "Lo hai impostato in AMV. Puoi modificarlo o fermarlo quando vuoi in Crew.",
+  "ko": "AMV에서 직접 설정한 작업입니다. Crew에서 언제든지 변경하거나 중지할 수 있습니다.",
+  "ta": "இதை AMV-யில் நீங்கள் அமைத்தீர்கள். Crew-இல் எப்போது வேண்டுமானாலும் மாற்றலாம் அல்லது நிறுத்தலாம்."
+ },
+ "auto.footnote": {
+  "en": "Automated update from AMV.",
+  "es": "Mensaje automático de AMV.",
+  "zh": "AMV 自动发送。",
+  "hi": "AMV की ओर से स्वचालित अपडेट।",
+  "ar": "تحديث تلقائي من AMV.",
+  "pt": "Atualização automática do AMV.",
+  "fr": "Message automatique d’AMV.",
+  "de": "Automatische Nachricht von AMV.",
+  "ja": "AMV からの自動送信です。",
+  "ru": "Автоматическое сообщение от AMV.",
+  "id": "Kabar otomatis dari AMV.",
+  "bn": "AMV থেকে স্বয়ংক্রিয় আপডেট।",
+  "ur": "AMV کی جانب سے خودکار اپ ڈیٹ۔",
+  "tr": "AMV’den otomatik güncelleme.",
+  "vi": "Cập nhật tự động từ AMV.",
+  "it": "Aggiornamento automatico da AMV.",
+  "ko": "AMV에서 자동으로 보낸 업데이트입니다.",
+  "ta": "AMV-யின் தானியங்கிப் புதுப்பிப்பு."
+ },
+ "auto.many.subject": {
+  "en": "AMV: {n} updates",
+  "es": "AMV: {n} novedades",
+  "zh": "AMV：{n} 条更新",
+  "hi": "AMV: {n} अपडेट",
+  "ar": "AMV: عدد التحديثات {n}",
+  "pt": "AMV: {n} novidades",
+  "fr": "AMV : {n} nouvelles",
+  "de": "AMV: {n} Updates",
+  "ja": "AMV：{n}件のお知らせ",
+  "ru": "AMV: обновлений — {n}",
+  "id": "AMV: {n} kabar",
+  "bn": "AMV: {n}টি আপডেট",
+  "ur": "AMV: {n} اپ ڈیٹس",
+  "tr": "AMV: {n} güncelleme",
+  "vi": "AMV: {n} cập nhật",
+  "it": "AMV: {n} aggiornamenti",
+  "ko": "AMV: 업데이트 {n}개",
+  "ta": "AMV: {n} புதுப்பிப்புகள்"
+ },
+ "auto.many.title": {
+  "en": "{n} updates from your background jobs",
+  "es": "{n} novedades de tus trabajos en segundo plano",
+  "zh": "你的后台任务有 {n} 条更新",
+  "hi": "आपके बैकग्राउंड कामों से {n} अपडेट",
+  "ar": "تحديثات من مهامك في الخلفية: {n}",
+  "pt": "{n} novidades dos seus trabalhos em segundo plano",
+  "fr": "{n} nouvelles de vos tâches en arrière-plan",
+  "de": "{n} Updates von Ihren Hintergrundaufgaben",
+  "ja": "バックグラウンドの仕事から{n}件のお知らせ",
+  "ru": "Обновления от ваших фоновых заданий: {n}",
+  "id": "{n} kabar dari pekerjaan latar belakang Anda",
+  "bn": "আপনার ব্যাকগ্রাউন্ড কাজগুলো থেকে {n}টি আপডেট",
+  "ur": "آپ کے پس منظر کے کاموں سے {n} اپ ڈیٹس",
+  "tr": "Arka plan işlerinizden {n} güncelleme",
+  "vi": "{n} cập nhật từ các việc chạy nền của bạn",
+  "it": "{n} aggiornamenti dai tuoi lavori in background",
+  "ko": "백그라운드 작업의 업데이트 {n}개",
+  "ta": "உங்கள் பின்னணிப் பணிகளிலிருந்து {n} புதுப்பிப்புகள்"
+ },
+ "auto.many.line": {
+  "en": "These ran together, so AMV sends them as one email.",
+  "es": "Se ejecutaron a la vez, así que AMV los envía en un solo correo.",
+  "zh": "它们同时运行，因此 AMV 合并为一封邮件发送。",
+  "hi": "ये एक साथ चले, इसलिए AMV इन्हें एक ही ईमेल में भेज रहा है।",
+  "ar": "نُفّذت معًا، لذا يرسلها AMV في رسالة واحدة.",
+  "pt": "Eles rodaram juntos, então o AMV envia tudo em um só e-mail.",
+  "fr": "Elles se sont exécutées ensemble, AMV les envoie donc en un seul e-mail.",
+  "de": "Sie liefen gleichzeitig, deshalb schickt AMV sie in einer E-Mail.",
+  "ja": "同じ時間に実行されたため、1通のメールにまとめてお送りします。",
+  "ru": "Они выполнились одновременно, поэтому AMV отправляет их одним письмом.",
+  "id": "Semuanya berjalan bersamaan, jadi AMV mengirimnya dalam satu email.",
+  "bn": "এগুলো একসঙ্গে চলেছে, তাই AMV একটি ইমেলেই পাঠাচ্ছে।",
+  "ur": "یہ ایک ساتھ چلے، اس لیے AMV انہیں ایک ہی ای میل میں بھیج رہا ہے۔",
+  "tr": "Aynı anda çalıştıkları için AMV bunları tek e-postada gönderiyor.",
+  "vi": "Các việc này chạy cùng lúc nên AMV gửi chung trong một email.",
+  "it": "Sono stati eseguiti insieme, quindi AMV li invia in un’unica email.",
+  "ko": "함께 실행되었기 때문에 AMV가 이메일 한 통으로 보냅니다.",
+  "ta": "இவை ஒன்றாக இயங்கியதால், AMV ஒரே மின்னஞ்சலில் அனுப்புகிறது."
+ },
+ "done.title.ok": {
+  "en": "AMV is done",
+  "es": "AMV ha terminado",
+  "zh": "AMV 已完成",
+  "hi": "AMV का काम पूरा हुआ",
+  "ar": "انتهى AMV",
+  "pt": "O AMV terminou",
+  "fr": "AMV a terminé",
+  "de": "AMV ist fertig",
+  "ja": "AMV の作業が完了しました",
+  "ru": "AMV закончил",
+  "id": "AMV sudah selesai",
+  "bn": "AMV-এর কাজ শেষ",
+  "ur": "AMV کا کام مکمل ہو گیا",
+  "tr": "AMV bitirdi",
+  "vi": "AMV đã xong",
+  "it": "AMV ha finito",
+  "ko": "AMV 작업이 끝났습니다",
+  "ta": "AMV முடித்துவிட்டது"
+ },
+ "done.title.stopped": {
+  "en": "AMV stopped before it finished",
+  "es": "AMV se detuvo antes de terminar",
+  "zh": "AMV 在完成前停止了",
+  "hi": "AMV पूरा होने से पहले रुक गया",
+  "ar": "توقف AMV قبل أن ينتهي",
+  "pt": "O AMV parou antes de terminar",
+  "fr": "AMV s’est arrêté avant la fin",
+  "de": "AMV hat vor dem Ende angehalten",
+  "ja": "AMV は完了前に停止しました",
+  "ru": "AMV остановился, не закончив",
+  "id": "AMV berhenti sebelum selesai",
+  "bn": "শেষ হওয়ার আগেই AMV থেমে গেছে",
+  "ur": "AMV مکمل ہونے سے پہلے رک گیا",
+  "tr": "AMV bitirmeden durdu",
+  "vi": "AMV dừng trước khi xong",
+  "it": "AMV si è fermato prima di finire",
+  "ko": "AMV가 끝나기 전에 멈췄습니다",
+  "ta": "முடிப்பதற்கு முன் AMV நின்றுவிட்டது"
+ },
+ "done.line.ok": {
+  "en": "The answer you were waiting for is ready.",
+  "es": "La respuesta que esperabas está lista.",
+  "zh": "你等待的回答已准备好。",
+  "hi": "जिस जवाब का आप इंतज़ार कर रहे थे, वह तैयार है।",
+  "ar": "الإجابة التي كنت تنتظرها جاهزة.",
+  "pt": "A resposta que você esperava está pronta.",
+  "fr": "La réponse que vous attendiez est prête.",
+  "de": "Die Antwort, auf die Sie gewartet haben, ist fertig.",
+  "ja": "お待ちいただいていた回答ができました。",
+  "ru": "Ответ, которого вы ждали, готов.",
+  "id": "Jawaban yang Anda tunggu sudah siap.",
+  "bn": "আপনি যে উত্তরের অপেক্ষায় ছিলেন তা তৈরি।",
+  "ur": "جس جواب کا آپ کو انتظار تھا وہ تیار ہے۔",
+  "tr": "Beklediğiniz yanıt hazır.",
+  "vi": "Câu trả lời bạn chờ đã sẵn sàng.",
+  "it": "La risposta che aspettavi è pronta.",
+  "ko": "기다리시던 답변이 준비되었습니다.",
+  "ta": "நீங்கள் காத்திருந்த பதில் தயார்."
+ },
+ "done.line.stopped": {
+  "en": "The work you left running stopped before it finished. Open AMV to see where it got to and pick it up again.",
+  "es": "El trabajo que dejaste en marcha se detuvo antes de terminar. Abre AMV para ver hasta dónde llegó y retomarlo.",
+  "zh": "你留下运行的工作在完成前停止了。打开 AMV 查看进度并继续。",
+  "hi": "जो काम आप चलता छोड़ गए थे, वह पूरा होने से पहले रुक गया। AMV खोलकर देखें कि वह कहाँ तक पहुँचा और उसे आगे बढ़ाएँ।",
+  "ar": "توقف العمل الذي تركته قيد التشغيل قبل أن ينتهي. افتح AMV لترى أين وصل وتتابعه.",
+  "pt": "O trabalho que você deixou em andamento parou antes de terminar. Abra o AMV para ver até onde chegou e retomá-lo.",
+  "fr": "Le travail que vous aviez laissé en cours s’est arrêté avant la fin. Ouvrez AMV pour voir où il en est et le reprendre.",
+  "de": "Die Arbeit, die Sie laufen ließen, hat vor dem Ende angehalten. Öffnen Sie AMV, um zu sehen, wie weit sie gekommen ist, und machen Sie dort weiter.",
+  "ja": "実行中だった作業が完了前に停止しました。AMV を開いて進み具合を確認し、再開してください。",
+  "ru": "Работа, которую вы оставили выполняться, остановилась, не закончившись. Откройте AMV, чтобы посмотреть, на чём она остановилась, и продолжить.",
+  "id": "Pekerjaan yang Anda tinggalkan berjalan berhenti sebelum selesai. Buka AMV untuk melihat sampai mana dan melanjutkannya.",
+  "bn": "আপনি যে কাজ চলতে রেখেছিলেন তা শেষ হওয়ার আগেই থেমে গেছে। কতদূর হয়েছে দেখতে এবং আবার শুরু করতে AMV খুলুন।",
+  "ur": "جو کام آپ چلتا چھوڑ گئے تھے وہ مکمل ہونے سے پہلے رک گیا۔ AMV کھول کر دیکھیں کہ وہ کہاں تک پہنچا اور اسے آگے بڑھائیں۔",
+  "tr": "Çalışır bıraktığınız iş bitmeden durdu. Nereye kadar geldiğini görmek ve devam etmek için AMV’yi açın.",
+  "vi": "Công việc bạn để chạy đã dừng trước khi xong. Mở AMV để xem đã đến đâu và làm tiếp.",
+  "it": "Il lavoro che avevi lasciato in corso si è fermato prima di finire. Apri AMV per vedere a che punto è arrivato e riprenderlo.",
+  "ko": "실행해 두신 작업이 끝나기 전에 멈췄습니다. AMV를 열어 어디까지 진행되었는지 확인하고 이어서 진행하세요.",
+  "ta": "நீங்கள் இயங்க விட்ட வேலை முடிவதற்கு முன் நின்றுவிட்டது. அது எதுவரை வந்தது என்று பார்த்து மீண்டும் தொடர AMV-ஐத் திறக்கவும்."
+ },
+ "done.open": {
+  "en": "Open AMV",
+  "es": "Abrir AMV",
+  "zh": "打开 AMV",
+  "hi": "AMV खोलें",
+  "ar": "فتح AMV",
+  "pt": "Abrir o AMV",
+  "fr": "Ouvrir AMV",
+  "de": "AMV öffnen",
+  "ja": "AMV を開く",
+  "ru": "Открыть AMV",
+  "id": "Buka AMV",
+  "bn": "AMV খুলুন",
+  "ur": "AMV کھولیں",
+  "tr": "AMV’yi aç",
+  "vi": "Mở AMV",
+  "it": "Apri AMV",
+  "ko": "AMV 열기",
+  "ta": "AMV-ஐத் திற"
+ },
+ "done.why": {
+  "en": "You asked AMV to email you when long work finishes while you are away. Turn it off in Settings, under Account.",
+  "es": "Pediste a AMV que te escriba cuando un trabajo largo termine mientras no estás. Puedes desactivarlo en Ajustes, en Cuenta.",
+  "zh": "你要求 AMV 在你离开期间完成长时间工作时发邮件通知你。可在“设置”的“账户”中关闭。",
+  "hi": "आपने AMV से कहा था कि आपके दूर रहते कोई लंबा काम पूरा हो तो ईमेल करे। इसे सेटिंग्स में, खाता के अंदर बंद करें।",
+  "ar": "طلبت من AMV أن يراسلك عندما ينتهي عمل طويل أثناء غيابك. يمكنك إيقاف ذلك من الإعدادات، ضمن الحساب.",
+  "pt": "Você pediu ao AMV um e-mail quando um trabalho longo terminasse na sua ausência. Desative em Configurações, na seção Conta.",
+  "fr": "Vous avez demandé à AMV un e-mail quand un long travail se termine en votre absence. Désactivez-le dans Paramètres, sous Compte.",
+  "de": "Sie wollten eine E-Mail von AMV, wenn eine lange Arbeit in Ihrer Abwesenheit fertig wird. Abschalten können Sie das in den Einstellungen unter Konto.",
+  "ja": "離席中に時間のかかる作業が終わったらメールで知らせるように設定されています。設定の「アカウント」でオフにできます。",
+  "ru": "Вы попросили AMV писать вам, когда долгая работа заканчивается в ваше отсутствие. Отключить это можно в настройках, в разделе «Аккаунт».",
+  "id": "Anda meminta AMV mengirim email saat pekerjaan panjang selesai ketika Anda tidak ada. Matikan di Pengaturan, bagian Akun.",
+  "bn": "আপনি দূরে থাকার সময় দীর্ঘ কাজ শেষ হলে ইমেল করতে AMV-কে বলেছিলেন। সেটিংসে অ্যাকাউন্ট অংশে এটি বন্ধ করুন।",
+  "ur": "آپ نے AMV سے کہا تھا کہ آپ کی غیر موجودگی میں لمبا کام مکمل ہونے پر ای میل کرے۔ اسے ترتیبات میں، اکاؤنٹ کے تحت بند کریں۔",
+  "tr": "Siz yokken uzun bir iş bittiğinde AMV’nin e-posta göndermesini istediniz. Bunu Ayarlar’da, Hesap bölümünden kapatabilirsiniz.",
+  "vi": "Bạn đã yêu cầu AMV gửi email khi việc dài hoàn tất lúc bạn vắng mặt. Tắt trong Cài đặt, mục Tài khoản.",
+  "it": "Hai chiesto ad AMV un’email quando un lavoro lungo finisce mentre non ci sei. Puoi disattivarla in Impostazioni, sotto Account.",
+  "ko": "자리를 비운 동안 긴 작업이 끝나면 이메일로 알려 달라고 설정하셨습니다. 설정의 계정에서 끌 수 있습니다.",
+  "ta": "நீங்கள் இல்லாதபோது நீண்ட வேலை முடிந்தால் மின்னஞ்சல் அனுப்புமாறு AMV-யிடம் கேட்டீர்கள். அமைப்புகளில், கணக்கு பகுதியில் இதை நிறுத்தலாம்."
+ },
+ "done.footnote": {
+  "en": "Sent because you asked to be told.",
+  "es": "Enviado porque pediste que te avisáramos.",
+  "zh": "应你的要求发送。",
+  "hi": "आपके कहने पर भेजा गया।",
+  "ar": "أُرسلت لأنك طلبت إعلامك.",
+  "pt": "Enviado porque você pediu para ser avisado.",
+  "fr": "Envoyé parce que vous avez demandé à être prévenu.",
+  "de": "Gesendet, weil Sie benachrichtigt werden wollten.",
+  "ja": "お知らせの希望に基づいて送信しました。",
+  "ru": "Отправлено, потому что вы просили сообщить.",
+  "id": "Dikirim karena Anda minta diberi tahu.",
+  "bn": "আপনি জানাতে বলেছিলেন বলে পাঠানো হয়েছে।",
+  "ur": "آپ کے کہنے پر بھیجا گیا۔",
+  "tr": "Haber verilmesini istediğiniz için gönderildi.",
+  "vi": "Gửi vì bạn yêu cầu được báo.",
+  "it": "Inviata perché hai chiesto di essere avvisato.",
+  "ko": "알림을 요청하셔서 보냈습니다.",
+  "ta": "தெரிவிக்குமாறு கேட்டதால் அனுப்பப்பட்டது."
+ },
+ "task.subject": {
+  "en": "{who} assigned you a task: {what}",
+  "es": "{who} te asignó una tarea: {what}",
+  "zh": "{who} 给你分配了任务：{what}",
+  "hi": "{who} ने आपको एक काम सौंपा: {what}",
+  "ar": "أسند إليك {who} مهمة: {what}",
+  "pt": "{who} atribuiu uma tarefa a você: {what}",
+  "fr": "{who} vous a attribué une tâche : {what}",
+  "de": "{who} hat Ihnen eine Aufgabe zugewiesen: {what}",
+  "ja": "{who} さんがタスクを割り当てました：{what}",
+  "ru": "{who} назначает вам задачу: {what}",
+  "id": "{who} menugaskan Anda: {what}",
+  "bn": "{who} আপনাকে একটি কাজ দিয়েছেন: {what}",
+  "ur": "{who} نے آپ کو ایک کام سونپا: {what}",
+  "tr": "{who} size bir görev atadı: {what}",
+  "vi": "{who} giao cho bạn một nhiệm vụ: {what}",
+  "it": "{who} ti ha assegnato un’attività: {what}",
+  "ko": "{who} 님이 작업을 배정했습니다: {what}",
+  "ta": "{who} உங்களுக்கு ஒரு பணியை ஒதுக்கினார்: {what}"
+ },
+ "task.title": {
+  "en": "You’ve been assigned work",
+  "es": "Te han asignado una tarea",
+  "zh": "你有新任务",
+  "hi": "आपको काम सौंपा गया है",
+  "ar": "أُسندت إليك مهمة",
+  "pt": "Você recebeu uma tarefa",
+  "fr": "Une tâche vous a été attribuée",
+  "de": "Ihnen wurde eine Aufgabe zugewiesen",
+  "ja": "タスクが割り当てられました",
+  "ru": "Вам назначена задача",
+  "id": "Anda mendapat tugas",
+  "bn": "আপনাকে কাজ দেওয়া হয়েছে",
+  "ur": "آپ کو کام سونپا گیا ہے",
+  "tr": "Size bir görev atandı",
+  "vi": "Bạn được giao việc",
+  "it": "Ti è stata assegnata un’attività",
+  "ko": "작업이 배정되었습니다",
+  "ta": "உங்களுக்குப் பணி ஒதுக்கப்பட்டுள்ளது"
+ },
+ "task.line": {
+  "en": "From {who}, in the team {team} on AMV:",
+  "es": "De {who}, en el equipo {team} de AMV:",
+  "zh": "来自 AMV 团队“{team}”的 {who}：",
+  "hi": "AMV की टीम {team} में {who} की ओर से:",
+  "ar": "من {who}، في فريق {team} على AMV:",
+  "pt": "De {who}, na equipe {team} do AMV:",
+  "fr": "De {who}, dans l’équipe {team} sur AMV :",
+  "de": "Von {who}, im Team {team} bei AMV:",
+  "ja": "AMV のチーム「{team}」の {who} さんから：",
+  "ru": "От {who}, команда {team} в AMV:",
+  "id": "Dari {who}, di tim {team} di AMV:",
+  "bn": "AMV-এর {team} টিমের {who}-এর কাছ থেকে:",
+  "ur": "{who} کی طرف سے، AMV کی ٹیم {team} میں:",
+  "tr": "AMV’deki {team} ekibinden {who}:",
+  "vi": "Từ {who}, trong nhóm {team} trên AMV:",
+  "it": "Da {who}, nel team {team} su AMV:",
+  "ko": "AMV의 {team} 팀 {who} 님이 보냈습니다:",
+  "ta": "AMV-யில் {team} குழுவின் {who} இடமிருந்து:"
+ },
+ "task.high": {
+  "en": "High priority",
+  "es": "Prioridad alta",
+  "zh": "高优先级",
+  "hi": "उच्च प्राथमिकता",
+  "ar": "أولوية عالية",
+  "pt": "Prioridade alta",
+  "fr": "Priorité haute",
+  "de": "Hohe Priorität",
+  "ja": "優先度：高",
+  "ru": "Высокий приоритет",
+  "id": "Prioritas tinggi",
+  "bn": "উচ্চ অগ্রাধিকার",
+  "ur": "زیادہ ترجیح",
+  "tr": "Yüksek öncelik",
+  "vi": "Ưu tiên cao",
+  "it": "Priorità alta",
+  "ko": "높은 우선순위",
+  "ta": "அதிக முன்னுரிமை"
+ },
+ "task.low": {
+  "en": "Low priority",
+  "es": "Prioridad baja",
+  "zh": "低优先级",
+  "hi": "कम प्राथमिकता",
+  "ar": "أولوية منخفضة",
+  "pt": "Prioridade baixa",
+  "fr": "Priorité basse",
+  "de": "Niedrige Priorität",
+  "ja": "優先度：低",
+  "ru": "Низкий приоритет",
+  "id": "Prioritas rendah",
+  "bn": "কম অগ্রাধিকার",
+  "ur": "کم ترجیح",
+  "tr": "Düşük öncelik",
+  "vi": "Ưu tiên thấp",
+  "it": "Priorità bassa",
+  "ko": "낮은 우선순위",
+  "ta": "குறைந்த முன்னுரிமை"
+ },
+ "task.where": {
+  "en": "You can see, change and finish this task on the Team page in AMV.",
+  "es": "Puedes ver, cambiar y terminar esta tarea en la página Equipo de AMV.",
+  "zh": "你可以在 AMV 的“团队”页面查看、更改和完成此任务。",
+  "hi": "AMV के टीम पेज पर आप यह काम देख, बदल और पूरा कर सकते हैं।",
+  "ar": "يمكنك عرض هذه المهمة وتغييرها وإنهاؤها في صفحة الفريق في AMV.",
+  "pt": "Você pode ver, mudar e concluir esta tarefa na página Equipe do AMV.",
+  "fr": "Vous pouvez voir, modifier et terminer cette tâche sur la page Équipe d’AMV.",
+  "de": "Auf der Seite Team in AMV können Sie diese Aufgabe ansehen, ändern und abschließen.",
+  "ja": "AMV の「チーム」ページで、このタスクの確認、変更、完了ができます。",
+  "ru": "Посмотреть, изменить и завершить задачу можно на странице «Команда» в AMV.",
+  "id": "Anda bisa melihat, mengubah, dan menyelesaikan tugas ini di halaman Tim di AMV.",
+  "bn": "AMV-এর টিম পেজে আপনি এই কাজটি দেখতে, বদলাতে ও শেষ করতে পারেন।",
+  "ur": "AMV کے ٹیم صفحے پر آپ یہ کام دیکھ، بدل اور مکمل کر سکتے ہیں۔",
+  "tr": "Bu görevi AMV’deki Ekip sayfasında görebilir, değiştirebilir ve bitirebilirsiniz.",
+  "vi": "Bạn có thể xem, sửa và hoàn thành nhiệm vụ này ở trang Nhóm trong AMV.",
+  "it": "Puoi vedere, modificare e completare questa attività nella pagina Team di AMV.",
+  "ko": "AMV의 팀 페이지에서 이 작업을 보고, 바꾸고, 완료할 수 있습니다.",
+  "ta": "AMV-யின் குழு பக்கத்தில் இந்தப் பணியைப் பார்க்கலாம், மாற்றலாம், முடிக்கலாம்."
+ },
+ "task.footnote": {
+  "en": "You received this because you are a member of this team on AMV.",
+  "es": "Recibes este mensaje porque formas parte de este equipo en AMV.",
+  "zh": "你收到此邮件是因为你是 AMV 中该团队的成员。",
+  "hi": "आपको यह इसलिए मिला क्योंकि आप AMV पर इस टीम के सदस्य हैं।",
+  "ar": "وصلتك هذه الرسالة لأنك عضو في هذا الفريق على AMV.",
+  "pt": "Você recebeu isto porque faz parte desta equipe no AMV.",
+  "fr": "Vous recevez ce message parce que vous faites partie de cette équipe sur AMV.",
+  "de": "Sie erhalten diese Nachricht, weil Sie zu diesem Team bei AMV gehören.",
+  "ja": "AMV のこのチームのメンバーであるため、お送りしています。",
+  "ru": "Вы получили это письмо, потому что состоите в этой команде в AMV.",
+  "id": "Anda menerima ini karena Anda anggota tim ini di AMV.",
+  "bn": "আপনি AMV-তে এই টিমের সদস্য বলে এটি পেয়েছেন।",
+  "ur": "آپ کو یہ اس لیے ملا کہ آپ AMV پر اس ٹیم کے رکن ہیں۔",
+  "tr": "Bu iletiyi AMV’de bu ekibin üyesi olduğunuz için aldınız.",
+  "vi": "Bạn nhận được email này vì bạn là thành viên của nhóm này trên AMV.",
+  "it": "Ricevi questo messaggio perché fai parte di questo team su AMV.",
+  "ko": "AMV에서 이 팀의 구성원이기 때문에 이 메일을 받았습니다.",
+  "ta": "நீங்கள் AMV-யில் இந்தக் குழுவின் உறுப்பினர் என்பதால் இது உங்களுக்கு வந்தது."
  }
 };
 function _ew(lang, key, vars) {

@@ -669,6 +669,8 @@ async function autoUpdate(request, env){
     }
   }
   else return json({ error:'unknown action' }, 400);
+  /* Changed on a page in another language: what it writes from now on is in that one. */
+  if(items[i] && items[i].id === id && _langOk(body.lang)) items[i].lang = _langOk(body.lang);
 
   /* Under the lock, and the ITEM LIST only.
 
@@ -855,6 +857,7 @@ async function _enqueueApproval(env, email, item, out, o){
       preview: String(out||'').slice(0,4000),
     }),
     ...(o && o.resultId ? { fromResult: o.resultId } : {}),
+    ...(item.lang ? { lang: item.lang } : {}),
     startedAt: now, readyAt: now, autoApprove: false,
     /* WHO GETS IT, ON THE PATH THAT MATTERS MOST.
 

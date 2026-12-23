@@ -137,7 +137,7 @@ section('The letter says the one thing it is for, and asks for proof');
                              evidence: 'Your membership renews' }, ME);
   ok(/^Cancel my subscription - Netflix$/.test(d.subject), 'the subject says what it is', d.subject);
   ok(/USD 15\.99/.test(d.body), 'the amount is the one that was read, to the penny', d.body);
-  ok(/monthly/.test(d.body), 'and so is how often', d.body);
+  ok(/\(every month\)/.test(d.body), 'and so is how often', d.body);
   ok(/confirm in writing/i.test(d.body),
      'it asks for written confirmation - without it "I cancelled" is a belief, not a fact', d.body);
   ok(/date the last billing period ends/i.test(d.body),
@@ -152,13 +152,13 @@ section('What was not read is not claimed');
                              cadence: null, from: 'billing@acme.com' }, ME);
   ok(!/null|undefined|NaN/.test(d.body),
      'no unread figure leaks into the letter as a word', d.body);
-  ok(/the recurring charge/.test(d.body),
-     'it describes the charge in the terms it can stand behind', d.body);
+  ok(!/The charge:|The latest receipt:/.test(d.body),
+     'it has no line about a charge at all, rather than one it cannot stand behind', d.body);
   ok(!/\d+\.\d\d/.test(d.body), 'and states no amount at all rather than a plausible one', d.body);
 
   const c = W._cancelDraft({ merchant: 'Acme', amount: 9, currency: 'GBP',
                              cadence: null, from: 'billing@acme.com' }, ME);
-  ok(/GBP 9\.00/.test(c.body) && !/monthly|yearly|weekly/.test(c.body),
+  ok(/The charge: GBP 9\.00$/m.test(c.body) && !/every (week|month|three months|year)/.test(c.body),
      'an amount with no cadence is stated without inventing one', c.body);
 }
 

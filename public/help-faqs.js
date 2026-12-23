@@ -173,7 +173,7 @@ function _renderHelpViewReal(){
    leaves them out). Unreachable is said as unreachable - during a full
    outage that is the answer somebody opened this to find. */
 const _HC_PART = { chat: 'Chat and answers', signin: 'Sign-in and accounts', email: 'Email (codes and alerts)', payments: 'Payments', files: 'Files', data: 'Saved data' };
-const _HC_STATE = { working: 'Working', problem: 'Having problems', unchecked: 'Not checked recently' };
+const _HC_STATE = { working: 'Working normally', problem: 'Having problems', unchecked: 'Not checked recently' };
 async function _hcStatusLoad(){
   const box = document.getElementById('hc-status'); if(!box || !(window.AMV_API && AMV_API.base)) return;
   const say = (t) => { const p = box.querySelector('.hc-st-say'); if(p) p.textContent = t; };

@@ -1571,6 +1571,7 @@ const AMV_API = {
   async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); this.sendWays = Array.isArray(d.ways) ? d.ways : []; return d.approvals; },
   /* `via` is the account named on the button: a draft that goes out from the
      person's own Slack or mailbox says which (26a-send-as-you.js). */
+  async draftLetter(result,index){ return this._wrote('/api/approvals/letter',{result,index},'That letter could not be opened.'); },
   async actApproval(id,action,digest,via){ return this._wrote('/api/approvals/act',{id,action,digest,via:via||undefined}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
@@ -1758,7 +1759,7 @@ const AMV_API = {
   /* "Email me when AMV is done". {probe:true} only asks whether this AMV can
      send email; {ok} reports how the work ended. The server picks the address
      and the words - see notifyDone. */
-  async notifyDone(body){ const r=await this._fetch('/v1/notify/done',{method:'POST',body:JSON.stringify(body||{})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
+  async notifyDone(body){ const r=await this._fetch('/v1/notify/done',{method:'POST',body:JSON.stringify(Object.assign({ lang:_lang() }, body))}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
   async familyGet(){ const r=await this._fetch('/v1/family/get',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
   async familyLimits(child,limits){ const r=await this._fetch('/v1/family/limits',{method:'POST',body:JSON.stringify({child,limits})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
   async familyLeave(){ const r=await this._fetch('/v1/family/leave',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d; },
