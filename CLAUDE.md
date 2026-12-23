@@ -37,6 +37,10 @@ Companion docs (do not duplicate them here - read them):
   that is not backed yet is listed there as a gap, never presented as backed.
   Add the row in the same change that adds or reorders a list.
 - Usable on EVERY device. Hard to lose money.
+- **Design is for the computer until the owner says otherwise** (owner, Dec 23): the phone will get a
+  design of its own later - a different one, not the computer's screens at another size - so do not
+  spend time polishing how a phone looks. What a screen DOES (languages, new code, fixes) still reaches
+  the phone, and the phone suites keep passing.
 - Auto-push to `main` after each prompt (Stop hook + `.claude/auto-push-main.sh`). Standing, Dec 22:
   "I want all always pushed to main so I can always refresh" - a finished, checked piece goes to main
   the moment it is ready, without asking again.

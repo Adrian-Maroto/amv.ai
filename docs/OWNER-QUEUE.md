@@ -727,7 +727,16 @@ To be done when the work above is finished, in the owner's own order.
     Measured over 24 hours: the complete check ran on the machine the work is done on, an hour each time,
     and made everything beside it two to four times slower. It runs on ten GitHub machines now, about
     eight minutes, with the same tests and the same strictness; here only what touches the change is run.
-52. **Stop before the full audit** (the owner, Dec 22): finish what is on this list, then stop and say so.
+52. **Stop before the full audit** (the owner, Dec 22, again Dec 23): finish what is on this list, then stop
+    and say so. The owner runs the audit, AMV's work on it follows, and then the owner does what only they
+    can, the free things first.
+53. **A job's screen has no yellow** (the owner, Dec 23): "when you click on a job and you run it, some text is
+    yellow, on the computer especially. It doesn't look minimalistic, clean, simple, aesthetic, easy to use,
+    promising. I want it to look nice, sleek, clean."
+54. **LATER, not now: the phone gets a design of its own** (the owner, Dec 23): "a website on phone and a
+    website on computer are supposed to look completely different. They're not just changed because of the
+    dimensions." Until everything else is done and the owner says so, design work is for the computer only.
+    What is not design - the languages, new code, fixes - still reaches the phone.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
