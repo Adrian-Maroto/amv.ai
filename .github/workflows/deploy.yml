@@ -365,10 +365,26 @@ jobs:
           # carries its own security policy, the bridge is code people run on
           # their own computers, and the offline helper decides what is cached.
           # A rewrite of any of them in transit breaks it the same way.
+          #
+          # A line that dropped before the site answered is asked again, three
+          # times at most: on Dec 23 two of two hundred files were cut off on the
+          # way here and a good release was called a bad one. What the site
+          # ANSWERS is never asked again - a 404 one time in three is what one
+          # visitor in three gets - and the bytes are compared as strictly as ever.
+          fetched() {
+            local n rc
+            for n in 1 2 3; do
+              rc=0; curl -fsS --compressed --max-time 30 "$1" -o /tmp/live.bin || rc=$?
+              [ "$rc" = 0 ] && return 0
+              [ "$rc" = 22 ] && return 1
+              echo "$1: the connection dropped (curl $rc), asking again"; sleep 3
+            done
+            return 1
+          }
           bad=0
           while IFS= read -r f; do
             rel="${f#public/}"; [ "$rel" = "index.html" ] && url="$SITE/" || url="$SITE/$rel"
-            if ! curl -fsS --compressed --max-time 30 "$url" -o /tmp/live.bin; then
+            if ! fetched "$url"; then
               echo "::error::$url could not be fetched."; bad=1; continue
             fi
             if cmp -s "$f" /tmp/live.bin; then

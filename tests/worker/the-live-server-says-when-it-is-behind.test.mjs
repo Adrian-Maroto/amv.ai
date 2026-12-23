@@ -11,7 +11,7 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
-import { saySo } from '../../scripts/live-behind.mjs';
+import { saySo, lastOut } from '../../scripts/live-behind.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const now = Date.parse('2026-12-21T21:00:00Z'), day = 86400000;
@@ -37,6 +37,36 @@ section('Up to date, and not known');
   ok(/unknown/.test(none) && !/up to date/.test(none), 'GitHub out of reach is "unknown", never "up to date"', none);
   const never = saySo({ live: null, main, ahead: 0, tests: run('failure', 4) }, now);
   ok(/no successful deploy/.test(never) && /FAILED/.test(never), 'and a server that never deployed is not up to date either', never);
+}
+
+section('The server went out, and the look at the page after it failed (Dec 23)');
+{
+  const R = (id, conclusion, status = 'completed') => ({ id, status, conclusion, head_sha: 'sha-' + id, created_at: at(0) });
+  const asked = [], jobs = { 3: [{ name: 'worker', conclusion: 'success' }, { name: 'site', conclusion: 'failure' }], 5: [{ name: 'worker', conclusion: 'failure' }, { name: 'site', conclusion: 'skipped' }] };
+  const jobsOf = (id) => { asked.push(id); return jobs[id]; };
+  const out = lastOut([R(1, null, 'in_progress'), R(2, 'skipped'), R(3, 'failure'), R(4, 'success')], jobsOf);
+  ok(out.sha === 'sha-3' && out.page === false, 'a red deploy whose server job passed is what is live', out);
+  const older = lastOut([R(5, 'failure'), R(4, 'success')], jobsOf);
+  ok(older.sha === 'sha-4' && older.page === true, 'and one whose server job failed is not: the one before it is', older);
+  ok(lastOut([R(2, 'skipped'), R(5, 'failure')], jobsOf) === null && !asked.includes(2) && !asked.includes(4), 'nothing that never went out is called live, and only a red run is asked for its jobs', asked);
+  const s = saySo({ live: { ...out, sha: main.sha }, main, ahead: 0, tests: run('success') }, now);
+  ok(/up to date with main/.test(s) && /check of the PAGE after it failed/.test(s), 'and the sentence says both halves', s);
+}
+
+section('A dropped connection is asked again; an answer never is');
+{
+  /* The function as it stands in the workflow, run against a stand-in for curl. */
+  const yml = readFileSync(join(ROOT, '.github', 'workflows', 'deploy.yml'), 'utf8');
+  const fn = (yml.match(/^ {10}fetched\(\) \{[\s\S]*?^ {10}\}$/m) || [''])[0];
+  ok(fn && /if ! fetched "\$url"; then/.test(yml) && /if cmp -s "\$f" \/tmp\/live\.bin; then/.test(yml), 'the site check fetches through it, and still compares every byte');
+  const go = (codes) => {
+    const sh = `codes=(${codes.join(' ')}); asks=0; sleep() { :; }; curl() { local c=\${codes[$asks]:-0}; asks=$((asks+1)); return $c; }\n${fn}\nset -u; fetched https://x.test/a.js >/dev/null; echo "$? $asks"`;
+    return execFileSync('bash', ['-c', sh], { encoding: 'utf8' }).trim();
+  };
+  ok(go([0]) === '0 1', 'a file that arrives is asked for once', go([0]));
+  ok(go([56, 0]) === '0 2' && go([35, 28, 0]) === '0 3', 'one cut off on the way is asked for again', [go([56, 0]), go([35, 28, 0])]);
+  ok(go([56, 56, 56, 0]) === '1 3', 'three times, and then it is a failure', go([56, 56, 56, 0]));
+  ok(go([22, 0]) === '1 1', 'and a 404 or a 500 is an answer: never asked again', go([22, 0]));
 }
 
 section('Without GitHub it still ends well, and both hooks say it');

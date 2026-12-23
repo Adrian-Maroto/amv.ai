@@ -45,6 +45,10 @@ globalThis.fetch = async (url, init) => {
   const enc = new TextEncoder();
   const parts = sse.split('\n\n').filter(Boolean).map(p => p + '\n\n');
   const body = new ReadableStream({ async start(c) {
+    /* The first event a moment after the stream opens, as a real one is. Sent in the very
+       millisecond AMV began to count, the keep-alive came at ten seconds or at fifteen by
+       luck, and this suite was green or red with it (Dec 23). */
+    await new Promise(r => setTimeout(r, 40));
     c.enqueue(enc.encode(parts[0]));                        // message_start, then the engine thinks in silence
     await new Promise(r => setTimeout(r, silentMs));
     for (const p of parts.slice(1)) c.enqueue(enc.encode(p));

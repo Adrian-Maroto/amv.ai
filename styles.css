@@ -19031,3 +19031,13 @@ body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 
    Signing out starts AMV again (_freshPage, 03-sessions.js). Until the new page is here this one
    is covered by the same mark that opens it, so nothing of the account is seen or pressed. */
 #page-over{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--bg)}
+
+/* ══ LAYER A594 - THE PLAN LINE ENDS BEFORE THE ICONS ══ (Dec 23)
+   "Forfait gratuit · Passer à la version supérieure" ran under the two icons on a phone. The line
+   holds one row: when a language's words do not fit beside the icons, the plan's name gives way
+   (the row it falls on is above the one shown) and the way to a bigger plan stays whole. */
+@media (max-width:720px){
+  .cv-plan{max-width:calc(100% - 2*var(--sp-4) - 96px);height:48px;flex-wrap:wrap;align-content:flex-end;overflow:hidden}
+  .cv-plan-up{white-space:nowrap}
+  .cv-plan-up:focus-visible{outline-offset:-2px}
+}

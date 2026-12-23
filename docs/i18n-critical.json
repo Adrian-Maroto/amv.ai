@@ -1977,6 +1977,25 @@
    "ko": "cf142c00e2f2",
    "ta": "e365c930b16c"
   },
+  "Help me dispute a charge of [amount] from [merchant] on my card. Draft the message to my bank; do not send it.": {
+   "es": "99d909f19907",
+   "zh": "8e4ad3b686cd",
+   "hi": "c6776a239811",
+   "ar": "a473aff398f4",
+   "pt": "e90c371c6c31",
+   "fr": "a207beb6601c",
+   "de": "254a93adaa5d",
+   "ja": "4da3a7014a6b",
+   "ru": "a1c8e3304a0d",
+   "id": "dcb8e238ced8",
+   "bn": "73e14b665f77",
+   "ur": "6806ea532341",
+   "tr": "ccbf18b3f584",
+   "vi": "b0b5176af06a",
+   "it": "185cf694fe11",
+   "ko": "bb5e3c5543d9",
+   "ta": "60f7a0baba22"
+  },
   "Hide password": {
    "es": "20d93396e534",
    "zh": "dd1d07bd9ceb",
@@ -1996,6 +2015,25 @@
    "ko": "52dc26ff40f5",
    "ta": "c7eed18171d0"
   },
+  "How can I pay less interest on my [loan or credit card] in {c}? Explain my options step by step, from official sources.": {
+   "es": "ca7ff9845455",
+   "zh": "b2f0282544fc",
+   "hi": "3eae06c59f9c",
+   "ar": "72ae44b8dfd9",
+   "pt": "4b2005863c65",
+   "fr": "0c4ac0ac4ca1",
+   "de": "c6d5ffa9f3fd",
+   "ja": "6204f5ec9527",
+   "ru": "b857810eca95",
+   "id": "8fb855c1300e",
+   "bn": "35702f6888ad",
+   "ur": "4f7de473a3bb",
+   "tr": "b2d31bdc5884",
+   "vi": "bd6d65597441",
+   "it": "5f9169a6c8b6",
+   "ko": "bbabab07a6da",
+   "ta": "3f2e65fe6f96"
+  },
   "How do I cancel my subscription?": {
    "es": "98b23a9a422b",
    "zh": "1f2bf45b20c4",
@@ -2014,6 +2052,25 @@
    "it": "e79e979ee90e",
    "ko": "e4c34eabbf4a",
    "ta": "afe5e1137495"
+  },
+  "How do I get a refund or compensation in {c} for a [train or bus] ticket that was delayed or cancelled?": {
+   "es": "71994cd21fde",
+   "zh": "dfaa6b2b8799",
+   "hi": "f9c82c838303",
+   "ar": "6511202feb3b",
+   "pt": "4a8d89c4f947",
+   "fr": "44c12e5fb23f",
+   "de": "c3db0bf4ff65",
+   "ja": "626e3e5592dd",
+   "ru": "44d3309685cc",
+   "id": "6e1cbf899aa6",
+   "bn": "17694c7b977c",
+   "ur": "48b38b0a640d",
+   "tr": "16861129283f",
+   "vi": "e4712017e7cb",
+   "it": "721b939fa452",
+   "ko": "4a43fcb7b6ff",
+   "ta": "61554b965a0e"
   },
   "I agree that AMV will charge my payment method the amount above now and again every month until I cancel, under the Terms. I can cancel anytime in Settings.": {
    "es": "2cbe4b3ec89c",
@@ -2318,6 +2375,25 @@
    "it": "14a4fed5e921",
    "ko": "c615fc3476e2",
    "ta": "63362aa16358"
+  },
+  "My [airline] flight was delayed or cancelled. What refund or compensation am I owed, and how do I claim it?": {
+   "es": "45c00f472a8b",
+   "zh": "a5cfa4d41d8c",
+   "hi": "3c3a1d9e8ec2",
+   "ar": "3d6e7b4e4c28",
+   "pt": "d84e1e2febd1",
+   "fr": "849f22e2d249",
+   "de": "43362b81e6c9",
+   "ja": "021397d585e8",
+   "ru": "aeb872bd468e",
+   "id": "8cf254cba178",
+   "bn": "6babee3d0b18",
+   "ur": "ca7fc7cec879",
+   "tr": "8277f288ae9d",
+   "vi": "dda7c4628e72",
+   "it": "0e968c321b6e",
+   "ko": "3ca3d29bd3c6",
+   "ta": "3b74e80f02d1"
   },
   "New password": {
    "es": "79bfcd9afe95",
