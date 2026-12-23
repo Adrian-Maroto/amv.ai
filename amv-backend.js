@@ -33241,10 +33241,14 @@ function _stopAwareStream(source, env, email, reqId, ctx) {
     },
   });
   let lastSent = Date.now();
+  /* Looked at every half of it, and sent at the look nearest to it. Asked for the
+     whole of it, a look two milliseconds early said "not yet" and the browser heard
+     nothing for half as long again (Dec 23). */
+  const look = Math.max(1000, Math.floor(AI_KEEPALIVE_MS / 2));
   const beat = setInterval(() => {
-    if (state.clientGone || Date.now() - lastSent < AI_KEEPALIVE_MS) return;
+    if (state.clientGone || Date.now() - lastSent < AI_KEEPALIVE_MS - look / 2) return;
     try { ctrl.enqueue(_KEEPALIVE); lastSent = Date.now(); } catch (e) { state.clientGone = true; }
-  }, Math.max(1000, Math.floor(AI_KEEPALIVE_MS / 2)));
+  }, look);
   const pump = (async () => {
     try {
       for (;;) {

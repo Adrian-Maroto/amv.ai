@@ -4570,13 +4570,17 @@ function fitChatComposer(el){
   try{
     const cib = el.id === 'mta' && el.closest('#cib');
     if(cib){
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 22;
-      /* Measured against the box's own one-line height, kept while it is
-         empty: comparing the full height (padding included) with 1.6 lines
-         called a single letter "two lines", and the box jumped taller on the
-         first keystroke (owner, Dec 10). */
-      if(!el.value || !el._oneLine) el._oneLine = el._oneLine || need;
-      const tall = !!el.value && (need > el._oneLine + lh * 0.5 || /\n/.test(el.value) || cib.classList.contains('cib-tall'));
+      const cs = getComputedStyle(el), px = (v) => parseFloat(v) || 0, lh = px(cs.lineHeight) || 22;
+      /* Measured against one line of this box: a line and the padding around
+         it, or the least the box may be. Comparing the full height with 1.6
+         lines called a single letter "two lines", and the box jumped taller on
+         the first keystroke (owner, Dec 10). Worked out rather than remembered
+         from the first look: a box filled before it was ever seen empty - a
+         ready-made task, a question brought from another screen - took its own
+         fourteen lines for one, and on a phone stood them in a thin column
+         between the buttons (Dec 23). */
+      const one = Math.max(px(cs.minHeight), lh + px(cs.paddingTop) + px(cs.paddingBottom));
+      const tall = !!el.value && (need > one + lh * 0.5 || /\n/.test(el.value) || cib.classList.contains('cib-tall'));
       if(tall !== cib.classList.contains('cib-tall')){ cib.classList.toggle('cib-tall', tall); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight || need, max) + 'px'; }
     }
   }catch(e){}

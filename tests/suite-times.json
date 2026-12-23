@@ -240,6 +240,7 @@
 "e2e/a-team-roster-shows-who-was-invited.test.mjs": 3.9,
 "e2e/a-template-is-a-copy-a-shared-project-is-one.test.mjs": 2.8,
 "e2e/a-temporary-chat-leaves-nothing.test.mjs": 3.5,
+"e2e/a-text-put-in-the-box-has-its-whole-width.test.mjs": 22.0,
 "e2e/a-theme-switch-redraws-the-pieces.test.mjs": 3.2,
 "e2e/a-thumbs-down-asks-what-went-wrong.test.mjs": 2.7,
 "e2e/a-token-box-is-not-a-login.test.mjs": 0.1,
