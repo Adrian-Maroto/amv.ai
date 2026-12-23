@@ -857,6 +857,8 @@ const AMV_API = {
   async _fetch(path, opts, _retried){
     /* This page is over (_freshPage, 03-sessions.js): nothing more goes out in the name of whoever it was. */
     if(this._over) throw _abortError();
+    /* Where the token is kept on the device (no renewal cookie), its tabs share that too. */
+    if(this.token && this._anothers({ token:this.token })) throw _abortError();
     /* NO SERVER IS NOT A SUCCESS (customer test 79, Dec 20): with no server
        address the request went to the page's own host, which answers with a
        page - so a caller reading r.ok said "Telegram connected" for a token

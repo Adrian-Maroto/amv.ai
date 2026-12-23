@@ -857,6 +857,8 @@ const AMV_API = {
   async _fetch(path, opts, _retried){
     /* This page is over (_freshPage, 03-sessions.js): nothing more goes out in the name of whoever it was. */
     if(this._over) throw _abortError();
+    /* Where the token is kept on the device (no renewal cookie), its tabs share that too. */
+    if(this.token && this._anothers({ token:this.token })) throw _abortError();
     /* NO SERVER IS NOT A SUCCESS (customer test 79, Dec 20): with no server
        address the request went to the page's own host, which answers with a
        page - so a caller reading r.ok said "Telegram connected" for a token
@@ -8005,7 +8007,7 @@ function _pageIsAnothers(now){
   if(AMV_API._over) return;
   try{ AMV_API.abortAll(); }catch(e){}
   _keepUnsaved();
-  if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom(now));
+  if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom({ email:now.email, name:now.name || (findAccount(now.email) || {}).name }));
   if(_freshPage()) return;
   _raw.user = null; _wipeAccountState(); S.tab = 'chat'; _ensureConv(); _addressHome(); goApp();
 }
