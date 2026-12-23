@@ -17,10 +17,11 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const env = makeEnv(), L = await bootLive({ env, sameSite: true }), A = L.page, home = A.url().split('#')[0];
 const PW = 'A-real-Passw0rd!', SECRET = 'what the doctor said about my knee';
 const inStore = (who) => [...env.AMV_KV._map].filter(([k]) => k.includes(who)).map(([, v]) => String(v)).join('\n');
-const form = (p, mode, email, name) => p.evaluate(async ([mode, email, name, pw]) => { openAuth(mode); await __amvAuthOpen();
+/* A page that has just started again has its first words before it has its code. */
+const form = (p, mode, email, name) => p.waitForFunction(() => typeof openAuth === 'function').then(() => p.evaluate(async ([mode, email, name, pw]) => { openAuth(mode); await __amvAuthOpen();
   const t = (s, v) => { const e = document.querySelector(s); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } };
   const b = [...document.querySelectorAll('#auth-bg button, #auth-bg a')].find(b => /password instead/i.test(b.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, 200));
-  t('#a-name', name); t('#a-email', email); t('#a-pass', pw); document.getElementById('auth-submit').click(); }, [mode, email, name, PW]);
+  t('#a-name', name); t('#a-email', email); t('#a-pass', pw); document.getElementById('auth-submit').click(); }, [mode, email, name, PW]));
 const signIn = async (p, mode, email, name) => { await form(p, mode, email, name); await p.waitForFunction((e) => S.user && S.user.email === e && !!AMV_API.token && !AMV_API._over, email, { timeout: 15000 }); };
 const tab = async () => { const p = await L.context.newPage(); p.on('pageerror', e => L.errors.push(e.message)); await p.goto(home, { waitUntil: 'load' }); await p.waitForFunction(() => typeof goApp === 'function' && !!document.querySelector('#vc > *')); await p.waitForTimeout(500); return p; };
 const who = (p) => p.evaluate(() => (S.user && S.user.email) || '');

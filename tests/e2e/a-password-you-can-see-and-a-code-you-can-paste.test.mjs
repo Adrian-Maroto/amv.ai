@@ -21,6 +21,8 @@ section('Show the password, then send it hidden');
 {
   await page.evaluate(() => openAuth('login'));
   await page.waitForSelector('#a-pass', { timeout: 10000 });
+  /* Measured once the window stands still: while it opens it is drawn a little smaller than it is. */
+  await page.evaluate(() => Promise.all(document.getElementById('auth-bg').getAnimations({ subtree: true }).filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
   const r0 = await page.evaluate(() => {
     const b = document.querySelector('.pw-eye[data-darg="a-pass"]'); const box = b && b.getBoundingClientRect();
     return { b: !!b, w: box && box.width, h: box && box.height, label: b && b.getAttribute('aria-label'), pressed: b && b.getAttribute('aria-pressed'),
