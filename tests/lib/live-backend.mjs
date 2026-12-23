@@ -23,7 +23,7 @@
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LAUNCH, BROWSER, ENGINE, armGeom, forEngine } from './harness.mjs';
+import { LAUNCH, BROWSER, ENGINE, armGeom, fetchedAhead, forEngine, threw } from './harness.mjs';
 import { createServer } from 'http';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -288,7 +288,7 @@ export async function bootLive(opts = {}) {
      page made went to the real network (or, through /api, to the static
      server's 404) and no sign-up could ever complete. */
   const page = await context.newPage();
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', threw(errors));
 
   await page.goto(`http://localhost:${port}`, { waitUntil: 'load' });
   /* CI has twice lost a live suite's page to a navigation in the middle of a
@@ -302,6 +302,7 @@ export async function bootLive(opts = {}) {
      too - with the frame's address it is leaving. */
   page.on('request', (r) => { try { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) console.error('[navigating] ' + r.url() + ' (from ' + page.url() + ')'); } catch (e) {} });
   await page.waitForTimeout(700);
+  await fetchedAhead(page);
   /* The cookie banner covers the sign-up button on a narrow viewport, and
      every case here is about somebody getting to that button. */
   await page.evaluate(() => {
@@ -341,6 +342,7 @@ export async function bootLive(opts = {}) {
       const p2 = await c2.newPage();
       await p2.goto(`http://localhost:${port}`, { waitUntil: 'load' });
       await p2.waitForTimeout(600);
+      await fetchedAhead(p2);
       await p2.evaluate(() => {
         try { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); } catch (e) {}
       });

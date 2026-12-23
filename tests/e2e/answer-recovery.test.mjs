@@ -48,7 +48,7 @@ const sentId = await page.evaluate(async () => {
   (_TURNS.clear(), S.busy = false); newChat();
   window.fetch = async (u, o) => {
     if (String(u).includes('/v1/resume')) return { ok: true, status: 200, headers: new Headers(), json: async () => ({ ok: false }) };
-    seen = (o && o.headers && o.headers['X-AMV-Request-Id']) || null;
+    if (/\/v1\/messages/.test(String(u))) seen = (o && o.headers && o.headers['X-AMV-Request-Id']) || null;   // the turn's own request, not one the page makes meanwhile
     return { ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }),
       body: new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(
         'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"partial"}}\n\n')); } }) };

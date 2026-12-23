@@ -118,7 +118,7 @@ const pre = await page.evaluate(async () => {
   const real = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
   let called = 0;
-  window.fetch = async () => { called++; throw new TypeError('Failed to fetch'); };
+  window.fetch = async (u) => { if (/\/v1\/(messages|resume)/.test(String(u))) called++; throw new TypeError('Failed to fetch'); };   // the question itself; what the page asks for by itself is not this
   (_TURNS.clear(), S.busy = false); newChat();
   document.getElementById('mta').value = 'offline question';
   sendMsg();

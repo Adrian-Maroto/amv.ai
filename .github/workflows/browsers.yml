@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Run only suites whose name contains this (empty = all)'
+        description: 'Run only suites whose name contains this, or one of these with commas between them (empty = all)'
         required: false
         default: ''
 

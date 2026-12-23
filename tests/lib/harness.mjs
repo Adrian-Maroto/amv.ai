@@ -39,6 +39,9 @@ function providedChromium() {
    Firefox lane (scripts/browser-lane.mjs, .github/workflows/browsers.yml)
    runs the same suites through Safari's and Firefox's engines. */
 export const ENGINE = ['chromium', 'webkit', 'firefox'].includes(process.env.AMV_BROWSER) ? process.env.AMV_BROWSER : 'chromium';
+/* The name a download is offered under. The Linux build of Safari's engine the nightly runs writes every space in
+   it as "_" (since a version of December); the name AMV gave is the one with spaces, and that is what is asked about. */
+export const savedAs = (dl) => ENGINE === 'webkit' ? dl.suggestedFilename().replace(/_/g, ' ') : dl.suggestedFilename();
 export const BROWSER = playwright[ENGINE];
 export const chromium = playwright.chromium;
 /* The page's policy says upgrade-insecure-requests, which is right for a site
@@ -276,6 +279,25 @@ export async function armConfirm(pageOrContext) {
   });
 }
 
+/* What the page threw. Safari's engine reports a request that was refused, or that nobody answered, as an error of the
+   page as well ("... due to access control checks."): that is the server a suite left out, not something AMV did. */
+export const threw = (errors) => (e) => { if (ENGINE !== 'webkit' || !/due to access control checks\.?$/.test(e.message)) errors.push(e.message); };
+/* SAFARI HAS NO IDLE CALLBACK, so what Chromium has fetched ahead by the time a suite starts (_idleFetch,
+   _crewPrefetch) is asked for a second and a half after the page there. Seven suites were reported as Safari
+   failing, every night for a week, for asking about a screen in that second and a half (Dec 23). Both harnesses
+   wait for it here, in an engine without one and in no other. */
+export async function fetchedAhead(page) {
+  if (ENGINE === 'chromium') return;
+  await page.evaluate(async () => {
+    if (typeof window.requestIdleCallback === 'function' || typeof _LAZY === 'undefined') return;
+    const nap = (ms) => new Promise(r => setTimeout(r, ms));
+    await nap(1600);
+    for (let had = -1, i = 0; i < 20 && had !== Object.keys(_LAZY).length; i++) {
+      had = Object.keys(_LAZY).length;
+      await Promise.race([Promise.all(Object.values(_LAZY)), nap(4000)]); await nap(120);
+    }
+  }).catch(() => {});
+}
 export async function armGeom(pageOrContext) {
   /* In the WebKit and Firefox lanes, what the browser itself said - a refused
      script, a blocked request - is printed, because those engines report
@@ -353,7 +375,7 @@ export async function bootApp(opts = {}) {
   });
 
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', threw(errors));
 
   await armGeom(page);
 
@@ -382,9 +404,6 @@ export async function bootApp(opts = {}) {
      handler for it runs once at boot and cannot be reached any other way. */
   await page.goto(url + (opts.query || ''), { waitUntil: 'load' });
   await page.waitForTimeout(600);
-  /* Safari has no idle callback, so the code Chromium has fetched by now (_idleFetch) comes a second and a
-     half after the page there. A suite asks what the page does, not what it does before it has arrived. */
-  if (ENGINE !== 'chromium') await page.waitForFunction(() => !!window._wsNew, null, { timeout: 8000 }).catch(() => {});
 
   await page.evaluate((o) => {
     localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true }));
@@ -406,6 +425,7 @@ export async function bootApp(opts = {}) {
     await page.evaluate(() => typeof _lazyLoad === 'function'
       ? _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function') : null).catch(() => {});
   }
+  if (!opts.beforeLoad) await fetchedAhead(page);
 
   return {
     page, browser, errors,

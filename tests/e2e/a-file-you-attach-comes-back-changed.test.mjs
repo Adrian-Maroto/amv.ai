@@ -19,6 +19,7 @@
      the wrong place changes nothing at all;
    - a second change builds on the first. */
 import { bootLive, makeEnv, makeOutbound } from '../lib/live-backend.mjs';
+import { savedAs } from '../lib/harness.mjs';
 import { zip } from '../lib/office-fixtures.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
@@ -172,7 +173,7 @@ async function download() {
   const btn = page.locator('[data-dact="amvOfficeSave"]').last();
   if (!realDownloads++) {
     const [d] = await Promise.all([page.waitForEvent('download', { timeout: 40000 }), btn.click({ timeout: 20000 })]);
-    const got = { name: d.suggestedFilename(), buf: readFileSync(await d.path()) };
+    const got = { name: savedAs(d), buf: readFileSync(await d.path()) };
     for (let i = 0; i < 20; i++) { await page.waitForTimeout(250); try { await page.evaluate(() => 1); break; } catch (e) {} }
     await page.waitForTimeout(1500);
     return got;

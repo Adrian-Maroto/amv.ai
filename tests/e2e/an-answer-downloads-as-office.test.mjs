@@ -12,7 +12,7 @@
    independent Office libraries; that found a missing default paragraph style
    that this suite now pins.) The exporter is not in the page - it is fetched
    on the first press - so that is checked too, including a failed fetch. */
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, savedAs } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { crc32 } from 'zlib';
 import { readFileSync } from 'fs';
@@ -75,7 +75,7 @@ const download = async (idx, kind) => {
   await exportOf(idx);
   await page.waitForSelector(`.ctxm [data-exp="${kind}"]`, { timeout: 8000 });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click(`.ctxm [data-exp="${kind}"]`)]);
-  return { name: dl.suggestedFilename(), buf: readFileSync(await dl.path()) };
+  return { name: savedAs(dl), buf: readFileSync(await dl.path()) };
 };
 const readBack = (buf, name) => page.evaluate(async ([b64, n]) => {
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));

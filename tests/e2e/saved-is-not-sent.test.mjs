@@ -53,7 +53,8 @@ async function sendFeedback({ supportEmail = '', server = null }) {
     if (server) {
       AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'tok';
       window.fetch = async (u, o) => {
-        postedTo = String(u); postedBody = String((o && o.body) || '');
+        /* The report's own request, wherever it went: the page asks for its usage and its engines meanwhile. */
+        if (/The thing broke/.test(String((o && o.body) || ''))) { postedTo = String(u); postedBody = String(o.body); }
         return { ok: server.status < 400, status: server.status, headers: new Headers(),
                  json: async () => server.body };
       };
