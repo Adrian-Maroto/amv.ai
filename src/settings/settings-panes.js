@@ -590,8 +590,8 @@ function _renderSetPaneInner0(only, into){
     const themeNow=_themePref();
     const thBtn=(id,label,svg)=>'<button class="fs-opt'+(themeNow===id?' on':'')+'" role="radio" aria-checked="'+(themeNow===id)+'" data-theme-opt="'+id+'"><span class="fs-pv" aria-hidden="true">'+svg+'</span><span class="fs-lbl">'+escH(T(label))+'</span></button>';
     const SVG_ATTR=' width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
-    const curFs=parseInt(loadStr('amv_fs')||'14',10)||14;
-    const fsBtn=(px,label)=>'<button class="fs-opt'+(curFs===px?' on':'')+'" data-fs="'+px+'"><span class="fs-pv" style="font-size:'+(px+1)+'px">Aa</span><span class="fs-lbl">'+label+'</span></button>';
+    const curFs=_fsNow();
+    const fsBtn=(px,label)=>'<button class="fs-opt'+(curFs===px?' on':'')+'" role="radio" aria-checked="'+(curFs===px)+'" data-fs="'+px+'"><span class="fs-pv" aria-hidden="true" style="font-size:'+(px+1)+'px">Aa</span><span class="fs-lbl">'+escH(T(label))+'</span></button>';
     pane.innerHTML=
       '<h2 class="set-title">Appearance</h2>'+
       '<div class="set-sub">Customize how AMV.AI looks and feels. Changes apply instantly across the whole app.</div>'+
@@ -617,7 +617,7 @@ function _renderSetPaneInner0(only, into){
       '</div>'+
       '<div class="ss2"><h3>Font size</h3>'+
         '<div class="opt-desc" style="margin-bottom:14px">Scales the text everywhere so it\u2019s comfortable for you.</div>'+
-        '<div class="fs-row">'+fsBtn(13,'Small')+fsBtn(14,'Default')+fsBtn(16,'Large')+fsBtn(18,'Largest')+'</div>'+
+        '<div class="fs-row" role="radiogroup" aria-label="'+escH(T('Font size'))+'">'+_fsSizes().map(x=>fsBtn(x[0],x[1])).join('')+'</div>'+
       '</div>'+
       '<div class="ss2"><h3>Motion</h3>'+
         '<div class="br2"><div><div class="opt-name">Reduce animation</div><div class="opt-desc">Minimize motion in streaming responses and interface elements.</div></div>'+
@@ -1121,12 +1121,7 @@ function _renderSetPaneInner0(only, into){
   }
 }
 function setFontSize(px){
-  // The app uses fixed px sizes throughout, so a root font-size change alone
-  // does nothing. Scale the whole interface proportionally with `zoom`
-  // (text + spacing), which is what visibly changes the size for the user.
-  const scale = px/14;                 // 14 = default
-  _applyZoom(scale);
-  saveStr('amv_fs', px);
+  saveStr('amv_fs', px); _applyFontSize();
   try{ if(S.tab==='settings' && S.settingsPane==='appearance') renderSetPane(); }catch(e){}
 }
 
@@ -2829,7 +2824,7 @@ function _founderDashHTML(d){
   const sp=d.spend||{}, us=d.users||{}, rev=d.revenue||{}, mg=d.margin||{};
   const byPlan=us.byPlan||{};
   const spendPct=Math.min(100, sp.pctOfCap||0);
-  const spendColor = spendPct>=90?'#e06464':(spendPct>=70?'#cfa851':'var(--accent)');
+  const spendColor = spendPct>=90?'var(--red)':'var(--accent)';
   const rows=(d.topSpenders||[]).slice(0,12).map(u=>
     '<div class="fd-row"><span class="fd-row-email">'+_esc(u.email)+'</span><span class="fd-row-plan">'+u.plan+'</span><span class="fd-row-cost">'+money(u.monthCostUSD)+'</span></div>').join('')
     || '<div class="fd-row"><span style="color:var(--mu)">No usage yet.</span></div>';

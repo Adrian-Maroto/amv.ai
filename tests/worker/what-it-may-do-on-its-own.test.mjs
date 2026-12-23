@@ -303,7 +303,9 @@ section('A run that failed leaves a trace');
   const r = await results(env);
   ok(r.length === 1, 'the failure is in the record', r.length);
   ok(r[0].kind === 'failed' && r[0].outcome === 'failed', 'marked as a failure', r[0].kind);
-  ok(/unreachable/i.test(r[0].out), 'with the actual reason', String(r[0].out).slice(0, 90));
+  ok(/the connection to the engine failed/i.test(r[0].out), 'with the actual reason, in words', String(r[0].out).slice(0, 90));
+  const kept = (await W.DB.get(env, 'auto', USER)).items[0];
+  ok(/unreachable/i.test(kept.lastError || ''), 'and the exact line stays on the job for whoever looks into it', kept.lastError);
 }
 
 section('And the record says what each run cost');

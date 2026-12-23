@@ -2181,34 +2181,38 @@ function _lazyLoad(file, here){
 function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="sr-only">' + escH(T('Loading\u2026')) + '</span><div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
 /* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
    "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
-function _waitSpin(){ return '<span class="wait" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
-/* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
-   line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
-   the line is over in under half a second - unless the screen still has something on its way, and
-   then it holds near the end until that is here. While the page is empty the mark is drawn instead
-   (#vc-load), so the first screen of a visit has no line. Reduced motion: it stands still, and only
-   while something is really on its way. */
-/* Never while the app starts: it draws its first screen more than once (the address is read when
-   everything is here), and those draws are nobody's press. Set at the end of the bundle. */
-let _secBarFrom = Infinity;
-function _secBar(id){
-  const b = $(id || 'vc-bar'), host = b && b.parentElement; if(!b || !b.animate || performance.now() < _secBarFrom) return;
-  const n = b._n = (b._n || 0) + 1, t0 = performance.now(), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
-  const waits = () => [...host.querySelectorAll('[aria-busy="true"],.skel,.lz-wait,.wait')].some(e => e.getClientRects().length);
-  let run = null;
-  b.getAnimations().forEach(a => a.cancel()); b.classList.remove('on');
-  if(!still) run = b.animate([{ transform:'scaleX(0)', opacity:1 }, { transform:'scaleX(.88)', opacity:1 }], { duration:8000, easing:'cubic-bezier(.04,.86,.16,1)', fill:'forwards' });
-  const look = () => {
-    if(n !== b._n) return;
-    const age = performance.now() - t0;
-    if((age < 260 && !still) || (age < 20000 && waits())){ if(still) b.classList.add('on'); setTimeout(look, 90); return; }
-    b.classList.remove('on'); if(!run) return;
-    const at = getComputedStyle(b).transform; run.cancel();
-    b.animate([{ transform:at, opacity:1 }, { transform:'scaleX(1)', opacity:1, offset:.6 }, { transform:'scaleX(1)', opacity:0 }], { duration:340, easing:'ease-out' });
-  };
-  setTimeout(look, 90);
+function _waitSpin(){ return '<span class="wait-spin" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
+/* THE GHOST OF A SCREEN (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab";
+   Dec 23, of the mark and the blue line that said so: "I mean like the ghost things ... like the
+   whole screen"). Quiet blocks where the screen's title, box and rows will be, on the first screen of
+   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed;
+   what a screen is still fetching has rows of its own (_waitRows). The shape for a refresh is chosen
+   before the app is here, by the first lines of index.html, from what is left there (`amv_gh`). */
+let _ghostFrom = Infinity;   // set at the end of the bundle: AMV draws its first screen more than once
+function _ghostShape(t){
+  if(t === 'chat') return ((getCurConv() || {}).msgs || []).length ? 'talk' : 'home';
+  return /^(crew|extensions|integrations|script|studio|build|dev|lab|plans|upgrade|market)$/.test(t) ? 'cards' : 'rows';
 }
-try{ window._secBar = _secBar; window._waitSpin = _waitSpin; }catch(e){}
+function _ghHTML(){ return '<div class="gh" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>'; }
+function _ghostRun(g, hold){
+  if(!g || !g.animate) return;
+  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on');
+  const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), all = hold + (still ? 0 : 160);
+  const run = g.animate([{ opacity:1 }, { opacity:1, offset:still ? 1 : hold / all }].concat(still ? [] : [{ opacity:0 }]), { duration:all });
+  run.onfinish = () => g.classList.remove('on');
+}
+function _ghost(t){
+  if(performance.now() < _ghostFrom) return;
+  document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), 260);
+}
+/* The first screen is here: its ghost is seen for a third of a second in all, never a flash of it. */
+function _ghostFirst(){
+  const g = $('vc-load'), land = $('app'); _ghostFrom = performance.now() + 900;
+  window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('amv_gh', _ghostShape(S.tab)); }catch(e){} });
+  if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
+  const p = performance.getEntriesByType('paint')[0]; _ghostRun(g, Math.max(0, 340 - (performance.now() - (p ? p.startTime : performance.now()))));
+}
+try{ window._ghost = _ghost; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
@@ -2402,6 +2406,9 @@ function _focusSoon(find, ms){
 var _sessionEndedAsk = false;
 function _dismissOvr(){
   const ended = _sessionEndedAsk && !!document.getElementById('auth-bg');
+  /* A step of connecting what a job needs, put aside by the person on Crew itself: they went
+     nowhere, so there is nothing to come back to and the job does not open itself again (Dec 23). */
+  if(S.tab==='crew' && document.querySelector('#ovr .cwc')) _cwResumeJob('');
   closeOvr();
   if(ended) setTimeout(()=>{ try{ _sessionEndedSettle(); }catch(e){ try{ console.error('AMV: could not settle an ended sign-in', e); }catch(_){} } }, 0);
 }
@@ -7544,7 +7551,7 @@ function setTab(t){
     }
   }catch(e){}
   renderView();
-  if(t !== 'settings') _secBar();
+  if(t !== 'settings') _ghost(t);
   try{ _mountMobilePaneToggle(t); }catch(e){}
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
@@ -7994,7 +8001,7 @@ function _freshPage(say, after){
   if(AMV_API._over) return true;
   if(navigator.onLine === false && !(navigator.serviceWorker && navigator.serviceWorker.controller)) return false;
   AMV_API._over = true;
-  /* The mark, as on any opening of AMV, over everything until then. */
+  /* The ghost of a screen, as on any opening of AMV, over everything until then. */
   try{
     const m = document.getElementById('vc-load').cloneNode(true); m.id = 'page-over';
     for(const el of document.body.children) el.inert = true;
@@ -15021,7 +15028,7 @@ function _renderSbUsage(){
     el.style.display='';
     el.innerHTML=
       '<div class="sb-usage-top"><span>'+escH(m.label)+'</span><span class="sb-usage-pct">'+m.pct+'%</span></div>'+
-      '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':near?'var(--gold)':'var(--accent)')+'"></div></div>'+
+      '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':'var(--accent)')+'"></div></div>'+
       '<div class="sb-usage-reset">'+escH(_usageResetWords(m.at))+'</div>'+
       (near&&plan!=='ultra'&&!_planVia() ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
     const up=el.querySelector('[data-sb-upgrade]');
@@ -15036,7 +15043,7 @@ function _renderSbUsage(){
   el.style.display='';
   el.innerHTML=
     '<div class="sb-usage-top"><span>'+(full?'Usage full':near?'Usage running low':'Usage')+'</span><span class="sb-usage-pct">'+pct+'%</span></div>'+
-    '<div class="sb-usage-bar"><div class="sb-usage-fill" style="width:'+pct+'%;background:'+(full?'#e06464':near?'#cfa851':'var(--accent)')+'"></div></div>'+
+    '<div class="sb-usage-bar"><div class="sb-usage-fill" style="width:'+pct+'%;background:'+(full?'var(--red)':'var(--accent)')+'"></div></div>'+
     (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">Upgrade for more</button>'
       : '<div class="sb-usage-reset">Resets in '+escH(AMVUsage.resetLabel())+'</div>');
   const up=el.querySelector('[data-sb-upgrade]');
@@ -22390,6 +22397,11 @@ function cwResumeIfAny(){
   const id = _cwResumeJob();
   if(!id) return false;
   _cwResumeJob('');
+  /* NEVER OVER SOMETHING BEGUN SINCE (Dec 23). It opened itself 400 ms after Crew did and took the
+     rest of a sentence being typed in the box: "summa" went to its Close button, and the space
+     after it pressed it. */
+  const at = document.activeElement;
+  if((at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) || document.querySelector('#ovr.on > *')) return false;
   /* Back to the job's own panel (Nov 22, the owner: "AMV opens a thing saying
      this job will do this and needs this; connect, and then click Run"). The
      panel now shows what was connected, ticked, and Run where Connect was -
@@ -22468,8 +22480,8 @@ function cwNeeds(jobId){
   r.classList.add('on');
 
   const back = () => { try{ cwPeek(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } };
-  onBackdrop($('cwn-bg'), () => { try{ closeOvr(); }catch(e){} });
-  on($('cwn-x'), 'click', () => { try{ closeOvr(); }catch(e){} });
+  onBackdrop($('cwn-bg'), _dismissOvr);
+  on($('cwn-x'), 'click', _dismissOvr);
   on($('cwn-back'), 'click', back);
   on($('cwn-on'), 'click', () => { try{ closeOvr(); cwToggle(j.id); }catch(e){} });
 
@@ -22615,8 +22627,8 @@ function _cwConnectSheet(o){
     '</div></div>';
   r.classList.add('on');
   const close=()=>{ try{ closeOvr(); }catch(e){} };
-  on($('cwc-x'),'click',close);
-  onBackdrop($('cwc-bg'),close);
+  on($('cwc-x'),'click',_dismissOvr);
+  onBackdrop($('cwc-bg'),_dismissOvr);
   on($('cwk-back'),'click',o.back);
   r.querySelectorAll('[data-cwk]').forEach(b=>on(b,'click',async()=>{
     const w=ways[+b.dataset.cwk]; if(!w) return;
@@ -22672,7 +22684,8 @@ async function cwConnectResume(){
   _cwQuietOn = true;
   try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
   const now = (_cwJobs()||[]).find(x=>x.id===j.id);
-  if(now && now.on) _cwConnectedMoment(now, want.cap);
+  /* The trip is over: the job is on, and does not open itself the next time Crew does. */
+  if(now && now.on){ _cwResumeJob(''); _cwConnectedMoment(now, want.cap); }
 }
 try{ window.cwConnectResume=cwConnectResume; }catch(e){}
 /* THE CONNECTED MOMENT (owner, Dec 9: make the "connected" moment look great).
@@ -26027,7 +26040,7 @@ async function cwReject(id){
    every caller gets the real one from then on. */
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
-  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" role="status" aria-live="polite">'+escH(T('Loading your Crew\u2026'))+'</div></div></div>';
+  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
   const mine=renderCrewView;
   Promise.all([_loadCrewData(), _loadCrewView()]).then(([data, view])=>{
     if(S.tab!=='crew' && S.tab!=='extensions') return;
@@ -31404,7 +31417,6 @@ function renderSettingsView(){
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'+
         '<span class="set-close-w">'+escH(T('Close'))+'</span>'+
       '</button>'+
-      '<div class="vc-bar" id="set-bar" aria-hidden="true"></div>'+
       '<div class="settings-nav">'+
         pickerHtml+
         '<div class="set-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
@@ -31412,7 +31424,7 @@ function renderSettingsView(){
         '</div>'+
         '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">'+escH(_tf('No settings match \u201c{0}\u201d',q))+'</div>':'')+'</div>'+
       '</div>'+
-      '<div class="settings-content"><div class="set-pane" id="set-pane"></div></div>'+
+      '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
     '</div>';
   vc.querySelectorAll('.sn-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -32043,7 +32055,7 @@ function renderSetPane(){
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ const bar = $('set-bar'); if(bar && bar._seen) _secBar('set-bar'); if(bar) bar._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, 220); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).
@@ -32342,7 +32354,7 @@ function _applyZoom(scale){
     el.style.width='';
   });
   const root=document.documentElement;
-  if(!scale || Math.abs(scale-1) < 0.001){
+  if(!scale){
     root.style.removeProperty('--fs-scale');
     root.classList.remove('fs-scaled');
   } else {
@@ -32350,13 +32362,15 @@ function _applyZoom(scale){
     root.classList.add('fs-scaled');
   }
 }
-/* THE TEXT SIZE CHOSEN IN APPEARANCE, scaling the whole interface from the
-   stylesheet's own 14. Applied every time: it returned early at 14, so
-   choosing Default after a larger size left the larger scale on screen until
-   a reload. Reading text is larger by default without any of this (Build 23
-   audit B23-16, LAYER A470): what changes for everyone is what they read,
-   not the size of every control. */
-function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'14',10)||14; _applyZoom(px/14); }
+/* THE TEXT SIZE CHOSEN IN APPEARANCE. What is stored is the size of the control text, and it is
+   the same size it always was. The NAMES moved (owner, Dec 23: "I feel like large should be the
+   normal one, and then small, which is the normal right now"): a computer starts at 16, which is
+   what the sheet draws with nothing stored (--fs-base, LAYER A597), so nobody who had chosen a size
+   sees another one. A phone keeps the start it had until it has a design of its own. */
+const _FS_BIG=()=>!window.matchMedia||matchMedia('(min-width:721px)').matches;
+function _fsSizes(){ return _FS_BIG() ? [[13,'Extra small'],[14,'Small'],[16,'Default'],[18,'Large']] : [[13,'Small'],[14,'Default'],[16,'Large'],[18,'Largest']]; }
+function _fsNow(){ const px=parseInt(loadStr('amv_fs'),10); return px>=10&&px<=24 ? px : _FS_BIG() ? 16 : 14; }
+function _applyFontSize(){ const px=parseInt(loadStr('amv_fs'),10); _applyZoom(px>=10&&px<=24 ? px/14 : 0); }
 /* THERE WERE THREE LISTS OF KEYBOARD SHORTCUTS AND NO TWO AGREED.
 
    This one was hand-written and wrong in two ways that matter. It said
@@ -34349,7 +34363,7 @@ function _appScroller(el){
    colour everywhere, and a column of them is not a column of grey letters. */
 function _appMarkHTML(name){
   const n=String(name||'?').trim(); let h=0; for(let i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))>>>0;
-  return '<span class="int-mono" aria-hidden="true" style="--mono-h:'+(h%360)+'">'+escH(n.charAt(0).toUpperCase())+'</span>';
+  return '<span class="int-mono" aria-hidden="true" style="--mono-h:'+(x => x < 25 ? x : x + 50)(h % 310)+'">'+escH(n.charAt(0).toUpperCase())+'</span>';
 }
 /* Which apps this account asked to hear about. Written only after the server
    said it recorded the request, so "On the list" is never a guess. */
@@ -35391,7 +35405,7 @@ async function openMailConnect(preset, back){
   if(!_MAILP){
     r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card">'+_waitRows(4)+'</div>');
     r.classList.add('on');
-    on($('ml-x'),'click',close);
+    on($('ml-x'),'click',_dismissOvr);
   }
   const cat = await _mailLoadProviders();
   if(!cat || !cat.providers){
@@ -35399,10 +35413,10 @@ async function openMailConnect(preset, back){
       '<div class="cwk-acts ml-foot">'+(back?'<button class="btn bs" id="ml-cancel" type="button">\u2190 '+escH(T('Back'))+'</button>':'')+
         '<button class="btn bp" id="ml-retry" type="button">'+escH(T('Try again'))+'</button></div>');
     r.classList.add('on');
-    on($('ml-x'),'click',close);
+    on($('ml-x'),'click',_dismissOvr);
     on($('ml-cancel'),'click',leave);
     on($('ml-retry'),'click',()=>{ openMailConnect(preset, back); });
-    onBackdrop($('ml-bg'),close);
+    onBackdrop($('ml-bg'),_dismissOvr);
     return;
   }
   const byCountry={};
@@ -35462,8 +35476,8 @@ async function openMailConnect(preset, back){
   /* Guarded so a click INSIDE the dialog does not close it, without using
      stopPropagation - which would kill the delegated handlers on every button
      in here (LESSONS #5). */
-  onBackdrop($('ml-bg'),close);
-  on($('ml-x'),'click',close);
+  onBackdrop($('ml-bg'),_dismissOvr);
+  on($('ml-x'),'click',_dismissOvr);
   on($('ml-cancel'),'click',leave);
   on($('ml-go'),'click',async()=>{
     const btn=$('ml-go'), err=$('ml-err');
@@ -42813,7 +42827,7 @@ function openBankLink(jobId){
       +(j?'<div class="cwk-acts"><button class="btn bs" id="bank-back" type="button">\u2190 '+escH(T('Back to the job'))+'</button></div>':'')
     +'</div></div></div>';
   r.classList.add('on');
-  const close=()=>{ _bankForJob=''; closeOvr(); };
+  const close=()=>{ _bankForJob=''; _dismissOvr(); };
   onBackdrop($('bank-bg'), close);
   on($('bank-x'),'click',close);
   on($('bank-back'),'click',()=>{ const id=_bankForJob; _bankForJob=''; try{ cwPeek(id); }catch(e){ closeOvr(); } });
@@ -50324,10 +50338,10 @@ try {
    know whether it may honour the address bar immediately or has to wait one
    turn of the event loop for it. */
 try{ window._BUNDLE_READY = true; }catch(e){}
-_secBarFrom = performance.now() + 900;   /* _secBar, 01-core.js */
 /* The bundle is whole: draw the screen the address asked for now, in the same
    task as the first render, so the one before it is never painted. */
 try{ if(typeof _applyBootTab === 'function') _applyBootTab(); }catch(e){ try{ console.error('AMV: the addressed screen could not be opened', e); }catch(_){} }
+_ghostFirst();   /* 01-core.js */
 /* ============================================================
    EMAIL ME WHEN AMV IS DONE
    ============================================================

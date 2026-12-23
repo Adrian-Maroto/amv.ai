@@ -200,16 +200,20 @@ The only script that runs before anything is drawn. Three jobs:
 The comments lived inline until 2026-10; they were moved here because every
 visitor downloaded them, and the page sits against its weight ceiling.
 
-## Shell note 12 - The mark, while the page is empty
+## Shell note 12 - The ghost of the screen on its way
 
-`#vc-load` holds AMV's mark in the middle of the page, breathing, and `#vc-bar` is the thin
-line that runs when another screen opens (`_secBar`, 01-core.js). Both are ordinary markup
-painted with the shell, so there is something to see before the app's code has arrived.
+`#vc-load` holds quiet blocks where the screen's title, box and rows will be, and `#hist` a few
+bars where the names of the recent chats will be. Both are ordinary markup painted with the
+shell, so a refresh looks like the page coming back before the app's code has arrived. Which
+shape is drawn (`data-gh` on `<html>`: home, talk, cards or rows) is chosen by the first script
+of the page: the screen this tab was on (`sessionStorage`, written as the page is left), or the
+one the address names.
 
-The mark needs no script to come or go: the sheet draws it while `#vc` is empty and hides it
-the moment anything is in there (`#vc:not(:empty) + #vc-load`). So it can never be left
-standing over a screen, and it comes back by itself if the page is ever empty again. If the
-app's code cannot be fetched, the notice that says so takes its place.
+The first ghost needs no script to come or go: the sheet draws it while `#vc` is empty and hides
+it the moment anything is in there (`#vc:not(:empty) + #vc-load:not(.on)`). So it can never be
+left standing over a screen. When another screen is opened the same blocks are laid over it for a
+quarter of a second (`_ghost`, 01-core.js); the screen is drawn under them first and can be
+pressed. If the app's code cannot be fetched, the notice that says so takes its place.
 
 ## Shell note 13 - The words for a reader that runs no scripts
 

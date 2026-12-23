@@ -16724,7 +16724,7 @@ function _autoClaimCheck(text, env, email, lang) {
 function _runWhy(why) {
   const w = String(why || '');
   return /model error\s+(429|529)|rate limit|overloaded/i.test(w) ? 'busy'
-    : /model error\s+(5\d\d)|fetch failed|network|socket|ECONN|timed out|timeout/i.test(w) ? 'net'
+    : /model error\s+(5\d\d)|fetch failed|network|socket|ECONN|unreachable|could not (reach|connect)|timed out|timeout|aborted/i.test(w) ? 'net'
     : /model error\s+(401|403)|not configured|no key|unauthor/i.test(w) ? 'key'
     : /allowance|ceiling|cap|budget/i.test(w) ? 'budget'
     : /model error\s+4\d\d|refus|blocked|policy/i.test(w) ? 'refused' : 'other';

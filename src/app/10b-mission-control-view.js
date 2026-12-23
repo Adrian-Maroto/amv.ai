@@ -1455,7 +1455,7 @@ async function cwReject(id){
    every caller gets the real one from then on. */
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
-  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" role="status" aria-live="polite">'+escH(T('Loading your Crew\u2026'))+'</div></div></div>';
+  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
   const mine=renderCrewView;
   Promise.all([_loadCrewData(), _loadCrewView()]).then(([data, view])=>{
     if(S.tab!=='crew' && S.tab!=='extensions') return;
