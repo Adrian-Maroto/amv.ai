@@ -650,8 +650,13 @@ payments are off on the live site.
     that is connected, each named, and no sign-in can reach another company.
 35. **(Done Dec 22.) Reconnect reconnects.** It added a second sign-in and the jobs went on using
     the dead one. It replaces it now, with everything the old one was allowed to do.
-36. **Next in Crew:** a letter that cancels a subscription is still handed to your mail app. It
-    could go out the same way as a job's draft: from your own mailbox, at your press.
+36. **(Done Dec 23.) A letter that cancels a subscription goes from your own mailbox.** One press opens
+    the whole letter, who it goes to and which mailbox it is from; one more sends it, once. It is in
+    the language you use AMV in, you can change it first, and afterwards it says when it went and to
+    whom. Nothing is ever sent without that press. Without a mailbox that can send, the mail app and
+    the copy are still there. The emails a job sends, "AMV is done" and a task a teammate gives you are
+    in your language too, and Crew is called Crew in every language: in eleven of them it had the same
+    name as the Team page.
 37. **(Done Dec 22.) Arabic, Urdu, Hebrew and Persian read the right way round.** Lists had lost
     their numbers off the edge, table columns touched, a close button sat on a title, menus opened
     away from their buttons, and a sentence in Arabic on an English screen had its full stop at the
