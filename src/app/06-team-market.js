@@ -46,8 +46,8 @@ const AMVTeam = {
      first one above" to a team that HAS tasks is how two people end up doing
      the same piece of work. */
   async tasks(){ const r=await AMV_API._fetch('/team/tasks',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.tasks)) throw this._no(d, T('The team\u2019s tasks could not be loaded.')); return d; },
-  async taskCreate(title,assignee,notes,priority){ const r=await AMV_API._fetch('/team/task/create',{method:'POST',body:JSON.stringify({title,assignee,notes,priority})}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
-  async taskUpdate(id,patch){ const r=await AMV_API._fetch('/team/task/update',{method:'POST',body:JSON.stringify(Object.assign({id},patch))}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
+  async taskCreate(title,assignee,notes,priority){ const r=await AMV_API._fetch('/team/task/create',{method:'POST',body:JSON.stringify({title,assignee,notes,priority,lang:_lang()})}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
+  async taskUpdate(id,patch){ const r=await AMV_API._fetch('/team/task/update',{method:'POST',body:JSON.stringify(Object.assign({id,lang:_lang()},patch))}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
   // ── Shared library: push a project/prompt into the team's shared data ──
   async share(kind, item){
     const r=await AMV_API._fetch('/team/share',{method:'POST',body:JSON.stringify({kind,item})});

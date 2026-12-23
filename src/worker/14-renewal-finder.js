@@ -502,37 +502,23 @@ function _offerFor(rec, item){
    It asks for two things the person actually needs and would forget to ask
    for: written confirmation, and the date billing stops. Without those, "I
    cancelled it" is a belief rather than a fact. */
-const CANCEL_BODY_MAX = 1200;
-function _cancelDraft(sub, accountEmail){
-  const s = sub || {};
-  const merchant = String(s.merchant || 'your service').slice(0, 60);
+const CANCEL_BODY_MAX = 1600;
+function _cancelDraft(sub, accountEmail, lang){
+  const s = sub || {}, w = (k, v) => _ew(lang || 'en', 'letter.' + k, v);
+  const merchant = String(s.merchant || String(s.from || '').split('@')[1] || '').slice(0, 60);
+  /* What is claimed is only what was read. No amount and no cadence means the
+     letter has no line about a charge, rather than one describing it in terms
+     nobody verified. Each line is a whole sentence of its own: glued from
+     pieces it could only ever have been said in English. */
   const money = (s.amount !== null && s.amount !== undefined && s.currency)
     ? (s.currency + ' ' + Number(s.amount).toFixed(2)) : '';
-  const every = s.cadence ? (' ' + s.cadence) : '';
-  /* What is claimed is only what was read. No amount and no cadence means the
-     letter simply does not mention them, rather than describing a charge in
-     terms nobody verified. */
-  const charge = money
-    ? ('the' + every + ' charge of ' + money)
-    : (s.cadence ? ('the' + every + ' charge') : 'the recurring charge');
-
-  const lines = [
-    'Hello,',
-    '',
-    'Please cancel my subscription and stop ' + charge + ' on this account'
-      + (s.evidence ? ' (most recently: "' + String(s.evidence).slice(0, 120) + '")' : '') + '.',
-    '',
-    'Please confirm in writing that it is cancelled, and tell me the date the '
-      + 'last billing period ends so I know when charges stop.',
-    '',
-    'If this address is not the right one for cancellations, please forward '
-      + 'this or tell me where to send it.',
-    '',
-    'Thank you,',
-    String(accountEmail || ''),
-  ];
+  const every = /^(weekly|monthly|quarterly|yearly)$/.test(String(s.cadence || '')) ? w(s.cadence) : '';
+  const charge = money && every ? money + ' (' + every + ')' : money || every;
+  const read = [charge ? w('charge', { c: charge }) : '', s.evidence ? w('receipt', { r: String(s.evidence).slice(0, 120) }) : ''].filter(Boolean);
+  const lines = [w('hello'), '', w('ask', { m: merchant })].concat(read.length ? [''].concat(read) : [],
+    ['', w('confirm'), '', w('elsewhere'), '', w('thanks'), String(accountEmail || '')]);
   return {
-    subject: ('Cancel my subscription - ' + merchant).slice(0, 160),
+    subject: w('subject', { m: merchant }).slice(0, 160),
     body: lines.join('\n').slice(0, CANCEL_BODY_MAX),
     to: String(s.from || ''),
     merchant,

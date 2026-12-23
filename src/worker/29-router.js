@@ -1169,6 +1169,7 @@ async function _route(request, env, ctx) {
     case '/api/approvals':       return crewApprovals(request, env);
     case '/api/approvals/act':   return crewApprovalAct(request, env);
     case '/api/approvals/edit':  return crewApprovalEdit(request, env);
+    case '/api/approvals/letter': return crewLetter(request, env);
     case '/api/handoff':         return request.method === 'POST' ? handoffCreate(request, env) : handoffList(request, env);
     case '/api/handoff/act':     return handoffAct(request, env);
     case '/api/handoff/item':    return handoffItemGet(request, env);

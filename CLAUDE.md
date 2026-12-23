@@ -344,6 +344,11 @@ Companion docs (do not duplicate them here - read them):
   "not sent". A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
   only for something the person can actually give. The permission question
   (consent.js) reads the same object the action will send. LESSONS 751-765.
+- **A letter a run wrote is a draft at a press** (`crewLetter`, 26a-send-as-you.js, `/api/approvals/letter`):
+  the page names the run and the letter's number, never its words or its address, and it goes out like any
+  approved draft - from the person's own mailbox, once. A job stores the language it was made in (`lang`,
+  added by `_autoApi`); what it emails and the letters it writes use `EMAIL_WORDS` (76-email-words.js, `_ew`).
+  LESSONS 786.
 - **A page belongs to one account** (`_freshPage`, `_pageIsAnothers`, `_pageTaken`, 03-sessions.js).
   Signing out ends the page and a new one starts; so does a sign-out or somebody else's sign-in in any
   other tab, a renewal that answers for somebody else (`_anothers`, 01-core.js) and signing in as somebody

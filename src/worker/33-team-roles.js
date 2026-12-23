@@ -1073,7 +1073,7 @@ async function teamTaskCreate(request, env){
   const team = await _teamOf(env, user.email);
   if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
-  const { title, assignee, notes, priority } = await request.json().catch(()=>({}));
+  const { title, assignee, notes, priority, lang } = await request.json().catch(()=>({}));
   if(!title || !String(title).trim()) return json({ error:'title required' }, 400);
   // assignee, if given, must be a real member of this team
   const asg = (assignee||'').toLowerCase().trim();
@@ -1119,13 +1119,15 @@ async function teamTaskCreate(request, env){
                   code: 'task_limit' }, 429);
   }
   await _teamAudit(env, team, user.email, 'task_created', { target: asg || '(unassigned)', title: task.title });
-  if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, task);
+  if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, task, _emailLang(request, lang));
   return json({ ok:true, task, tasks });
 }
 
 /* Email a teammate when work lands on them (no-op if email isn't configured,
    never throws - notification must not break the assignment). */
-async function _notifyAssignee(env, team, assigner, assigneeEmail, task) {
+/* In the language of the page it was given on: whose the reader's is, nothing here knows, and a team
+   mostly shares one. */
+async function _notifyAssignee(env, team, assigner, assigneeEmail, task, lang) {
   try {
     const appUrl = (env.APP_URL || '').replace(/\/$/, '');
     await sendTaskAssignedEmail(env, assigneeEmail, {
@@ -1133,7 +1135,7 @@ async function _notifyAssignee(env, team, assigner, assigneeEmail, task) {
       taskTitle: task.title,
       priority: task.priority,
       teamName: team.name,
-      appUrl: appUrl ? appUrl + '?tab=team' : '',
+      appUrl: appUrl ? appUrl + '?tab=team' : '', lang,
     });
   } catch (e) { /* email failure must not affect the operation */ }
 }
@@ -1144,7 +1146,7 @@ async function teamTaskUpdate(request, env){
   const team = await _teamOf(env, user.email);
   if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
-  const { id, status, assignee, del } = await request.json().catch(()=>({}));
+  const { id, status, assignee, del, lang } = await request.json().catch(()=>({}));
   const tasks = await _teamTasks(env, team.id);
   const i = tasks.findIndex(t=>t.id===id);
   if(i<0) return _teamNoRes('task_gone');
@@ -1182,7 +1184,7 @@ async function teamTaskUpdate(request, env){
     /* The same for reassigning. */
     if(asg && _role(team, asg) === 'viewer') return json({ error:'A viewer cannot work on tasks. Give it to a member, or change their role first.', code:'assignee_viewer' }, 400);
     await _teamAudit(env, team, user.email, 'task_reassigned', { target: asg||'(unassigned)', title: tasks[i].title });
-    if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, tasks[i]);
+    if (asg && asg !== user.email) await _notifyAssignee(env, team, user, asg, tasks[i], _emailLang(request, lang));
   }
   /* Applied inside the lock, to the task as it is at that moment. The
      permission checks above are decided from the copy read beforehand, which is

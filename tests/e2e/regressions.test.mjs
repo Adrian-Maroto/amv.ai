@@ -562,8 +562,11 @@ await new Promise(r => setTimeout(r, 300));
 await page.evaluate(() => { if (window.__stubbedFetch) window.fetch = window.__stubbedFetch; });
 const ar = await page.evaluate(() => {
   const dir = document.documentElement.dir;
-  const navArabic = [...document.querySelectorAll('.snb[data-tab]')].filter(b => /[\u0600-\u06FF]/.test(b.textContent)).length;
-  return { dir, navArabic };
+  /* Crew is a name, the same in every language, like AMV (Dec 23): it once said "Team" in
+     eleven of them, which is the name of another page. Everything else in the bar is a word. */
+  const bar = [...document.querySelectorAll('.snb[data-tab]')], word = b => b.dataset.tab !== 'crew';
+  const navArabic = bar.filter(b => word(b) && /[\u0600-\u06FF]/.test(b.textContent)).length;
+  return { dir, navArabic, words: bar.filter(word).length, crew: (bar.find(b => !word(b)) || {}).textContent || '' };
 });
 ok(ar.dir === 'rtl', 'Arabic sets right-to-left layout', ar.dir);
 /* Four nav entries now, not seven: Studio, Dev and Lab became sections of one
@@ -571,8 +574,9 @@ ok(ar.dir === 'rtl', 'Arabic sets right-to-left layout', ar.dir);
    tracks the nav rather than being a fixed floor that outlives it. */
 const navCount = await page.evaluate(() => document.querySelectorAll('.snb[data-tab]').length);
 ok(navCount >= 4, 'there is a nav to translate', navCount);
-ok(ar.navArabic === navCount,
-   'every sidebar nav entry is translated to Arabic', { translated: ar.navArabic, of: navCount });
+ok(ar.navArabic === ar.words && ar.words === navCount - 1,
+  'every sidebar nav entry is translated to Arabic', { translated: ar.navArabic, of: ar.words, all: navCount });
+ok(ar.crew.trim() === 'Crew', 'and Crew keeps its name', ar.crew);
 
 await page.evaluate(() => { _setLanguage('en'); });
 await new Promise(r => setTimeout(r, 200));

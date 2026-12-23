@@ -273,7 +273,7 @@ async function crewApprovalAct(request, env){
            this function is being fixed for, one layer down. */
         const how = {};
         const wentOut = await _autoEmailResult(env, user.email,
-          { kind:'task', detail: item.title, notify:'email' },
+          { kind:'task', detail: item.title, notify:'email', lang: _langOk(item.lang) },
           (item.result && item.result.body) || item.preview || '', how);
         /* NO CLEAR ANSWER IS NOT "NOTHING WAS SENT" (release case T035). The
            provider may have taken it before the answer was lost, and the
