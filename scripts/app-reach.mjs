@@ -18,12 +18,18 @@
    in a browser; across apps that do the same job it is a fair comparison,
    which is the only comparison the page makes - within one topic.
 
-   Writes data/app-reach.json, published as app-reach.json and read when the
-   Integrations screen opens: { source, month, apps: [name...], g: codes,
+   THE BETTER OF THE TWO LATEST LISTS (Dec 23). The report leaves a site out of a
+   month now and then: in November 2026 Canva fell from the top thousand worldwide
+   to the top half million, and out of seventy-nine countries, in one month. That
+   is a hole in the report, not people leaving. So each app takes its better band
+   of the two latest months, worldwide and in each country.
+
+   Writes data/app-reach.json, read by scripts/connections.mjs when the order of
+   Connections is made: { source, month, apps: [name...], g: codes,
    c: {CC: codes} }, where codes has one character per app in `apps` order -
    its bucket, 1 for the top 1,000 to 7 for the top 1,000,000, 0 for not in
    the list (or no website).
-   Run: node scripts/app-reach.mjs   (about 900MB downloaded; a few minutes) */
+   Run: the app-reach workflow, or node scripts/app-reach.mjs (about 1.8GB downloaded; a few minutes) */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'fs';
 import { gunzipSync } from 'zlib';
 import { join, dirname } from 'path';
@@ -70,8 +76,13 @@ const appsFor = (h) => { const out = (exact.get(h) || []).slice(); let d = h;
   return out; };
 
 async function list(path) {
+  const a = await month(path, 0), b = a && await month(path, a.back + 1);
+  if (a && b) for (const [app, r] of Object.entries(b.best)) if (!(a.best[app] <= r)) a.best[app] = r;
+  return a;
+}
+async function month(path, from) {
   const now = new Date();
-  for (let back = 0; back < 6; back++) {
+  for (let back = from; back < from + 6; back++) {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
     const ym = d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0');
     let r, buf = null;
@@ -92,7 +103,7 @@ async function list(path) {
       h = h.replace(/^www\./, '');
       for (const a of appsFor(h)) if (!(best[a] <= rank)) best[a] = rank;
     }
-    return { ym, best };
+    return { ym, best, back };
   }
   return null;
 }
@@ -110,7 +121,7 @@ if (process.argv[2] === '--compact') {
   console.log('compacted'); process.exit(0);
 }
 const countries = readdirSync(join(ROOT, 'data/countries')).filter(f => /^[A-Z]{2}\.json$/.test(f)).map(f => f.slice(0, 2)).sort();
-const out = { source: 'Chrome UX Report rank buckets (zakird/crux-top-lists), by each app’s own website', month: '', g: {}, c: {} };
+const out = { source: 'Chrome UX Report rank buckets (zakird/crux-top-lists), by each app’s own website, the better of the two latest months', month: '', g: {}, c: {} };
 const g = await list('global');
 if (!g) { console.error('the worldwide list could not be read'); process.exit(1); }
 out.month = g.ym; out.g = g.best;

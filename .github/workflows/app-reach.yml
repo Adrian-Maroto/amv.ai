@@ -3,10 +3,10 @@
 # order is reviewed like code. Reads public lists; logs in to nothing.
 name: app-reach
 on:
-  # When the list of the apps' own websites changes on a working branch; by hand for a new month.
+  # When the list of the apps' own websites or the way of measuring changes on a working branch; by hand for a new month.
   push:
     branches: ['claude/**']
-    paths: ['scripts/app-sites.mjs']
+    paths: ['scripts/app-sites.mjs', 'scripts/app-reach.mjs']
   workflow_dispatch:
 permissions:
   contents: write
