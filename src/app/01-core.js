@@ -2380,6 +2380,20 @@ function _initOverlayFocus(){
   }catch(e){}
 }
 
+/* THE CURSOR STAYS WHERE THE PERSON PUT IT (Dec 23). A window puts the cursor in its first field a
+   moment after it opens. On a busy phone that moment can come late - after somebody has pressed
+   into another field and begun to type, and the rest of their words went into the first one: a
+   letter's text ended up in its title. So a field of the same window that already has the cursor
+   keeps it. `find` is asked when the moment comes. */
+function _focusSoon(find, ms){
+  setTimeout(()=>{
+    const el=find(), cur=document.activeElement; if(!el||el===cur) return;
+    const box=el.closest('#ovr,[role="dialog"]');
+    if(cur&&box&&box.contains(cur)&&(cur.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(cur.tagName))) return;
+    el.focus();
+  }, ms==null?30:ms);
+}
+
 /* Set while "Sign in to continue" is the question on screen - see
    _askToSignInAgain. The PERSON closing that question without signing in is
    an answer; code closing it on the way to something else is not. So this is

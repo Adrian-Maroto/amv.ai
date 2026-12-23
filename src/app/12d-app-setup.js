@@ -154,7 +154,7 @@ function openFeedback(kind){
   const fbClose=()=>{ closeOvr(); if(opener && opener.isConnected){ try{ opener.focus(); }catch(e){} } };
   onBackdrop($('fb-bg'), fbClose);
   on($('fb-bg'),'keydown',(e)=>{ if(e.key==='Escape'){ e.preventDefault(); fbClose(); } });
-  setTimeout(()=>{ try{ $('fb-text').focus(); }catch(e){} },0);
+  _focusSoon(()=>$('fb-text'),0);
   let curKind=kind;
   ovr.querySelectorAll('[data-fbk]').forEach(b=>on(b,'click',()=>{ curKind=b.dataset.fbk; ovr.querySelectorAll('.fb-type').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }));
   on($('fb-cancel'),'click',fbClose);

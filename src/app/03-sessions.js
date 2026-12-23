@@ -1251,7 +1251,7 @@ function _renderForgot(){
     const go=()=>_forgotSend();
     on($('fp-send'),'click',go);
     on($('fp-email'),'keydown',e=>{ if(e.key==='Enter') go(); });
-    setTimeout(()=>$('fp-email')?.focus(),60);
+    _focusSoon(()=>$('fp-email'),60);
   }
   if(step===2){
     const go=()=>_forgotVerify();
@@ -1270,7 +1270,7 @@ function _renderForgot(){
     const go=()=>_forgotSave();
     on($('fp-save'),'click',go);
     on($('fp-pw2'),'keydown',e=>{ if(e.key==='Enter') go(); });
-    setTimeout(()=>$('fp-pw')?.focus(),60);
+    _focusSoon(()=>$('fp-pw'),60);
   }
 }
 
