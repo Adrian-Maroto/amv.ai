@@ -1888,6 +1888,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
   if(await _autoQuarantined(env, email)) return { scanned: 0, ran: 0, failed: 0, quarantined: true };
   /* What a run writes is in the language the person reads AMV in now. */
   for(const it of (rec.items || [])){ const L = it && _jobLang(rec, it); if(L) it.lang = L; }
+  /* Each job as this run found it, so that what is written back is what the run changed (see the end). */
+  const found = new Map((rec.items || []).map(i => [i && i.id, AUTO_CARRY_KEYS.map(k => JSON.stringify(i && i[k]))]));
   let scanned = 0, ran = 0, failed = 0, platformStop = false;
   let changed = false;
   /* Held until the results this account produced are durable. See the end of
@@ -2049,7 +2051,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
        past, so it goes at a reasonable hour instead of the moment the window
        closes for every job at once. Nothing is lost: this is a deferral, and
        the row says so rather than going quiet. */
-    if(_quietNow(rec && rec.quiet, now)){
+    if(_quietNow(rec && rec.quiet, now) && !(+item.nowAt > 0 && +item.nowAt === +item.next)){   // one they pressed for themselves is not held
       item.next = _quietEndsAt(rec.quiet, now);
       /* `heldUntil`, NOT `lastError`. The screen prefixes lastError with
          "Last run:", and a held job did not have a run - describing a
@@ -2468,7 +2470,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            to email: the row went green while the numbers behind it came from
            a read that did not work. The send below writes to this field only
            when it has something true to put there. */
-        mails.push({ item, out });
+        mails.push({ item, out, id: resultId });
       }
     }catch(e){
       if(e && e.__quiet){ item.next = _autoNextAfter(item, now, 'ran'); changed = true; continue; }
@@ -2550,7 +2552,10 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const why = mails.length > 1
         ? 'The results are here in AMV. The one email carrying them could not be delivered.'
         : 'The result is here in AMV. The email could not be delivered.';
-      for(const m of mails) m.item.lastError = why;
+      for(const m of mails){ m.item.lastError = why;
+        /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
+        const r = m.id && rec.results.find(x => x && x.id === m.id);
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ detail: String(m.item.detail || ''), waiting: false }); } }
     }
     changed = true;
   }
@@ -2575,8 +2580,12 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const item of (fresh.items||[])){
         const after = ran.get(item.id);
         if(!after) continue;
-        for(const k of AUTO_CARRY_KEYS) item[k] = after[k];
+        /* Only what the run changed. All of it was copied, so a job given another time while a different
+           one was running went back to the old time (Dec 23). */
+        const was = found.get(item.id) || [];
+        AUTO_CARRY_KEYS.forEach((k, n) => { if(JSON.stringify(after[k]) !== was[n]) item[k] = after[k]; });
         if(_autoLiveTell.has(after)) _autoLiveOver(item);
+        if(item.nowAt && item.next !== item.nowAt){ delete item.nowAt; delete item.thenAt; }
         if(_hookIsOn(item)) _hookAfterRun(item, now);
         /* A job the RUN switched off after five failures stays off. A job the
            PERSON switched off stays off too - so this only ever turns one

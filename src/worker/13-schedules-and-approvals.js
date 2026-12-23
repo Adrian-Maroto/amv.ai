@@ -108,6 +108,8 @@ function _autoNextAfter(item, now, how){
     if(how === 'ran' || now - due >= AUTO_ONCE_GRACE_MS){ item.active = false; item.done = true; item.doneAt = now; return 0; }
     return now + AUTO_ONCE_RETRY_MS;
   }
+  /* Run once now, at somebody's press (autoRunNow): its own time stays what it was. */
+  if(item && +item.thenAt > now) return +item.thenAt;
   const sc = item && item.sched ? _schedClean(item.sched) : null;
   if(sc) return _schedNextAt(sc, now);
   const iv = Math.max(AUTO_MIN_INTERVAL, Number(item && item.interval) || AUTO_INTERVALS.daily);
@@ -572,6 +574,7 @@ async function autoUpdate(request, env){
   const i = items.findIndex(x=>x.id===id);
   if(i < 0) return json({ error:'not found' }, 404);
   if(body.action === 'stop') return autoStopRun(env, user, id);   // 15c-live-runs.js
+  if(body.action === 'run') return autoRunNow(env, user, id);
 
   if(body.action === 'delete'){
     const gone = items.splice(i,1)[0];
@@ -657,6 +660,8 @@ async function autoUpdate(request, env){
       }
     }
     if(AUTO_APPROVALS.includes(body.approval)) items[i].approval = body.approval;
+    /* Where its result is: in AMV, or in their own mailbox. Email only where it can really be sent. */
+    if(body.notify === 'app' || body.notify === 'email') items[i].notify = body.notify === 'email' && await _emailReachesNow(env) ? 'email' : 'app';
     /* Where its work goes once approved. Left out, a change to what it says to do is
        read for one again - unless the person had set it themselves. */
     if('sendTo' in body){

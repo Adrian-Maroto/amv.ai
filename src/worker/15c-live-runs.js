@@ -65,6 +65,28 @@ async function autoStopRun(env, user, id){
   return json({ ok: true, stopped: !!c.claimed, ...(c.claimed ? {} : { code: 'finished' }) });
 }
 
+/* POST /auto/update { action:'run', id }: once, now (Dec 23). A job that runs at seven every morning
+   could not be seen at work before the next morning. The clock picks it up within the minute; its own
+   times stay as they are (`thenAt`), and quiet hours do not hold back what they ask for themselves
+   (`nowAt`). What it may spend is decided where every run's is, when it starts. */
+const AUTO_NOW_EVERY_S = 120;
+async function autoRunNow(env, user, id){
+  const email = _autoKey(user.email), rec = (await DB.get(env, 'auto', email)) || { items: [] };
+  const x = (rec.items || []).find(i => i && i.id === id);
+  if(!x) return json({ error: 'not found' }, 404);
+  if(_autoLiveNow(x)) return json({ ok: true, running: true });
+  if(x.done || x.waiting || x.when || x.active === false || rec.paused)
+    return json({ error: rec.paused || x.active === false ? 'It is paused. Switch it on first.' : 'This one runs when what it waits for happens.', code: 'not_now' }, 409);
+  const budget = await _budgetFor(env, user);
+  if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)) return json({ error: JOB_NEEDS_PRO, code: 'plan_required', requires: AUTO_MIN_PLAN }, 402);
+  const c = await _claimOnceDetail(env, 'autonow', `${email}:${id}`, AUTO_NOW_EVERY_S);
+  if(!c.claimed) return json({ error: 'It was asked for a moment ago and is about to start.', code: c.unavailable ? 'busy' : 'just_asked' }, c.unavailable ? 503 : 429);
+  const at = Date.now();
+  await _withAuto(env, email, (fresh) => { const f = ((fresh && fresh.items) || []).find(i => i && i.id === id); if(f){ if(+f.next > at) f.thenAt = +f.next; f.next = at; f.nowAt = at; } }, { items: [], results: [] });
+  audit(env, 'auto_run_asked', { by: email, job: id });
+  return json({ ok: true, at });
+}
+
 /* POST /auto/read { ids?, clear? }: seen, or put away. Without ids, everything. What is put away
    leaves the lists of new results on every device and stays in its job's own history. */
 async function autoClearResults(request, env){

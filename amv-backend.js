@@ -11592,6 +11592,8 @@ function _autoNextAfter(item, now, how){
     if(how === 'ran' || now - due >= AUTO_ONCE_GRACE_MS){ item.active = false; item.done = true; item.doneAt = now; return 0; }
     return now + AUTO_ONCE_RETRY_MS;
   }
+  /* Run once now, at somebody's press (autoRunNow): its own time stays what it was. */
+  if(item && +item.thenAt > now) return +item.thenAt;
   const sc = item && item.sched ? _schedClean(item.sched) : null;
   if(sc) return _schedNextAt(sc, now);
   const iv = Math.max(AUTO_MIN_INTERVAL, Number(item && item.interval) || AUTO_INTERVALS.daily);
@@ -12056,6 +12058,7 @@ async function autoUpdate(request, env){
   const i = items.findIndex(x=>x.id===id);
   if(i < 0) return json({ error:'not found' }, 404);
   if(body.action === 'stop') return autoStopRun(env, user, id);   // 15c-live-runs.js
+  if(body.action === 'run') return autoRunNow(env, user, id);
 
   if(body.action === 'delete'){
     const gone = items.splice(i,1)[0];
@@ -12141,6 +12144,8 @@ async function autoUpdate(request, env){
       }
     }
     if(AUTO_APPROVALS.includes(body.approval)) items[i].approval = body.approval;
+    /* Where its result is: in AMV, or in their own mailbox. Email only where it can really be sent. */
+    if(body.notify === 'app' || body.notify === 'email') items[i].notify = body.notify === 'email' && await _emailReachesNow(env) ? 'email' : 'app';
     /* Where its work goes once approved. Left out, a change to what it says to do is
        read for one again - unless the person had set it themselves. */
     if('sendTo' in body){
@@ -15501,6 +15506,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
   if(await _autoQuarantined(env, email)) return { scanned: 0, ran: 0, failed: 0, quarantined: true };
   /* What a run writes is in the language the person reads AMV in now. */
   for(const it of (rec.items || [])){ const L = it && _jobLang(rec, it); if(L) it.lang = L; }
+  /* Each job as this run found it, so that what is written back is what the run changed (see the end). */
+  const found = new Map((rec.items || []).map(i => [i && i.id, AUTO_CARRY_KEYS.map(k => JSON.stringify(i && i[k]))]));
   let scanned = 0, ran = 0, failed = 0, platformStop = false;
   let changed = false;
   /* Held until the results this account produced are durable. See the end of
@@ -15662,7 +15669,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
        past, so it goes at a reasonable hour instead of the moment the window
        closes for every job at once. Nothing is lost: this is a deferral, and
        the row says so rather than going quiet. */
-    if(_quietNow(rec && rec.quiet, now)){
+    if(_quietNow(rec && rec.quiet, now) && !(+item.nowAt > 0 && +item.nowAt === +item.next)){   // one they pressed for themselves is not held
       item.next = _quietEndsAt(rec.quiet, now);
       /* `heldUntil`, NOT `lastError`. The screen prefixes lastError with
          "Last run:", and a held job did not have a run - describing a
@@ -16081,7 +16088,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            to email: the row went green while the numbers behind it came from
            a read that did not work. The send below writes to this field only
            when it has something true to put there. */
-        mails.push({ item, out });
+        mails.push({ item, out, id: resultId });
       }
     }catch(e){
       if(e && e.__quiet){ item.next = _autoNextAfter(item, now, 'ran'); changed = true; continue; }
@@ -16163,7 +16170,10 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const why = mails.length > 1
         ? 'The results are here in AMV. The one email carrying them could not be delivered.'
         : 'The result is here in AMV. The email could not be delivered.';
-      for(const m of mails) m.item.lastError = why;
+      for(const m of mails){ m.item.lastError = why;
+        /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
+        const r = m.id && rec.results.find(x => x && x.id === m.id);
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ detail: String(m.item.detail || ''), waiting: false }); } }
     }
     changed = true;
   }
@@ -16188,8 +16198,12 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const item of (fresh.items||[])){
         const after = ran.get(item.id);
         if(!after) continue;
-        for(const k of AUTO_CARRY_KEYS) item[k] = after[k];
+        /* Only what the run changed. All of it was copied, so a job given another time while a different
+           one was running went back to the old time (Dec 23). */
+        const was = found.get(item.id) || [];
+        AUTO_CARRY_KEYS.forEach((k, n) => { if(JSON.stringify(after[k]) !== was[n]) item[k] = after[k]; });
         if(_autoLiveTell.has(after)) _autoLiveOver(item);
+        if(item.nowAt && item.next !== item.nowAt){ delete item.nowAt; delete item.thenAt; }
         if(_hookIsOn(item)) _hookAfterRun(item, now);
         /* A job the RUN switched off after five failures stays off. A job the
            PERSON switched off stays off too - so this only ever turns one
@@ -16826,6 +16840,28 @@ async function autoStopRun(env, user, id){
   if(c.claimed) await _withAuto(env, email, (fresh) => { const f = ((fresh && fresh.items) || []).find(i => i && i.id === id); if(f) f.stopAt = Date.now(); }, { items: [], results: [] });
   audit(env, 'auto_stopped', { by: email, job: id, inTime: !!c.claimed });
   return json({ ok: true, stopped: !!c.claimed, ...(c.claimed ? {} : { code: 'finished' }) });
+}
+
+/* POST /auto/update { action:'run', id }: once, now (Dec 23). A job that runs at seven every morning
+   could not be seen at work before the next morning. The clock picks it up within the minute; its own
+   times stay as they are (`thenAt`), and quiet hours do not hold back what they ask for themselves
+   (`nowAt`). What it may spend is decided where every run's is, when it starts. */
+const AUTO_NOW_EVERY_S = 120;
+async function autoRunNow(env, user, id){
+  const email = _autoKey(user.email), rec = (await DB.get(env, 'auto', email)) || { items: [] };
+  const x = (rec.items || []).find(i => i && i.id === id);
+  if(!x) return json({ error: 'not found' }, 404);
+  if(_autoLiveNow(x)) return json({ ok: true, running: true });
+  if(x.done || x.waiting || x.when || x.active === false || rec.paused)
+    return json({ error: rec.paused || x.active === false ? 'It is paused. Switch it on first.' : 'This one runs when what it waits for happens.', code: 'not_now' }, 409);
+  const budget = await _budgetFor(env, user);
+  if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)) return json({ error: JOB_NEEDS_PRO, code: 'plan_required', requires: AUTO_MIN_PLAN }, 402);
+  const c = await _claimOnceDetail(env, 'autonow', `${email}:${id}`, AUTO_NOW_EVERY_S);
+  if(!c.claimed) return json({ error: 'It was asked for a moment ago and is about to start.', code: c.unavailable ? 'busy' : 'just_asked' }, c.unavailable ? 503 : 429);
+  const at = Date.now();
+  await _withAuto(env, email, (fresh) => { const f = ((fresh && fresh.items) || []).find(i => i && i.id === id); if(f){ if(+f.next > at) f.thenAt = +f.next; f.next = at; f.nowAt = at; } }, { items: [], results: [] });
+  audit(env, 'auto_run_asked', { by: email, job: id });
+  return json({ ok: true, at });
 }
 
 /* POST /auto/read { ids?, clear? }: seen, or put away. Without ids, everything. What is put away
