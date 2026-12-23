@@ -255,7 +255,7 @@ async function _autoAfterDisconnect(env, email) {
       rec.results = (rec.results || []).concat({
         id: _resultId(now), autoId: item.id, detail: item.detail, at: now, read: false,
         kind: 'needs_access', outcome: 'needs_access', costUSD: 0,
-        needs: needs.missing, out: _autoNeedsMessage(item, needs.missing, now),
+        needs: needs.missing, out: _autoNeedsMessage({ ...item, lang: _jobLang(rec, item) }, needs.missing, now),
       }).slice(-AUTO_MAX_RESULTS);
     }
   }, null);
@@ -268,13 +268,11 @@ async function _autoAfterDisconnect(env, email) {
    something new is unactionable as "I need access" - the person has to know it
    is TODAY'S run, and which one. */
 function _autoNeedsMessage(item, missing, atMs) {
+  const L = _langOk(item && item.lang) || 'en', w = (k, v) => _ew(L, k, v);
   const when = new Date(atMs || Date.now()).toISOString().slice(0, 10);
-  const what = String((item && item.detail) || 'this job').slice(0, 140);
-  const lines = missing.map((m) => '  • ' + m.needs + '\n    (so AMV can ' + m.label + ' — add it in ' + m.where + ')');
-  return 'Important: AMV needs your permission before it can finish this.\n\n'
-       + 'Job: ' + what + '\nRun: ' + when + '\n\n'
-       + 'What it needs:\n' + lines.join('\n')
-       + '\n\nNothing was run and nothing was charged. Add ' + (missing.length > 1 ? 'these' : 'this')
-       + ' and it picks up on the next run.';
+  const what = String((item && item.detail) || '').slice(0, 140);
+  return w('run.needs') + '\n\n' + (what ? w('run.job', { what }) + '\n' : '') + w('run.day', { when }) + '\n\n'
+       + w('run.what') + '\n' + missing.map((m) => '- ' + (w('need.' + m.id) || m.needs) + ' · ' + (w('need.' + m.id + '.where') || m.where)).join('\n')
+       + '\n\n' + w('run.free');
 }
 

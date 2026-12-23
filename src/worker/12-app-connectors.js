@@ -1104,6 +1104,7 @@ async function autoCreate(request, env){
        against the copy read before the lock was taken. */
     if(_autoLiveCount(fresh.items) >= budget.max){ overBudget = true; return; }
     fresh.items = (fresh.items||[]).concat(item);
+    if(item.lang) fresh.lang = item.lang;
     /* Counted once per account per (country, job) - see _jobuseFirst. */
     if(srcId) first = _jobuseFirst(fresh, srcId, country);
   }, { items:[], results:[] });
@@ -1229,6 +1230,7 @@ async function _autoCreateSteps(request, env, user, body){
     if(!fresh) return;
     if(_autoLiveCount(fresh.items) + items.length > budget.max){ over = true; return; }
     fresh.items = (fresh.items || []).concat(items);
+    if(items[0] && items[0].lang) fresh.lang = items[0].lang;
   }, { items:[], results:[] });
   if(over){
     return json({ error:'This task has ' + items.length + ' steps and each one runs as a background job. Your plan runs '

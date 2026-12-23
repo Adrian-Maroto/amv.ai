@@ -233,7 +233,7 @@ section('The scheduled one reads the accounts rather than asking a model');
   ok(/USD -2,000\.00/.test(second.text), 'with the exact money figure', second.text);
   ok(!second.text.includes('$'),
      'and no symbol that could belong to a currency this is not in', second.text);
-  ok(/-20%/.test(second.text), 'and the percentage a person would work out');
+  ok(/Down USD 2,000\.00 \(20%\) since/.test(second.text), 'and the percentage a person would work out - "down 20%", never "down -20%"', second.text.slice(0, 120));
   ok(/not financial advice/.test(second.text), 'and it does not pretend to be advice');
 }
 
