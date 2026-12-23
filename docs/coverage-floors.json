@@ -55,6 +55,7 @@
   "34a-retention.js": 95,
   "35-batches.js": 91,
   "36-share-pages.js": 91,
+  "36a-visitor-pages.js": 97,
   "37-connector-directory.js": 95,
   "38-connector-logos.js": 94,
   "39-resumable-streams.js": 92,
