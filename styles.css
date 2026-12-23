@@ -18934,7 +18934,7 @@ body.sb-rail #sb #hist-header{display:none!important}
 .vc-bar{ position:absolute; top:0; inset-inline:0; height:2px; background:var(--accent); opacity:0; transform-origin:0 50%; pointer-events:none; z-index:6; }
 .vc-bar.on{ opacity:1; }
 [dir="rtl"] .vc-bar{ transform-origin:100% 50%; }
-.wait{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
+.wait-spin{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
 @media (prefers-reduced-motion:reduce){ .vc-load-m{ animation:none; } }
 
 /* ══ LAYER A591 - CONNECTIONS: ONE LIST ══ (owner, Dec 22, queue 43 and 48)
@@ -19041,3 +19041,68 @@ body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 
   .cv-plan-up{white-space:nowrap}
   .cv-plan-up:focus-visible{outline-offset:-2px}
 }
+
+/* ══ LAYER A595 - NO YELLOW ══ (Dec 23)
+   The owner, of a job on a computer: "some text is yellow ... it doesn't look minimalistic, clean,
+   simple, easy to use". Yellow meant "look here" in some eighty places - a job that waits, a note,
+   a limit coming near - and a screen with three of them looked like a screen with something wrong.
+   The words already say it. What waits for somebody is in the text colour, a note sits in the quiet
+   grey every other box has, and the one colour left for a state is red, for what has failed. The
+   two tokens do it, so nothing written later can be yellow by accident. Somebody may still choose
+   gold or amber as their own accent. */
+:root,body,body.light{--gold:color-mix(in srgb,var(--tx) 38%,var(--s2));--gold-txt:var(--tx);--amber:var(--gold);--warn:var(--tx);--warn-soft:var(--s2)}
+/* The notes that had their yellow written in. */
+.wb,.fr-insuf,.ai-cut,.auto-ev.approve,.mkt-lock,.share-warn,.adm-signal.warn,.mc-cmd-msg.warn,.mc-paused-banner,.rr-appr,.uni-needs,.bill-notice{background:var(--s2);border-color:var(--bd)}
+.uni-tag.need,.adm-badge.off,.adm-fin-status.s-refunded,.bill-txn-st.pending{background:var(--s3);color:var(--tx)}
+.vfy-chip.warn,.uni-step.blocked,.mc-pause:hover{border-color:var(--bdl)}
+.rr-stage.blocked{border-color:var(--bdl);background:var(--s2)}
+.rr-stage.blocked .rr-st-ix,.rr-appr-ic{background:var(--s3);color:var(--tx)}
+.rr-dot.paused,.skl-offline-dot{background:var(--mu)}
+/* What has run, in one column: no row filled in red and none pushed in by an edge of its own. The
+   words say how each one ended, and "Did not complete" is red. */
+.mc-act-row.err{background:var(--s1)}
+.mc-act-row.need{border-inline-start:0}
+/* A job's card: "On · Every Monday at 8:00 AM" is one line of text, not two boxes with a dot left over. */
+.cj-card-w{display:block;line-height:1.5}
+.cj-on::after,.cj-wait::after{content:' \00b7 ';margin:0;color:var(--mu);font-weight:400}
+/* The clock in a time field was black on black, and an empty tick box a solid white square. */
+input[type="time"],input[type="date"],input[type="datetime-local"],input[type="checkbox"],input[type="radio"]{color-scheme:dark}
+body.light :is(input[type="time"],input[type="date"],input[type="datetime-local"],input[type="checkbox"],input[type="radio"]){color-scheme:light}
+/* A word found in an answer: the accent. */
+.ans-hl{background:color-mix(in srgb,var(--accent) 28%,transparent);border-bottom-color:var(--accent)}
+/* Working in part: a ring, between the whole green and the whole red. */
+.sb-status-dot.degraded{background:none;box-shadow:inset 0 0 0 2px var(--red)}
+.bill-dot.late{background:var(--red)}
+.att-tile[data-k="pptx"],.att-tile[data-k="ppt"]{background:#a84a2c}
+
+/* ══ LAYER A596 - A JOB IS SET UP IN ONE CALM WINDOW ══ (Dec 23)
+   The owner: "when you click on a job and you run it ... I want it to look nice, sleek, clean".
+   Three things were in the way on a computer: the button that sends your answer was a blank white
+   oval (a rule for Run squeezed its arrow to nothing), what you said was bright blue and what AMV
+   said sat in a box, unlike every other conversation here, and each step of connecting an account
+   blanked the whole screen. Now the button is the round one chat has, the conversation reads like
+   chat, and every step opens in the window the job itself opens in, over the page it came from. */
+.cv-send{border:0;background:var(--accent-fill,var(--accent-d));color:#fff;cursor:pointer;transition:background .15s var(--ease)}
+.cv-send svg{flex:none;width:18px;height:18px}
+.cv-send:hover{background:var(--accent-d)}
+.cv-send:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cv-msg.amv{max-width:100%}
+.cv-msg.amv .cv-bubble{padding:0;border-radius:0;background:none}
+.cv-msg.you .cv-bubble{border-radius:20px;background:var(--s3);color:var(--tx)}
+body.light .cv-msg.you .cv-bubble{background:var(--s2)}
+.cv-log{gap:var(--sp-5)}
+.cv-msg{gap:var(--sp-3)}
+@media (min-width:761px){
+  .ov.cwc-ov{align-items:safe center!important;justify-content:center!important;padding:var(--sp-6)!important}
+  .ov.cwc-ov > .cwc,.ov.cwc-ov > .cwk.bank-dlg{width:min(560px,100%);height:auto;max-height:min(88vh,800px);overscroll-behavior:contain;
+    background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-xl);box-shadow:var(--sh-xl)}
+  .cwc .cwc-inner{max-width:none;margin:0;padding:var(--sp-7) var(--sp-6) var(--sp-6);gap:var(--sp-3)}
+  .cwc .cwc-lead{font-size:var(--t-md)}
+  .cwc .cwp-x{top:12px;inset-inline-end:12px}
+  .cwk .cwk-row,.cwd .cwd-job{background:var(--bg)}
+  /* What is filled in stands on the window itself, not in a second box inside it. */
+  .cwk .ml-card,.cwk .bank-b,.cwk .bank-st{padding:0;border:0;border-radius:0;background:none}
+  .cwk .cwk-list{margin:var(--sp-3) 0}
+}
+/* No last word alone on a line under a centred title. */
+.cwc-lead,.cwk-note{text-wrap:balance}

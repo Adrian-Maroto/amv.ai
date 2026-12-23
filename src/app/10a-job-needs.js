@@ -132,6 +132,11 @@ function cwResumeIfAny(){
   const id = _cwResumeJob();
   if(!id) return false;
   _cwResumeJob('');
+  /* NEVER OVER SOMETHING BEGUN SINCE (Dec 23). It opened itself 400 ms after Crew did and took the
+     rest of a sentence being typed in the box: "summa" went to its Close button, and the space
+     after it pressed it. */
+  const at = document.activeElement;
+  if((at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) || document.querySelector('#ovr.on > *')) return false;
   /* Back to the job's own panel (Nov 22, the owner: "AMV opens a thing saying
      this job will do this and needs this; connect, and then click Run"). The
      panel now shows what was connected, ticked, and Run where Connect was -
@@ -210,8 +215,8 @@ function cwNeeds(jobId){
   r.classList.add('on');
 
   const back = () => { try{ cwPeek(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } };
-  onBackdrop($('cwn-bg'), () => { try{ closeOvr(); }catch(e){} });
-  on($('cwn-x'), 'click', () => { try{ closeOvr(); }catch(e){} });
+  onBackdrop($('cwn-bg'), _dismissOvr);
+  on($('cwn-x'), 'click', _dismissOvr);
   on($('cwn-back'), 'click', back);
   on($('cwn-on'), 'click', () => { try{ closeOvr(); cwToggle(j.id); }catch(e){} });
 
@@ -357,8 +362,8 @@ function _cwConnectSheet(o){
     '</div></div>';
   r.classList.add('on');
   const close=()=>{ try{ closeOvr(); }catch(e){} };
-  on($('cwc-x'),'click',close);
-  onBackdrop($('cwc-bg'),close);
+  on($('cwc-x'),'click',_dismissOvr);
+  onBackdrop($('cwc-bg'),_dismissOvr);
   on($('cwk-back'),'click',o.back);
   r.querySelectorAll('[data-cwk]').forEach(b=>on(b,'click',async()=>{
     const w=ways[+b.dataset.cwk]; if(!w) return;
@@ -414,7 +419,8 @@ async function cwConnectResume(){
   _cwQuietOn = true;
   try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
   const now = (_cwJobs()||[]).find(x=>x.id===j.id);
-  if(now && now.on) _cwConnectedMoment(now, want.cap);
+  /* The trip is over: the job is on, and does not open itself the next time Crew does. */
+  if(now && now.on){ _cwResumeJob(''); _cwConnectedMoment(now, want.cap); }
 }
 try{ window.cwConnectResume=cwConnectResume; }catch(e){}
 /* THE CONNECTED MOMENT (owner, Dec 9: make the "connected" moment look great).

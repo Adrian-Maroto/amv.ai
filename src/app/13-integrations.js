@@ -1651,7 +1651,7 @@ async function openMailConnect(preset, back){
   if(!_MAILP){
     r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card">'+_waitRows(4)+'</div>');
     r.classList.add('on');
-    on($('ml-x'),'click',close);
+    on($('ml-x'),'click',_dismissOvr);
   }
   const cat = await _mailLoadProviders();
   if(!cat || !cat.providers){
@@ -1659,10 +1659,10 @@ async function openMailConnect(preset, back){
       '<div class="cwk-acts ml-foot">'+(back?'<button class="btn bs" id="ml-cancel" type="button">\u2190 '+escH(T('Back'))+'</button>':'')+
         '<button class="btn bp" id="ml-retry" type="button">'+escH(T('Try again'))+'</button></div>');
     r.classList.add('on');
-    on($('ml-x'),'click',close);
+    on($('ml-x'),'click',_dismissOvr);
     on($('ml-cancel'),'click',leave);
     on($('ml-retry'),'click',()=>{ openMailConnect(preset, back); });
-    onBackdrop($('ml-bg'),close);
+    onBackdrop($('ml-bg'),_dismissOvr);
     return;
   }
   const byCountry={};
@@ -1722,8 +1722,8 @@ async function openMailConnect(preset, back){
   /* Guarded so a click INSIDE the dialog does not close it, without using
      stopPropagation - which would kill the delegated handlers on every button
      in here (LESSONS #5). */
-  onBackdrop($('ml-bg'),close);
-  on($('ml-x'),'click',close);
+  onBackdrop($('ml-bg'),_dismissOvr);
+  on($('ml-x'),'click',_dismissOvr);
   on($('ml-cancel'),'click',leave);
   on($('ml-go'),'click',async()=>{
     const btn=$('ml-go'), err=$('ml-err');

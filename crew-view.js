@@ -1690,7 +1690,9 @@ function _cjSay(j, s){ return (j && j.ccKind) ? s : T(s); }
 function _cjMeta(j, when, runs){
   let uses = '';
   const needs = String(j.needs || '').split(',').map(x => x.trim()).filter(Boolean);
-  if(needs.length) uses = _cwUsesLine(j).slice(T('Uses:').length).trim();
+  /* A job that needs no account says when it runs, and nothing about "Nothing". */
+  if(needs.join() === 'Nothing') uses = '';
+  else if(needs.length) uses = _cwUsesLine(j).slice(T('Uses:').length).trim();
   else uses = j.site ? String(j.site).replace(/^www\./, '') : T('Nothing to connect');
   const bits = [uses, when];
   if(runs){ try{ const sc = _cwJobWhen(j); if(sc && sc.hour != null && /^(daily|weekly|monthly)$/.test(sc.cad || '')) bits.push(T('Next: {0}').replace('{0}', new Date(_schedNext(sc, Date.now())).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }))); }catch(e){} }
@@ -1929,12 +1931,12 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
     .forEach(x => rows.push({ id: x.id, k: 'wait', st: 'queue', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
   const OUT = { emailed: ['done', 'Report emailed to you'], 'in-app': ['done', 'Report waiting in AMV'], waiting: ['wait', 'Ready for your approval'],
-    failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'],
+    failed: ['fail', 'Failed'], needs_access: ['wait', 'Needs a connection'], suggested: ['done', 'Suggestion ready'],
     approved: ['done', 'Approved'], discarded: ['done', 'Rejected'], posted: ['done', ''], sent: ['done', ''] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
     const oc = _mcOutcomeOf(r);
     const o = OUT[oc.key] || ['wait', oc.label];
-    rows.push({ k: o[0], st: oc.key === 'waiting' ? 'ask' : oc.key === 'unknown' ? 'unk' : o[0] === 'wait' ? 'queue' : o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] && o[1] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
+    rows.push({ k: o[0], st: oc.key === 'waiting' || oc.key === 'needs_access' ? 'ask' : oc.key === 'unknown' ? 'unk' : o[0] === 'wait' ? 'queue' : o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] && o[1] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
   });
   /* EVERY JOB THAT IS SWITCHED ON, WITH WHEN IT RUNS (Nov 22). The owner:
      "they see it at their Crew as running - every day, or every morning at
@@ -2237,7 +2239,7 @@ function _cvOpen(){
     <header class="cv-head"><h2 id="cv-h">${escH(T('Tell AMV what to do'))}</h2><button class="cv-x" id="cv-x" type="button" aria-label="${escH(T('Close'))}">✕</button></header>
     <div class="cv-log" id="cv-log" role="log" aria-live="polite"></div>
     <form class="cv-form" id="cv-form"><textarea id="cv-in" class="cv-in" rows="1" autocomplete="off" enterkeyhint="send" aria-label="${escH(T('Your answer'))}" placeholder="${escH(T('Type your answer…'))}"></textarea>
-      <button class="cj-run cv-send" type="submit" aria-label="${escH(T('Send'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+      <button class="cv-send" type="submit" aria-label="${escH(T('Send'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
   </div></div>`;
   r.classList.add('on');
   const close = () => { _cv = null; try{ closeOvr(); }catch(e){} };
@@ -2447,12 +2449,21 @@ try{ window.cjDirectory = cjDirectory; }catch(e){}
 
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
+  /* WHAT IS BEING TYPED GOES ON BEING TYPED (Dec 23). Some forty things draw this screen again - a
+     job that finished, a draft that was decided, an answer from the server - and each one took the
+     cursor out of the box, so the rest of the sentence was typed to nobody. The words come back
+     from the saved draft (_cwWireCmd); the cursor is put back where it was. */
+  const keep=_vcSnapshotInputs().filter(r=>r.focused);
+  _crewDraw(vc);
+  _vcRestoreInputs(keep);
+}
+function _crewDraw(vc){
   /* THE CATALOGUE FIRST. Fetched the first time Crew opens (see
      _loadCrewData); until then the screen shows its frame and says it is
      loading, and draws itself once the catalogue arrives - or says plainly
      that it could not, with a way to try again. */
   if(!_cwCatalog()){
-    vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" role="status" aria-live="polite">'+escH(T('Loading your Crew\u2026'))+'</div></div></div>';
+    vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
     _loadCrewData().then(ok=>{
       if(S.tab!=='crew' && S.tab!=='extensions') return;
       if(ok){ renderCrewView(); return; }

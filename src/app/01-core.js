@@ -2181,7 +2181,7 @@ function _lazyLoad(file, here){
 function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="sr-only">' + escH(T('Loading\u2026')) + '</span><div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
 /* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
    "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
-function _waitSpin(){ return '<span class="wait" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
+function _waitSpin(){ return '<span class="wait-spin" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
 /* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
    line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
    the line is over in under half a second - unless the screen still has something on its way, and
@@ -2402,6 +2402,9 @@ function _focusSoon(find, ms){
 var _sessionEndedAsk = false;
 function _dismissOvr(){
   const ended = _sessionEndedAsk && !!document.getElementById('auth-bg');
+  /* A step of connecting what a job needs, put aside by the person on Crew itself: they went
+     nowhere, so there is nothing to come back to and the job does not open itself again (Dec 23). */
+  if(S.tab==='crew' && document.querySelector('#ovr .cwc')) _cwResumeJob('');
   closeOvr();
   if(ended) setTimeout(()=>{ try{ _sessionEndedSettle(); }catch(e){ try{ console.error('AMV: could not settle an ended sign-in', e); }catch(_){} } }, 0);
 }

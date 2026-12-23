@@ -17,7 +17,7 @@ window._fraudAct=_fraudAct;
 
 /* Render one full fraud assessment as an operator card. */
 function _fraudCard(a){
-  const rc={low:'#5bb37f',medium:'#cfa851',high:'#ff8c42',critical:'#e06464'};
+  const rc={low:'#5bb37f',medium:'var(--mu)',high:'#ff8c42',critical:'#e06464'};
   const chips=(arr)=>arr.map(x=>'<span class="fr-chip">'+escH(x)+'</span>').join('');
   const linkRows=[];
   const L=a.linked||{};
@@ -337,7 +337,7 @@ function _admRenderTab(tab, backendLive, live){
     return;
   }
   const m=_admMetrics(); const u=m.u;
-  const sev={crit:'#e06464',warn:'#cfa851',ok:'#5bb37f'};
+  const sev={crit:'#e06464',warn:'var(--mu)',ok:'#5bb37f'};
   const cap=(typeof AEGIS!=='undefined'&&AEGIS.cfg)?AEGIS.cfg.dailyTokenCap:2000000;
   const used=u.inTok+u.outTok; const pct=Math.min(used/cap*100,100);
   const src=live?{at:live.generatedAt}:'';
@@ -401,7 +401,7 @@ function _admRenderTab(tab, backendLive, live){
       const by=f.byCurrency||{ [t.currency||'USD']: t };
       totalsHtml=Object.keys(by).map(cur=>{ const b=by[cur]||{}; return '<div class="adm-stats">'+
         _admStat(escH(money(b.gross,cur)),'Gross received'+(Object.keys(by).length>1?' ('+escH(cur)+')':''))+
-        _admStat(escH(money(b.refunded,cur)),'Refunded', (b.refunded>0?'#cfa851':''))+
+        _admStat(escH(money(b.refunded,cur)),'Refunded', '')+
         _admStat(escH(money(b.net,cur)),'Net', '#5bb37f')+
         _admStat((b.count||0).toLocaleString(),'Transactions')+
       '</div>'; }).join('')+(t.scope==='page'?'<p class="adm-note">These totals cover the transactions on this page, not all time.</p>':'');

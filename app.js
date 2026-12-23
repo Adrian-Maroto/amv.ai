@@ -2181,7 +2181,7 @@ function _lazyLoad(file, here){
 function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="sr-only">' + escH(T('Loading\u2026')) + '</span><div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
 /* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
    "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
-function _waitSpin(){ return '<span class="wait" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
+function _waitSpin(){ return '<span class="wait-spin" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
 /* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
    line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
    the line is over in under half a second - unless the screen still has something on its way, and
@@ -2402,6 +2402,9 @@ function _focusSoon(find, ms){
 var _sessionEndedAsk = false;
 function _dismissOvr(){
   const ended = _sessionEndedAsk && !!document.getElementById('auth-bg');
+  /* A step of connecting what a job needs, put aside by the person on Crew itself: they went
+     nowhere, so there is nothing to come back to and the job does not open itself again (Dec 23). */
+  if(S.tab==='crew' && document.querySelector('#ovr .cwc')) _cwResumeJob('');
   closeOvr();
   if(ended) setTimeout(()=>{ try{ _sessionEndedSettle(); }catch(e){ try{ console.error('AMV: could not settle an ended sign-in', e); }catch(_){} } }, 0);
 }
@@ -15021,7 +15024,7 @@ function _renderSbUsage(){
     el.style.display='';
     el.innerHTML=
       '<div class="sb-usage-top"><span>'+escH(m.label)+'</span><span class="sb-usage-pct">'+m.pct+'%</span></div>'+
-      '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':near?'var(--gold)':'var(--accent)')+'"></div></div>'+
+      '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':'var(--accent)')+'"></div></div>'+
       '<div class="sb-usage-reset">'+escH(_usageResetWords(m.at))+'</div>'+
       (near&&plan!=='ultra'&&!_planVia() ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
     const up=el.querySelector('[data-sb-upgrade]');
@@ -15036,7 +15039,7 @@ function _renderSbUsage(){
   el.style.display='';
   el.innerHTML=
     '<div class="sb-usage-top"><span>'+(full?'Usage full':near?'Usage running low':'Usage')+'</span><span class="sb-usage-pct">'+pct+'%</span></div>'+
-    '<div class="sb-usage-bar"><div class="sb-usage-fill" style="width:'+pct+'%;background:'+(full?'#e06464':near?'#cfa851':'var(--accent)')+'"></div></div>'+
+    '<div class="sb-usage-bar"><div class="sb-usage-fill" style="width:'+pct+'%;background:'+(full?'var(--red)':'var(--accent)')+'"></div></div>'+
     (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">Upgrade for more</button>'
       : '<div class="sb-usage-reset">Resets in '+escH(AMVUsage.resetLabel())+'</div>');
   const up=el.querySelector('[data-sb-upgrade]');
@@ -22390,6 +22393,11 @@ function cwResumeIfAny(){
   const id = _cwResumeJob();
   if(!id) return false;
   _cwResumeJob('');
+  /* NEVER OVER SOMETHING BEGUN SINCE (Dec 23). It opened itself 400 ms after Crew did and took the
+     rest of a sentence being typed in the box: "summa" went to its Close button, and the space
+     after it pressed it. */
+  const at = document.activeElement;
+  if((at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) || document.querySelector('#ovr.on > *')) return false;
   /* Back to the job's own panel (Nov 22, the owner: "AMV opens a thing saying
      this job will do this and needs this; connect, and then click Run"). The
      panel now shows what was connected, ticked, and Run where Connect was -
@@ -22468,8 +22476,8 @@ function cwNeeds(jobId){
   r.classList.add('on');
 
   const back = () => { try{ cwPeek(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } };
-  onBackdrop($('cwn-bg'), () => { try{ closeOvr(); }catch(e){} });
-  on($('cwn-x'), 'click', () => { try{ closeOvr(); }catch(e){} });
+  onBackdrop($('cwn-bg'), _dismissOvr);
+  on($('cwn-x'), 'click', _dismissOvr);
   on($('cwn-back'), 'click', back);
   on($('cwn-on'), 'click', () => { try{ closeOvr(); cwToggle(j.id); }catch(e){} });
 
@@ -22615,8 +22623,8 @@ function _cwConnectSheet(o){
     '</div></div>';
   r.classList.add('on');
   const close=()=>{ try{ closeOvr(); }catch(e){} };
-  on($('cwc-x'),'click',close);
-  onBackdrop($('cwc-bg'),close);
+  on($('cwc-x'),'click',_dismissOvr);
+  onBackdrop($('cwc-bg'),_dismissOvr);
   on($('cwk-back'),'click',o.back);
   r.querySelectorAll('[data-cwk]').forEach(b=>on(b,'click',async()=>{
     const w=ways[+b.dataset.cwk]; if(!w) return;
@@ -22672,7 +22680,8 @@ async function cwConnectResume(){
   _cwQuietOn = true;
   try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
   const now = (_cwJobs()||[]).find(x=>x.id===j.id);
-  if(now && now.on) _cwConnectedMoment(now, want.cap);
+  /* The trip is over: the job is on, and does not open itself the next time Crew does. */
+  if(now && now.on){ _cwResumeJob(''); _cwConnectedMoment(now, want.cap); }
 }
 try{ window.cwConnectResume=cwConnectResume; }catch(e){}
 /* THE CONNECTED MOMENT (owner, Dec 9: make the "connected" moment look great).
@@ -26027,7 +26036,7 @@ async function cwReject(id){
    every caller gets the real one from then on. */
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
-  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" role="status" aria-live="polite">'+escH(T('Loading your Crew\u2026'))+'</div></div></div>';
+  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
   const mine=renderCrewView;
   Promise.all([_loadCrewData(), _loadCrewView()]).then(([data, view])=>{
     if(S.tab!=='crew' && S.tab!=='extensions') return;
@@ -35391,7 +35400,7 @@ async function openMailConnect(preset, back){
   if(!_MAILP){
     r.innerHTML=_mlShell(T('Connect your mailbox'), '', '<div class="ml-modal ml-card">'+_waitRows(4)+'</div>');
     r.classList.add('on');
-    on($('ml-x'),'click',close);
+    on($('ml-x'),'click',_dismissOvr);
   }
   const cat = await _mailLoadProviders();
   if(!cat || !cat.providers){
@@ -35399,10 +35408,10 @@ async function openMailConnect(preset, back){
       '<div class="cwk-acts ml-foot">'+(back?'<button class="btn bs" id="ml-cancel" type="button">\u2190 '+escH(T('Back'))+'</button>':'')+
         '<button class="btn bp" id="ml-retry" type="button">'+escH(T('Try again'))+'</button></div>');
     r.classList.add('on');
-    on($('ml-x'),'click',close);
+    on($('ml-x'),'click',_dismissOvr);
     on($('ml-cancel'),'click',leave);
     on($('ml-retry'),'click',()=>{ openMailConnect(preset, back); });
-    onBackdrop($('ml-bg'),close);
+    onBackdrop($('ml-bg'),_dismissOvr);
     return;
   }
   const byCountry={};
@@ -35462,8 +35471,8 @@ async function openMailConnect(preset, back){
   /* Guarded so a click INSIDE the dialog does not close it, without using
      stopPropagation - which would kill the delegated handlers on every button
      in here (LESSONS #5). */
-  onBackdrop($('ml-bg'),close);
-  on($('ml-x'),'click',close);
+  onBackdrop($('ml-bg'),_dismissOvr);
+  on($('ml-x'),'click',_dismissOvr);
   on($('ml-cancel'),'click',leave);
   on($('ml-go'),'click',async()=>{
     const btn=$('ml-go'), err=$('ml-err');
@@ -42813,7 +42822,7 @@ function openBankLink(jobId){
       +(j?'<div class="cwk-acts"><button class="btn bs" id="bank-back" type="button">\u2190 '+escH(T('Back to the job'))+'</button></div>':'')
     +'</div></div></div>';
   r.classList.add('on');
-  const close=()=>{ _bankForJob=''; closeOvr(); };
+  const close=()=>{ _bankForJob=''; _dismissOvr(); };
   onBackdrop($('bank-bg'), close);
   on($('bank-x'),'click',close);
   on($('bank-back'),'click',()=>{ const id=_bankForJob; _bankForJob=''; try{ cwPeek(id); }catch(e){ closeOvr(); } });
