@@ -124,8 +124,9 @@ section('A055: Crew offers a sign-in only when this AMV offers that connection')
 {
   const r = await page.evaluate(async () => {
     await _loadCrewData();
-    const was = _CONN_OFFER;
-    _CONN_OFFER = [];
+    const was = _CONN_OFFER, own = _CONN_OWN;
+    _CONN_OFFER = []; _CONN_OWN = [];
+    const bare = _cwConnectWays('mail.read').length; _CONN_OWN = ['mail'];
     const none = { mail: _cwConnectWays('mail.read').map(w => w[0] + ':' + w[1]), cal: _cwConnectWays('calendar.read').map(w => w[0] + ':' + w[1]) };
     _CONN_OFFER = [{ id: 'gmail', provider: 'google', grants: ['mail.read'] }];
     const gmail = { mail: _cwConnectWays('mail.read').map(w => w[0] + ':' + w[1]), cal: _cwConnectWays('calendar.read').map(w => w[0] + ':' + w[1]) };
@@ -133,10 +134,11 @@ section('A055: Crew offers a sign-in only when this AMV offers that connection')
     const job = (_cwJobs() || []).concat(_cwUniversalJobs() || []).find(j => (j.needs || []).includes('Calendar'));
     let sheet = '';
     if (job) { openCrewConnect(job.id, 'calendar.read'); await new Promise(x => setTimeout(x, 200)); sheet = (document.getElementById('ovr').innerText || '').replace(/\s+/g, ' '); try { closeOvr(); } catch (e) {} }
-    _CONN_OFFER = was;
-    return { none, gmail, sheet, job: job && job.id };
+    _CONN_OFFER = was; _CONN_OWN = own;
+    return { bare, none, gmail, sheet, job: job && job.id };
   });
-  ok(!r.none.mail.some(w => /^oauth:/.test(w)) && r.none.mail.includes('mail:icloud'), 'nothing offered: no Gmail or Outlook button, mailboxes by app password stay', r.none.mail);
+  ok(!r.none.mail.some(w => /^oauth:/.test(w)) && r.none.mail.includes('mail:icloud'), 'no sign-in offered: no Gmail or Outlook button, mailboxes by app password stay', r.none.mail);
+  ok(r.bare === 0, 'and where this AMV cannot keep a mailbox either, no way is offered that would be refused', r.bare);
   ok(r.gmail.mail.includes('oauth:google') && !r.gmail.mail.includes('oauth:microsoft'), 'Gmail offered: Gmail appears, Outlook does not', r.gmail.mail);
   ok(r.gmail.cal.length === 0, 'Gmail offered for mail does not make Google Calendar a way', r.gmail.cal);
   ok(r.job && /cannot connect a calendar yet, so this job cannot run here/.test(r.sheet) && !/Connect Google Calendar/.test(r.sheet), 'a calendar job says it cannot run here, with no button that would be refused', { job: r.job, sheet: r.sheet.slice(0, 200) });

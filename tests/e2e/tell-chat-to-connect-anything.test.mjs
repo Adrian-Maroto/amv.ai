@@ -6,7 +6,7 @@
    Connections page and nothing more.
 
    connect_account resolves a name in a fixed order and every step ends in
-   something real: the directory row's own Connect, a mailbox's app-password
+   something real: its box in Connections, pressed from here, a mailbox's app-password
    setup, a connector from the open registry (run on the person's computer), or
    - when there is nothing to connect to - the real alternatives, and Notify me,
    which is recorded. It draws a card; the person presses; nothing is connected
@@ -78,6 +78,8 @@ const env = makeEnv({
   APP_URL: 'http://localhost:9187',
   CONNECT_KEY: 'k'.repeat(48),
   SLACK_CLIENT_ID: 'test-slack-id', SLACK_CLIENT_SECRET: 'test-slack-secret',
+  /* A deployment that keeps mailboxes and links banks: only there are those two offered. */
+  MAIL_CRED_KEY: 'suite-only-7Qm2xV9cRt4LpZ8w', FINANCE_CLIENT_ID: 'test-id', FINANCE_SECRET: 'test-secret',
   AMV_MODEL_KEY: 'k',
   MODEL_API_URL: 'https://model.example',
   AMV_COUNTER: withAuthOps({
@@ -327,11 +329,11 @@ section('An app AMV connects: Slack\'s own sign-in, from a sentence');
   nextTurns = [toolUseStream('connect_account', { service: 'my Slack' }), textStream('Press the button to finish.')];
   const consent = await say('connect my slack');
   const card = await lastCard();
-  ok(card.buttons.some(b => b.code === 'how:p:slack' && /Connect Slack/.test(b.label)), 'a Connect Slack button is in the conversation', card.buttons);
+  ok(card.buttons.some(b => b.code === 'conn:slack' && /Connect Slack/.test(b.label)), 'a Connect Slack button is in the conversation', card.buttons);
   ok(consent.seen === 0, 'with no permission prompt - drawing a button changes nothing', consent.seen);
   ok(/FOUND/.test(toolResultSent()) && /Do NOT say it is connected/.test(toolResultSent()), 'and the model is told nothing is connected until they finish', toolResultSent().slice(0, 160));
-  const r = await press('how:p:slack');
-  ok(/Slack/.test(r.ovr) && !r.missing, 'pressing it opens Slack\'s sign-in - the directory row\'s own flow', r.ovr.slice(0, 160) || r.missing);
+  const r = await press('conn:slack');
+  ok(leftFor.some(u => /^https:\/\/slack\.com\/oauth\//.test(u) && /[?&]state=c_/.test(u)) && !r.missing, 'pressing it goes to Slack\'s own sign-in - what its box in Connections does', { leftFor, r });
   ok(await page.evaluate(() => !!document.getElementById('mta')), 'and the page is still AMV afterwards', leftFor);
 }
 

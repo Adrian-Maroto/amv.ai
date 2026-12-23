@@ -84,12 +84,7 @@ async function connectIntegration(id){
      old flow. The check in the catalogue stays as well - it costs nothing and
      it keeps the scroll-to-section behaviour attached to the click. */
   const _pid = _provIdFor(id);
-  if(typeof _connOwnsProvider === 'function' && _connOwnsProvider(_pid)){
-    if(typeof _connGoTo === 'function') return _connGoTo(_pid);
-    if(typeof connAdd === 'function') return connAdd(_pid);
-    toast('Connections are not loaded on this page.','error',5000);
-    return;
-  }
+  if(_connOwnsProvider(_pid)) return connAddWhenReady(_pid);
   /* And if the framework does not own it yet, say so rather than falling
      through to a sign-in. Google reaches here only on a page where the
      connected-accounts list has not loaded - which is a reason to wait, not a

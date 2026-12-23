@@ -46,7 +46,7 @@ ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(PUB, 'country-catalog.js'), 'utf8'), ctx, { filename: 'country-catalog.js' });
 const findFn = vm.runInContext('ccFindServices', ctx), norm = vm.runInContext('_ccFindNorm', ctx);
-const COMMON = vm.runInContext('_CC_FIND_COMMON', ctx), services = vm.runInContext('ccServices', ctx);
+const COMMON = vm.runInContext('_CC_FIND_COMMON', ctx), services = vm.runInContext('((d) => { const dup = _ccDups(d); return _ccByPop(d).filter(x => !dup.has(x.e)); })', ctx);
 const find = async (own, text) => { OWN = own; return JSON.parse(JSON.stringify(await findFn(text, 3))); };
 const says = (e) => `Every Monday at 9am, check my ${e.n} account and tell me what changed`;
 const found = (r, e) => { const k = norm(e.n); return r.some(x => x.site === e.s || (' ' + norm(x.name) + ' ').includes(' ' + k + ' ') || k.includes(norm(x.name))); };

@@ -58,7 +58,7 @@ section('Connections: "spot" narrows the list to Spotify as it is typed');
   await page.click('#int-q');
   await page.keyboard.type('spot');
   await page.waitForTimeout(300);
-  const r = await page.evaluate(() => ({ names: [...document.querySelectorAll('#int-catalog .int-name')].map(e => e.textContent.trim()), val: document.getElementById('int-q').value, focused: document.activeElement && document.activeElement.id }));
+  const r = await page.evaluate(() => ({ names: [...document.querySelectorAll('#int-catalog .cnl-name')].map(e => e.textContent.trim()), val: document.getElementById('int-q').value, focused: document.activeElement && document.activeElement.id }));
   ok(r.names[0] === 'Spotify' && r.names.length <= 3 && r.val === 'spot' && r.focused === 'int-q', 'Spotify first, a short list, and the box keeps what was typed and the focus', r);
 }
 

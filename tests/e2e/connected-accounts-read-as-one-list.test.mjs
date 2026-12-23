@@ -22,7 +22,7 @@ const seed = (page) => page.evaluate(() => {
 const look = (page) => page.evaluate(() => {
   const g = document.querySelector('#conn-sec .conn-grid'), rows = [...g.querySelectorAll(':scope > .conn-row')];
   const gr = g.getBoundingClientRect(), cs = getComputedStyle(g);
-  const marks = rows.map(r => { const m = r.querySelector('.conn-tile .int-mono'), b = m.getBoundingClientRect(), c = getComputedStyle(m); return { w: Math.round(b.width), h: Math.round(b.height), radius: parseFloat(c.borderTopLeftRadius), bg: c.backgroundColor, letter: m.textContent }; });
+  const marks = rows.map(r => { const m = r.querySelector('.conn-tile .int-mono'), b = m.getBoundingClientRect(), c = getComputedStyle(m); const p = getComputedStyle(m.parentElement); return { w: Math.round(b.width), h: Math.round(b.height), radius: parseFloat(c.borderTopLeftRadius), round: p.overflow === 'hidden' && /^(50%|[2-9]\dpx)$/.test(p.borderTopLeftRadius), bg: c.backgroundColor, letter: m.textContent }; });
   const broken = rows.find(r => r.classList.contains('broken'));
   const text = broken.querySelector('.conn-can').getBoundingClientRect(), re = broken.querySelector('.conn-re').getBoundingClientRect();
   return {
@@ -49,7 +49,7 @@ for (const [name, opts] of [['1280 wide', { viewport: { width: 1280, height: 900
     const r = await look(page);
     ok(r.oneList && r.rowsFill, 'the accounts are one rounded list, each row its full width', r);
     ok(r.rowBoxes.every(x => x === 0) && r.hairlines, 'with a hairline between them, not a box around each', r.rowBoxes);
-    ok(r.marks.every(m => m.w === 40 && m.h === 40 && m.radius >= 20), 'each mark is round, 40 pixels', r.marks);
+    ok(r.marks.every(m => m.w >= 36 && m.w === m.h && (m.radius >= m.w / 2 || m.round)), 'each mark is round', r.marks);
     ok(r.marks[0].letter === 'G' && r.marks[1].letter === 'G' && r.marks[0].bg !== r.marks[1].bg, 'Google and GitHub are told apart by colour, not one grey G', r.marks.map(m => m.bg));
     ok(r.redEdge, 'the one that stopped working has a red edge', r.redEdge);
     ok(r.reBelow && r.reAligned, 'and its Reconnect sits under its words, lined up with them', { below: r.reBelow, aligned: r.reAligned });

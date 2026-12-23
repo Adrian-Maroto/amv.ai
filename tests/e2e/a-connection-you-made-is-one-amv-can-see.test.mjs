@@ -31,6 +31,8 @@ import { offerOnPage } from '../lib/offer.mjs';
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
 await offerOnPage(page, 'github,outlook-and-hotmail');
+/* The list is drawn by the page's own file, fetched when Connections opens. */
+await page.evaluate(async () => { setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(r => setTimeout(r, 50)); });
 
 /* What the real endpoint answers: the three providers the Worker's
    CONN_PROVIDERS actually defines, and a GitHub grant this account holds. */
@@ -43,15 +45,11 @@ const serve = (items) => page.evaluate((items) => {
                 { id: 'github', name: 'GitHub', ready: true }],
     items,
   };
-  const html = _integrationsCatalogHTML();
-  const d = document.createElement('div'); d.innerHTML = html;
+  const d = document.createElement('div'); d.innerHTML = _connListHTML();
+  /* The box of each, by the name the server knows it by. */
   const row = (id) => {
-    const c = [...d.querySelectorAll('.int-card')].find(x =>
-      x.querySelector('[data-int-conn="' + id + '"],[data-int-disc="' + id + '"]'));
-    /* A held grant is listed in Connected accounts, not offered again in the
-       catalogue (Build 26 audit A012). */
-    if (!c) return /connRemove/.test(_connBodyHTML()) && items.some(i => i && !i.broken && (i.provider === id || (id === 'outlook' && i.provider === 'microsoft'))) ? 'connected' : 'no-row';
-    return c.querySelector('[data-int-disc="' + id + '"]') ? 'connected' : 'not-connected';
+    const c = d.querySelector('[data-conn="' + (id === 'outlook' ? 'outlook-and-hotmail' : id) + '"]');
+    return !c ? 'no-row' : c.querySelector('.cnl-on') ? 'connected' : 'not-connected';
   };
   const cap = (id) => {
     const c = TASK_CAPABILITIES.find(c => c.id === id);

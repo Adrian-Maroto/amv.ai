@@ -72,7 +72,7 @@ section('See more brings the rest, country by country, the visitor’s first');
   const on = await page.evaluate(() => { const r = document.activeElement.closest('.cnl-row'); return { at: r ? [...document.querySelectorAll('#int-catalog [data-topic="money"] .cnl-row')].indexOf(r) : -1, tag: document.activeElement.tagName }; });
   ok(on.at === 12 && on.tag === 'BUTTON', 'a keyboard goes on to the first box that was not there', on);
   await page.keyboard.press('Tab'); const nx = await page.evaluate(() => [...document.querySelectorAll('#int-catalog [data-topic="money"] .cnl-row')].indexOf(document.activeElement.closest('.cnl-row'))); ok(nx === 13, 'and Tab to the one after it', nx);
-  await page.focus('#int-q'); await page.evaluate(() => document.querySelector('#int-catalog [data-topic="files"] [data-dact="connMore"]').click()); await page.waitForTimeout(150); ok(await page.evaluate(() => document.activeElement.id) === 'int-q', 'a press by the mouse pulls nobody away from where they were');
+  await page.focus('#int-q'); await page.evaluate(() => document.querySelector('#int-catalog [data-topic="email"] [data-dact="connMore"]').click()); await page.waitForTimeout(150); ok(await page.evaluate(() => document.activeElement.id) === 'int-q', 'a press by the mouse pulls nobody away from where they were');
   for (let i = 0; i < 8 && (await read(page, 'money')).more.join() !== 'Show fewer'; i++) { await page.evaluate(() => document.querySelector('#int-catalog [data-topic="money"] .cnl-more').scrollIntoView({ block: 'end' })); await page.waitForTimeout(350); }
   const m = await read(page, 'money'), names = m.rows.map(r => r.name);
   ok(m.more.join() === 'Show fewer', 'scrolling down adds the rest by itself, to the end', m.more);
@@ -84,6 +84,14 @@ section('See more brings the rest, country by country, the visitor’s first');
   await page.evaluate(() => document.querySelector('#int-catalog [data-topic="money"] [data-dact="connFewer"]').click()); await page.waitForTimeout(250);
   const back = await page.evaluate(() => ({ n: document.querySelectorAll('#int-catalog [data-topic="money"] .cnl-row').length, on: document.activeElement.textContent, top: Math.round(document.querySelector('#int-catalog [data-topic="money"] .cnl-h').getBoundingClientRect().top) }));
   ok(back.n === 12 && back.on === 'See more' && back.top >= 0 && back.top < 400, 'Show fewer goes back to the dozen, with its heading where the eye is', back);
+}
+
+section('Another country moves its own heading up, and changes nothing else');
+{
+  const of = (cc) => page.evaluate((c) => { window._cwCountryGuess = () => c; _cwCountryGuess = () => c; _paintIntegrations(); return { ids: _clRows().map(r => r.id).sort().join(), first: [...document.querySelectorAll('#int-catalog .cnl-sec')].map(s => [...s.querySelectorAll('.cnl-row')].slice(0, 5).map(r => r.dataset.conn).join()).join('|'), money: [...new Set(_clTopics().find(t => t.id === 'money').rows.map(r => r.h))].join() }; }, cc);
+  const de = await of('DE'), none = await of(''), es = await of('ES');
+  ok(de.ids === es.ids && none.ids === es.ids && de.first === es.first && none.first === es.first, 'the same boxes, and the same first ones, in Germany, in Spain and where it is not known');
+  ok(de.money === ',DE,ES,MX,+,-' && es.money === ',ES,DE,MX,+,-' && none.money === ',DE,ES,MX,+,-', 'only whose heading comes first after the world’s', [de.money, es.money, none.money]);
 }
 
 section('Every box connects');

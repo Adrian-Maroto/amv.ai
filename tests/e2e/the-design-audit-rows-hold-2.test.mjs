@@ -148,17 +148,18 @@ section('A211: sharing shows what it exposes and to whom before any link exists'
   ok(r.after.made === 1 && r.after.link, 'Create link makes it, once', r.after);
 }
 
-section('A017, A018: connection cards share one square logo slot with a named stand-in, and line up with their neighbours');
+section('A017, A018: connections share one round mark with a named stand-in, and line up with their neighbours');
 {
-  try { await offerOnPage(page, '*'); } catch (e) {}
+  await offerOnPage(page, '*', true);
   await page.evaluate(() => setTab('integrations'));
-  await page.waitForFunction(() => document.querySelectorAll('#vc .int-card').length > 3, null, { timeout: 15000 });
-  const r = await page.evaluate(() => [...document.querySelectorAll('#vc .int-card')].filter(c => c.offsetParent).slice(0, 12).map(c => {
-    const ic = c.querySelector('.int-ic'), q = ic.getBoundingClientRect(), t = c.querySelector('.int-name'), cr = c.getBoundingClientRect();
-    return { name: t.textContent.trim(), square: Math.round(q.width) === Math.round(q.height), stand: (ic.querySelector('img') ? ic.querySelector('img').getAttribute('alt') !== null : ic.textContent.trim().length > 0), top: Math.round(t.getBoundingClientRect().top - cr.top) };
+  await page.waitForFunction(() => document.querySelectorAll('#int-catalog .cnl-row').length > 40, null, { timeout: 15000 });
+  const r = await page.evaluate(() => [...document.querySelectorAll('#int-catalog .cnl-row')].slice(0, 40).map(c => {
+    const ic = c.querySelector('.int-mono'), q = ic.getBoundingClientRect(), t = c.querySelector('.cnl-name'), cr = c.getBoundingClientRect(), g = c.querySelector('.cnl-go').getBoundingClientRect();
+    return { name: t.textContent.trim(), even: Math.abs(q.width - q.height) < 0.5, round: getComputedStyle(ic).borderTopLeftRadius === '50%', stand: ic.textContent.trim().length === 1, top: Math.round(t.getBoundingClientRect().top - cr.top), mark: Math.round(q.top - cr.top), right: Math.round(cr.right - g.right) };
   }));
-  ok(r.length >= 4 && r.every(c => c.square && c.stand), 'every logo slot is square and shows the service’s initial when there is no picture', r.filter(c => !c.square || !c.stand));
-  ok(new Set(r.map(c => c.top)).size === 1, 'every title sits at the same height in its card, whatever its description’s length', r.map(c => c.name + ':' + c.top));
+  ok(r.every(c => c.even && c.round && c.stand), 'every mark is round and shows the service’s initial', r.filter(c => !c.even || !c.round || !c.stand).slice(0, 4));
+  ok(new Set(r.map(c => c.top)).size === 1 && new Set(r.map(c => c.mark)).size === 1, 'every name and every mark stands at the same height in its box, whatever the line under it', r.map(c => c.name + ':' + c.top + ':' + c.mark).slice(0, 14));
+  ok(new Set(r.map(c => c.right)).size === 1, 'and every button at the same distance from the edge', [...new Set(r.map(c => c.right))]);
   await page.evaluate(() => setTab('chat'));
 }
 

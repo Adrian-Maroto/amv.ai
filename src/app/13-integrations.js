@@ -975,7 +975,7 @@ async function connAdd(provider, offer){
   const p = (d.providers||[]).find(x => x.id === provider);
   if(!p) return;
   if(!p.ready){
-    toast(p.name+' is not set up on this deployment yet. It needs an app registered with '+p.name+' and its credentials added on the server.','info',7000);
+    toast(_tf('AMV cannot connect {0} here yet.', p.name),'info',7000);
     return;
   }
   /* ASKED FOR, NOT ASSUMED. The person chooses what this connection may do,
@@ -1050,13 +1050,12 @@ async function connAddWhenReady(provider, offer){
       return false;
     }
     const why=(_connState && _connState.err) ? ' ('+_connState.err+')' : '';
-    toast('Connections could not be loaded, so AMV cannot start a sign-in just now'+why+'. Try again in a moment.','error',9000);
+    toast(_tf('Connections could not be loaded just now{0}. Try again in a moment.', why),'error',9000);
     return false;
   }
-  if(!d.configured){ toast('Connecting apps is not switched on for this deployment yet.','info',7000); return false; }
+  if(!d.configured){ toast('Connecting accounts is not switched on here yet.','info',7000); return false; }
   const p=(d.providers||[]).find(x=>x.id===provider);
-  if(!p){ toast('That app cannot be connected on this deployment.','info',6000); return false; }
-  if(!p.ready){ toast(p.name+' is not set up on this deployment yet. It needs an app registered with '+p.name+' and its credentials added on the server.','info',7000); return false; }
+  if(!p || !p.ready){ toast(_tf('AMV cannot connect {0} here yet.', (offer && offer.product) || (p && p.name) || provider),'info',7000); return false; }
   const f=offer || (_CONN_OFFER||[]).find(r=>r && r.provider===provider) || {};
   const had=(d.items||[]).filter(x=>x && !x.broken && x.provider===provider);
   const want=[...new Set((f.grants||p.scopes.slice(0,1)).concat(had.length===1 ? had[0].scopes||[] : []))];

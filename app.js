@@ -1789,7 +1789,7 @@ const AMV_API = {
   async coverage(){ const r=await this._fetch('/v1/coverage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load coverage.')); return d; },
   async telegramStatus(){ const r=await this._fetch('/v1/telegram/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
   async telegramConnect(b){ const r=await this._fetch('/v1/telegram/connect',{method:'POST',body:JSON.stringify(b)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
-  async telegramDisconnect(){ const r=await this._fetch('/v1/telegram/disconnect',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
+  async telegramDisconnect(){ return this._wrote('/v1/telegram/disconnect', {}, 'Telegram could not be disconnected.'); },
   async telegramSend(text){ const r=await this._fetch('/v1/telegram/send',{method:'POST',body:JSON.stringify({text})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
   /* GLOBAL JOB BOARDS. The apply call is the one that was missing entirely:
      the job hunt has always described an email application as something AMV
@@ -1805,7 +1805,7 @@ const AMV_API = {
   async mailProviders(){ const r=await this._fetch('/v1/mail/providers',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load providers.')); return d; },
   async mailStatus(){ const r=await this._fetch('/v1/mail/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
   async mailConnect(body){ const r=await this._fetch('/v1/mail/connect',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
-  async mailDisconnect(){ const r=await this._fetch('/v1/mail/disconnect',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
+  async mailDisconnect(){ return this._wrote('/v1/mail/disconnect', {}, 'The mailbox could not be disconnected.'); },
   async mailInbox(limit){ const r=await this._fetch('/v1/mail/inbox',{method:'POST',body:JSON.stringify({limit:limit||20})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read the mailbox.')),{code:d.code}); return d; },
   async mailMessage(uid){ const r=await this._fetch('/v1/mail/message',{method:'POST',body:JSON.stringify({uid})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read that message.')),{code:d.code}); return d; },
   async mailSend(body){ const r=await this._fetch('/v1/mail/send',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
@@ -7430,7 +7430,7 @@ function setTab(t){
      to an account. */
   const _gatedTabs=['build','script','studio','dev','lab','handoff','handoffs','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
-    try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
+    try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding',integrations:'Connections',apps:'Connections',handoffs:'Handoff',prompts:'Prompt library',extensions:'Extensions'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
     return;
   }
   try{ if(t!=='team'){ sessionStorage.removeItem('amv_team_setup'); if(window.AMVTeam && AMVTeam.stopPresence) AMVTeam.stopPresence(); } }catch(e){}
@@ -22452,7 +22452,7 @@ function openCrewConnect(jobId, cap, fromList){
     lead:T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title),
     /* Nothing set up here can provide it: said, not a list of buttons that
        would each be refused. */
-    none:T('AMV cannot connect {0} here yet, so this job cannot run.').replace('{0}', T(m.label)),
+    none:T('This AMV cannot connect {0} yet, so this job cannot run here.').replace('{0}', T(m.label)),
     caps:[m.cap], again, back:fromList ? ()=>{ try{ cwNeeds(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } } : null,
     /* Remembered BEFORE leaving: the sign-in is a navigation away, and the
        point of coming back is to finish turning this job on. */
@@ -31581,16 +31581,7 @@ function _provIdFor(rowId){ return CONN_PROVIDER_ID[rowId] || rowId; }
    "not connected" is what a row looks like before you connect it.
 
    Google was moved to this question already. The rest were left behind. */
-/* With a capability, connected FOR it (B23-19): a calendar-only Google
-   connection is not a connected Gmail or Drive. */
-function _rowConnected(rowId, cap){
-  try{
-    return (typeof _connHasProvider === 'function')
-      ? !!_connHasProvider(_provIdFor(rowId), cap) : false;
-  }catch(e){ return false; }
-}
-try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor;
-     window._rowConnected=_rowConnected; }catch(e){}
+try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor; }catch(e){}
 async function connectIntegration(id){
   const m = INTEGRATION_META[id];
   if(!m){ return; }
@@ -31625,12 +31616,7 @@ async function connectIntegration(id){
      old flow. The check in the catalogue stays as well - it costs nothing and
      it keeps the scroll-to-section behaviour attached to the click. */
   const _pid = _provIdFor(id);
-  if(typeof _connOwnsProvider === 'function' && _connOwnsProvider(_pid)){
-    if(typeof _connGoTo === 'function') return _connGoTo(_pid);
-    if(typeof connAdd === 'function') return connAdd(_pid);
-    toast('Connections are not loaded on this page.','error',5000);
-    return;
-  }
+  if(_connOwnsProvider(_pid)) return connAddWhenReady(_pid);
   /* And if the framework does not own it yet, say so rather than falling
      through to a sign-in. Google reaches here only on a page where the
      connected-accounts list has not loaded - which is a reason to wait, not a
@@ -33196,9 +33182,10 @@ function _initCookieConsent(){
          action rather than navigating - the change is presentation only, so
          keyboard and screen-reader behaviour are untouched. Three sentences
          are one: the same commitment, without the paragraph. */
-      '<div class="cc-text">Essential cookies keep AMV running; analytics cookies are optional, and you can change this any time in Settings.</div>'+
-      /* Asked before anybody can know what is meant, so what is meant is one press away. */
-      '<button type="button" class="cc-manage-link cc-why" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button>'+
+      /* Asked before anybody can know what is meant, so what is meant is one press away - in the
+         sentence, where it takes no room of its own from a phone. */
+      '<div class="cc-text"><span>Essential cookies keep AMV running; analytics cookies are optional, and you can change this any time in Settings.</span> '+
+        '<button type="button" class="cc-why" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button></div>'+
       '<div class="cc-actions">'+
         '<button class="cc-manage-link" id="cc-manage">Manage</button>'+
         '<button class="btn" id="cc-decline">Essential only</button>'+
@@ -34212,7 +34199,7 @@ function _connHasProvider(id, scope){
 try{ window._connHasProvider=_connHasProvider; }catch(e){}
 
 /* EVERYTHING ELSE SOMEBODY IS CONNECTED TO, beside the providers' own sign-ins (_connState): a
-   service's own connector, a mailbox opened with an app password, a school, a bank. Nothing a
+   service's own connector, a mailbox opened with an app password, Telegram, a school, a bank. Nothing a
    person holds may become something they cannot see or undo, so each is a row of the same list. */
 function _connOthers(){
   const out=[], mail=_mailConnectedAccount();
@@ -34220,6 +34207,7 @@ function _connOthers(){
     let name=''; _appCats().forEach(c=>c.apps.forEach(a=>{ if(!name && a.how==='mail:'+mail.provider) name=a.name; }));
     out.push({ name:name||T('Email'), account:mail.address, open:['openMailInbox','','Open inbox'], off:['disconnectMail',''] });
   }
+  const bot=_telegramConnectedBot(); if(bot) out.push({ name:'Telegram', account:'@'+bot, off:['disconnectTelegram',''] });
   if(loadStr('amv_canvas')) out.push({ name:'Canvas', open:['schoolOpen','','Open my school work'], off:['disconnectIntegration','canvas'] });
   let bank=false; try{ bank=typeof AMVFinance!=='undefined' && AMVFinance.linked(); }catch(e){}
   if(bank) out.push({ name:T('Bank account'), open:['openBankLink','','Manage'] });
@@ -34535,7 +34523,8 @@ async function _connLoadRun(gen, before){
     if(gen !== _connGen) return _connLatest;
     _connState = { state:'done', data:d || null, err:'' };
     try{ saveStr('amv_conn_n', String(((d && d.configured && d.items) || []).length)); }catch(e){}
-    setTimeout(_connRememberH, 60);
+    /* Once now, and again when AMV's own letters are here: another face wraps the lines elsewhere. */
+    setTimeout(_connRememberH, 60); try{ document.fonts.ready.then(() => setTimeout(_connRememberH, 60)); }catch(e){}
     /* THE ROWS, NOT ONLY THE LIST. _connPaint redraws the Connected accounts
        block; the app rows below it ("✓ Connected", Disconnect) and the whole
        Settings → Connectors pane are drawn from this same answer, and were
@@ -34614,7 +34603,7 @@ async function connAdd(provider, offer){
   const p = (d.providers||[]).find(x => x.id === provider);
   if(!p) return;
   if(!p.ready){
-    toast(p.name+' is not set up on this deployment yet. It needs an app registered with '+p.name+' and its credentials added on the server.','info',7000);
+    toast(_tf('AMV cannot connect {0} here yet.', p.name),'info',7000);
     return;
   }
   /* ASKED FOR, NOT ASSUMED. The person chooses what this connection may do,
@@ -34689,13 +34678,12 @@ async function connAddWhenReady(provider, offer){
       return false;
     }
     const why=(_connState && _connState.err) ? ' ('+_connState.err+')' : '';
-    toast('Connections could not be loaded, so AMV cannot start a sign-in just now'+why+'. Try again in a moment.','error',9000);
+    toast(_tf('Connections could not be loaded just now{0}. Try again in a moment.', why),'error',9000);
     return false;
   }
-  if(!d.configured){ toast('Connecting apps is not switched on for this deployment yet.','info',7000); return false; }
+  if(!d.configured){ toast('Connecting accounts is not switched on here yet.','info',7000); return false; }
   const p=(d.providers||[]).find(x=>x.id===provider);
-  if(!p){ toast('That app cannot be connected on this deployment.','info',6000); return false; }
-  if(!p.ready){ toast(p.name+' is not set up on this deployment yet. It needs an app registered with '+p.name+' and its credentials added on the server.','info',7000); return false; }
+  if(!p || !p.ready){ toast(_tf('AMV cannot connect {0} here yet.', (offer && offer.product) || (p && p.name) || provider),'info',7000); return false; }
   const f=offer || (_CONN_OFFER||[]).find(r=>r && r.provider===provider) || {};
   const had=(d.items||[]).filter(x=>x && !x.broken && x.provider===provider);
   const want=[...new Set((f.grants||p.scopes.slice(0,1)).concat(had.length===1 ? had[0].scopes||[] : []))];
@@ -34875,10 +34863,11 @@ try{ window._connSavePlace = _connSavePlace; window._connTakePlace = _connTakePl
 function _connGoBack(){
   try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); setTab(back); }catch(e){}
 }
-async function _disconnectSaying(pending){
+async function _disconnectSaying(pending, said){
   try{
     const r = await pending;
-    toast((r && r.message) || 'Disconnected.', (r && r.revoked) ? 'success' : 'info', (r && r.revoked) ? 4000 : 9000);
+    if(said) toast(said, 'success', 6000);
+    else toast((r && r.message) || 'Disconnected.', (r && r.revoked) ? 'success' : 'info', (r && r.revoked) ? 4000 : 9000);
   }catch(e){
     toast(String((e&&e.message)||'That could not be disconnected.'),'error',7000);
   }
@@ -35311,7 +35300,7 @@ async function openMailConnect(preset, back){
   const sel=$('ml-prov');
   const showSetup=()=>{
     const p=cat.providers.find(x=>x.id===sel.value);
-    const el=$('ml-setup'); if(el&&p) el.textContent=p.setup||'';
+    const el=$('ml-setup'); if(el&&p){ el.textContent=p.setup||''; _setDir(el, p.setup); }
     const cu=$('ml-custom'); if(cu) cu.style.display=(p&&p.custom)?'':'none';
   };
   /* Opened from a named row - Yahoo Mail, Naver Mail - it starts on that
@@ -35359,9 +35348,8 @@ async function openMailConnect(preset, back){
 
 async function disconnectMail(){
   if(!await showConfirmAsync('Disconnect this mailbox?\n\nAMV stops reading it and forgets the password. Any job that needs it will say so instead of running.')) return;
-  try{ await AMV_API.mailDisconnect(); }catch(e){}
-  await refreshMailStatus();
-  toast('Mailbox disconnected','success');
+  /* It said "disconnected" whatever the server answered, with the password still held there. */
+  await _disconnectSaying(AMV_API.mailDisconnect(), T('The mailbox is disconnected and its password is deleted here. You can delete the app password at your mail provider too.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
 }
 
@@ -35514,8 +35502,7 @@ async function openTelegramConnect(){
 window.openTelegramConnect = openTelegramConnect;
 async function disconnectTelegram(){
   if(!await showConfirmAsync('Disconnect Telegram?\n\nAMV forgets the bot token. Messages will stop arriving until you connect it again.')) return;
-  try{ await AMV_API.telegramDisconnect(); }catch(e){}
-  toast('Telegram disconnected','success');
+  await _disconnectSaying(AMV_API.telegramDisconnect(), T('Telegram is disconnected and the bot token is deleted here.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
 }
 window.disconnectTelegram = disconnectTelegram;
@@ -36301,8 +36288,9 @@ try{ window._cdirOpenNow=_cdirOpenNow; window._cdirReset=_cdirReset; window.cdir
      p:<id>   the app's own standard sign-in, with its API used from chat
               (CONN_PROVIDERS on the server; live once the app is registered)
 
-   The third field is the sentence under the name. Rows that connect say what
-   AMV does there; rows that do not say what the app is, and nothing more. */
+   The third field is the line under the name. For what Connections offers it is
+   a few words that fit one line of a box (Dec 22), so names line up across a
+   row; the rest say what the app is, and nothing more. */
 
 /* Where each national mailbox above is used - the country MAIL_PROVIDERS on
    the server gives it - so somebody is offered their own. Inside a country, the
@@ -36312,8 +36300,8 @@ const AMV_APP_CATS = [
   { id:'email', t:'Email', q:'email', apps:[
     /* Which accounts each covers, in the words of the connect page (Dec 9):
        a work account is the same sign-in, not a row of its own. */
-    'Gmail|g|Personal, or Google Workspace at work or school',
-    'Outlook and Hotmail|ms|Hotmail, Outlook.com or Microsoft 365',
+    'Gmail|g|Personal or at work.',
+    'Outlook and Hotmail|ms|Personal or at work.',
     'Yahoo Mail|mail:yahoo|', 'iCloud Mail|mail:icloud|', 'AOL Mail|mail:aol|', 'Zoho Mail|mail:zoho|',
     'Fastmail|mail:fastmail|', 'GMX|mail:gmx|',
     /* EVERY MAILBOX THE SERVER CONNECTS, one row each (Nov 15, owner: "more
@@ -36373,38 +36361,38 @@ const AMV_APP_CATS = [
     'Spark Mail||Email for individuals and teams.', 'Front||Shared inboxes for teams.',
   ]},
   { id:'calendar', t:'Calendar &amp; scheduling', q:'calendar', apps:[
-    'Google Calendar|g|Your week, read and arranged.',
-    'Outlook Calendar|ms|Your week, read and arranged.',
+    'Google Calendar|g|Your week.',
+    'Outlook Calendar|ms|Your week.',
     'Apple iCloud Calendar|cal|Read-only, through the calendar’s shared link.',
     'Any other calendar|cal|iCloud, Fastmail, Nextcloud, Yandex, Zoho, a university timetable - anything that publishes a link. Read-only: AMV sees your week and can never change it.',
-    'Calendly|p:calendly|Booking links for meetings.', 'Cal.com||Open scheduling for meetings.',
+    'Calendly|p:calendly|Booking links.', 'Cal.com||Open scheduling for meetings.',
     'Microsoft Bookings||Appointments for Microsoft 365.', 'Doodle||Find a time that suits everyone.',
     'Fantastical||A calendar app for Apple devices.', 'Notion Calendar||A calendar that works with Notion.', 'Acuity Scheduling||Client booking and payments.',
   ]},
   { id:'messaging', t:'Chat &amp; messaging', q:'messaging', apps:[
     'Telegram|tg|Run AMV from Telegram and get your background work there - through a bot you own and can revoke.',
     'Text messages (SMS)|sms|Run AMV from any phone by text - “check Project X”, “draft a reply”.',
-    'WhatsApp||Messages and calls.', 'Slack|p:slack|Team channels and direct messages.', 'Microsoft Teams||Chat and meetings for work.',
-    'Discord|p:discord|Servers, voice and chat.', 'Messenger||Chat from Facebook.', 'Zoom|p:zoom|Video meetings and chat.',
+    'WhatsApp||Messages and calls.', 'Slack|p:slack|Team messages.', 'Microsoft Teams||Chat and meetings for work.',
+    'Discord|p:discord|Servers and chat.', 'Messenger||Chat from Facebook.', 'Zoom|p:zoom|Video meetings.',
     'Google Chat||Chat for Google Workspace.', 'Google Meet||Video meetings.', 'Signal||Private messaging.', 'LINE||Messaging across Japan, Taiwan and Thailand.',
     'KakaoTalk||Korea’s messenger.',
     'Webex||Meetings and calling.', 'iMessage||Apple’s messaging.',
   ]},
   { id:'files', t:'Files &amp; documents', q:'storage', apps:[
-    'Google Drive|g|Your files, found and read.',
+    'Google Drive|g|Your files',
     'Google Docs|g|Your documents.', 'Google Sheets|g|Your spreadsheets.',
     'Google Slides|g|Your presentations.',
     'Excel and CSV|file|Attach a workbook - AMV reads every sheet, values and formulas, and can hand back the same workbook with the cells changed.',
     'Word|file|Attach a .docx and AMV reads it, comments included - and can hand back the same document with your changes in it.',
     'PowerPoint|file|Attach a .pptx and AMV reads every slide and note - and can hand back the same deck with the text changed.',
-    'Dropbox|p:dropbox|Cloud storage and sharing.', 'OneDrive|ms|Microsoft’s cloud storage.', 'Box|p:box|Cloud content for business.',
+    'Dropbox|p:dropbox|Your files', 'OneDrive|ms|Your files', 'Box|p:box|Your files',
     'iCloud Drive||Apple’s cloud storage.', 'Evernote||Notes and web clips.', 'OneNote||Microsoft’s notebook.',
     'Adobe Acrobat||PDFs: read, sign and edit.', 'Google Keep||Quick notes and lists.', 'Apple Notes||Notes on Apple devices.',
     'Obsidian||Notes in plain files on your own computer.', 'Coda||Docs that work like apps.',
   ]},
   { id:'money', t:'Bank &amp; money', q:'finance', apps:[
     'Bank account|bank|Real balances and real transactions, read-only. The sign-in happens on your bank’s own page - AMV never sees your password and cannot move money. Morning money summary, unusual charges, low balance warnings and the money leak detector all read from this.',
-    'PayPal|r:paypal|Payments and transfers.', 'Stripe|r:stripe|Payments for businesses.', 'Wise||Money across currencies.',
+    'PayPal|r:paypal|Payments', 'Stripe|r:stripe|Payments', 'Wise||Money across currencies.',
     'Revolut||Banking and cards.', 'Venmo||Payments between friends.', 'Cash App||Send, spend and save.', 'Zelle||Bank transfers in the US.',
     'Coinbase||Buy and hold crypto.', 'Kraken||Crypto exchange.', 'Robinhood||Stocks and crypto.',
     'Interactive Brokers||Investing worldwide.', 'eToro||Social investing.', 'Trading 212||Stocks and ETFs.',
@@ -36416,17 +36404,17 @@ const AMV_APP_CATS = [
     'Square||Payments and point of sale.', 'YNAB||Budgeting.', 'Splitwise||Share bills with friends.', 'Expensify||Receipts and expenses.',
   ]},
   { id:'dev', t:'Developer tools', q:'developer', apps:[
-    'GitHub|gh|Code, issues and pull requests.',
+    'GitHub|gh|Code and issues.',
     'VS Code|vscode|The AMV extension: ask about your code, or have AMV change it with a diff you approve.',
-    'GitLab|r:gitlab|Code, CI and issues.', 'Bitbucket||Git hosting for teams.', 'Linear|r:linear|Issue tracking.', 'Jira|r:atlassian|Issues and projects.',
-    'Vercel|r:vercel|Deploy web apps.', 'Netlify||Deploy web sites.', 'Supabase|r:supabase|Postgres, auth and storage.', 'Firebase||Backend for apps.',
+    'GitLab|r:gitlab|Code and issues.', 'Bitbucket||Git hosting for teams.', 'Linear|r:linear|Issue tracking.', 'Jira|r:atlassian|Issues and projects.',
+    'Vercel|r:vercel|Deploy web apps.', 'Netlify||Deploy web sites.', 'Supabase|r:supabase|Database and storage.', 'Firebase||Backend for apps.',
     'Postman|r:postman|Build and test APIs.', 'Stack Overflow||Questions and answers for developers.', 'Docker Hub||Container images.',
     'npm||JavaScript packages.', 'Replit||Code in the browser.', 'Expo||Build React Native apps.',
     'JetBrains IDEs||IntelliJ, PyCharm, WebStorm and the rest.',
   ]},
   { id:'school', t:'School &amp; learning', q:'research', apps:[
     'Canvas LMS|canvas|Reads what is due, makes your own copy of the doc an assignment points at, and shares it with your teacher when you say to.',
-    'Google Classroom|g|What is due, and when.',
+    'Google Classroom|g|Your coursework.',
     'Moodle||Courses and assignments.', 'Blackboard||Courses and assignments.', 'Schoology||Classes and coursework.',
     'Brightspace||Courses from D2L.', 'PowerSchool||Grades and attendance.', 'Seesaw||Student portfolios.', 'ClassDojo||Class updates for families.',
     'Remind||School messages.', 'Duolingo||Learn a language.', 'Khan Academy||Free lessons and practice.', 'Coursera||Online courses.',
@@ -36449,17 +36437,19 @@ const AMV_APP_CATS = [
     'Sonos||Speakers around the house.', 'ecobee||Smart thermostats.',
     'Arlo||Security cameras.', 'TP-Link Kasa||Smart plugs and lights.', 'iRobot||Robot vacuums.',
   ]},
+  /* Two that only the long list fills (data/connectors/listed.txt): the owner's "home, housing". */
+  { id:'housing', t:'Homes &amp; property', q:'real estate', apps:[] },
   { id:'work', t:'Work &amp; projects', q:'productivity', apps:[
-    'Notion|r:notion|Docs, wikis and projects.', 'Trello||Boards and cards.', 'Asana|p:asana|Work management.', 'Monday.com|r:monday|Work management.',
-    'ClickUp||Tasks, docs and goals.', 'Todoist|r:todoist|To-do lists.', 'Microsoft To Do||Tasks and lists.', 'Google Tasks|g|Tasks with Gmail and Calendar.',
+    'Notion|r:notion|Documents and notes.', 'Trello||Boards and cards.', 'Asana|p:asana|Work management.', 'Monday.com|r:monday|Work management.',
+    'ClickUp||Tasks, docs and goals.', 'Todoist|r:todoist|To-do lists.', 'Microsoft To Do||Tasks and lists.', 'Google Tasks|g|To-do lists.',
     'Basecamp||Projects and team communication.', 'Miro|r:miro|Online whiteboard.', 'Confluence|r:atlassian|Team wiki.', 'Wrike||Project management.',
     'Smartsheet||Work management in sheets.', 'TickTick||Tasks and habits.', 'Things||Tasks on Apple devices.', 'Microsoft Planner||Team tasks.',
     'Zoho Projects||Project management.', 'Loom||Video messages for work.', 'Craft|r:craft|Documents and notes.',
   ]},
   { id:'design', t:'Design &amp; creativity', q:'design', apps:[
-    'Canva|r:canva|Designs, social posts and presentations.', 'Figma|r:figma|Interface design together.', 'Adobe Photoshop||Photo editing.',
+    'Canva|r:canva|Designs and slides.', 'Figma|r:figma|Interface design.', 'Adobe Photoshop||Photo editing.',
     'Adobe Illustrator||Vector graphics.', 'Adobe Express||Quick designs and social posts.', 'Adobe Lightroom||Photo editing and organizing.',
-    'Procreate||Drawing on iPad.', 'Sketch||Design on the Mac.', 'Framer||Design and publish sites.', 'Webflow|r:webflow|Build websites visually.',
+    'Procreate||Drawing on iPad.', 'Sketch||Design on the Mac.', 'Framer||Design and publish sites.', 'Webflow|r:webflow|Website builder.',
     'Wix|r:wix|Website builder.', 'Squarespace||Websites and online stores.', 'WordPress||Websites and blogs.', 'Behance||Creative portfolios.',
     'Dribbble||Design inspiration.', 'Unsplash||Free photos.', 'Picsart||Photo and video editing.', 'VSCO||Photo editing.',
     'Snapseed||Photo editing.', 'Affinity||Design, photo and publishing.', 'Blender||3D creation.', 'GIMP||Open-source image editing.',
@@ -36480,7 +36470,7 @@ const AMV_APP_CATS = [
   ]},
   { id:'social', t:'Social networks', q:'social', apps:[
     'Instagram||Photos, reels and messages.', 'Facebook||Friends, groups and pages.', 'X||Posts and news.', 'Threads||Text posts from Instagram.',
-    'Reddit|p:reddit|Communities and discussion.', 'Pinterest|p:pinterest|Ideas and boards.', 'Bluesky||An open social network.', 'Mastodon||Decentralised social network.',
+    'Reddit|p:reddit|Communities.', 'Pinterest|p:pinterest|Ideas and boards.', 'Bluesky||An open social network.', 'Mastodon||Decentralised social network.',
     'Tumblr||Blogs and communities.', 'Quora||Questions and answers.', 'Nextdoor||Your neighborhood.', 'BeReal||One photo a day.',
   ]},
   { id:'shop', t:'Shopping', q:'ecommerce', apps:[
@@ -36503,9 +36493,10 @@ const AMV_APP_CATS = [
     'Ola||Rides in India.', 'Gojek||Rides and payments in Indonesia.', 'Citymapper||Public transport.',
     'Moovit||Public transport.', 'Lime||Scooters and bikes.', 'BlaBlaCar||Shared rides.',
   ]},
+  { id:'cars', t:'Cars', q:'cars', apps:[] },
   { id:'food', t:'Food &amp; delivery', q:'food', apps:[
     'Uber Eats||Food delivery.', 'DoorDash||Food delivery.', 'Deliveroo||Food delivery.', 'Just Eat||Food delivery.',
-    'Swiggy||Food delivery in India.', 'Zomato|r:zomato|Food delivery in India.', 'Rappi||Delivery in Latin America.',
+    'Swiggy||Food delivery in India.', 'Zomato|r:zomato|Food delivery.', 'Rappi||Delivery in Latin America.',
     'Glovo||Delivery in Europe and Africa.', 'Grubhub||Food delivery.', 'iFood||Delivery in Brazil.', 'foodpanda||Delivery in Asia.',
     'Talabat||Delivery in the Middle East.', 'OpenTable||Restaurant bookings.', 'Yelp||Local reviews.',
   ]},
@@ -36539,18 +36530,18 @@ const AMV_APP_CATS = [
     'Tidio||Live chat for stores.', 'Trustpilot||Customer reviews.', 'Kustomer||Customer service platform.',
   ]},
   { id:'auto', t:'Automation', q:'automation', apps:[
-    'Zapier|r:zapier|Connect apps with automations.', 'Make|r:make|Visual automations.', 'IFTTT|r:ifttt|Simple automations.', 'n8n||Open-source automation.',
+    'Zapier|r:zapier|Automations.', 'Make|r:make|Visual automations.', 'IFTTT|r:ifttt|Simple automations.', 'n8n||Open-source automation.',
     'Power Automate||Automations for Microsoft 365.', 'Apple Shortcuts||Automations on Apple devices.', 'Tasker||Automation on Android.',
     'Pipedream||Automations for developers.', 'Airtable Automations|r:airtable|Automations inside Airtable.',
   ]},
   { id:'data', t:'Data &amp; analytics', q:'database', apps:[
-    'Airtable|r:airtable|Spreadsheet-database.', 'Tableau||Dashboards and analytics.', 'Power BI||Microsoft’s analytics.', 'Looker Studio||Google’s dashboards.',
+    'Airtable|r:airtable|Tables and records.', 'Tableau||Dashboards and analytics.', 'Power BI||Microsoft’s analytics.', 'Looker Studio||Google’s dashboards.',
     'Snowflake||Data warehouse.', 'BigQuery||Google’s data warehouse.', 'Databricks||Data and analytics platform.', 'MongoDB Atlas||Cloud database.',
     'PostgreSQL||Open-source database.', 'MySQL||Open-source database.', 'Metabase||Open-source dashboards.', 'Mixpanel||Product analytics.',
     'Amplitude|r:amplitude|Product analytics.', 'Segment||Customer data.',
   ]},
   { id:'cloud', t:'Cloud &amp; hosting', q:'cloud', apps:[
-    'Amazon Web Services||Cloud computing.', 'Google Cloud||Cloud computing.', 'Microsoft Azure||Cloud computing.', 'Cloudflare|r:cloudflare|Network, security and hosting.',
+    'Amazon Web Services||Cloud computing.', 'Google Cloud||Cloud computing.', 'Microsoft Azure||Cloud computing.', 'Cloudflare|r:cloudflare|Security and hosting.',
     'DigitalOcean||Cloud servers.', 'Heroku||Run apps in the cloud.', 'Render||Hosting for apps and sites.', 'Fly.io||Run apps near users.',
     'Linode||Cloud servers.', 'Hetzner||Servers in Europe.', 'Oracle Cloud||Cloud computing.',
   ]},

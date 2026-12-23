@@ -20,10 +20,10 @@ await page.evaluate(() => {
 const settings = () => page.evaluate(async () => {
   _connState = { state: 'idle', data: null, err: '' }; _connTried = '';
   S.settingsPane = 'integrations'; S.tab = 'settings'; setTab('settings');
-  for (let i = 0; i < 100 && !document.getElementById('set-conn-none'); i++) await new Promise(r => setTimeout(r, 50));
+  for (let i = 0; i < 100 && !document.querySelector('.set-conn .conn-note'); i++) await new Promise(r => setTimeout(r, 50));
   await new Promise(r => setTimeout(r, 100));
 });
-const line = () => page.evaluate(() => { const n = document.getElementById('set-conn-none'); return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; });
+const line = () => page.evaluate(() => { const n = document.querySelector('.set-conn'); return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; });
 
 section('Settings, while the list is loading');
 {
@@ -38,7 +38,7 @@ section('Settings, when the list cannot be read');
   await page.waitForTimeout(200);
   const t = await line();
   ok(/could not be loaded/.test(t || '') && /have not been disconnected/.test(t || '') && !/Nothing is connected/.test(t || ''), 'it says the list could not be read, and nothing was disconnected', t);
-  ok(await page.evaluate(() => !!document.querySelector('#set-conn-none [data-dact="connReload"]')), 'with a way to try again');
+  ok(await page.evaluate(() => !!document.querySelector('.set-conn [data-dact="connReload"]')), 'with a way to try again');
 }
 
 section('Settings, when the list is read and empty');

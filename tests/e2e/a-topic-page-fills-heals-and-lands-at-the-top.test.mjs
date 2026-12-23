@@ -62,7 +62,7 @@ const PNG = Buffer.from(
 const app = await bootApp({ apiBase: BASE, user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
 /* Every connection tested on this deployment (Build 26 audit A009), so the overview has its topics. */
-await offerOnPage(page, '*');
+await offerOnPage(page, '*', true);
 
 let calls = 0, inflight = 0, peak = 0;
 const asked = [];
@@ -121,7 +121,7 @@ section('The overview asks for nothing, which is what the rows used to do wrong'
      'arriving at Connections makes no registry request at all - thirty at once was the defect this file was named for',
      String(calls));
   const r = await page.evaluate(() => ({
-    doors: document.querySelectorAll('#int-catalog > .ss2 > h3').length,
+    doors: document.querySelectorAll('#int-catalog .cnl-h').length,
     tiles: document.querySelectorAll('.cdir-tile').length,
   }));
   ok(r.doors >= 20, 'and there is still a topic for everything', String(r.doors));
@@ -286,7 +286,7 @@ section('And going back does the same');
     await new Promise(res => setTimeout(res, 900));
     const sv2 = document.querySelector('#vc .sv');
     return { after: sv2 ? sv2.scrollTop : -1,
-             doors: document.querySelectorAll('#int-catalog > .ss2 > h3').length };
+             doors: document.querySelectorAll('#int-catalog .cnl-h').length };
   });
   ok(r.doors >= 20 && r.after === 0, 'back lands on the topics, at the top', JSON.stringify(r));
 }

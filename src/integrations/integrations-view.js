@@ -594,6 +594,8 @@ let _taskCat=null;
    docs/RESEARCH.md. */
 const CONN_STEP = 48;
 const _clFirst = () => window.innerWidth <= 760 ? 8 : 12;
+/* The one of AMV's own that is used in one country. */
+const CONN_AT = { 'r:zomato': 'IN' };
 let _clOwn = {}, _clList = [], _clRanked = 1e6, _clHere = false, _clP = null, _clWaited = false, _clEye = null;
 /* How many of each category are on the screen, for the ones somebody opened. Kept while the page
    is, so a list that was opened is still open after connecting something in it. */
@@ -616,14 +618,14 @@ const _clFold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]
    for - '' for what the world uses, '-' for one of every country's that is not in the report. */
 function _clRows(){
   const words = new Map(); _appCats().forEach(c => c.apps.forEach(a => { const id = _appRegId(a); if(!words.has(id)) words.set(id, []); words.get(id).push(Object.assign({ t: c.id }, a)); }));
-  const own = (_CONN_OFFER || []).map(f => { const w = words.get(f.id) || [], p = _clOwn[f.id];
-    return { id: f.id, name: f.product, sub: (w[0] && w[0].desc) || '', site: '', at: f.consent || '', offer: f, p: Number.isInteger(p) ? p : 1e6, t: (w[0] && w[0].t) || 'more', g: '',
+  const own = (_CONN_OFFER || []).map(f => { const w = words.get(f.id) || [], w0 = w.find(a => a.name === f.product) || w[0], p = _clOwn[f.id];
+    return { id: f.id, name: f.product, sub: (w0 && w0.desc) || '', site: '', at: f.consent || '', offer: f, p: Number.isInteger(p) ? p : 1e6, t: (w0 && w0.t) || 'more', g: CONN_AT[f.id] || '',
              also: (f.aliases || []).concat(w.map(a => a.name)) }; });
   /* AMV's own two ways in: a mailbox with an app password, one box each, under the country it is
      used in; and a bank. A mailbox the list has no place for is one AMV is not connecting now. */
   if(_CONN_OWN.indexOf('mail') >= 0) _appCats().forEach(c => c.apps.forEach(a => { const p = _clOwn[a.how];
     if(/^mail:/.test(a.how || '') && Number.isInteger(p)) own.push({ id: a.how, name: a.name, sub: a.desc || 'With an app password', site: '', at: '', p, t: c.id, g: AMV_MAIL_CC[a.how.slice(5)] || '', also: [], way: 'mail' }); }));
-  if(_CONN_OWN.indexOf('bank') >= 0) own.push({ id: 'bank', name: T('Your bank'), sub: 'Balances and payments, read only', site: '', at: '', p: -1, t: 'money', g: '', also: ['bank account'], way: 'bank' });
+  if(_CONN_OWN.indexOf('bank') >= 0) own.push({ id: 'bank', name: T('Your bank'), sub: 'Balances and payments.', site: '', at: '', p: -1, t: 'money', g: '', also: ['bank account'], way: 'bank' });
   const listed = !_CONN_LISTED ? [] : _clList.map(x => ({ id: x.id, name: x.name, sub: '', site: x.site, at: x.at, listed: true, p: x.p, t: x.t, also: [], g: x.cc || (x.p < _clRanked ? '' : '-') }));
   return own.concat(listed);
 }
@@ -643,13 +645,14 @@ function _clTopics(){
 }
 function _clById(id){ return _clRows().find(r => r.id === id) || null; }
 /* What was typed, against the name, the other names people call it (Hotmail finds Outlook) and
-   the web address; without case or accents, the closest first, then by how much it is used. */
+   the web address; without case or accents, the closest first, then by how much it is used. The
+   exact name stands before the exact address: Dropbox Sign is at dropbox.com too. */
 function _clFind(q){
   const w = _clFold(q); if(!w) return [];
   const host = w.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
   const near = (r) => {
-    const m = [r.name].concat(r.also).map(_clFold).map(n => n === w ? 0 : !n.indexOf(w) ? 1 : (' ' + n).indexOf(' ' + w) >= 0 ? 2 : n.indexOf(w) >= 0 ? 3 : 9);
-    const s = r.site && (r.site === host || r.site.split('.')[0] === w) ? 0 : r.site && host.length > 2 && r.site.indexOf(host) >= 0 ? 4 : 9;
+    const m = [r.name].concat(r.also).map(_clFold).map(n => n === w ? 0 : !n.indexOf(w) ? 2 : (' ' + n).indexOf(' ' + w) >= 0 ? 3 : n.indexOf(w) >= 0 ? 4 : 9);
+    const s = r.site && (r.site === host || r.site.split('.')[0] === w) ? 1 : r.site && host.length > 2 && r.site.indexOf(host) >= 0 ? 5 : 9;
     return Math.min(s, ...m);
   };
   return _clRows().map(r => [near(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => x[1]);
@@ -671,7 +674,7 @@ function _clRowHTML(r, open){
   const st = _clState(r), from = r.g && r.g !== '-' && !(open && r.h === r.g) ? _clCountry(r.g) : '';
   return '<div class="cnl-row" data-conn="' + escH(r.id) + '">' + _appMarkHTML(r.name) +
     '<div class="cnl-txt"><div class="cnl-name" data-no-i18n>' + escH(r.name) + '</div>' +
-      (from ? '<div class="cnl-sub" data-no-i18n>' + escH(from) + '</div>' : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub)) + '</div>' : '<div class="cnl-sub cnl-site" data-no-i18n><bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +
+      (from ? '<div class="cnl-sub" data-no-i18n>' + escH(from) + '</div>' : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub).replace(/[\s.。।۔]+$/, '')) + '</div>' : '<div class="cnl-sub cnl-site" data-no-i18n><bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +
     (st === 'on' ? '<span class="cnl-on">' + _clTick + escH(T('Connected')) + '</span>'
       : '<button class="cnl-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '" aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(st ? 'Reconnect' : 'Connect')) + '</button>') + '</div>';
 }
@@ -717,18 +720,23 @@ function connMore(id){
     if(held){ const k = list.querySelectorAll('.cnl-row')[from], go = k && k.querySelector('button'); if(go) go.focus({ preventScroll: true }); }
   }
   if(to >= t.rows.length && id){ const again = document.createElement('template'); again.innerHTML = _clSection(t); const m = again.content.querySelector('.cnl-more'); if(m) box.append(m); }
-  _clWatch(id);
+  _clWatch();
 }
-/* The end of the category that was opened last is watched; nearing it opens a little more. */
-function _clWatch(id){
+/* The end of every category somebody opened is watched, also after the list was drawn again;
+   nearing it on the way down opens a little more. On the way up it does not: boxes added above
+   what somebody is reading would push it away from under their eyes. */
+function _clWatch(){
   if(_clEye){ _clEye.disconnect(); _clEye = null; }
-  const box = _clBox(id), b = box && box.querySelector('[data-dact="connMore"]'); if(!b || typeof IntersectionObserver !== 'function') return;
-  _clEye = new IntersectionObserver((es) => { if(es.some(e => e.isIntersecting)) connMore(id); }, { root: _appScroller(b), rootMargin: '0px 0px 700px 0px' }); _clEye.observe(b);
+  if(typeof IntersectionObserver !== 'function') return;
+  _clOpen.forEach((n, id) => {
+    const box = _clBox(id), b = box && box.querySelector('[data-dact="connMore"]'); if(!b) return;
+    if(!_clEye) _clEye = new IntersectionObserver((es) => es.forEach(e => { if(e.isIntersecting && e.target.isConnected && e.boundingClientRect.top > (e.rootBounds ? e.rootBounds.top : 0) + 160) connMore(e.target.dataset.darg); }), { root: _appScroller(b), rootMargin: '0px 0px 700px 0px' });
+    _clEye.observe(b); });
 }
 /* Back to the first dozen, with the category's heading where the eye is. */
 function connFewer(id){
   const box = _clBox(id), t = _clOf(id); if(!box || !t) return;
-  _clOpen.delete(id); if(_clEye){ _clEye.disconnect(); _clEye = null; }
+  _clOpen.delete(id);
   const h = box.querySelector('.cnl-h'); box.innerHTML = (h ? h.outerHTML : '') + _clSection(t);
   box.scrollIntoView({ block: 'start' }); const b = box.querySelector('.cnl-more button'); if(b) b.focus({ preventScroll: true });
 }
@@ -736,18 +744,23 @@ function connFewer(id){
    nothing of AMV's stands in between - except for a service AMV has never used itself, where one
    short window says whose it is and where the sign-in is before anything opens. The button that
    was pressed says so while it opens, and a second press starts nothing (A034). */
-let _clGoing = '';
+let _clGoing = '', _clAsking = false, _clFree = null;
 async function connGo(id){
-  const r = _clById(id); if(!r || _clGoing) return;
+  const r = _clById(id); if(!r) return;
   if(_intNeedsAccount(r.name)) return;
   if(r.way === 'mail') return openMailConnect(id.slice(5));
   if(r.way === 'bank') return openBankLink();
   if(r.listed) return _connScopePick({ name: r.name, scopes: [] }, { product: r.name, consent: r.at, site: r.site, listed: true }, () => rmcpConnect(r.id, true));
+  /* The same one pressed again starts nothing; another one, once the first has its answer, is a
+     change of mind and goes instead. */
+  if(_clAsking || _clGoing === id) return;
+  if(_clFree) _clFree();
   const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .cnl-go'), was = b && b.textContent;
-  _clGoing = id; if(b){ b.disabled = true; b.textContent = T('Opening…'); b.setAttribute('aria-busy', 'true'); }
-  let leaving = false;
+  _clGoing = id; _clAsking = true; if(b){ b.disabled = true; b.textContent = T('Opening…'); b.setAttribute('aria-busy', 'true'); }
+  let leaving = false; const free = _clFree = () => { if(_clGoing !== id) return; _clGoing = ''; _clFree = null; if(b && b.isConnected){ b.disabled = false; b.textContent = was; b.removeAttribute('aria-busy'); } };
   try{ leaving = (/^r:/.test(id) ? await rmcpConnect(id.slice(2)) : await connAddWhenReady(r.offer.provider, r.offer)) === undefined; }
-  finally{ if(!leaving){ _clGoing = ''; if(b && b.isConnected){ b.disabled = false; b.textContent = was; b.removeAttribute('aria-busy'); } } }
+  /* On its way: still here ten seconds later means the service's page did not open, or was stopped. */
+  finally{ _clAsking = false; if(leaving) setTimeout(free, 10000); else free(); }
 }
 /* Back from the service with the browser's Back button: the page is shown as it was left, with a
    button still saying it is opening. */
@@ -759,8 +772,7 @@ let _intQ = '';
 function _intSearch(q){
   _intQ = String(q || ''); _clOpen.delete('');
   const cat = document.getElementById('int-catalog'); if(!cat) return;
-  if(_clEye){ _clEye.disconnect(); _clEye = null; }
-  cat.innerHTML = _connListHTML();
+  cat.innerHTML = _connListHTML(); _clWatch();
 }
 try{ window._intSearch = _intSearch; }catch(e){}
 function _connSectionHTML(){
@@ -821,6 +833,7 @@ function renderIntegrationsView(){
     if(pl.open){ Object.entries(pl.open).forEach(([k, n]) => _clOpen.set(k, n)); $('int-catalog').innerHTML = _connListHTML(); }
     requestAnimationFrame(()=>{ try{ if(pl.y && vc) vc.scrollTop=pl.y; if(pl.wy) window.scrollTo(0, pl.wy); }catch(e){} });
   }
+  _clWatch();
   const d = vc.querySelector('details.conn-machine');
   if(d) on(d, 'toggle', () => { _connMachineOpen = !!d.open; });
   try{ _killTokenAutofill&&_killTokenAutofill(); }catch(e){}

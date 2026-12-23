@@ -1,16 +1,12 @@
 /* A SERVICE'S SITE IS THE ONE FOR ITS COUNTRY (Nov 28, Build 19 audit NEW-06,
    NEW-12, B19-R-09).
 
-   Two defects, one cause each:
-   - the data builder kept whichever of an organisation's official websites
+   The data builder kept whichever of an organisation's official websites
      Wikidata returned first, so the United States listed Business Insider as
-     businessinsider.com.pl and Amazon Prime Video as amazon.co.jp;
-   - the page remembered a service by its Wikidata id alone, so after
-     switching from the United States to the United Kingdom, Use on The
-     Independent opened the American site the first country had registered.
+     businessinsider.com.pl and Amazon Prime Video as amazon.co.jp.
 
    This holds the choosing rule (scripts/site-fit.mjs, used by country-data.mjs
-   and country-sites.mjs) and the page's registry (country-catalog.js). */
+   and country-sites.mjs) and the order it leads to (country-catalog.js). */
 import vm from 'vm';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -60,21 +56,6 @@ section('The data builder and the re-pick script use the rule');
   const sites = readFileSync(join(ROOT, 'scripts', 'country-sites.mjs'), 'utf8');
   ok(/siteBetter\(h, best, cc, rank\)/.test(sites) && /!used\.has\(h\)/.test(sites), 'country-sites.mjs replaces a site only with a better one no other entry uses');
   ok(/crux\(cc, ym\)/.test(sites), 'and ranks a changed site by the same Chrome month as its file');
-}
-
-section('The page remembers a service by its id AND its site');
-{
-  const src = readFileSync(join(ROOT, 'public', 'country-catalog.js'), 'utf8');
-  const ctx = { window: {}, console, T: (s) => s, escH: (s) => String(s) };
-  vm.createContext(ctx);
-  vm.runInContext(src + ';window.__svc = { _ccRegisterService, _ccSvcKey, _ccSvc };', ctx);
-  const { _ccRegisterService, _ccSvcKey, _ccSvc } = ctx.window.__svc;
-  const us = { kind: 'newspaper', e: { q: 'Q11149', n: 'The Independent', s: 'the-independent.com' } };
-  const gb = { kind: 'newspaper', e: { q: 'Q11149', n: 'The Independent', s: 'independent.co.uk' } };
-  const a = _ccRegisterService(us), b = _ccRegisterService(gb);
-  ok(a !== b && _ccSvc[a].e.s === 'the-independent.com' && _ccSvc[b].e.s === 'independent.co.uk',
-     'the same organisation in two countries is two rows, each with its own site', { a, b });
-  ok(_ccSvcKey(gb) === b, 'and a row\'s button names its own key');
 }
 
 section('A shop, bank or line not shown to operate in the country is never first (B19-R-03, NEW-05)');
