@@ -680,12 +680,14 @@ To be done when the work above is finished, in the owner's own order.
 42. **(Done Dec 22.) The arrow says where it goes.** From paying for a plan it says "Back to plans" and goes
     there; from the plans it says "Back to chat". The AMV.ai name at the top left goes to the chat
     from both.
-43. **Integrations is never empty, and finds everything.** The most used services in the world
-    come first; "See more" brings the rest and, further down, those of the different countries.
-    The country picker goes. The sentence about signing in at the service itself and giving AMV a
-    key goes too. The search finds every service that lets an app connect this way: press Connect,
-    say yes on the service's own site, come back to AMV and read "Connected". Safely, or not at all.
-    (Seen by the owner: "No connections are offered here yet.")
+43. **(Done Dec 23.) Connections are categories with boxes, and every box connects.** "Email, money, home, housing,
+    these categories, and then the boxes below. You only see the main ones, then you press see more, then you see
+    hundreds, and as you scroll down you're seeing things from Germany, from Spain, from China, from the US, from
+    Mexico, Italy ... it has to be connectable, and it has to be the most popular ones." A dozen a category, the most
+    used in the world first; See more opens the rest, each country's own under its name; the search looks through all
+    of it. Six hundred and eighty-three: AMV's own sign-ins, fifty-one mailboxes, a bank, and 571 companies somebody
+    here has read, from 63 countries. The country picker and the sentence about keys are gone. It said "No connections
+    are offered here yet" because each had to be tried by hand first and nobody had (docs/CONNECTIONS.md).
 44. **(Done Dec 22.) The button at the top right closes what it opened** when it is pressed again.
 45. **(Done Dec 22.) The sidebar is a little narrower.**
 46. **(Done Dec 22.) The chats are one list, under one heading.** (First asked by voice, then with a photo of

@@ -20,7 +20,7 @@ import { offerOnPage } from '../lib/offer.mjs';
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
 /* What a deployment with every connection tested offers (Build 26 audit A009). */
-await offerOnPage(page, '*');
+await offerOnPage(page, '*', true);
 
 const CONNECT = (mode) => page.evaluate((m) => {
   saveStr('amv_plan', 'pro');
@@ -72,20 +72,15 @@ const open = async () => {
    on the topic page rather than on a row. What is new and worth holding is
    that the overview asks for NOTHING, because that is what makes the search
    box usable and the page instant. */
-section('A topic is a door, and the page asks for nothing until one is opened');
+section('Connections asks the registry for nothing');
 {
   await CONNECT('ok');
   await open();
   const r = await page.evaluate(() => ({
-    /* The app list's topics; the country's own two (government, going out)
-       are added beside them since Nov 15 and are not doors to the registry. */
-    doors: document.querySelectorAll('#int-catalog > .ss2:not([data-topic="gov"]):not([data-topic="out"]) > h3').length,
+    doors: document.querySelectorAll('#int-catalog .cnl-h').length,
     rows: document.querySelectorAll('.cdir-row').length,
     tiles: document.querySelectorAll('.cdir-tile').length,
-    /* Every door carries the query it really sends, so a heading cannot
-       promise a search it does not run. */
-    queries: AMV_APP_CATS.map(c => c.q),
-    titles: [...document.querySelectorAll('#int-catalog > .ss2:not([data-topic="gov"]):not([data-topic="out"]) > h3')].map(x => x.textContent.trim()),
+    titles: [...document.querySelectorAll('#int-catalog .cnl-h')].map(x => x.textContent.trim()).filter(Boolean),
     asked: window.__asked.length,
     find: !!document.getElementById('int-q'),
   }));
@@ -201,7 +196,7 @@ section('See all opens a page, not a longer scroll');
       full: !!document.querySelector('.cdir-full'),
       tiles: document.querySelectorAll('.cdir-tile').length,
       /* The things that were above it are gone, which is what makes it a page. */
-      natives: document.querySelectorAll('.int-card').length,
+      natives: document.querySelectorAll('.cnl-row').length,
       machine: document.querySelectorAll('.conn-machine').length,
       back: !!document.querySelector('[data-dact="cdirBack"]'),
     };
@@ -217,7 +212,7 @@ section('And the way back works');
   const r = await page.evaluate(async () => {
     document.querySelector('[data-dact="cdirBack"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await new Promise(x => setTimeout(x, 500));
-    return { doors: document.querySelectorAll('#int-catalog > .ss2 > h3').length, full: !!document.querySelector('.cdir-full') };
+    return { doors: document.querySelectorAll('#int-catalog .cnl-h').length, full: !!document.querySelector('.cdir-full') };
   });
   ok(!r.full && r.doors >= 20, 'the topics are back', JSON.stringify(r));
 }

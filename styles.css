@@ -108,8 +108,6 @@ h2.st{font-family:var(--fdisplay);font-size:calc(clamp(28px,4.2vw,44px) * var(--
 @media(max-width:1080px){.pg{grid-template-columns:repeat(3,1fr);max-width:780px}}
 @media(max-width:680px){.pg{grid-template-columns:1fr;max-width:380px}}
 
-
-
 .plnfl{list-style:none;display:flex;flex-direction:column;gap:16px;margin-bottom:26px}
 .plnfl li{display:flex;gap:12px;font-size:var(--t-base);color:var(--mu);align-items:center;padding:10px 16px;min-height:52px}
 .fck{color:var(--blue);font-weight:500;flex-shrink:0;margin-top:1px;font-size:var(--t-xs)}.fxx{color:var(--dim);flex-shrink:0;margin-top:1px}
@@ -118,9 +116,7 @@ h2.st{font-family:var(--fdisplay);font-size:calc(clamp(28px,4.2vw,44px) * var(--
 .cta-sec{padding:60px 24px;text-align:center;border-top:1px solid var(--bd)}.cta-sec h2{font-size:calc(clamp(22px,3.5vw,32px) * var(--fs-s));font-weight:500;letter-spacing:-.8px;margin-bottom:10px}.cta-sec p{font-size:var(--t-md);color:var(--mu);margin-bottom:24px}
 .vs-grid{max-width:720px;margin:0 auto}
 
-
 /* ---- B1: borderless editorial layout ---- */
-
 
 /* ---- Premium microinteractions (Batch 2) ---- */
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1)}
@@ -258,7 +254,7 @@ kbd{background:var(--s3);border:1px solid var(--bdl);border-radius:var(--r-2xs);
   .fgrid,.pg,.step-g{grid-template-columns:1fr}
   .settings-shell{flex-direction:column}
   .settings-nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;border-inline-end:none;border-bottom:1px solid var(--bd);min-width:unset;padding:6px}
-  
+
   #tabs{display:none}
 }
 
@@ -404,16 +400,8 @@ input,select,textarea{border-radius:var(--r-sm)!important}
 .cw-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--accent-fill);color:#fff;font-size:var(--t-xs);font-weight:500;margin-inline-start:6px}
 .cw-empty{font-size:var(--t-base);color:var(--mu);padding:14px;text-align:center;background:rgba(255,255,255,.02);border:1px dashed var(--glass-bd);border-radius:var(--r-md)}
 
-
-
-
-
-
-
-
-
 .int-ic{font-size:var(--ic-md);width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-md);background:rgba(255,255,255,.05);flex-shrink:0}
-.int-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:4px}.int-name{font-size:var(--t-base);font-weight:500;color:var(--tx)}
+.int-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:4px}
 
 .ho-card{border:1px solid var(--glass-bd);border-radius:var(--r-lg);background:var(--glass);padding:15px;margin-bottom:10px}
 .ho-h{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:var(--t-xs);color:var(--mu)}
@@ -453,7 +441,6 @@ html,body{height:100%;overflow:hidden}
 #anav .ib:hover{background:rgba(255,255,255,.06);color:var(--tx)}
 #anav .ua{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--t-sm);font-weight:500;background:var(--accent-fill);color:#fff;cursor:pointer;margin-inline-start:4px;transition:transform .15s var(--ease)}
 #anav .ua:hover{transform:scale(1.06)}
-
 
 /* === LAYER 10 - labeled sidebar + airy toolbar + history === */
 :root{ --sbw:250px; }
@@ -592,7 +579,6 @@ html,body{height:100%;overflow:hidden}
 /* list rows (integrations, tasks, etc.): lighter, airier, softer */
 
 .int-ic{width:48px!important;height:48px!important;font-size:var(--ic-md)!important;border-radius:var(--r-xl)!important;background:rgba(255,255,255,.05)!important}
-.int-name{font-size:var(--t-prose)!important;font-weight:500!important}
 
 /* generic cards used across views */
 .wsc{border-radius:var(--r-3xl)!important;border:1px solid rgba(255,255,255,.05)!important;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))!important}
@@ -628,8 +614,6 @@ html,body{height:100%;overflow:hidden}
 .stg,
 .dg,
 .qa-g{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important;gap:18px!important}
-
-
 
 /* ---- 4. Typographic hierarchy: bigger, more confident ---- */
 .vi h2{font-size:calc(clamp(28px,3.6vw,40px) * var(--fs-s))!important;font-weight:500!important;letter-spacing:-1.1px;line-height:1.05;margin-bottom:8px!important}
@@ -717,7 +701,6 @@ html,body{height:100%;overflow:hidden}
 .vi h2{font-size:calc(clamp(23px,2.6vw,30px) * var(--fs-s))!important;font-weight:500!important;letter-spacing:-.5px;line-height:1.12;color:var(--tx)!important}
 .vsub{font-size:var(--t-md)!important;line-height:1.6;color:#8b939e!important;max-width:600px}
 .ss2 h3{font-size:var(--t-base)!important;font-weight:500!important;letter-spacing:.02em;text-transform:none;color:var(--tx)!important;margin-bottom:14px!important}
-.int-name{font-size:var(--t-md)!important;font-weight:500!important;letter-spacing:-.1px}
 
 /* --- 5. Spacing: natural variation, tighter grouping --- */
 .sv{padding:32px 30px 80px!important}
@@ -750,7 +733,6 @@ html,body{height:100%;overflow:hidden}
 .crew-page{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
 /* hero: text + a prominent stat, not a card */
 
-
 .eyebrow{font-size:var(--t-xs);color:var(--accent-txt);font-weight:500;margin-bottom:12px}
 
 /* the asymmetric split: 2/3 main + 1/3 aside */
@@ -764,17 +746,11 @@ html,body{height:100%;overflow:hidden}
 
 /* even split for the two secondary sections */
 
-
-
 /* === LAYER 24 - asymmetric Tasks (spotlight + masonry) === */
-
-
 
 /* spotlight: one big prominent task, visually dominant */
 
 /* masonry-ish: varied column spans so it's not a uniform grid */
-
-
 
 /* task rows: light, not boxed cards */
 
@@ -784,7 +760,6 @@ html,body{height:100%;overflow:hidden}
 .tk-t{font-size:var(--t-md);font-weight:400;color:var(--tx)}
 .tk-arrow{flex:0 0 auto;color:var(--dim);font-size:var(--t-md);opacity:0;transition:opacity .15s,transform .15s}
 .tk-row:hover .tk-arrow{opacity:1;transform:translateX(2px);color:var(--accent-txt)}
-
 
 /* ============================================================
    LAYER 25 - FULL-SITE OVERHAUL (AMV signature, warm, unique)
@@ -930,8 +905,6 @@ input,textarea,select{font-family:var(--fn);}
 .dev-shell{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - var(--nav-h) - 2px)}
 .dev-chat-pane{display:flex;flex-direction:column;border-inline-end:1px solid var(--bd);min-width:0}
 
-
-
 .dev-log{flex:1;overflow-y:auto;padding:8px 22px;display:flex;flex-direction:column;gap:14px}
 .dev-msg-sys{font-size:var(--t-sm);color:var(--mu);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);padding:11px 13px;line-height:1.5}
 .dev-msg-u{align-self:flex-end;max-width:85%;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-lg);padding:10px 13px;font-size:var(--t-base)}
@@ -965,9 +938,6 @@ input,textarea,select{font-family:var(--fn);}
 .trip-sub{font-size:var(--t-md);color:var(--mu);line-height:1.6;margin:0 0 20px;max-width:560px}
 
 /* === Crew feature (trip planner) card === */
-
-
-
 
 /* === Dev input: wider & visible === */
 .dev-input{flex-direction:column;align-items:stretch;gap:10px;padding:14px 22px 18px}
@@ -1066,7 +1036,6 @@ input,textarea,select{font-family:var(--fn);}
 .tpl-t{font-size:var(--t-base);font-weight:500;color:var(--tx);line-height:1.3}
 
 /* === Even Crew layout for recurring section === */
-
 
 .tpl-grid{grid-template-columns:repeat(4,1fr)!important;gap:12px}
 .tpl-card{min-height:124px;justify-content:flex-start}
@@ -1238,7 +1207,6 @@ body.light{--hair:rgba(0,0,0,.09);--hair-strong:rgba(0,0,0,.14);--surface:#fffff
 @media(max-width:760px){.sv{padding:36px 22px 90px!important}}
 /* open the hero up */
 .dsn-hero{padding:72px 0 16px!important}
-
 
 /* let the intro/sub sit closer to its heading, then big gap to content */
 .vi h2+.vsub,.vi .eyebrow+h2{margin-top:0!important}
@@ -1428,8 +1396,6 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 
 /* ---- User footer: refined, tappable, premium ---- */
 
-
-
 /* ---- AI connection status ---- */
 .conn-status{display:inline-flex;align-items:center;gap:9px;padding:9px 15px;border-radius:var(--r-md);font-size:var(--t-base);font-weight:400;margin-bottom:20px}
 .conn-status .conn-dot{width:8px;height:8px;border-radius:50%}
@@ -1444,11 +1410,6 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 .conn-test.err{color:var(--red-txt)}
 
 /* ---- Billing + payment ---- */
-
-
-
-
-
 
 .sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:620px){.sec-grid{grid-template-columns:1fr}}
@@ -1531,23 +1492,9 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 
 /* ---- Billing: subscription details + plan options ---- */
 
-
 /* ---- Upgrade modal (locked model → convert) ---- */
 .upg-ov{position:fixed;inset:0;z-index:9700;background:rgba(8,8,10,.82);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .upg-modal{position:relative;width:min(860px,96vw);background:var(--s1);border:1px solid var(--hair-strong);border-radius:var(--r-3xl);padding:30px;box-shadow:0 30px 80px -20px rgba(0,0,0,.75)}
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @media(max-width:640px){.upg-modal{padding:22px}}
 
@@ -1574,9 +1521,6 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 .cp-note{font-size:var(--t-sm);color:var(--mu);text-align:center;line-height:1.5;margin:-8px 0 18px;padding:0 10px}
 @media(max-width:480px){.cp-grid{grid-template-columns:1fr 1fr}.cp-incl-list{grid-template-columns:1fr}}
 /* see-more details inside plan cards */
-
-
-
 
 .upg-compare{background:none;border:none;color:var(--accent-txt);font-size:var(--t-base);font-weight:500;cursor:pointer;font-family:var(--fn);padding:0;margin-bottom:6px}
 .upg-compare:hover{text-decoration:underline}
@@ -1639,14 +1583,7 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 /* ---- Tasks: Only-on-AMV unique capabilities ---- */
 .uniq-sec{margin-bottom:34px}
 
-
-
-
-
-
 .uniq-t{font-size:var(--t-md);font-weight:500;color:var(--tx);letter-spacing:-.1px}
-
-
 
 /* ════════════════════════════════════════════════════════════════
    LAYER 28b - TOP TOOLBAR: premium, deliberate, expensive
@@ -1679,7 +1616,6 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 #anav .logo-mark svg{width:18px!important;height:18px!important}
 #anav .logo-wm{font-size:var(--t-md)!important;font-weight:650!important;letter-spacing:-.3px;color:var(--tx)!important}
 #anav .logo-wm span{color:var(--accent-txt)!important}
-
 
 /* New chat: refined primary control, not a chunky button */
 #anav #ncb{
@@ -1783,30 +1719,15 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 
 /* Responsive, even grid (matches landing) - never cram 5 into a tiny width */
 
-
-
-
 /* Equal-height cards with the button pinned to the bottom */
-
-
-
 
 /* Reserve a consistent slot for the anchor line so prices/dividers align across cards */
 
-
-
 /* Even, compact, formal feature rows - no oversized padding/min-height */
-
-
-
 
 /* Button + reassurance pinned to the bottom, aligned across all cards */
 
-
-
 /* Popular/Best-Value badges sit cleanly without nudging card content */
-
-
 
 /* ============================================================
    CHAT CENTERING (Task #6, refined)
@@ -1826,17 +1747,9 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 
 /* Plans refinement (Task #4/7) - custom price size + tighter even rows */
 
-
-
-
-
 /* The text after the icon should flow as one wrapping block */
 
-
 /* Plan feature rows: icon pinned left, text flows & wraps cleanly (Task #7) */
-
-
-
 
 /* ============================================================
    USAGE PANEL - rolling window (Task #7)
@@ -1908,7 +1821,6 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 .mk-installs{font-variant-numeric:tabular-nums}
 
 /* Plans compare link (auditor #14) */
-
 
 /* Empty-state CTA button - match AMV's secondary button, not a raw <button> */
 
@@ -2004,20 +1916,8 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 .mkt-rate-star.on,.mkt-rate-star:hover{color:var(--accent-txt)}
 
 @keyframes axpulse{0%,100%{opacity:1}50%{opacity:.35}}
-.int-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
-.int-card{display:flex;align-items:flex-start;gap:13px;background:var(--surface,#1a1f26);border:1px solid var(--hair,#2a2620);border-radius:var(--r-xl);padding:15px 16px;transition:border-color .15s,transform .15s}
-.int-card:hover{border-color:var(--accent-soft,rgba(87, 132, 218,.4));transform:translateY(-1px)}
 .int-ic{width:42px;height:42px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;font-size:var(--t-xl);flex-shrink:0}
 .int-body{flex:1;min-width:0}
-.int-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.int-name{font-size:var(--t-base);font-weight:500;color:var(--tx,#ece8e1)}
-.int-ok{font-size:var(--t-xs);color:var(--grn-txt);font-weight:500}
-.int-desc{font-size:var(--t-sm);color:var(--mu,#9a9085);line-height:1.5}
-.int-act{flex-shrink:0;align-self:center}
-.int-act .btn{white-space:nowrap}
-.int-disc{background:var(--glass,#222);border:1px solid var(--hair,#2a2620);color:var(--mu,#9a9085)}
-.int-disc:hover{border-color:var(--red,#f85149);color:var(--red,#f85149)}
-@media(max-width:560px){.int-list{grid-template-columns:1fr}.int-card{flex-wrap:wrap}.int-act{width:100%}.int-act .btn{width:100%}}
 
 /* Marketplace - seller profiles + reviews */
 .mkt-by{cursor:pointer;color:var(--accent,var(--accent));transition:opacity .12s}
@@ -2557,7 +2457,6 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 
 /* Trust signals bar (plans page) */
 
-
 /* Admin conversion funnel */
 .adm-funnel{display:flex;flex-direction:column;gap:14px;margin-top:4px}
 .adm-fnl-top{display:flex;justify-content:space-between;font-size:var(--t-sm);color:var(--tx);margin-bottom:5px}
@@ -2645,8 +2544,6 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 @media (max-width:640px){.cc-banner{inset-inline-start:8px;inset-inline-end:8px;bottom:8px}.cc-inner{flex-direction:column;align-items:stretch}.cc-actions{justify-content:stretch}.cc-actions .btn{flex:1}}
 
 /* Trust signals section (landing) */
-
-
 
 /* Embeddable widget - the compact chat panel rendered inside the iframe */
 :root{--emb-accent:#4f7cff}
@@ -2749,11 +2646,6 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 .dev-openext svg{flex-shrink:0}
 
 /* Work-session rows in Recents (Dev/Lab/Studio) */
-
-
-
-
-
 
 /* ============================================================
    LIVING STREAMING (#2)
@@ -2915,7 +2807,7 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 @keyframes onbMarkIn{from{opacity:0;transform:scale(.6) translateY(6px)}to{opacity:1;transform:none}}
 /* The welcome modal itself makes a slightly grander entrance than a normal modal */
 @media (prefers-reduced-motion:no-preference){
-  
+
   @keyframes onbIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 }
 /* Soft aura glow behind the welcome mark */
@@ -3969,8 +3861,6 @@ body.light .t-num{color:#b5451b}
 .lab-entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:800px}
 @media(max-width:760px){.lab-entry-grid{grid-template-columns:1fr}}
 
-
-
 #lab-paste{
   flex:1;min-height:150px;resize:vertical;
   background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-md);
@@ -4864,17 +4754,10 @@ body.light #ovr.on:has(> .wn-modal){ background:rgba(40,40,50,.55); }
    Secondary tools kept present but quiet.
    Small icons, a label on hover, an active state when you're on that tab. */
 
-
-
-
-
-
 /* rail (collapsed) mode: stack them so they still fit */
-
 
 /* the hover label would overflow the 64px rail - show it as a floating tooltip
    instead, matching the nav-icon tooltips */
-
 
 /* ── Collapsed-rail FOOTER fix (the bottom-left "block" glitch) ──
    In rail mode the footer (user profile / status) was 150px+ wide and spilled
@@ -5271,37 +5154,17 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
    LAYER 27 - MISSION CONTROL  (workforce overview)
    ============================================================ */
 
-
-
-
 .mc-pause{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-base);font-weight:500;padding:9px 15px;border-radius:var(--rc);background:var(--s2);border:1px solid var(--bd);color:var(--tx);cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
 .mc-pause:hover{border-color:var(--warn);color:var(--warn)}
 .mc-pause.paused{background:var(--ok-soft);border-color:rgba(66,184,131,.4);color:var(--ok)}
 .mc-paused-banner{margin:0 0 var(--sp-4);padding:11px 14px;font-size:var(--t-base);color:var(--warn);background:var(--warn-soft);border:1px solid rgba(216,168,78,.3);border-radius:var(--rk);line-height:1.5}
 .mc-paused-banner b{color:var(--warn)}
 
-
-
-
-
-
-
-
-
-
-
-
-
 .mc-sec{margin-bottom:var(--sp-6);scroll-margin-top:70px}
 .mc-sec .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:var(--sp-3)}
 .cw-badge.err{background:var(--err-soft);color:var(--err)}
 .mc-sec-link{margin-inline-start:auto;background:transparent;border:none;color:var(--accent-txt);font-size:var(--t-sm);font-weight:500;cursor:pointer}
 .mc-sec-link:hover{text-decoration:underline}
-
-
-
-
-
 
 .mc-empty-row{padding:14px 16px;background:var(--s1);border:1px dashed var(--bd);border-radius:var(--rk);color:var(--mu);font-size:var(--t-base)}
 
@@ -5335,14 +5198,13 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .mc-sched-goal{font-size:var(--t-base);font-weight:500;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mc-sched-meta{font-size:var(--t-sm);color:var(--mu);margin-top:2px}
 
-
 /* tablet / mobile: tiles wrap to 3 then 2 across, sections stay readable */
 
 @media(max-width:560px){
-  
+
   
   .mc-pause{width:100%;justify-content:center}
-  
+
   
   .mc-grid{grid-template-columns:1fr}
 }
@@ -5529,7 +5391,7 @@ body.light .aa-date{color-scheme:light}
   #vc,.vi,.sv{max-width:100%!important}
   .vi,.sv{padding-inline-start:14px!important;padding-inline-end:14px!important}
   #snd{flex:none}
-  
+
 }
 @media(max-width:560px){
   #itb{gap:6px!important;flex-wrap:nowrap;min-width:0}
@@ -5547,7 +5409,6 @@ body.light .aa-date{color-scheme:light}
    ============================================================ */
 .dsn-hero{text-align:center!important;align-items:center!important}
 
-
 .dsn-input-wrap{margin-inline-start:auto!important;margin-inline-end:auto!important;max-width:720px!important;align-items:flex-end}
 .dsn-input-wrap textarea{font-size:var(--t-lg)!important;min-height:66px!important;padding:15px 0!important;line-height:1.5}
 .dsn-hint{text-align:center}
@@ -5559,25 +5420,7 @@ body.light .aa-date{color-scheme:light}
 
 /* Give the five tiers room to breathe and read as premium */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Tablet: 3 across then wrap; phone: single column, already handled */
-
-
-
 
 /* Lab toolbar: on phones let the action bar wrap instead of overflowing */
 @media(max-width:640px){
@@ -5636,13 +5479,11 @@ html,body{height:100%;height:100dvh}
 .mc-cmd-go{flex:none;background:var(--accent-fill);color:#fff;border:none;border-radius:var(--rc);font-weight:500;font-size:var(--t-base);padding:10px 20px;cursor:pointer;transition:background .14s}
 .mc-cmd-go:hover{background:var(--accent-d)}
 
-
-
 @media(max-width:560px){
-  
+
   .mc-cmd-input{font-size:var(--t-md)}
   .mc-cmd-go{padding:10px 15px}
-  
+
 }
 @media(hover:none){ .mc-cmd-go{min-height:40px} }
 
@@ -5711,11 +5552,10 @@ html,body{height:100%;height:100dvh}
 .cpb-t{font-size:var(--t-xl);font-weight:500;color:var(--tx);letter-spacing:-.01em;margin-bottom:6px}
 .cpb-r{flex:none;position:relative}
 
-
 @media(max-width:640px){
-  
+
   .cpb{flex-direction:column;align-items:flex-start;gap:var(--sp-4);padding:var(--sp-5)}
-  
+
 }
 
 /* ============================================================
@@ -5971,8 +5811,6 @@ html,body{height:100%;height:100dvh}
   padding:1px 7px;border-radius:var(--r-pill);flex:0 0 auto}
 
 /* LAYER A22 - Crew: the catalog is a starting point, not a limit */
-
-
 
 /* ============================================================
    LAYER A23 - Account exits: three doors, told apart at a glance
@@ -6499,8 +6337,6 @@ html,body{height:100%;height:100dvh}
 .fr-x:hover{color:var(--tx)}
 .fr-list{display:flex;flex-direction:column;gap:var(--sp-2)}
 
-
-
 .fr-t{display:block;font-size:var(--t-sm);font-weight:500;color:var(--tx)}
 
 @media (max-width:520px){ .fr-card{margin-top:var(--sp-4);padding:var(--sp-3)} }
@@ -6542,8 +6378,6 @@ html,body{height:100%;height:100dvh}
    ============================================================ */
 .bill-acts{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-4)}
 
-
-
 @media (max-width:520px){
   .bill-acts .btn{flex:1 1 100%;justify-content:center}
 }
@@ -6555,8 +6389,6 @@ html,body{height:100%;height:100dvh}
    discovers by bumping into it reads as a fault; the same number
    shown up front reads as a plan.
    ============================================================ */
-
-
 
 /* ============================================================
    LAYER A50 - Explaining what a screen is
@@ -6909,7 +6741,6 @@ html,body{height:100%;height:100dvh}
    so a suite forces the wider font and fails if the notes stop matching.
    ========================================================================== */
 
-
 /* ==========================================================================
    LAYER A63 - the Lab toolbar wraps instead of running off the screen
 
@@ -7216,7 +7047,6 @@ html,body{height:100%;height:100dvh}
 
 .cwp-desc{ margin:var(--sp-4) 0 0; font-size:var(--t-md); line-height:1.65; color:var(--tx); }
 
-
 /* The specimen. Deliberately styled as a document rather than as a chat
    bubble - it is what arrives, not what AMV says. */
 .cwp-sample{
@@ -7244,12 +7074,7 @@ html,body{height:100%;height:100dvh}
   overflow-y:auto;
 }
 
-
 .cwp-act{ margin-top:var(--sp-5); display:flex; gap:var(--sp-2); flex-wrap:wrap; }
-
-
-
-
 
 /* The band above the catalogue for somebody who has not paid. */
 
@@ -7722,7 +7547,6 @@ body.light{ --on-accent:#ffffff; }
    win in an append-only cascade. */
 .btn.bp,.bp,.dsn-go,#ncb,.ncb{ color:var(--on-accent)!important; }
 
-
 /* 5. Feature descriptions on the raised light surface: 4.11:1. */
 
 /* 6. The logo letter is white on the accent at 4.1:1 and is LEFT THAT WAY.
@@ -7798,9 +7622,6 @@ body.light{ --on-accent:#ffffff; }
    an emergency control for a machine that was never started. Styled as a
    primary action rather than the warning-coloured pause it replaces. */
 
-
-
-
 /* ── LAYER A91: THE COOKIE BANNER IS NOT THE PRODUCT (AMV-D059) ──────────
    Manage was a `.btn` beside the two real answers, and on a phone
    `.cc-actions .btn{flex:1}` handed it a third of the row. It is now a text
@@ -7859,7 +7680,7 @@ body.light{ --on-accent:#ffffff; }
   .pghd{ flex-direction:column;align-items:stretch;gap:var(--sp-2);
          margin-bottom:var(--sp-4);padding-bottom:var(--sp-3); }
   .pghd h2{ font-size:var(--t-xl); }
-  
+
 }
 
 /* ── LAYER A93: THE FIRST SCREEN IS FOR TYPING ON (AMV-D022) ─────────────
@@ -7875,7 +7696,6 @@ body.light{ --on-accent:#ffffff; }
 .fr-list{ flex-direction:row;flex-wrap:wrap;gap:var(--sp-2); }
 
 .fr-t{ font-size:var(--t-sm);font-weight:500;white-space:normal; }
-
 
 /* ── LAYER A94: HELP HAS TOPICS, NOT JUST A SEARCH BOX (AMV-D056) ────────
    Twenty questions in one undifferentiated accordion. They are grouped under
@@ -7976,15 +7796,6 @@ body.light{ --on-accent:#ffffff; }
    to guess again. It is a real tablist: role, aria-selected, and a focus ring,
    because it is navigation and not decoration. */
 .build-head{ margin-bottom:var(--sp-3); }
-
-
-
-
-
-
-
-
-
 
 /* The outcome choice sits ABOVE each surface's own toolbar, not inside its
    scrolling content. Measured on a 390px phone: Lab's toolbar wraps to 164px,
@@ -8219,10 +8030,6 @@ body.light{ --on-accent:#ffffff; }
    under the Crew headline and is the one place the framing is stated, so it
    is allowed to be a little louder than the subtitle above it. */
 
-
-
-
-
 /* ── LAYER A106: TEAMS, EXPLAINED BEFORE IT IS SOLD ───────────────────────
    The owner could not explain their own team model, which means no buyer
    could. This block answers the four questions in order - what you pay for,
@@ -8348,7 +8155,7 @@ body.light{ --on-accent:#ffffff; }
 @media(max-width:720px){
   .conn-row{ flex-wrap:wrap; }
   .conn-x{ width:100%; margin-top:var(--sp-2); }
-  
+
 }
 
 /* ── LAYER A112: THE FIRST STOP FOR A KEYBOARD ────────────────────────────
@@ -8576,7 +8383,6 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
    and the button squares off to 44px on a phone for the reason LAYER A115
    gives. */
 
-
 /* ── LAYER A118: A QUESTION AND ITS ANSWER ARE ONE EXCHANGE ────────────────
    Reported twice, in these words: on a phone it "looks off centered with the
    response like amv isn't connected". Measured, the geometry was already
@@ -8721,7 +8527,7 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
 
 @media (max-width:720px){
   .cw-find{ max-width:none;flex:1 1 100%; }
-  
+
 }
 
 /* ── LAYER A122: WHO ELSE SEES IT, ANSWERED SIDE BY SIDE ───────────────────
@@ -8756,13 +8562,11 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
    being loud, and putting a smaller loud thing in its place would be missing
    the point. */
 
-
 /* ── LAYER A124: THE LINK UNDER THE CATALOGUE IS STILL A CONTROL ───────────
    .mc-sec-link renders as a text link, and the one added under the Crew
    catalogue measured 71x14 - under the 24x24 WCAG 2.5.8 floor for anything
    you have to hit. It stays a link visually; it just occupies the space a
    pointer needs. */
-
 
 /* ── LAYER A125: WHERE YOU LIVE, AND WHAT RUNS THERE ───────────────────────
    Crew is autonomous work, and the question a person actually arrives with is
@@ -8806,11 +8610,6 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
    Two labelled bands rather than one grid, because the distinction IS the
    point: a universal tool has to show what it does for everybody and what it
    does only for you, and a single undifferentiated list says neither. */
-
-
-
-
-
 
 /* ── LAYER A128 · the degraded preview note ──────────────────────────────────
    Shown only when preview.html is not being served, so this is a line somebody
@@ -9535,7 +9334,7 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
    something different from "here is the one you tapped". */
 
 @media (prefers-reduced-motion:no-preference){
-  
+
   @keyframes amv-pick-in{
     from{ outline-color:transparent }
     to{ outline-color:var(--accent) }
@@ -9550,18 +9349,6 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
    Rows rather than cards: these are things to recognise by name and open, and
    a grid of tiles would compete with the four starting-point tiles right above
    them for the same attention. The kind badge is the only colour in it. */
-
-
-
-
-
-
-
-
-
-@media (max-width:520px){
-          /* the name is what identifies it */
-}
 
 /* The way out of a build, and back to the list of them. Sits with the header
    rather than in the result bar: it is navigation, not an action on the
@@ -10016,14 +9803,6 @@ html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
    signing up. Built from the .gl-verdict vocabulary - a stated fact with an
    action in it - so two "you need an account" panels in one product do not
    disagree about how that looks. */
-.int-guest{
-  display:flex; flex-direction:column; align-items:flex-start; gap:7px;
-  padding:var(--sp-4); margin-bottom:var(--sp-4);
-  background:var(--s2); border:1px solid var(--bd); border-radius:var(--r-lg);
-}
-.int-guest-t{ font-size:var(--t-lg); font-weight:500; color:var(--tx); line-height:1.3; }
-.int-guest-s{ font-size:var(--t-sm); color:var(--mu); line-height:1.6; max-width:62ch; }
-.int-guest .btn{ margin-top:var(--sp-1); min-height:40px; }
 
 /* ── LAYER A158 · the consent banner sat on top of the only navigation ───────
 
@@ -10166,7 +9945,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 /* On the narrowest phones the price and the tag together can outgrow one
    line, so the button is allowed to take two rather than clipping either. */
 
-
 /* ── LAYER A163 · a control sized to the exact legal minimum fails somewhere ─
 
    A124 gave `.cw-plan-foot .mc-sec-link` `min-height:24px`, which is exactly
@@ -10285,7 +10063,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .fck{ color:var(--accent-txt); }
 .faq-q:hover{ color:var(--accent-txt); }
 .tt-del:hover{ color:var(--red-txt); }
-.int-disc:hover{ color:var(--red-txt); }
 .sl-file-x:hover{ color:var(--red-txt); }
 .sl-del:hover{ color:var(--red-txt); }
 .cw-ws-clear:hover{ color:var(--red-txt); }
@@ -10304,7 +10081,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .fp-warn{ color:var(--gold-txt); }
 .gl-row.gl-done .gl-ic{ color:var(--grn-txt); }
 .gl-row.gl-done .gl-tag{ color:var(--grn-txt); }
-
 
 /* ── LAYER A167 · one way out, in one place, on all three build surfaces ─────
    Measured on Design, Dev and Lab, blank and working, at 1440 and 390. All
@@ -10397,7 +10173,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    and `hyphens:auto` so "Work on code" breaks where a person would break it
    rather than overflowing its segment on a 320px screen. */
 
-
 /* ── LAYER A170 · Lab's header had no horizontal padding, at any width ───────
    Measured, both sizes, both edges:
 
@@ -10454,10 +10229,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    accent outright rather than shifting one surface step. That is the whole
    hierarchy this row needs: two options waiting, one chosen. */
 
-
-
-
-
 /* STUDIO'S RAIL: EIGHT PILLS, ONE OF THEM THE POINT.
 
    Designs list, Add a design, the refine box, Apply change, History, Download
@@ -10496,13 +10267,8 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    The note under it is the guidance that used to be printed three times at
    once. Quiet, one line, about the option that is actually selected. */
 
-
-
-
-
 /* The entry column's one measure, applied to the note as well, so it does not
    run wider than the row it describes. */
-
 
 /* ── LAYER A173 · one left edge, instead of two alignments in one column ─────
    With the column on a single measure the last thing making it read as
@@ -10532,7 +10298,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    after them.
 
    Same padding, every width, same as its neighbours. */
-
 
 /* ── LAYER A175 · Dev's phone entry had three different left edges ───────────
    Measured at 390, by where the TEXT starts rather than where the border box
@@ -10686,8 +10451,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    telling you what to do, and it inherits the hover colour with everything
    else in the zone so the card still reads as one surface. */
 
-
-
 /* ── LAYER A181 · one entry column, instead of three that agree on nothing ───
    A171, A173 and A175 each gave one entry screen a single measure and a single
    left edge. Every one of them was right about its own screen, and together
@@ -10758,7 +10521,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    other two even after the 60px was gone. Measured against Lab at 1440 - 23px,
    8px, 24px - rather than picked. */
 
-
 .dsn-wrap > .build-bar{ margin-top:0; margin-bottom:0; }
 
 /* ONE LEFT EDGE AND ONE MEASURE, ON ALL THREE.
@@ -10818,7 +10580,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .dsn-hero{ text-align:start!important; align-items:flex-start!important; padding:var(--sp-6) 0 var(--sp-2)!important; }
 .dsn-input-wrap{ margin-inline-start:0!important; margin-inline-end:auto!important; max-width:660px!important; }
 .dsn-hint{ text-align:start; }
-
 
 /* THE BODY OF ALL THREE, ON THE SAME SPINE AS THE HEAD.
 
@@ -11091,7 +10852,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    They used to sit mid-page between the composer and the starting points; at
    the bottom of a scroll they need to read as a separate band rather than as
    more of whatever ended above them. */
-
 
 /* STUDIO'S HERO HELD TWO WIDTHS, ONE OF THEM THE COMPOSER'S.
    Measured at 1440 with the column centred: the composer 515..1175, and the
@@ -11480,7 +11240,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 
 /* One measure, shared with the head above it. */
 
-
 /* ALL THREE ENTRIES SIT THE SAME WAY, AND CENTRING WAS THE WRONG INSTINCT.
 
    Build's entry was top-aligned with 363px of nothing under it - "way too high
@@ -11552,7 +11311,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    switcher stays where A172 put it. One control, and it goes to the page all
    three sections live on. */
 
-
 /* The way out is shaped like the thing it is. */
 /* `.build-bar .bld-home` rather than `.bld-home`: A168 stripped the border to
    a single divider on the left of the toolbar, and a bare class selector loses
@@ -11582,9 +11340,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 
    And the group it produces gets a sub-line, which no category has, because
    "only in Japan" needs explaining once and the categories do not. */
-
-
-
 
 /* The five. A grid rather than a list, on the same measure as the catalogue
    below so the page has one rhythm - the old ranking was a full-width list of
@@ -11645,7 +11400,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .cwp-fact.warn dt{ color:var(--gold); }
 .cwp-fact.warn dd{ color:var(--mu); }
 
-
 .cwp-more{ margin-top:var(--sp-5); }
 .cwp-more > summary{
   cursor:pointer; list-style:none;
@@ -11668,9 +11422,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
   flex-wrap:wrap;
 }
 
-
-
-
 .cwp-x{ z-index:2; }
 
 @media (max-width:560px){
@@ -11678,7 +11429,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
   .cwp-scroll{ padding:var(--sp-4) var(--sp-4) var(--sp-4); }
   .cwp-act{ padding:var(--sp-3) var(--sp-4); }
   .cwp-fact{ grid-template-columns:1fr; gap:2px; }
-  
+
   
 }
 
@@ -11740,7 +11491,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
   display:flex; align-items:center; gap:var(--sp-3);
   flex-wrap:wrap; margin-top:var(--sp-4);
 }
-
 
 @media (max-width:600px){
   .bill-fact{ grid-template-columns:1fr; gap:2px; }
@@ -11919,26 +11669,8 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
   letter-spacing:-.2px; text-transform:none!important;
   margin-bottom:var(--sp-3)!important; color:var(--tx)!important;
 }
-.vi-conn .int-list{ gap:var(--sp-2); grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
-.vi-conn .int-card{
-  background:none; border:1px solid transparent; border-radius:var(--r-md);
-  padding:var(--sp-3); align-items:flex-start; gap:var(--sp-3);
-  transition:background .12s var(--ease), border-color .12s var(--ease);
-}
-.vi-conn .int-card:hover{ background:var(--s2); border-color:var(--bd); transform:none; }
 .vi-conn .int-ic{ width:32px!important; height:32px!important; font-size:var(--t-md)!important; border-radius:var(--r-sm)!important; }
-.vi-conn .int-name{ font-size:var(--t-base)!important; font-weight:500!important; }
-.vi-conn .int-desc{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-.vi-conn .int-act .btn{ font-size:var(--t-sm)!important; padding:5px 12px; }
 /* The offer is one press away, not fifteen filled buttons down a page. */
-.vi-conn .int-act{ margin-inline-start:auto; align-self:center; }
-.vi-conn .int-act .btn.bp{
-  background:var(--s3)!important; color:var(--tx)!important;
-  border:1px solid var(--bd)!important; box-shadow:none!important; font-weight:500;
-}
-.vi-conn .int-card:hover .int-act .btn.bp{
-  background:var(--accent)!important; color:#fff!important; border-color:transparent!important;
-}
 
 .vi-conn .sec-head{ display:block; }
 .vi-conn .sec-head h3{ margin-bottom:4px; }
@@ -12060,7 +11792,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 
 .vi-bill .bill-acts{ margin-top:var(--sp-5); align-items:baseline; }
 .vi-bill .bill-acts .btn.bp{ padding:9px 18px; font-size:var(--t-base); }
-
 
 /* Leaving is a line, not an event. */
 .bill-leave{ display:flex; align-items:baseline; gap:var(--sp-3); flex-wrap:wrap; }
@@ -12221,8 +11952,6 @@ p.bill-leave-s{
    contrast check asks that the label read exactly as well as the button it
    sits on, which is only true while nothing is painted behind the text. */
 
-
-
 /* ======================================================================
    LAYER A211 - the home screen leaves when you leave the home screen
    ====================================================================== */
@@ -12251,7 +11980,6 @@ p.bill-leave-s{
    home screen. One rule, no new state, and the class stays the single answer to
    "which screen is this". Reproduced before writing this - recents 96px and the
    split 609px on screen together - and checked again after. */
-
 
 /* ======================================================================
    LAYER A212 - billing, rebuilt rather than adjusted
@@ -12347,9 +12075,6 @@ p.bill-leave-s{
 
 /* Upgrades as rows, not pills. */
 
-
-
-
 /* ======================================================================
    LAYER A213 - the way back to Build exists whenever there is work to leave
    ====================================================================== */
@@ -12392,9 +12117,6 @@ p.bill-leave-s{
    - AMV has no customers to count yet, and the row that leads says only where
    it sits on the ladder. */
 
-
-
-
 /* The lead keeps `bp`, the filled primary, rather than a tinted panel of its
    own. The tint measured 3.03:1 for its own text - below the 4.5 this product
    holds itself to - and a recommendation nobody can read is not one. Filled, it
@@ -12410,16 +12132,11 @@ p.bill-leave-s{
    The hierarchy is carried by size and weight here too; nothing on this row is
    dimmed to make a point. */
 
-
 /* AND A FILL DARK ENOUGH TO CARRY IT. Full white on the standard accent
    measured 4.10:1 for the 11 and 12px lines on this row - better than the 90%
    version and still under 4.5. `--accent-d` is the existing darker accent, so
    this is the same colour family one step down rather than a new value, and it
    takes the small text over the line. */
-
-
-
-
 
 /* HIERARCHY BY SIZE AND WEIGHT, NOT BY FADING THE TEXT.
 
@@ -12434,14 +12151,7 @@ p.bill-leave-s{
    weight. It is the line that has to convince somebody the upgrade is worth
    seventy-five dollars, so it being readable is not a detail. */
 
-
-
-
-
-
-
 /* On a phone the price drops under the description rather than squeezing it. */
-
 
 /* ======================================================================
    LAYER A215 - the upgrade page
@@ -12488,7 +12198,6 @@ p.bill-leave-s{
   margin:var(--sp-3) auto 0; max-width:46ch;
   font-size:var(--t-lg); line-height:1.5; color:var(--tx);
 }
-
 
 /* The list is the argument, so it is set at reading size rather than as fine
    print, and every line clears 4.5:1 - a benefit nobody can read is not one. */
@@ -12625,9 +12334,6 @@ p.bill-leave-s{
   .mk-filter,.hc-chip,.cw-chip,.mkt-tab{ min-width:44px!important; }
 }
 
-
-
-
 /* ── LAYER A219 · a badge that cannot wrap, in a row that cannot wrap ────────
    Six pixels of sideways scroll on the Apps page at 320, and it predates the
    grid fix above - measured with A218 removed and the number was identical.
@@ -12641,7 +12347,6 @@ p.bill-leave-s{
    wanted - a pill that stays a pill - and this is not a reason to change it
    everywhere. */
 
-
 /* ── LAYER A220 · the same auto floor, one list over ─────────────────────────
    `.int-card` overflowed the connector list by 8px at 320. Same cause as the
    Apps grid two layers up and worth naming as a pattern rather than a third
@@ -12654,7 +12359,7 @@ p.bill-leave-s{
    overflow is inside the view's own scroller, so nothing on screen says there
    is more to the right. That is why they survive: they are invisible unless
    something measures them. */
-.int-card{ min-width:0; }
+
 /* NOT a grid-template change. The first attempt rewrote .int-list here, at the
    end of the file, where it beat the @media(max-width:560px) rule that already
    collapses this list to one column - and made 320 worse, not better. The item
@@ -12678,7 +12383,6 @@ p.bill-leave-s{
    under its CONTENTS too. */
 
 .cw-job{ min-width:0; }
-.int-card > *{ min-width:0; }
 
 /* ── LAYER A222 · a grid track with a fixed floor is a grid that cannot fit ──
    The last two overflows at 320, and neither was the card: both cards were
@@ -12695,12 +12399,10 @@ p.bill-leave-s{
    wide enough, `min()` returns N and the track behaves exactly as before; only
    when the container is narrower than N does it yield, which is precisely when
    the old value was impossible to honour. */
-.int-list{ grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr)); }
+
 .cw-jobs-grid{ grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr)); }
 .cdir-grid{ grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); }
-.vi-conn .int-list{ grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); }
 .wg{ grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))!important; }
-@media(max-width:560px){ .int-list{ grid-template-columns:1fr; } }
 
 /* ── LAYER A223 · Billing, in the order somebody reads it ────────────────────
    Four sections, asked for in this order and it is the right one: what I am
@@ -12717,16 +12419,7 @@ p.bill-leave-s{
    red - nothing is wrong, and colouring it like a warning would tell somebody
    their own plan is a mistake. */
 
-
-
-
-
-
-
-
-
 /* The half that is the offer gets the accent edge - quietly, one border. */
-
 
 /* RECENT TRANSACTIONS. The reference is a plain ledger: date, what it was, and
    the receipt. No card, no panel - a table reads as a record, and a record is
@@ -12736,8 +12429,6 @@ p.bill-leave-s{
 /* UPGRADE. One recommendation leads and the rest stay quiet; that decision and
    its styling live in A214. What this adds is room around the section so it
    does not read as a continuation of the ledger above it. */
-
-
 
 /* PAYMENT METHOD. Last, small, and honest: AMV never had the number, so there
    is a sentence and the one button that can actually change anything. */
@@ -12926,14 +12617,11 @@ p.bill-leave-s{
    choice rather than after it.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-
 /* The note breaks to its own row rather than stretching the control: the two
    choices stay side by side at every width, which is what makes the shape
    legible. */
 
 /* A control on a page that takes money has to be hittable with a thumb. */
-
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LAYER A228 - whether you will be charged again
@@ -13115,15 +12803,7 @@ p.bill-leave-s{
    is one people press to make a dialog go away.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-
-
-
-
-
 /* Reading size and tabular, so an amount cannot be misread at a glance. */
-
-
-
 
 /* ══════════════════════════════════════════════════════════════════════════
    LAYER A234 - the composer is a place to type, not the room itself
@@ -13200,11 +12880,6 @@ p.bill-leave-s{
    rail is one column, as it already was.
    ══════════════════════════════════════════════════════════════════════════ */
 
-
-
-
-
-
 /* ── `hidden` on a tool meant nothing, so Team was in everybody's rail ──────
 
    `_revealTeamNav` sets `btn.hidden = !allowed` and has always done so. What it
@@ -13217,7 +12892,6 @@ p.bill-leave-s{
 
    The kind of defect that survives because both halves look right. The
    JavaScript is not wrong and does not need changing. */
-
 
 /* ══════════════════════════════════════════════════════════════════════════
    LAYER A236 - how the limit works, on the page that sells it
@@ -13303,14 +12977,12 @@ p.bill-leave-s{
 
 /* What you are on, and what it gives you. */
 
-
 .spv-sec{ margin-top:var(--sp-7); }
 /* The borrowed panes' own heading, demoted from a page title to a section
    one. Their markup is not touched, because they still have to be page
    titles in Settings. */
 .spv .set-title{ font-family:var(--fdisplay); font-size:var(--t-xl); font-weight:500; margin:0 0 var(--sp-2); }
 .spv .set-sub{ font-size:var(--t-md); color:var(--mu); margin-bottom:var(--sp-4); max-width:64ch; }
-
 
 /* ══════════════════════════════════════════════════════════════════════════
    LAYER A238 - the connector's own logo, over the letter it falls back to
@@ -13420,11 +13092,6 @@ p.bill-leave-s{
    is styled as a quiet continuation rather than a call to action: it is not
    competing with the Connect buttons above it.
    ══════════════════════════════════════════════════════════════════════════ */
-.int-seeall{
-  margin-top:var(--sp-3);
-  padding-top:var(--sp-3);
-  border-top:1px solid var(--bdl);
-}
 
 /* ══════════════════════════════════════════════════════════════════════════
    LAYER A242 - Spending, in the order somebody reads it
@@ -13441,26 +13108,10 @@ p.bill-leave-s{
    numbers makes the page read as being about the sale.
    ══════════════════════════════════════════════════════════════════════════ */
 
-
 /* ── Watching for a price ────────────────────────────────────────────────── */
-
-
-
-
-
 
 /* Watching on the server and watching only while this tab is open are
    different promises, so they do not get the same badge. */
-
-
-
-
-
-
-
-
-
-
 
 /* ══════════════════════════════════════════════════════════════════════════
    LAYER A243 - every plan on the screen where one is being chosen
@@ -13544,10 +13195,8 @@ p.bill-leave-s{
 
 /* The recommendation, without the wall of colour. */
 
-
 /* Its own children stop being white-on-accent and go back to the page's
    ordinary text colours, which is what they were written for. */
-
 
 /* The "/mo" after the price was set to #fff for the filled row it used to sit
    on. On a raised surface that is white on near-white - 1.05:1 in the light
@@ -13811,7 +13460,6 @@ p.bill-leave-s{
    what changes.
    ═══════════════════════════════════════════════════════════════════════ */
 
-
 /* ═══════════════════════════════════════════════════════════════════════
    LAYER A251 - a topic is a door, not a row that loads
 
@@ -13964,7 +13612,6 @@ iframe.amv-sbx{
 @media (prefers-reduced-motion:reduce){ .set-fold-s::after{ transition:none; } }
 .set-conn .ss2{ margin-top:var(--sp-3); }
 .set-conn-go{ margin-top:var(--sp-4); }
-.set-empty{ color:var(--mu); font-size:var(--t-base); margin:var(--sp-3) 0; }
 
 /* ══════════════════════════════════════════════════════════════════════
    LAYER A259 - Upgrade is the plans, centred; every plan's detail centred
@@ -13973,11 +13620,6 @@ iframe.amv-sbx{
    a plan) is centred the same way for every plan, including the ladder, the
    price, the features and the call to action.
    ══════════════════════════════════════════════════════════════════════ */
-
-
-
-
-
 
 .upg{ margin-inline-start:auto!important; margin-inline-end:auto!important; text-align:center; }
 .upg .upg-figs,.upg .upg-ladder{ justify-content:center; margin-inline-start:auto; margin-inline-end:auto; }
@@ -14180,10 +13822,6 @@ html.boot-guest .hdr-signup[hidden], html.boot-guest .hdr-login[hidden]{ display
 
 @keyframes cwPh{ from{ background-position:100% 0; } to{ background-position:-100% 0; } }
 
-
-
-
-
 /* One height for the five and for their placeholders, so the cards arriving
    moves nothing. Measured across all 105 countries at widths from 360 to 1600:
    the tallest card is 281px, so every card and placeholder holds 286. */
@@ -14209,7 +13847,7 @@ html.boot-guest .hdr-signup[hidden], html.boot-guest .hdr-login[hidden]{ display
    lines, and "Not in Spain?" sits on a line of its own under the sentence. */
 @media(max-width:720px){
   #cw-foryou .sec-head h3{ min-height:calc(2 * 1.35em); line-height:1.35; align-content:flex-start; }
-  
+
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
@@ -14221,20 +13859,9 @@ html.boot-guest .hdr-signup[hidden], html.boot-guest .hdr-login[hidden]{ display
 /* The card near the top of Connectors. Always drawn, the same size whether or
    not the country is known yet - only its words change. */
 
-
-
-
-
-
-
-
-
-
-
 /* In the dialog each row gets the full width: the names are the point, and two
    columns wrapped a tax office across six lines. */
-#lc-body .int-list{ grid-template-columns:1fr; }
-#lc-body .int-card{ align-items:center; }
+
 @media(max-width:560px){ #lc-body .ss2{ padding:var(--sp-3); } }
 /* Headings named Space Grotesk without its metric-matched fallback, so until
    the font arrived they were drawn in whatever sans-serif the machine had and
@@ -14373,7 +14000,6 @@ h2,
 /* One line above the tools, not two: the footer already draws its own top
    border, and the tool row's second hairline 12px below it read as a glitch. */
 
-
 /* ════════════════════════════════════════════════════════════════════════
    LAYER A273 - Section pass: three things that looked unfinished
    ════════════════════════════════════════════════════════════════════════
@@ -14472,9 +14098,6 @@ textarea.mc-cmd-input{
 .cw-where:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 /* Held at its width while the country is still being asked for. */
 
-
-
-
 /* Centred like every other Crew header; the lists under it read left. */
 
 /* Five rows in one column: a ranked list is read down, and five in two
@@ -14485,7 +14108,7 @@ textarea.mc-cmd-input{
    adding a row above it; on a phone it keeps its own row. */
 @media(min-width:721px){
   .crew-view > .vi{ position:relative; }
-  
+
 }
 
 /* The list's heading on its own line, the sentence under it - side by side it
@@ -14509,7 +14132,6 @@ textarea.mc-cmd-input{
 /* On a phone Mission Control's header is one column, which put the country
    control under three paragraphs. It is asked for at the top right, so it
    gets the same row of its own the locked view gives it. */
-
 
 /* ════════════════════════════════════════════════════════════════════════
    LAYER A276 - When every route failed: how hard it tried, then what is closest
@@ -14592,7 +14214,6 @@ html.reduce-motion #cv.cv-home .chome-shine{ display:none; }
    thing without the slab. (The first declaration is for browsers without
    color-mix.) */
 
-
 /* Chat on a phone: the box's example wraps to two lines and the box was one
    line tall, so the second line was cut in half. While it is empty it is two
    lines tall; typing hands the height back to the autosize, so nothing moves
@@ -14632,13 +14253,7 @@ html.reduce-motion #cv.cv-home .chome-shine{ display:none; }
 
 /* ── LAYER A280: Tasks - the tasks lead, the header gets out of the way ──── */
 
-
-
-
 /* A group's count sits beside its name on a phone too, not a line below it. */
-
-
-
 
 /* ── LAYER A281: Settings is a centred panel over the page ─────────────────
    The page stays underneath, dimmed. The panel is a fixed size, so its list
@@ -15075,8 +14690,6 @@ body.set-open{ overflow:hidden; }
 /* ═══ LAYER A303 - A TOPIC WHERE NOTHING CONNECTS YET ═════════════════════
    One quiet line in place of six Notify me cards; See all under it still
    opens every app in the topic. */
-.int-none{ margin:0; padding:var(--sp-3) var(--sp-4); font-size:var(--t-base); color:var(--mu);
-  border:1px dashed var(--bd); border-radius:var(--r-md); grid-column:1 / -1; }
 
 /* ═══ LAYER A304 - MEMORY IN AND OUT ══════════════════════════════════════
    Import and Export beside the memory list; the import panel reads as the
@@ -15250,7 +14863,6 @@ button.pl-app:hover{border-color:var(--accent);color:var(--accent-txt)}
 .pl-pre-h{font-size:var(--t-sm);font-weight:500;color:var(--mu);margin:var(--sp-3) 0 var(--sp-2)}
 .pl-make{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-lg);padding:var(--sp-2) 14px}
 .pl-make .inp{margin-top:var(--sp-2)}
-
 
 .pl-ask{max-width:560px;max-height:min(86vh,760px);overflow-y:auto}
 .pl-h{font-size:var(--t-sm);font-weight:500;color:var(--mu);margin:var(--sp-4) 0 var(--sp-2)}
@@ -15588,11 +15200,7 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
    and pause controls beside it, one line, the box, what needs you, examples,
    and the settings last. */
 
-
 .cw-simple-head-r{ display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; }
-
-
-
 
 /* LAYER A345 - no always-on blur (Oct 26, "slow and laggy"). The sidebar and
    the top bar were the only blurred surfaces on screen at rest, and nothing
@@ -15601,11 +15209,6 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 #sb,#anav{ backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
 
 /* LAYER A346 - Crew's background-work settings fold away above the examples. */
-
-
-
-
-
 
 /* LAYER A347 - the owner console's per-part switches. */
 .fd-sw-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) 0; border-bottom:1px solid var(--bd); }
@@ -15621,11 +15224,6 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 /* LAYER A349 - Recents in two parts: chats, a hairline, then builds. */
 /* Scoped as #hist > to outrank the row reset (padding !important) every
    child of the list gets - which drew the line as a 16px pill. */
-
-
-
-
-
 
 /* LAYER A350 - "Use a password instead" on the sign-up sheet stands on its
    own line, so it gets the 44px a thumb needs, not the height of its text. */
@@ -15664,23 +15262,12 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 .mact-mi:hover,.mact-mi:focus-visible{background:var(--s3);outline:none}
 @media (hover:none){.mact-mi{min-height:44px}}
 
-
 /* LAYER A355 - Crew is centred (Nov 10, owner: "Crew in the middle with an
    explanation, the text box, clear and simple"). One header for both the
    paid and the unpaid screen: a small label, the title, one sentence, then a
    single row for where you are, the job count and Pause - and under it the
    box, at a reading width rather than the width of the window. The location
    button no longer floats in the corner; it sits in that row. */
-
-
-
-
-
-
-
-
-
-
 
 /* LAYER A356 - The job panel reads in the order you act (Nov 10): what it
    does, what is missing (only that, one per line), when it runs - chosen
@@ -15705,11 +15292,6 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 /* LAYER A359 - Settings' connected accounts as one list (Nov 10): one card,
    one row per account divided by hairlines, the category a small label above
    the name. */
-.set-conn-list{display:flex;flex-direction:column;gap:0;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-lg);overflow:hidden}
-.set-conn-list > .int-card{margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:var(--sp-4)!important}
-.set-conn-list > .int-card + .int-card{border-top:1px solid var(--bd)!important}
-.set-conn-list .int-top{flex-wrap:wrap;row-gap:2px}
-.set-conn-cat{flex-basis:100%;font-size:var(--t-xs);font-weight:500;color:var(--mu)}
 
 /* LAYER A360 - Crew settings as a dialog (Nov 10), opened from the gear in
    Crew's header instead of a section between the box and the jobs. */
@@ -15720,19 +15302,9 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 .crs-h .cwp-x{position:static;flex:none}
 .crs-b{padding:var(--sp-4) var(--sp-5) var(--sp-5);overflow:auto;display:flex;flex-direction:column;gap:var(--sp-4)}
 
-
 /* LAYER A361 - The job panel, rebuilt (Nov 10): three numbered steps on
    quiet cards, one row per account with its state on the right, and the
    action pinned at the bottom. Nothing in it is wider than the panel. */
-
-
-
-
-
-
-
-
-
 
 .cwp-uses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
 .cwp-u{display:flex;align-items:center;gap:var(--sp-3);padding:10px 12px;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);min-width:0}
@@ -15745,12 +15317,8 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 .cwp-ask{margin-top:var(--sp-3);font-size:var(--t-sm);color:var(--tx);line-height:1.5}
 .cwp-ask small{display:block;color:var(--mu);margin-top:2px}
 
-
-
-
 @media (hover:none){.cwp-u-go{min-height:44px}}
 @media (max-width:480px){.cwp-u{flex-wrap:wrap}.cwp-u-go{width:100%}}
-
 
 /* LAYER A362 - The "Jobs for <country>" heading now sits just under the box
    (Nov 10), inside the viewport. The section's children are skipped while off
@@ -15766,23 +15334,13 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 .tk-find svg{position:absolute;inset-inline-start:14px;color:var(--mu);pointer-events:none}
 .tk-find .inp{width:100%;padding-inline-start:40px;padding-inline-end:90px;min-height:44px}
 
-
-
-
-
 .tk-row[hidden]{display:none}
-
-
-
 
 /* LAYER A364 - a service row in the country catalogue and its Use button.
    The rest of A364-A366 styled the catalogue's first Tasks layout (chips,
    Show all, job cards), gone since Nov 15 and found dead on Nov 28 when the
    task ids stopped starting with 'cc-' - the checker had read that prefix as
    every cc- class being in use. */
-.cc-svc{display:flex;align-items:center;gap:var(--sp-3);min-width:0;padding:10px 12px;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md)}
-.cc-use{flex:none;min-height:34px}
-@media (hover:none){.cc-use{min-height:44px}}
 
 /* LAYER A367 - Crew, one page (Nov 15). The owner: "tell AMV what to do and
    then a text box and run, simple - no need for so much padding, and not so
@@ -15956,29 +15514,16 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
    grid of even tiles: a tinted mark, the name, one line, one action. */
 #app .vi-conn{max-width:1120px}
 #app .vi-conn .int2-h{font-family:var(--fdisplay);font-size:var(--t-xl);font-weight:500;margin:0 0 6px}
-#app .vi-conn .int2-sub{font-size:var(--t-base);color:var(--mu);max-width:720px;margin:0 0 var(--sp-5)}
 #app .vi-conn .ss2{margin:var(--sp-6) 0 0;padding:0;border:0;background:none}
 #app .vi-conn .ss2 > h3{font-size:var(--t-md);font-weight:500;color:var(--tx);margin:0 0 var(--sp-3);letter-spacing:0}
-#app .vi-conn .int-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:var(--sp-2)}
-#app .vi-conn .int-card{display:flex;align-items:center;gap:var(--sp-3);margin:0;padding:var(--sp-3);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);box-shadow:none;transform:none;min-height:64px}
-#app .vi-conn .int-card:hover{border-color:var(--bdl);background:var(--s2);transform:none}
 #app .vi-conn .int-ic{flex:0 0 auto;width:36px;height:36px;border-radius:var(--r-sm);background:transparent;display:flex;align-items:center;justify-content:center;font-size:var(--ic-sm);margin:0}
 #app .vi-conn .int-mono{width:36px;height:36px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:var(--t-md);
   background:hsl(var(--mono-h,220) 45% 50% / .16);color:hsl(var(--mono-h,220) 70% 72%)}
 body.light #app .vi-conn .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 55% 36%)}
 #app .vi-conn .int-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-#app .vi-conn .int-top{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
-#app .vi-conn .int-name{font-size:var(--t-base);font-weight:500;color:var(--tx)}
-#app .vi-conn .int-ok{font-size:var(--t-xs);color:var(--grn-txt);font-weight:500}
-#app .vi-conn .int-desc{font-size:var(--t-sm);color:var(--mu);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#app .vi-conn .int-act{flex:0 0 auto;display:flex;gap:6px;margin:0}
-#app .vi-conn .int-act .btn{min-height:34px;padding:0 var(--sp-3);font-size:var(--t-sm)!important;border-radius:var(--r-pill)}
-#app .vi-conn .int-act .btn.bp{background:var(--tx);color:var(--bg);border-color:var(--tx)}
-#app .vi-conn .int-act .btn.bp:hover{opacity:.9}
 
 #app .vi-conn .int-more{margin-top:var(--sp-2)}
 #app .vi-conn .int-seemore{background:none;border:0;padding:4px 0;color:var(--accent-txt,var(--accent));font:inherit;font-size:var(--t-sm);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
-#app .vi-conn .int-none{color:var(--dim);font-size:var(--t-sm);margin:0}
 #app .vi-conn .conn-machine{margin-top:var(--sp-5);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 
 /* Spending: the same top as the other screens, and no gulf under the cards. */
@@ -16176,11 +15721,7 @@ body.light #cib:focus-within{box-shadow:0 0 0 4px var(--accent-soft)!important}
   #app .vi-conn .conn-machine-t,#app .vi-conn .conn-machine-s{grid-column:1}
   /* Each app's button sits under its words at its own width, lined up with
      the name, instead of a slab across the whole card. */
-  #app .vi-conn .int-card{flex-wrap:wrap}
-  #app .vi-conn .int-card > .int-body{flex:1 1 calc(100% - 44px);min-width:0}
-  #app .vi-conn .int-act{width:auto;margin-inline-start:44px}
-  #app .vi-conn .int-act .btn{width:auto;min-width:96px;min-height:44px}
-  #app .vi-conn .int2-sub{margin-bottom:0}
+
 }
 /* Help's search is the same bar (A370): the one box on that page. */
 .vi-help #faq-search{
@@ -16249,8 +15790,7 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 :is(#app,#ovr) .cj-find input:focus-visible{outline:none!important;box-shadow:none!important}
 /* A search across every country: the count under its heading, and the flags
    of the countries a service is in, beside its address. */
-#app .vi-conn .cdir-cc .int-sub{margin:0 0 var(--sp-3);color:var(--mu);font-size:var(--t-sm)}
-#app .vi-conn .cc-where{margin-inline-start:var(--sp-1);letter-spacing:.06em;white-space:nowrap}
+
 #app .vi-conn .cdir-found{display:flex;flex-direction:column;gap:var(--sp-4);margin-bottom:var(--sp-4)}
 
 /* ========== LAYER A375 (Nov 17): Running now, under Crew's box ==========
@@ -16409,16 +15949,10 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 .pghd.build-head .eyebrow{display:none!important}
 .pghd.build-head h2{font-family:var(--fn)!important;font-weight:400!important;font-size:calc(var(--t-xl) * var(--fs-s,1))!important;letter-spacing:-.01em!important;margin:0!important}
 
-
-
-
-
-
 /* Build an app: the box comes first, what to start from under it. */
 .dev-shell.dev-blank .dev-chat-pane{display:flex!important;flex-direction:column!important}
 .dev-shell.dev-blank .dev-chat-pane > *{order:8}
 .dev-shell.dev-blank .dev-chat-pane > .build-head{order:1}
-
 
 .dev-shell.dev-blank .dev-chat-pane > .dev-bar{order:4}
 .dev-shell.dev-blank .dev-chat-pane > .dev-input{order:5}
@@ -16437,8 +15971,6 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 @media (max-width:560px){.dev-shell.dev-blank .dev-hero-or{display:none}}
 /* The switch steps aside once there is work on the surface (A172), and is a
    thumb's size where there are thumbs. */
-
-
 
 /* ========== LAYER A379 (Nov 17): matches under the box as you type ========== */
 .ta-list{position:fixed;z-index:9000;max-height:min(360px,50vh);overflow-y:auto;padding:var(--sp-1);
@@ -16650,10 +16182,6 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
 /* The suggestions under the chat box read as suggestions: smaller than the
    box above them (a-box-for-one-line-that-shows-one-line), with a mouse. */
 @media (pointer:fine) and (min-width:1101px) { :root:not(#_a):not(#_b) .chome-chip { min-height:28px!important; padding:0 12px!important } }
-:root:not(#_a):not(#_b) .vi-conn .int-act .btn.bp {
-  background:var(--s2)!important; border:1px solid var(--bd)!important; color:var(--tx)!important; font-weight:500!important;
-}
-:root:not(#_a):not(#_b) .vi-conn .int-act .btn.bp:hover { background:var(--s3)!important; border-color:var(--bdl)!important; filter:none }
 /* On a touch screen, and anything tablet-sized or smaller, every button and
    chip is a 44px target (WCAG 2.5.5, and the suites that measure it): the
    38px and 32px above are for a mouse. */
@@ -16732,9 +16260,6 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
 .pghd.build-head h2{font-family:var(--fdisplay)!important;font-weight:500!important;font-size:calc(var(--t-2xl) * var(--fs-s,1))!important;letter-spacing:-.02em!important}
 .pghd.build-head{margin-bottom:var(--sp-4)!important}
 
-
-
-
 /* Build an app: the box. */
 .dev-shell.dev-blank .dev-input-v2{padding:var(--sp-4)!important;gap:var(--sp-3)!important}
 .dev-shell.dev-blank .dev-input-v2 #dev-msg{min-height:88px!important}
@@ -16812,14 +16337,8 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
    The same control as Crew's (.cj-country), beside the heading. */
 .int2-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
 .int2-top .int2-h{margin:0}
-.int-country{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-pill);
-  background:var(--s1);color:var(--tx);font:500 var(--t-base)/1 var(--fn);cursor:pointer}
-.int-country:hover{background:var(--s2)}
-.int-country:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (pointer:coarse){.int-country{min-height:44px}}
 /* Hundreds of cards in an opened topic: the ones off screen are not laid
    out until they are scrolled to (Nov 23, Integrations lag). */
-#int-catalog .int-card{content-visibility:auto;contain-intrinsic-size:auto 76px}
 
 /* ========== LAYER A395 (Nov 23): Billing is plan, usage, payment, then See plans ==========
    The owner: "too much space ... it should be literally billing: your plan,
@@ -16963,23 +16482,12 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
   .dsn-opts .secmodel-sel{max-width:none}
 }
 @media (max-width:560px){.lab-compose .lab-entry-acts .lab-go{white-space:nowrap;padding:0 var(--sp-3)!important;font-size:var(--t-sm)!important}}
-.cc-pushed{display:none!important}
-.cc-dup{display:none!important}
 
 /* ========== LAYER A398 (Nov 24): an Integrations row on a phone is one line plus its description ==========
    The button sat on its own line under the text, so every row was ~125px and
    a topic of nine filled two screens. Now the name and its button share the
    first line and the description runs under both - the same row, half the
    height. Phone only: wider screens already sit the button beside the text. */
-@media (max-width:560px){
-  #int-catalog .int-card{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ic top act" "ic desc desc";
-    column-gap:var(--sp-3)!important;row-gap:2px!important;align-items:center!important}
-  #int-catalog .int-card > .int-body{display:contents!important}
-  #int-catalog .int-card > .int-ic{grid-area:ic;align-self:start}
-  #int-catalog .int-card .int-top{grid-area:top;min-width:0}
-  #int-catalog .int-card .int-desc{grid-area:desc;margin:0!important}
-  #int-catalog .int-card > .int-act{grid-area:act;margin:0!important;align-self:center}
-}
 
 /* ========== LAYER A399 (Nov 24): one page header on every section ==========
    The owner: "all sections need to look aesthetic, clean, not vibe coded".
@@ -17049,13 +16557,6 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head{margin:0!important;text-align:center}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head h2{font-family:var(--fdisplay)!important;font-size:var(--t-xl)!important;font-weight:500!important;letter-spacing:-.025em!important;line-height:1.1!important;color:var(--tx)!important;margin:0!important}
 
-
-
-
-
-
-
-
 /* The column: one width for every mode. */
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-wrap{max-width:780px!important;width:100%;margin:0 auto!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dev-shell.dev-blank .dev-input-v2,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .dev-shell.dev-blank .dev-hero,
@@ -17111,13 +16612,12 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
 
 @media (max-width:560px){
   :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head h2{font-size:var(--t-xl)!important}
+
   
-  
-  
+
   :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-compose,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .dev-shell.dev-blank .dev-input-v2,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .lab-compose{border-radius:18px!important;padding:14px 14px 12px!important}
   :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-starts,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .dev-starts,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .lab-go-row{justify-content:flex-start!important}
 }
-
 
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head .pghd-l{display:flex!important;flex-direction:column;align-items:center!important;justify-content:center;width:100%!important;max-width:none!important;text-align:center!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head h2{width:100%;text-align:center!important}
@@ -17232,14 +16732,14 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
      screen's height started under the bar, which pushed its last rows off. */
   #sb{ height:auto!important; bottom:0!important; }
   .cc-banner{ bottom:calc(8px + env(safe-area-inset-bottom,0px)); }
-  
+
   
   /* The plan line keeps its tap height on a phone but reads as a link. */
   .cv-plan{ top:var(--sp-2); }
   .cv-plan-up{ background:none; padding:0 var(--sp-2); }
+
   
-  
-  
+
 }
 
 /* ═══ LAYER A408 - a cleaner light page (owner, Nov 24: "light mode looks
@@ -17283,7 +16783,6 @@ body.light #anav{ background:var(--bg); }
 .msg-ph-txt{ display:block; width:fit-content; margin-inline-start:auto; max-width:100%; padding:11px 16px; border-start-start-radius:18px;border-start-end-radius:18px;border-end-end-radius:6px;border-end-start-radius:18px;
   background:var(--s2); border:1px solid var(--bd); color:var(--tx); white-space:normal; }
 @media (max-width:640px){ .att-ph{ width:56px; height:56px; } .msg-ph{ width:76px; height:76px; } }
-
 
 /* ═══ LAYER A411 - four result tabs on a phone ═══
    Dev's bar carries Preview, Code, Problems and Next steps now. On a 390px
@@ -17517,34 +17016,18 @@ body.light #anav{ background:var(--bg); }
    The slots they will fill are held by cards of the same size, shown as quiet
    blocks; News and Jobs, which the country's own sites lead, hold every slot.
    The count waits, so the button never reads one number and then another. */
-#int-catalog .int-ph{pointer-events:none}
-#int-catalog .int-ph .int-ic,#int-catalog .int-ph .int-name,#int-catalog .int-ph .int-desc,#int-catalog .int-ph .btn,
-#int-catalog .int-wait-all .int-card .int-ic,#int-catalog .int-wait-all .int-card .int-name,#int-catalog .int-wait-all .int-card .int-desc,#int-catalog .int-wait-all .int-card .int-act > *{
-  color:transparent!important;background:var(--s2)!important;border-color:transparent!important;border-radius:var(--r-sm);box-shadow:none!important}
-#int-catalog .int-ph .int-name,#int-catalog .int-wait-all .int-card .int-name{display:inline-block;width:9em}
-#int-catalog .int-ph .int-desc{width:80%}
-#int-catalog .int-wait-all .int-card .int-ic *,#int-catalog .int-wait-all .int-card .int-act > * *{visibility:hidden}
-#int-catalog .int-wait-all .int-card{pointer-events:none}
-#int-catalog.int-filling .int-more,#int-catalog.int-filling .int-none{visibility:hidden}
-@media (prefers-reduced-motion:no-preference){
-  #int-catalog .int-ph,#int-catalog .int-wait-all .int-card{animation:intPh 1.5s var(--ease-soft) infinite alternate}
-}
-@keyframes intPh{from{opacity:.55}to{opacity:1}}
+
 /* A listed twice is listed once on a phone too (Nov 27): the phone row
    (A398) sets the card to grid with an id selector, which out-ranked the
    rule hiding the app card behind its own site's row - so LinkedIn, Indeed
    and Glassdoor each appeared twice under Jobs on every phone. */
-#int-catalog .int-card.cc-dup,#int-catalog .int-card.cc-pushed{display:none!important}
+
 /* While filling, an empty topic's "nothing here yet" line takes no room -
    the placeholders hold its slots. */
-#int-catalog.int-filling .int-none{display:none}
+
 /* An app people in the country do not use is held like the empty slots
    while the country's services arrive: they may take its place. */
-#int-catalog.int-filling .int-card[data-far] .int-ic,#int-catalog.int-filling .int-card[data-far] .int-name,
-#int-catalog.int-filling .int-card[data-far] .int-desc,#int-catalog.int-filling .int-card[data-far] .int-act > *{
-  color:transparent!important;background:var(--s2)!important;border-color:transparent!important;border-radius:var(--r-sm);box-shadow:none!important}
-#int-catalog.int-filling .int-card[data-far] .int-ic *,#int-catalog.int-filling .int-card[data-far] .int-act > * *{visibility:hidden}
-#int-catalog.int-filling .int-card[data-far]{pointer-events:none}
+
 /* LAYER A423 - Crew's connect step (Nov 27): the ways to connect, one row
    each with its own Connect, and one line of what signing in means. */
 .cwk-list{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-5) 0 var(--sp-4)}
@@ -17625,7 +17108,7 @@ body.light #anav{ background:var(--bg); }
 /* Integrations: two lines cut most descriptions mid-sentence beside the
    Connect button ("Connects with a..." - an app password, the one thing
    somebody needs to know before pressing it). Three lines hold them. */
-#app .vi-conn .int-desc{-webkit-line-clamp:3}
+
 /* Help: the search icon sat 8px under its text - an older rule kept a
    bottom margin on the box (!important), so the icon centred on box + margin. */
 :root:not(#_a):not(#_b) .vi-help.hc2 #faq-search{margin:0!important}
@@ -17741,9 +17224,6 @@ input{text-overflow:ellipsis}
 
 /* LAYER A437 - a country's own list that could not load, or that AMV does not
    have, is said above the rest (Build 21 audit AMV21-20, 21). */
-.int-cc-note{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);
-  background:var(--s2);border:1px solid var(--bd);color:var(--mu);font-size:var(--t-sm);
-  display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 
 /* LAYER A438 - Crew's heading sits on the composer's centre line (Build 21
    audit AMV21-28). The composer was centred and the heading above it was
@@ -17783,7 +17263,6 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* LAYER A442 - the time-saved card says it is an estimate and since when
    (Build 21 audit AMV21-60). */
-
 
 /* LAYER A443 - Handoff manifest (Build 21 audit AMV21-53): what the
    destination receives and which files stay behind, said before sending and
@@ -18024,7 +17503,6 @@ body:not(.light) .ob{background:var(--s1)!important}
 .att-rd-n{color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .att-rd-s{flex-shrink:0;color:var(--mu)}
 .att-rd-s.ok{color:var(--grn-txt,var(--grn))}.att-rd-s.no{color:var(--red-txt,var(--red))}
-
 
 /* LAYER A473 - a chart a program drew (Dec 8, DETAILS 384): the figure under
    the run's output, as wide as the answer and never wider. Its own white,
@@ -18641,13 +18119,9 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-inline-start:0!importan
    to their own line under it, by themselves - whatever the screen, the
    language or the number of buttons. A word longer than the line breaks
    instead of running out of the card. */
-#int-catalog .int-card, .cdir-found .int-card{ flex-wrap:wrap; row-gap:var(--sp-2); }
-#int-catalog .int-card > .int-body, .cdir-found .int-card > .int-body{ flex:1 1 0; min-width:150px; }
-#int-catalog .int-card > .int-act, .cdir-found .int-card > .int-act{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--sp-2); margin-inline-start:auto; max-width:100%; }
-.int-desc, .int-name{ overflow-wrap:anywhere; }
+
 /* "Not confirmed in United States" is one phrase, but on a 155px line it is
    wider than the line - it wraps between its words rather than run out. */
-#app .vi-conn .int-desc .cc-where{ white-space:normal; }
 
 /* ── LAYER A513: THE SCHEDULE EDITOR SAYS EXACTLY WHEN ─────────────────────
    Build 24 audit D32-D34: hour and minute side by side, the time zone the
@@ -18806,8 +18280,6 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
 .int-find{margin:var(--sp-3) 0 var(--sp-4)}
 .int-q{box-sizing:border-box;width:100%;max-width:520px;min-height:44px;padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-md)}
 .int-q:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.int-none-box{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);padding:var(--sp-5) 0}
-.int-none-box .int-none{margin:0;color:var(--mu);max-width:60ch}
 
 /* ── LAYER A529 · Feedback: a failed send says so inside the form (Build 26 A210) ── */
 .fb-err{margin:var(--sp-3) 0 0;font-size:var(--t-sm);color:var(--red);line-height:1.5}
@@ -18835,7 +18307,6 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 
 /* ── LAYER A535 - A need nothing here can connect says so (Build 26 audit A055) ── */
 .cwk-none{margin:var(--sp-3) 0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s2);color:var(--tx);font-size:var(--t-base);line-height:1.5}
-
 
 /* ── LAYER A539 - An unfinished turn says why, with a way on (Build 26 audit A069) ── */
 .dev-unfin{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1);color:var(--mu);font-size:var(--t-sm)}
@@ -18948,7 +18419,7 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 
 /* ── LAYER A558 - Neighbouring connection cards line up (Build 26 audit A018) ──
    Centring put a one-line description's title 8px below its neighbour's. */
-#app .vi-conn .int-card > .int-ic,#app .vi-conn .int-card > .int-body{align-self:flex-start}
+
 .crew-run-uses{color:var(--mu);font-size:var(--t-sm);margin:var(--sp-1) 0}
 
 /* ── LAYER A559 - Plans: three differences a card, level rows, and a comparison that fits a phone (Build 26 audit A108-A111) ──
@@ -19235,7 +18706,6 @@ body.light .upg2-agree input{color-scheme:light}
 .pl2-feats li::before{inset-inline-start:auto;inset-inline-start:0}
 .pl2-rest > summary::after{margin-inline-start:0;margin-inline-start:auto}
 
-
 /* ── LAYER A580 - A draft's preview: Approve is on the screen, on a phone too (Dec 22) ──
    The phone's layout put the other buttons behind the three dots. A later rule for every
    button showed them again, five in one row that ran off the side with Approve last - so
@@ -19466,6 +18936,77 @@ body.sb-rail #sb #hist-header{display:none!important}
 [dir="rtl"] .vc-bar{ transform-origin:100% 50%; }
 .wait{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
 @media (prefers-reduced-motion:reduce){ .vc-load-m{ animation:none; } }
+
+/* ══ LAYER A591 - CONNECTIONS: ONE LIST ══ (owner, Dec 22, queue 43 and 48)
+   A heading per category and boxes under it, as many to a row as fit: a mark, the name, one
+   line and a small Connect. The search is as wide as the page. What somebody is connected to
+   stands above, the same rows here and in Settings. "Your computer" folds beside the title. */
+.vi-conn .int2-top{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
+.vi-conn .int2-top .int2-h{flex:1 1 auto;margin:0}
+#app .vi-conn .conn-machine{flex:0 1 auto;margin:0!important;border:0;background:none;border-radius:0}
+#app .vi-conn .conn-machine[open]{flex:1 0 100%}
+#app .vi-conn .conn-machine > summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:32px;padding:0 var(--sp-2);margin-inline-end:calc(-1 * var(--sp-2));border-radius:var(--r-sm);cursor:pointer;list-style:none}
+#app .vi-conn .conn-machine > summary:hover{background:var(--s2)}
+#app .vi-conn .conn-machine > summary::after{content:'';width:6px;height:6px;margin-inline-start:2px;border:solid var(--mu);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#app .vi-conn .conn-machine[open] > summary::after{transform:translateY(1px) rotate(225deg)}
+#app .vi-conn .conn-machine-t{font-size:var(--t-sm);font-weight:500;color:var(--tx)}
+#app .vi-conn .conn-machine-s{font-size:var(--t-sm);color:var(--mu)}
+#app .vi-conn .conn-machine-b{margin-top:var(--sp-3)}
+.vi-conn .int-find{position:relative;margin:var(--sp-4) 0 var(--sp-5)}
+.vi-conn .int-find > svg{position:absolute;inset-inline-start:14px;top:50%;margin-top:-8px;color:var(--mu);pointer-events:none}
+.vi-conn .int-q{max-width:none;padding-inline-start:40px;border-radius:var(--r-md);font-size:var(--t-md)}
+.vi-conn .conn-sec-h{margin:0 0 var(--sp-2);font-size:var(--t-md);font-weight:500;color:var(--tx)}
+.cnl-sec{margin:0 0 var(--sp-7)}
+.cnl-h{margin:0 0 var(--sp-3);font-size:var(--t-lg);font-weight:500;line-height:1.4;color:var(--tx)}
+.cnl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:10px}
+.cnl-row{box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:64px;padding:13px var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);content-visibility:auto;contain-intrinsic-size:auto 64px}
+#app .vi-conn .cnl-row > .int-mono{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-size:var(--t-md);font-weight:500;background:hsl(var(--mono-h,220) 45% 50% / .18);color:hsl(var(--mono-h,220) 60% 84%)}
+body.light #app .vi-conn .cnl-row > .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
+.cnl-txt{flex:1 1 0;min-width:0}
+.cnl-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--t-md);font-weight:500;line-height:1.35;color:var(--tx)}
+.cnl-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--t-sm);line-height:1.4;color:var(--mu)}
+.cnl-site{display:block;white-space:nowrap;text-overflow:ellipsis}
+.cnl-go{flex:none;align-self:center;min-height:32px;padding:0 14px;border:1px solid var(--bdl);border-radius:var(--r-pill);background:none;color:var(--tx);font-size:var(--t-sm);font-weight:500;cursor:pointer}
+.cnl-go:hover{background:var(--s2)}
+.cnl-go[disabled]{color:var(--mu);cursor:default}
+.cnl-on{flex:none;align-self:center;display:inline-flex;align-items:center;gap:5px;font-size:var(--t-sm);color:var(--mu)}
+.cnl-on svg{color:var(--grn-txt)}
+.cnl-place{grid-column:1/-1;margin:var(--sp-4) 0 0;font-size:var(--t-md);font-weight:500;color:var(--tx)}
+.cnl-more{display:flex;margin:var(--sp-3) 0 0}
+.cnl-none{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;font-size:var(--t-md);color:var(--mu)}
+.cnl-none p{margin:0}
+/* Connected accounts: one list with a hairline between them, wherever it is shown. */
+.conn-body .conn-grid{display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);overflow:hidden}
+.conn-body .conn-grid .conn-row{flex-wrap:nowrap!important;width:auto!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:var(--sp-3) var(--sp-4)!important}
+.conn-body .conn-grid .conn-row + .conn-row{border-top:1px solid var(--bd)!important}
+.conn-body .conn-grid .conn-row.broken{flex-wrap:wrap!important;box-shadow:inset 3px 0 0 var(--red)!important}
+[dir=rtl] .conn-body .conn-grid .conn-row.broken{box-shadow:inset -3px 0 0 var(--red)!important}
+.conn-body .conn-row.broken .conn-main{flex:1 1 0!important;min-width:calc(100% - 36px - var(--sp-3))!important}
+.conn-body .conn-row.broken .conn-acts{flex:0 0 calc(100% - 36px - var(--sp-3));margin:0;margin-inline-start:calc(36px + var(--sp-3))!important;padding:0!important}
+.conn-body .conn-acts{flex-direction:row!important;align-items:center!important;gap:var(--sp-3)!important}
+.conn-body .conn-tile{display:grid;flex:none;width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;overflow:hidden}
+.conn-body .conn-tile .int-mono{display:grid;place-items:center;width:100%;height:100%;font-weight:500;background:hsl(var(--mono-h,220) 45% 50% / .18);color:hsl(var(--mono-h,220) 60% 84%)}
+body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
+.conn-body .conn-open{min-height:32px;padding:0 var(--sp-3);border-radius:var(--r-pill);font-size:var(--t-sm)}
+.cpk-whose{margin-top:var(--sp-2)}
+/* A mailbox: what to do at the provider, the way there, then what to paste. */
+.cwk .ml-first{margin:0 0 var(--sp-3);padding:0;border:0;background:none;color:var(--tx);font-size:var(--t-md);line-height:1.6}
+.cwk .ml-web{display:inline-flex;align-items:center;margin:0 0 var(--sp-5);text-decoration:none}
+#app .vi-conn .conn-machine:not([open]) > .conn-machine-b{display:none}
+@media (max-width:760px),(pointer:coarse){
+  /* A 44-pixel target that looks like the small button it is. */
+  .cnl-go{position:relative;min-height:44px;margin-block:-4px;border-color:transparent}
+  .cnl-go::before{content:'';position:absolute;inset:5px 0;border:1px solid var(--bdl);border-radius:var(--r-pill)}
+  .cnl-go:hover{background:none}
+  .conn-body .conn-open{min-height:44px;padding:0 var(--sp-4)}
+  #app .vi-conn .conn-machine > summary{min-height:44px}
+}
+@media (max-width:480px){#app .vi-conn .conn-machine:not([open]) .conn-machine-s{display:none}}
+@media (max-width:560px){
+  .conn-body .conn-grid .conn-row{flex-wrap:wrap!important}
+  .conn-body .conn-row .conn-main{flex:1 1 0!important;min-width:calc(100% - 36px - var(--sp-3))!important}
+  .conn-body .conn-row .conn-acts{flex:0 0 calc(100% - 36px - var(--sp-3));margin:0;margin-inline-start:calc(36px + var(--sp-3))!important;padding:0!important}
+}
 
 /* ══ LAYER A592 - WHAT A VISITOR CAN READ ══ (Dec 22)
    Four quiet links at the foot of the start screen, for somebody without an account. Where the

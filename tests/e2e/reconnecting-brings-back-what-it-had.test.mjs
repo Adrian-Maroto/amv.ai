@@ -6,7 +6,8 @@
    sign-in that could read mail and no longer the calendar, behind the dead one,
    which stayed in the list and went on being the one the jobs were given.
 
-   Pressed here on the real screen: what is asked of the server is exactly what
+   It goes straight to the provider now, as Connect does; changing what a working one may do
+   is the panel. Pressed here on the real screen: what is asked of the server is exactly what
    the old one could do, naming the one it takes the place of. The server's half
    is in the Worker suite a-job-reads-the-account-it-was-given. */
 import { bootApp } from '../lib/harness.mjs';
@@ -32,27 +33,25 @@ section('Pressing Reconnect');
 {
   await seed([dead, { id: 'microsoft:ok', provider: 'microsoft', name: 'Microsoft', scopes: ['mail.read'], at: now - 3e8, unattended: true }]);
   await page.locator('#conn-sec .conn-re').click();
-  await page.waitForSelector('#conn-go');
-  const panel = await page.evaluate(() => ({ title: document.getElementById('conn-t').textContent, ticked: [...document.querySelectorAll('[data-scope]')].filter(b => b.checked).map(b => b.dataset.scope) }));
-  ok(panel.ticked.join() === 'mail.read,calendar.read', 'the panel has everything it could do ticked, and nothing it could not', panel.ticked);
-  ok(/Google/.test(panel.title), 'and says whose it is', panel.title);
-  await page.locator('#conn-go').click();
   await page.waitForFunction(() => window.__started.length === 1);
   const s = (await page.evaluate(() => window.__started))[0];
-  ok(s.provider === 'google' && s.scopes.join() === 'mail.read,calendar.read' && s.replaces === 'google:dead', 'the sign-in asked for is that one again, in its place', s);
-  await page.locator('#conn-cancel').click();
+  ok(s.provider === 'google' && s.scopes.join() === 'mail.read,calendar.read' && s.replaces === 'google:dead', 'the sign-in asked for is that one again, with everything it could do, in its place', s);
+  ok(await page.evaluate(() => !document.getElementById('conn-go')), 'with nothing of AMV’s in between');
 }
 
-section('Allowing less this time is the person’s choice');
+section('Allowing less is the person’s choice, under Change');
 {
   await page.evaluate(() => { window.__started = []; });
-  await page.locator('#conn-sec .conn-re').click();
+  await seed([{ ...dead, id: 'google:ok', broken: null }]);
+  await page.locator('#conn-sec [data-dact="connChange"]').click();
   await page.waitForSelector('#conn-go');
+  const panel = await page.evaluate(() => ({ title: document.getElementById('conn-t').textContent, ticked: [...document.querySelectorAll('[data-scope]')].filter(b => b.checked).map(b => b.dataset.scope) }));
+  ok(panel.ticked.join() === 'mail.read,calendar.read' && /Google/.test(panel.title), 'the panel says whose it is, and has what it can do today ticked and nothing else', panel);
   await page.locator('[data-scope="calendar.read"]').uncheck();
   await page.locator('#conn-go').click();
   await page.waitForFunction(() => window.__started.length === 1);
   const s = (await page.evaluate(() => window.__started))[0];
-  ok(s.scopes.join() === 'mail.read' && s.replaces === 'google:dead', 'only what is ticked is asked for', s);
+  ok(s.scopes.join() === 'mail.read' && s.replaces === 'google:ok', 'only what is ticked is asked for, in place of that one', s);
   await page.locator('#conn-cancel').click();
 }
 

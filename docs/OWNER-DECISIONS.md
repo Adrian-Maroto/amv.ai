@@ -909,3 +909,13 @@ the repository.
     sidebar is 240 pixels. Small grey words never stand over a group of things. Two weights of
     lettering, quiet titles. Every screen says it is on its way: AMV's mark on a first load, a thin line
     on the way to another section, rows where a list will be.
+31. **Decided Dec 22 (owner) - what stands on Connections.** Categories with boxes, the most used in the world first,
+    each country's own further down, no country to pick, and every box connects when it is pressed. Instead of the
+    rule of Dec 16 (a connection waits until somebody has tried it with a real account): what can really be started is
+    offered. What protects people is the service's own page, "Connected" said only after AMV has been in, a question
+    before every action, and a switch in the console that takes one off in seconds. Mailboxes with an app password
+    are boxes in Email again, for the same reason: they connect.
+    Two things follow from it, decided here and open to the owner's no: a company is on the long list only when
+    somebody has read what it is, because a Connect button is a recommendation; and other assistants, makers of images
+    and video, brokers and trading robots, gambling, adult sites, throwaway mail and password managers are never on it
+    (the top of data/connectors/listed.txt).

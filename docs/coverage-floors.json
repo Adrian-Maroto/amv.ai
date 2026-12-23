@@ -22,6 +22,8 @@
   "10c-cloud-runs.js": 86,
   "11-company-sign-in.js": 78,
   "12-app-connectors.js": 89,
+  "12b-listed-connectors.js": 93,
+  "12c-connector-list.js": 98,
   "13-schedules-and-approvals.js": 90,
   "14-renewal-finder.js": 96,
   "14a-outlook.js": 93,

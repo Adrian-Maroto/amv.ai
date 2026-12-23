@@ -11,17 +11,27 @@
    proves it worked, where the person signs in, the markets and kinds of
    account it is for, and other names people search for it by.
 
-   A RECORD IS HIDDEN UNTIL THIS DEPLOYMENT SAYS IT WAS TESTED. Configured
-   credentials prove an app is registered, not that the sign-in returns, the
-   right account comes back and the read succeeds. CONNECT_VERIFIED lists the
-   ids tested live on this deployment, comma separated, each optionally with
-   its date (gmail@2026-12-20). No wildcard: every id is a test somebody ran.
-   docs/CONNECTIONS.md says how to test one and where the evidence goes.
+   WHAT IS SET UP IS OFFERED (owner, Dec 22). A record used to stay hidden until
+   somebody had tried it by hand and written its name in CONNECT_VERIFIED. Nobody
+   had, so the screen said "No connections are offered here yet" while the keys of
+   nine providers were set and forty services were answering: a list kept by hand
+   had hidden everything that worked. Now a connection is offered when it can really
+   be started here - its provider's app is registered (id and secret), or the service
+   registers AMV by itself - and there is a key to seal the sign-in with and an
+   address to come back to.
+   What protects the person is not who tried it first. It is that they sign in and
+   say yes on the provider's own page; that "connected" is said only after AMV has
+   read the account back (connFinish, _rmcpFirstLook); that every provider and
+   service is asked every day whether its sign-in still answers
+   (tools/connector-health.mjs); that each action is asked for first; and that one
+   press takes it back. Trying one by hand, and where to write down what came back,
+   is docs/CONNECTIONS.md.
 
-   Filtered twice: publicConfig sends what is offered, so the page draws only
-   that; connStart and the remote-connector start refuse a new grant for a
-   provider with nothing offered. A connection somebody already has is never
-   hidden from them - they can always see it and disconnect it. */
+   The owner takes one off in seconds from the console, without a deploy:
+   connector:<id> for one card (connector:gmail), connector:<provider> for
+   everything behind one sign-in (connector:google). Off, it is neither drawn nor
+   started. A connection somebody already has is never hidden from them - they can
+   always see it and disconnect it. */
 
 const CONN_REGISTRY = (() => {
   const G = (product, grants, operation, aliases) => ({ provider: 'google', product, auth: 'oauth2', grants, operation, aliases: aliases || [], accounts: ['personal', 'work', 'school'] });
@@ -56,15 +66,6 @@ const CONN_REGISTRY = (() => {
   };
 })();
 
-/* The ids tested live on this deployment. */
-function _connVerifiedIds(env){
-  const out = new Map();
-  String((env && env.CONNECT_VERIFIED) || '').split(',').forEach(x => {
-    const m = /^\s*([a-z0-9:-]{1,40})(?:@(\d{4}-\d{2}-\d{2}))?\s*$/.exec(x);
-    if (m && m[1] !== '*') out.set(m[1], m[2] || '');
-  });
-  return out;
-}
 /* The remote connectors are records too, one per app, signed in to at the
    app's own address. */
 function _connRecord(id){
@@ -82,23 +83,35 @@ function _connConsentHost(rec){
   }catch(e){ return ''; }
 }
 function _connRecordConfigured(env, rec){
-  if (rec.auth === 'mcp-oauth') return true;   // the app registers AMV itself at sign-in
-  return connConfigured(env) && connProviderReady(env, rec.provider);
+  if (!connConfigured(env) || !_originOf(env.APP_URL || env.APP_ORIGIN)) return false;   // no key to seal it with, or nowhere to come back to
+  return rec.auth === 'mcp-oauth' || connProviderReady(env, rec.provider);               // such an app registers AMV itself at sign-in
 }
-/* What the page may draw: every tested, configured record, with what its
-   panel says. Nothing else. */
-function connOffered(env){
-  const ver = _connVerifiedIds(env), out = [];
-  for (const [id, tested] of ver) {
+/* Off by the owner's switch: this card, or everything behind its sign-in. */
+function _connRecordOff(id, rec, switches){
+  const off = (n) => !!(switches && switches[n] && switches[n].off);
+  return off('connector:' + id.replace(/^r:/, '')) || off('connector:' + rec.provider.replace(/^remote:/, ''));
+}
+/* What the page may draw, with what its window says: the product, the permissions, the
+   host where the person signs in, and the other names it is searched by. */
+function connOffered(env, switches){
+  const out = [];
+  for (const id of Object.keys(CONN_REGISTRY).concat(Object.keys(REMOTE_APPS).map(slug => 'r:' + slug))) {
     const rec = _connRecord(id);
-    if (!rec || !_connRecordConfigured(env, rec)) continue;
-    out.push({ id, provider: rec.provider, product: rec.product, grants: rec.grants, operation: rec.operation,
-               consent: _connConsentHost(rec), markets: rec.markets || '*', accounts: rec.accounts, aliases: rec.aliases, tested });
+    if (!rec || !_connRecordConfigured(env, rec) || _connRecordOff(id, rec, switches)) continue;
+    out.push({ id, provider: rec.provider, product: rec.product, consent: _connConsentHost(rec),
+               ...(rec.grants.length ? { grants: rec.grants } : {}), ...(rec.aliases.length ? { aliases: rec.aliases } : {}) });
   }
   return out;
 }
-/* Whether a NEW grant for this provider may start: some offered record is
-   for it. */
-function connProviderOffered(env, provider){
-  return connOffered(env).some(r => r.provider === provider);
+/* And the services of the list (12b): all of them, or none. */
+function connListedOffered(env, switches){
+  return connConfigured(env) && !!_originOf(env.APP_URL || env.APP_ORIGIN) && !(switches && switches['connector:listed'] && switches['connector:listed'].off);
+}
+/* AMV'S OWN TWO WAYS IN, for what has no page where a company lets an app in by name: a mailbox opened
+   with an app password made at the mail provider (62-global-mail.js), and a bank through a licensed
+   bank-data provider, on the bank's own page (24-bank-data.js). Offered where this deployment can keep
+   the key to them safe, and switched off like the rest: connector:mail, connector:bank. */
+function connOwnOffered(env, switches){
+  const on = (n) => !(switches && switches['connector:' + n] && switches['connector:' + n].off);
+  return [on('mail') && !_mailCredWeak(env && env.MAIL_CRED_KEY) && 'mail', on('bank') && _finReady(env) && 'bank'].filter(Boolean);
 }

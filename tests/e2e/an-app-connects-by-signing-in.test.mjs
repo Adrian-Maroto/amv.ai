@@ -33,38 +33,35 @@ await page.evaluate(() => {
   rmcpReload();
 });
 await page.waitForTimeout(400);
+/* A service's box, found by typing its name, and its row above the list once it is connected. */
+await page.evaluate(async () => { setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(r => setTimeout(r, 50)); });
 const row = (n) => page.evaluate((name) => {
-  _paintIntegrations();
-  const c = [...document.querySelectorAll('#int-catalog .int-card')].find(x => (x.querySelector('.int-name') || {}).textContent === name);
-  if (!c) return null;
-  return { text: c.textContent, conn: (c.querySelector('[data-int-conn]') || {}).dataset || null, disc: !!c.querySelector('[data-int-disc]'),
-           ok: !!c.querySelector('.int-ok'), notify: !!c.querySelector('[data-app-notify]') };
+  _paintIntegrations(); _intSearch(name);
+  const c = [...document.querySelectorAll('#int-catalog .cnl-row')].find(x => x.querySelector('.cnl-name').textContent === name), go = c && c.querySelector('.cnl-go');
+  const m = [...document.querySelectorAll('#conn-body .conn-row')].find(x => x.querySelector('.conn-name').textContent.indexOf(name) === 0);
+  const out = c && { id: c.dataset.conn, says: go ? go.textContent : '', on: !!c.querySelector('.cnl-on'), above: m ? m.textContent : '', acts: m ? [...m.querySelectorAll('[data-dact]')].map(b => b.dataset.dact) : [] };
+  _intSearch(''); return out || null;
 }, n);
 
 section('An app with an official connector says Connect, and Connect goes to its sign-in');
 {
   const r = await row('Notion');
-  ok(r && r.conn && r.conn.intConn === 'rmcp' && r.conn.intPreset === 'notion' && !r.notify, 'Notion has Connect, not Notify me', r);
+  ok(r && r.id === 'r:notion' && r.says === 'Connect', 'Notion has Connect, not Notify me', r);
   const canva = await row('Canva');
-  ok(canva && canva.conn && canva.conn.intPreset === 'canva', 'and so does Canva', canva);
-  /* Work & projects has more apps that connect than fit before Show all. */
-  await page.evaluate(() => { _appOpen.add('work'); _appOpen.add('dev'); });
-  /* One card for the one Atlassian sign-in (Build 26 audit A010), named for both. */
+  ok(canva && canva.id === 'r:canva' && canva.says === 'Connect', 'and so does Canva', canva);
+  /* One box for the one Atlassian sign-in (Build 26 audit A010), named for both. */
   const both = await row('Jira and Confluence');
-  const cards = await page.evaluate(() => [...document.querySelectorAll('#int-catalog [data-int-preset="atlassian"]')].length);
-  ok(both && both.conn.intPreset === 'atlassian' && cards === 1, 'Jira and Confluence are one card for their one Atlassian sign-in', [both && both.conn, cards]);
+  const boxes = await page.evaluate(() => _clRows().filter(x => x.id === 'r:atlassian').length);
+  ok(both && both.id === 'r:atlassian' && boxes === 1, 'Jira and Confluence are one box for their one Atlassian sign-in', [both, boxes]);
   const went = await page.evaluate(async () => {
-    const b = [...document.querySelectorAll('#int-catalog [data-int-conn="rmcp"][data-int-preset="notion"]')][0];
-    b.click(); await new Promise(r => setTimeout(r, 300));
-    /* The panel first (Build 26 audit A023): Connect to Notion, then its Connect. */
-    const title = (document.getElementById('conn-t') || {}).textContent || '';
-    const go = document.getElementById('conn-go'); if (go) go.click();
-    await new Promise(r => setTimeout(r, 300));
-    return { started: window.__rm.started, hash: location.hash, title };
+    _intSearch('Notion'); document.querySelector('#int-catalog [data-conn="r:notion"] .cnl-go').click();
+    await new Promise(r => setTimeout(r, 400));
+    return { started: window.__rm.started, hash: location.hash, window: !!document.querySelector('#ovr .ov') };
   });
   ok(went.started.length === 1 && went.started[0].a === 'notion' && /^https?:\/\/[^/]+\/?$/.test(went.started[0].redirect.replace(/index\.html$/, '')), 'the server is asked to start Notion, returning here', went.started);
-  ok(went.title === 'Connect to Notion', 'a panel named for Notion comes first', went.title);
-  ok(went.hash === '#signed-in-at-notion', 'and the page goes to the address it handed back', went.hash);
+  ok(went.hash === '#signed-in-at-notion' && !went.window, 'and the page goes straight to the address it handed back, with nothing of AMV’s in between', went);
+  /* This suite's address is on the page itself, so nothing was left: ten seconds on, the list is free again. */
+  await page.waitForTimeout(10100); const free = await page.evaluate(() => { _intSearch(''); return _clGoing; }); ok(free === '', 'a sign-in page that never opened does not leave every Connect dead', free);
 }
 
 section('The return address is the site root, whatever page Connect was pressed on');
@@ -155,7 +152,7 @@ section('Coming back finishes the app sign-in, and a Connected account return is
   await page.evaluate(() => setTab('integrations'));
   await page.waitForTimeout(300);
   const n = await row('Notion');
-  ok(n && n.ok && n.disc && /ask for it in chat/i.test(n.text), 'Notion now shows connected, with Disconnect', n);
+  ok(n && n.on && !n.says && n.above && n.acts.includes('rmcpDisconnect'), 'Notion now shows connected, and stands above the list with Disconnect', n);
 }
 
 section('Chat is offered the app’s tools, named after it, and Build is not');
@@ -198,7 +195,7 @@ section('A sign-in the app stopped accepting says so, and offers Connect again')
 {
   await page.evaluate(() => { window.__rm.apps.notion.broken = true; return rmcpReload(); });
   const n = await row('Notion');
-  ok(n && !n.ok && n.conn && n.conn.intConn === 'rmcp' && /signing in again/i.test(n.text), 'it says it needs signing in again, with Connect', n);
+  ok(n && !n.on && n.says === 'Reconnect' && /signing in again/i.test(n.above) && n.acts.includes('rmcpConnect'), 'it says it needs signing in again, with Reconnect on its box and above', n);
   await page.evaluate(() => { window.__rm.apps.notion.broken = false; return rmcpReload(); });
 }
 
@@ -212,7 +209,7 @@ section('Disconnecting asks first, and then the row is Connect again');
   ok(r.removed.length === 1 && r.removed[0] === 'notion', 'the server was asked to disconnect it', r.removed);
   ok(r.tools === 0, 'and chat no longer offers its tools', r.tools);
   const n = await row('Notion');
-  ok(n && !n.ok && n.conn, 'the row offers Connect again', n);
+  ok(n && !n.on && n.says === 'Connect' && !n.above, 'the box offers Connect again, and the row above is gone', n);
 }
 
 section('An app with a public API: Connect loads what it needs, and chat calls its API through the server');
@@ -227,19 +224,15 @@ section('An app with a public API: Connect loads what it needs, and chat calls i
     AMV_API.connectApi = async (provider, method, path, query, body) => { seen.api.push({ provider, method, path, query, body }); return { ok: true, status: 200, body: '{"ok":true,"channels":[]}' }; };
     window.__slackOn = false;
     connReload(); await new Promise(r => setTimeout(r, 300));
-    _appOpen.add('messaging');
     _paintIntegrations(); await new Promise(r => setTimeout(r, 100));
-    const row = (n) => [...document.querySelectorAll('#int-catalog .int-card')].find(x => (x.querySelector('.int-name') || {}).textContent === n);
-    const slack = row('Slack'), btn = slack && slack.querySelector('[data-int-conn]');
-    const out = { conn: btn && btn.dataset.intConn, preset: btn && btn.dataset.intPreset };
+    const btn = document.querySelector('#int-catalog [data-conn="slack"] .cnl-go');
+    const out = { conn: btn && btn.dataset.dact, id: btn && btn.dataset.darg };
     out.addRow = [...document.querySelectorAll('#conn-body .conn-add')].map(b => b.textContent);
     out.darkLine = (document.querySelector('#conn-body') || {}).textContent || '';
-    /* Connect with the list NOT loaded: it loads it, then opens the sign-in choice. */
-    _connState.state = 'idle'; _connState.data = null;
-    connAddWhenReady('slack');   /* not awaited: it resolves when somebody picks */
-    await new Promise(r => setTimeout(r, 600));
-    out.picker = !!document.getElementById('conn-go');
-    document.getElementById('ovr').innerHTML = '';
+    /* Connect with the list NOT loaded: it loads it, then starts the sign-in for what the box is about. */
+    _connState.state = 'idle'; _connState.data = null; const realStart = AMV_API.connectStart; out.asked = [];
+    AMV_API.connectStart = async (p, scopes) => { out.asked.push(p + ':' + scopes.join()); return null; };
+    await connAddWhenReady('slack'); AMV_API.connectStart = realStart;
     window.__slackOn = true; connReload(); await new Promise(r => setTimeout(r, 300));
     await remoteRefreshTools();
     const t = mcpTools({ bridge: false, remote: true }).find(x => /api-slack/.test(x.name));
@@ -254,9 +247,9 @@ section('An app with a public API: Connect loads what it needs, and chat calls i
     AMV_API.connectApi = realApi;
     return out;
   });
-  ok(r.conn === 'prov' && r.preset === 'slack', 'Slack has Connect, through its own sign-in', r);
+  ok(r.conn === 'connGo' && r.id === 'slack', 'Slack has Connect, through its own sign-in', r);
   ok(r.addRow.length === 0 && !/more become available/.test(r.darkLine), 'Connected accounts offers no second row of Connect buttons - the app’s own row does it', [r.addRow, r.darkLine.slice(-80)]);
-  ok(r.picker, 'Connect loads the list first and opens the sign-in choice, rather than doing nothing', r.picker);
+  ok(r.asked.join() === 'slack:slack.read', 'Connect loads the list first and starts the sign-in, rather than doing nothing', r.asked);
   ok(r.tool === 'mcp__api-slack__request' && /https:\/\/slack\.com\/api\//.test(r.desc || ''), 'chat is offered Slack\u2019s API, with its address', r.tool);
   ok(!r.build, 'and Build\u2019s loop is not', r.build);
   ok(r.who && r.who.name === 'Slack' && r.who.remote, 'named Slack for the consent dialog', r.who);

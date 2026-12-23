@@ -49,7 +49,7 @@ function _loadCrewView(){
   return _crewViewP;
 }
 /* The country catalogue (src/country/country-catalog.js): fetched once, true when its functions are here. */
-function _ccReady(){ return _lazyLoad('country-catalog.js', () => typeof window.ccFillIntegrations === 'function'); }
+function _ccReady(){ return _lazyLoad('country-catalog.js', () => typeof window.ccLoad === 'function'); }
 function _cwCatalog(){ return (typeof window !== 'undefined' && window.AMV_CREW_DATA) || null; }
 function _loadCrewData(){
   if(_cwCatalog()) return Promise.resolve(true);
@@ -79,21 +79,14 @@ function _crewPrefetch(){
      the code workspace's - for the same reason: opening one draws at once. */
   const go = () => { try{ _loadCrewData().then(ok => { if(ok){ try{ _cwLoadLocal(_cwCountryGuess()); }catch(e){} } }); _loadCrewView();
     _lazyLoad('code-view.js', () => typeof window._devDeploy === 'function');
-    /* With the order its apps are drawn in (app-reach.json): Integrations
-       drew a loading shape first while that arrived (Nov 22). */
-    try{ Promise.resolve(_lazyLoad('integrations-view.js', () => window._intViewHere === true)).then(() => { try{ if(typeof window._appReachLoad === 'function') window._appReachLoad(); }catch(e){} }).catch(() => {}); }catch(e){}
+    /* With the list of what can be connected (connections.json), so Connections opens on it
+       and not on the shape of it. */
+    try{ Promise.resolve(_lazyLoad('integrations-view.js', () => window._intViewHere === true)).then(() => { if(window._clLoad) return window._clLoad(); }).catch(() => {}); }catch(e){}
     /* The country's catalogue too, built once while nobody is waiting, so
        Crew and Tasks open on their real lists (Nov 22: they drew a small
        list first and changed a moment later). */
-    _ccReady().then(ok => { if(!ok) return; const cc = _cwCountryGuess(); const first = [];
-      if(cc){ try{ first.push(window.ccLoad(cc)); }catch(e){} try{ first.push(window.ccCrewLoad(cc)); }catch(e){} }
-      /* And the services used worldwide with the visits from here, so
-         Integrations draws its topics once instead of growing a moment
-         after it opens (Nov 23) - AFTER the country's own files, which
-         Crew and Tasks need first: the larger file must not compete with
-         them on a slow connection. */
-      Promise.all(first.map(p => Promise.resolve(p).catch(() => null))).then(() => {
-        try{ if(window.ccGlobalLoad) window.ccGlobalLoad(); if(cc && window.ccGlobalHereLoad) window.ccGlobalHereLoad(cc); }catch(e){} }); }).catch(() => {});
+    _ccReady().then(ok => { if(!ok) return; const cc = _cwCountryGuess();
+      if(cc){ try{ window.ccLoad(cc); }catch(e){} try{ window.ccCrewLoad(cc); }catch(e){} } }).catch(() => {});
     _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function');
     /* Handoff's screen too, so it opens on itself, not on "Loading" (Nov 24). */
     try{ _hoView(); }catch(e){ try{ console.error('AMV: Handoff could not be fetched ahead', e); }catch(_){} }

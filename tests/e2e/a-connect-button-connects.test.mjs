@@ -55,6 +55,8 @@ await page.evaluate(() => {
   };
 });
 await app.connect();
+/* Google's own page: AMV only has to leave for it. Nothing comes back, so the page under test stays. */
+const left = []; await page.route('https://accounts.google.com/**', r => { left.push(r.request().url()); return r.fulfill({ status: 204, body: '' }); });
 /* Gmail and Google Calendar tested on this deployment (CONNECT_VERIFIED). */
 await offerOnPage(page, 'gmail,google-calendar');
 await page.evaluate(() => setTab('integrations'));
@@ -68,11 +70,12 @@ section('The screen offers Google exactly once as something you connect');
       hasSection: !!document.getElementById('conn-sec'),
       /* Buttons that START a connection, wherever they are. Two of them for one
          provider is the defect, whichever one is pressed. */
-      connectButtons: [...vc.querySelectorAll('[data-int-conn="google"],[data-dact="connAdd"][data-darg="google"]')].length,
+      connectButtons: [...vc.querySelectorAll('[data-conn="gmail"] [data-dact="connGo"]')].length,
+      others: [...vc.querySelectorAll('[data-dact="connAdd"]')].length,
     };
   });
   ok(seen.hasSection, 'Connected accounts is on the page and findable', seen.hasSection);
-  ok(seen.connectButtons >= 1, 'and Google can be connected from it', seen.connectButtons);
+  ok(seen.connectButtons === 1 && seen.others === 0, 'and Gmail can be connected from it, in one place', seen);
 }
 
 section('Pressing Connect on the Google row starts the real handshake');
@@ -80,33 +83,14 @@ section('Pressing Connect on the Google row starts the real handshake');
   /* THE ASSERTION THAT MATTERS. Not "a function was called" - what left the
      browser. A sign-in produces no request to the connection endpoint at all,
      so this cannot pass on the old behaviour however it is spelled. */
-  await page.evaluate(() => {
-    const b = document.querySelector('[data-int-conn="google"]');
-    if (b) b.click();
-  });
+  await page.click('#int-catalog [data-conn="gmail"] .cnl-go');
   await page.waitForTimeout(600);
-  /* The panel first (Build 26 A023, A028): who, where you sign in, the row's
-     own permission already chosen, Cancel and Connect. */
-  const panel = await page.evaluate(() => ({
-    title: (document.getElementById('conn-t') || {}).textContent || '',
-    host: (document.querySelector('#conn-bg .cpk-eyebrow') || {}).textContent || '',
-    checked: [...document.querySelectorAll('#conn-bg [data-scope]')].filter(c => c.checked).map(c => c.dataset.scope),
-    buttons: [...document.querySelectorAll('#conn-bg .cpk-foot button')].map(b => b.textContent),
-    xInside: (() => { const x = document.getElementById('conn-x'), d = document.querySelector('#conn-bg .cpk'); if (!x || !d) return false; const a = x.getBoundingClientRect(), r = d.getBoundingClientRect(); return a.left >= r.left && a.right <= r.right && a.top >= r.top && a.bottom <= r.bottom; })(),
-  }));
-  ok(panel.title === 'Connect to Gmail' && panel.host === 'You will sign in at accounts.google.com', 'the panel is titled for the row and names where the sign-in happens', panel);
-  ok(panel.checked.join() === 'mail.read' && panel.buttons.join('|') === 'Cancel|Connect', 'the row’s own permission is chosen, and the choices are Cancel and Connect', panel);
-  ok(panel.xInside, 'the close button sits inside the panel', panel.xInside);
-
-  const state = await page.evaluate(() => ({
-    started: window.__started.length,
-    picker: !!document.querySelector('#conn-bg, .cwp'),
-  }));
-  /* Either the scope picker opened - which is the flow asking WHAT it may do
-     before asking for anything - or the handshake started outright. Both are
-     the real path; neither is a sign-in. */
-  ok(state.picker || state.started > 0,
-     'it opens the connection flow, not a sign-in', state);
+  /* Straight to Google (owner, Nov 27 and Dec 22: "when you press connect it should not show this
+     screen, it should connect"): Google's own page says what AMV asks for. It asks for what the box
+     is about and nothing else. */
+  const state = await page.evaluate(() => ({ started: window.__started, window: !!document.querySelector('#conn-bg, .cwp') }));
+  ok(state.started.length === 1 && state.started[0].provider === 'google' && [].concat(state.started[0].scopes).join() === 'mail.read', 'the connection is started at the server, for reading mail and nothing else', state);
+  ok(left.length === 1 && /^https:\/\/accounts\.google\.com\/o\/oauth2\//.test(left[0]) && !state.window, 'and the browser goes to Google with it, with nothing of AMV’s in between', { left, state });
 }
 
 section('A connection is what marks it connected, not a sign-in');
@@ -154,12 +138,10 @@ section('A connection is what marks it connected, not a sign-in');
     S.user = { name: 'Signed In', email: 'signed.in@gmail.com', ini: 'S', provider: 'google' };
     _connState.data = { configured: true, items: [],
                         providers: [{ id: 'google', name: 'Google', ready: true, scopes: ['mail.read'] }] };
-    const host = document.getElementById('int-catalog');
-    if (host) host.innerHTML = _integrationsCatalogHTML();
-    const row = [...document.querySelectorAll('.int-card')]
-      .find(c => /^Gmail\b/.test((c.querySelector('.int-name') || {}).textContent || ''));
+    _paintIntegrations();
+    const row = document.querySelector('#int-catalog [data-conn="gmail"]');
     return { signedIn: !!(S.user && S.user.provider === 'google'),
-             tick: !!(row && row.querySelector('.int-ok')), found: !!row };
+             tick: !!(row && row.querySelector('.cnl-on')), found: !!row };
   });
   ok(withSignInOnly.found, 'the Google row is on the screen', withSignInOnly);
   ok(withSignInOnly.signedIn === true, 'somebody is signed in with a Google account', withSignInOnly.signedIn);
@@ -167,19 +149,17 @@ section('A connection is what marks it connected, not a sign-in');
      'and the row does NOT claim to be connected - signing in is not granting access', withSignInOnly);
 
   /* A REAL GRANT IS LISTED WHERE IT IS MANAGED (Build 26 audit A012): in
-     Connected accounts, with what it may do and Disconnect - and the catalogue
-     stops offering Connect for the same permission. */
+     Connected accounts, with what it may do and Disconnect - and its box says
+     Connected where the button was. */
   const withGrant = await page.evaluate(() => {
     _connState.data.items = [{ id: 'c1', provider: 'google', name: 'Google', scopes: ['mail.read'], at: Date.now() }];
     _connState.state = 'done';
-    const host = document.getElementById('int-catalog');
-    if (host) host.innerHTML = _integrationsCatalogHTML();
-    const row = [...document.querySelectorAll('#int-catalog .int-card')]
-      .find(c => /^Gmail\b/.test((c.querySelector('.int-name') || {}).textContent || ''));
+    _paintIntegrations();
+    const row = document.querySelector('#int-catalog [data-conn="gmail"]');
     const body = _connBodyHTML();
-    return { offered: !!row, managed: /Google/.test(body) && /connRemove/.test(body) };
+    return { on: !!row.querySelector('.cnl-on'), offered: !!row.querySelector('.cnl-go'), managed: /Google/.test(body) && /connRemove/.test(body) };
   });
-  ok(withGrant.offered === false && withGrant.managed === true, 'while a real grant is listed in Connected accounts, with Disconnect, and is not offered again', withGrant);
+  ok(withGrant.on && withGrant.offered === false && withGrant.managed === true, 'while a real grant says Connected, is listed above with Disconnect, and is not offered again', withGrant);
 }
 
 section('And the general entry point routes it too, not just the row');
@@ -199,12 +179,12 @@ section('And the general entry point routes it too, not just the row');
   const out = await page.evaluate(async () => {
     _connState.data = { configured: true, items: [],
       providers: [{ id: 'google', name: 'Google', ready: true, scopes: ['mail.read'] }] };
-    const realTrigger = window.triggerGoogle, realAdd = window.connAdd;
+    const realTrigger = window.triggerGoogle, realStart = AMV_API.connectStart;
     let signedIn = 0, added = [];
     window.triggerGoogle = () => { signedIn++; };
-    window.connAdd = (id) => { added.push(id); };
+    AMV_API.connectStart = async (id) => { added.push(id); return null; };
     try { await connectIntegration('google'); } catch (e) {}
-    window.triggerGoogle = realTrigger; window.connAdd = realAdd;
+    window.triggerGoogle = realTrigger; AMV_API.connectStart = realStart;
     return { signedIn, added };
   });
   ok(out.signedIn === 0,

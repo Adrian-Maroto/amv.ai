@@ -12,7 +12,7 @@ const INTEGRATION_META = {
   google:  { name:'Google',     oauth:'amv_gauth' },
   outlook: { name:'Microsoft 365', key:'amv_outlook', oauth:'amv_ms_client' },
   slack:   { name:'Slack',      key:'amv_slack',   oauth:'amv_slack_client' },
-  sms:     { name:'Text messages', key:'amv_sms_phone' },
+  sms:     { name:'Text messages' },
   discord: { name:'Discord',    key:'amv_discord', oauth:'amv_discord_client' },
   github:  { name:'GitHub',     key:'amv_github',  oauth:'amv_gh_client' },
   vscode:  { name:'VS Code',    key:'amv_vscode' },
@@ -49,16 +49,7 @@ function _provIdFor(rowId){ return CONN_PROVIDER_ID[rowId] || rowId; }
    "not connected" is what a row looks like before you connect it.
 
    Google was moved to this question already. The rest were left behind. */
-/* With a capability, connected FOR it (B23-19): a calendar-only Google
-   connection is not a connected Gmail or Drive. */
-function _rowConnected(rowId, cap){
-  try{
-    return (typeof _connHasProvider === 'function')
-      ? !!_connHasProvider(_provIdFor(rowId), cap) : false;
-  }catch(e){ return false; }
-}
-try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor;
-     window._rowConnected=_rowConnected; }catch(e){}
+try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor; }catch(e){}
 async function connectIntegration(id){
   const m = INTEGRATION_META[id];
   if(!m){ return; }
@@ -93,12 +84,7 @@ async function connectIntegration(id){
      old flow. The check in the catalogue stays as well - it costs nothing and
      it keeps the scroll-to-section behaviour attached to the click. */
   const _pid = _provIdFor(id);
-  if(typeof _connOwnsProvider === 'function' && _connOwnsProvider(_pid)){
-    if(typeof _connGoTo === 'function') return _connGoTo(_pid);
-    if(typeof connAdd === 'function') return connAdd(_pid);
-    toast('Connections are not loaded on this page.','error',5000);
-    return;
-  }
+  if(_connOwnsProvider(_pid)) return connAddWhenReady(_pid);
   /* And if the framework does not own it yet, say so rather than falling
      through to a sign-in. Google reaches here only on a page where the
      connected-accounts list has not loaded - which is a reason to wait, not a
@@ -210,7 +196,6 @@ async function connectSms(){
     const r2=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean, code:String(code).replace(/\D/g,'')})});
     const d2=await r2.json().catch(()=>({}));
     if(r2.status===200 && d2.verified){
-      saveStr('amv_sms_phone',clean);
       toast(T('Your number is linked. You can text AMV from it now.'),'success',5000);
       _refreshIntegrationsUI();
     } else { toast(T(d2.error||'That code did not match. Try linking again.'),'error',5000); }

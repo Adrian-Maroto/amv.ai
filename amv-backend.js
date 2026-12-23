@@ -6385,11 +6385,8 @@ async function connStart(request, env){
   if(!connProviderReady(env, pid))
     return json({ error:'provider_not_configured', provider:pid, name:p.name,
       message:p.name+' is not set up on this deployment. It needs an app registered with '+p.name+' and its client id and secret added as Worker secrets.' }, 503);
-  /* OFFERED, NOT ONLY CONFIGURED (Build 26 audit A009): the same register the
-     page draws from, checked again where the grant begins. */
-  if(!connProviderOffered(env, pid))
-    return json({ error:'not_offered', code:'not_offered', provider:pid, name:p.name,
-      message:p.name+' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
+  /* Switched off from the console: not drawn, and not started either. */
+  { const off = await _switchedOff(env, 'connector:' + pid); if(off) return _switchRefusal(off, p.name); }
 
   /* LEAST PRIVILEGE, ENFORCED HERE RATHER THAN TRUSTED FROM THE CLIENT.
      The caller names the capabilities it wants; anything not in the provider's
@@ -8072,17 +8069,27 @@ async function connUndo(request, env){
    proves it worked, where the person signs in, the markets and kinds of
    account it is for, and other names people search for it by.
 
-   A RECORD IS HIDDEN UNTIL THIS DEPLOYMENT SAYS IT WAS TESTED. Configured
-   credentials prove an app is registered, not that the sign-in returns, the
-   right account comes back and the read succeeds. CONNECT_VERIFIED lists the
-   ids tested live on this deployment, comma separated, each optionally with
-   its date (gmail@2026-12-20). No wildcard: every id is a test somebody ran.
-   docs/CONNECTIONS.md says how to test one and where the evidence goes.
+   WHAT IS SET UP IS OFFERED (owner, Dec 22). A record used to stay hidden until
+   somebody had tried it by hand and written its name in CONNECT_VERIFIED. Nobody
+   had, so the screen said "No connections are offered here yet" while the keys of
+   nine providers were set and forty services were answering: a list kept by hand
+   had hidden everything that worked. Now a connection is offered when it can really
+   be started here - its provider's app is registered (id and secret), or the service
+   registers AMV by itself - and there is a key to seal the sign-in with and an
+   address to come back to.
+   What protects the person is not who tried it first. It is that they sign in and
+   say yes on the provider's own page; that "connected" is said only after AMV has
+   read the account back (connFinish, _rmcpFirstLook); that every provider and
+   service is asked every day whether its sign-in still answers
+   (tools/connector-health.mjs); that each action is asked for first; and that one
+   press takes it back. Trying one by hand, and where to write down what came back,
+   is docs/CONNECTIONS.md.
 
-   Filtered twice: publicConfig sends what is offered, so the page draws only
-   that; connStart and the remote-connector start refuse a new grant for a
-   provider with nothing offered. A connection somebody already has is never
-   hidden from them - they can always see it and disconnect it. */
+   The owner takes one off in seconds from the console, without a deploy:
+   connector:<id> for one card (connector:gmail), connector:<provider> for
+   everything behind one sign-in (connector:google). Off, it is neither drawn nor
+   started. A connection somebody already has is never hidden from them - they can
+   always see it and disconnect it. */
 
 const CONN_REGISTRY = (() => {
   const G = (product, grants, operation, aliases) => ({ provider: 'google', product, auth: 'oauth2', grants, operation, aliases: aliases || [], accounts: ['personal', 'work', 'school'] });
@@ -8117,15 +8124,6 @@ const CONN_REGISTRY = (() => {
   };
 })();
 
-/* The ids tested live on this deployment. */
-function _connVerifiedIds(env){
-  const out = new Map();
-  String((env && env.CONNECT_VERIFIED) || '').split(',').forEach(x => {
-    const m = /^\s*([a-z0-9:-]{1,40})(?:@(\d{4}-\d{2}-\d{2}))?\s*$/.exec(x);
-    if (m && m[1] !== '*') out.set(m[1], m[2] || '');
-  });
-  return out;
-}
 /* The remote connectors are records too, one per app, signed in to at the
    app's own address. */
 function _connRecord(id){
@@ -8143,25 +8141,37 @@ function _connConsentHost(rec){
   }catch(e){ return ''; }
 }
 function _connRecordConfigured(env, rec){
-  if (rec.auth === 'mcp-oauth') return true;   // the app registers AMV itself at sign-in
-  return connConfigured(env) && connProviderReady(env, rec.provider);
+  if (!connConfigured(env) || !_originOf(env.APP_URL || env.APP_ORIGIN)) return false;   // no key to seal it with, or nowhere to come back to
+  return rec.auth === 'mcp-oauth' || connProviderReady(env, rec.provider);               // such an app registers AMV itself at sign-in
 }
-/* What the page may draw: every tested, configured record, with what its
-   panel says. Nothing else. */
-function connOffered(env){
-  const ver = _connVerifiedIds(env), out = [];
-  for (const [id, tested] of ver) {
+/* Off by the owner's switch: this card, or everything behind its sign-in. */
+function _connRecordOff(id, rec, switches){
+  const off = (n) => !!(switches && switches[n] && switches[n].off);
+  return off('connector:' + id.replace(/^r:/, '')) || off('connector:' + rec.provider.replace(/^remote:/, ''));
+}
+/* What the page may draw, with what its window says: the product, the permissions, the
+   host where the person signs in, and the other names it is searched by. */
+function connOffered(env, switches){
+  const out = [];
+  for (const id of Object.keys(CONN_REGISTRY).concat(Object.keys(REMOTE_APPS).map(slug => 'r:' + slug))) {
     const rec = _connRecord(id);
-    if (!rec || !_connRecordConfigured(env, rec)) continue;
-    out.push({ id, provider: rec.provider, product: rec.product, grants: rec.grants, operation: rec.operation,
-               consent: _connConsentHost(rec), markets: rec.markets || '*', accounts: rec.accounts, aliases: rec.aliases, tested });
+    if (!rec || !_connRecordConfigured(env, rec) || _connRecordOff(id, rec, switches)) continue;
+    out.push({ id, provider: rec.provider, product: rec.product, consent: _connConsentHost(rec),
+               ...(rec.grants.length ? { grants: rec.grants } : {}), ...(rec.aliases.length ? { aliases: rec.aliases } : {}) });
   }
   return out;
 }
-/* Whether a NEW grant for this provider may start: some offered record is
-   for it. */
-function connProviderOffered(env, provider){
-  return connOffered(env).some(r => r.provider === provider);
+/* And the services of the list (12b): all of them, or none. */
+function connListedOffered(env, switches){
+  return connConfigured(env) && !!_originOf(env.APP_URL || env.APP_ORIGIN) && !(switches && switches['connector:listed'] && switches['connector:listed'].off);
+}
+/* AMV'S OWN TWO WAYS IN, for what has no page where a company lets an app in by name: a mailbox opened
+   with an app password made at the mail provider (62-global-mail.js), and a bank through a licensed
+   bank-data provider, on the bank's own page (24-bank-data.js). Offered where this deployment can keep
+   the key to them safe, and switched off like the rest: connector:mail, connector:bank. */
+function connOwnOffered(env, switches){
+  const on = (n) => !(switches && switches['connector:' + n] && switches['connector:' + n].off);
+  return [on('mail') && !_mailCredWeak(env && env.MAIL_CRED_KEY) && 'mail', on('bank') && _finReady(env) && 'bank'].filter(Boolean);
 }
 /* ══ AMV'S CLOUD COMPUTER ════════════════════════════════════════════════════
 
@@ -10108,6 +10118,7 @@ const REMOTE_APPS = {
 };
 const RMCP_KV = 'rmcp';                     // rmcp:<email> -> { [slug]: { sealed, at, lastUsed, broken } }
 const RMCP_STATE_TTL_MS = 5 * 60 * 1000;
+const RMCP_STATE_KEEP = { expirationTtl: 900 };   // a sign-in somebody started and left is not kept for ever
 const RMCP_PROTOCOL = '2025-06-18';
 const RMCP_MAX_BYTES = 400000;              // one reply from an app, however chatty
 const RMCP_MAX_TOOLS = 100;
@@ -10193,7 +10204,12 @@ async function _rmcpDiscover(app){
   let resource = app.url;
   const said = _rmcpSafeUrl(prm && prm.resource);
   if (said) { try { if (new URL(said).origin === new URL(app.url).origin) resource = said; } catch (e) {} }
+  /* Who will answer, for checking the answer against (RFC 9207, _remoteAnswerHolds): the name
+     the document gives itself when it is on the host that was asked, else the host that was asked. */
+  const named = _rmcpSafeUrl(as.issuer);
   const meta = {
+    issuer: named && new URL(named).origin === new URL(issuer).origin ? String(as.issuer) : issuer,
+    namesItself: as.authorization_response_iss_parameter_supported === true,
     authorize: _rmcpSafeUrl(as.authorization_endpoint), token: _rmcpSafeUrl(as.token_endpoint),
     register: _rmcpSafeUrl(as.registration_endpoint || ''), revoke: _rmcpSafeUrl(as.revocation_endpoint || ''),
     resource,
@@ -10396,9 +10412,13 @@ async function remoteList(request, env){
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
   const all = (await DB.get(env, RMCP_KV, user.email)) || {};
+  /* The thirty-five, and whatever else this person connected. One that has left the list since is still
+     theirs: shown as not working, under the name it had, so it can be disconnected. */
+  const row = (slug) => { const c = all[slug], app = _remoteApp(slug);
+    return { slug, name: (app && app.name) || (c && c.name) || slug, connected: !!c, broken: !!(c && (c.broken || !app)), at: (c && c.at) || 0, lastUsed: (c && c.lastUsed) || 0,
+             ...(app ? {} : { gone: true }) }; };
   return json({ ok: true, configured: connConfigured(env),
-    apps: Object.keys(REMOTE_APPS).map(slug => ({ slug, name: REMOTE_APPS[slug].name, connected: !!all[slug],
-      broken: !!(all[slug] && all[slug].broken), at: (all[slug] && all[slug].at) || 0, lastUsed: (all[slug] && all[slug].lastUsed) || 0 })) });
+    apps: Object.keys(REMOTE_APPS).concat(Object.keys(all).filter(slug => !Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug))).map(row) });
 }
 
 async function remoteStart(request, env){
@@ -10412,21 +10432,23 @@ async function remoteStart(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
-  if (!app) return json({ error: 'unknown_app' }, 400);
-  /* Offered, not only listed (Build 26 audit A009, A040): a connector's public
-     page is a lead; it is offered once its sign-in was tested here. */
-  if (!connProviderOffered(env, 'remote:' + slug))
-    return json({ error: 'not_offered', code: 'not_offered', message: app.name + ' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
+  const app = _remoteApp(slug);
+  if (!app) return json({ error: 'unknown_app', message: 'AMV does not know that service.' }, 400);
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const back = _connReturnAddress(env, body);
   if (back.error) return back.error;
-  const redirect = back.redirect;
+  /* One read by hand comes back to the page itself; a listed one to a door of its own (12b). */
+  const redirect = app.listed ? _remoteBackTo(request, slug) : back.redirect;
 
   let meta, cli;
   try { meta = await _rmcpDiscover(app); }
   catch (e) {
     audit(env, 'rmcp_discover_failed', { by: user.email, app: slug, why: String((e && e.message) || '').slice(0, 40) });
     return json({ error: 'app_unreachable', message: app.name + ' did not say how to sign in to its connector just now, so AMV could not start. Nothing was changed. Try again in a moment.' }, 502);
+  }
+  if (app.listed && !_listedSignInHolds(app, meta)) {
+    audit(env, 'rmcp_signin_moved', { by: user.email, app: slug });
+    return json({ error: 'signin_moved', message: app.name + ' now signs people in at a different address from the one AMV checked, so AMV did not open it. Nothing was changed.' }, 409);
   }
   try { cli = await _rmcpClient(env, slug, meta, redirect); }
   catch (e) {
@@ -10439,7 +10461,7 @@ async function remoteStart(request, env){
   await DB.put(env, 'rmcpstate', state, {
     sealed: await connSeal(env, { verifier, email: user.email, slug, redirect, meta, cli }),
     exp: Date.now() + RMCP_STATE_TTL_MS,
-  });
+  }, RMCP_STATE_KEEP);
   const q = new URLSearchParams({ response_type: 'code', client_id: cli.id, redirect_uri: redirect, state,
     code_challenge: challenge, code_challenge_method: 'S256', resource: meta.resource });
   if (meta.scopes.length) q.set('scope', meta.scopes.join(' '));
@@ -10464,8 +10486,12 @@ async function remoteFinish(request, env){
   if (!rec.exp || rec.exp < Date.now()) return json({ error: 'expired_state', message: 'That took too long. Start the connection again.' }, 400);
   let st; try { st = await connOpen(env, rec.sealed); } catch (e) { return json({ error: 'state_unreadable' }, 400); }
   if (st.email !== user.email) { audit(env, 'rmcp_state_mismatch', { by: user.email }); return json({ error: 'state_mismatch' }, 400); }
-  const app = REMOTE_APPS[st.slug];
+  const app = _remoteApp(st.slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
+  if (!await _remoteAnswerHolds(app, rec, st, code, String(body.iss || ''))) {
+    audit(env, 'rmcp_answer_elsewhere', { by: user.email, app: st.slug });
+    return json({ error: 'wrong_answer', message: 'That answer did not come from ' + app.name + ', so AMV did not use it. Nothing was connected.' }, 400);
+  }
   const t = await _rmcpToken(st.meta, st.cli, { grant_type: 'authorization_code', code, redirect_uri: st.redirect,
     code_verifier: st.verifier, resource: st.meta.resource });
   if (!t.ok) {
@@ -10474,9 +10500,16 @@ async function remoteFinish(request, env){
       message: app.name + ' did not complete the sign-in (' + t.why + '). Nothing was connected.' }, 400);
   }
   const sealed = await connSeal(env, { access: t.access, refresh: t.refresh, exp: t.exp, meta: st.meta, cli: st.cli });
-  await _withKind(env, RMCP_KV, user.email, (r) => { r[st.slug] = { sealed, at: Date.now(), lastUsed: 0, broken: false }; }, {});
-  audit(env, 'rmcp_added', { by: user.email, app: st.slug, refresh: !!t.refresh });
-  return json({ ok: true, app: st.slug, name: app.name });
+  const look = await _rmcpFirstLook(app, t.access);
+  if (look.refused) {
+    await _rmcpRevoke(env, { sealed });
+    audit(env, 'rmcp_not_let_in', { by: user.email, app: st.slug });
+    return json({ error: 'not_let_in', app: st.slug,
+      message: app.name + ' signed you in but did not let AMV use the account. Some services allow only apps they have approved, or only an administrator’s account. Nothing was connected.' }, 400);
+  }
+  await _withKind(env, RMCP_KV, user.email, (r) => { r[st.slug] = { sealed, name: app.name, at: Date.now(), lastUsed: 0, broken: false }; }, {});
+  audit(env, 'rmcp_added', { by: user.email, app: st.slug, refresh: !!t.refresh, tools: look.tools });
+  return json({ ok: true, app: st.slug, name: app.name, tools: look.tools });
 }
 
 async function remoteRemove(request, env){
@@ -10490,7 +10523,7 @@ async function remoteRemove(request, env){
   const all = (await DB.get(env, RMCP_KV, user.email)) || {};
   const c = all[slug];
   if (!c) return json({ error: 'not_found' }, 404);
-  const name = (REMOTE_APPS[slug] || {}).name || slug;
+  const name = (_remoteApp(slug) || c).name || slug;
   const revoked = await _rmcpRevoke(env, c);
   /* Forgotten either way, for the reason connRemove gives: keeping a token AMV
      could not revoke is holding a credential somebody asked it to let go of. */
@@ -10526,6 +10559,18 @@ function _rmcpToolShown(t){
   return { name: String(t.name).slice(0, 120), description: String(t.description || '').slice(0, 1000), inputSchema: schema,
            ...(Object.keys(annotations).length ? { annotations } : {}) };
 }
+/* What an app can do, as the app lists it: up to five pages, a hundred things. */
+async function _rmcpListTools(url, access){
+  const tools = [], sid = await _rmcpSession(url, access);
+  let cursor = '';
+  for (let page = 0; page < 5 && tools.length < RMCP_MAX_TOOLS; page++) {
+    const r = await _rmcpRpc(url, access, sid, { jsonrpc: '2.0', id: 2 + page, method: 'tools/list', params: cursor ? { cursor } : {} });
+    for (const t of ((r.result && r.result.tools) || [])) if (t && t.name != null) tools.push(t);
+    cursor = (r.result && r.result.nextCursor) || '';
+    if (!cursor) break;
+  }
+  return tools.slice(0, RMCP_MAX_TOOLS);
+}
 async function remoteTools(request, env){
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
@@ -10534,28 +10579,18 @@ async function remoteTools(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
+  const app = _remoteApp(slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
   if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let tools = [];
-  try {
-    await _rmcpOnce(env, user.email, slug, a.tok, async (access) => {
-      tools = [];
-      const sid = await _rmcpSession(app.url, access);
-      let cursor = '';
-      for (let page = 0; page < 5 && tools.length < RMCP_MAX_TOOLS; page++) {
-        const r = await _rmcpRpc(app.url, access, sid, { jsonrpc: '2.0', id: 2 + page, method: 'tools/list', params: cursor ? { cursor } : {} });
-        for (const t of ((r.result && r.result.tools) || [])) if (t && t.name != null) tools.push(t);
-        cursor = (r.result && r.result.nextCursor) || '';
-        if (!cursor) break;
-      }
-    });
-  } catch (e) {
+  try { tools = await _rmcpOnce(env, user.email, slug, a.tok, (access) => _rmcpListTools(app.url, access)); }
+  catch (e) {
     return _rmcpFail(app, e);
   }
-  const out = tools.slice(0, RMCP_MAX_TOOLS).map(_rmcpToolShown);
+  const out = tools.map(_rmcpToolShown);
   return json({ ok: true, app: slug, name: app.name, tools: out });
 }
 
@@ -10567,10 +10602,9 @@ async function remoteCall(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
+  const app = _remoteApp(slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
-  { const off = await _switchedOff(env, 'connector:' + slug.toLowerCase());
-    if (off) return _switchRefusal(off, app.name); }
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const tool = String(body.tool || '');
   if (!tool || tool.length > 120) return json({ error: 'bad_tool' }, 400);
   const args = (body.args && typeof body.args === 'object' && !Array.isArray(body.args)) ? body.args : {};
@@ -11318,6 +11352,137 @@ function _quietEndsAt(quiet, atMs){
   return atMs + 3600000;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   EVERY OTHER SERVICE THAT LETS AN APP CONNECT (owner, Dec 22, queue 43).
+
+   "You should be able to search integrations, and make sure every single possible
+   integration pops up ... you press connect, it goes to the website, it says, are you
+   going to allow AMV to do this? Yes. And then it sends them back ... obviously it has
+   to follow security."
+
+   REMOTE_APPS is the thirty-five read by hand. This is the rest: every company that
+   runs a connector of its own and lets a new app sign somebody in to it, read by
+   scripts/connector-catalog.mjs, which keeps one only when the company itself runs it
+   on its own domain and it answered that day. The list is a file in this repository
+   (12c-connector-list.js, written by the build from data/connectors.json), so what was
+   added or dropped is read in a change like any code.
+
+   THE LIST IS THE ONLY PLACE AN ADDRESS COMES FROM. The page names a service; a name
+   that is not on it is refused, and nothing the page sends is ever opened.
+
+   WHAT IS DIFFERENT FROM THE THIRTY-FIVE, because nobody at AMV has used these:
+     · the person comes back to an address of that service's own (remoteBack below);
+     · where they sign in must be the host they were shown when they pressed Connect,
+       or the company's own site;
+     · one switch turns off a single service and one turns off all of them
+       (connector:<slug>, connector:listed).
+   Everything else - PKCE, single-use state, the sealed key, each action asked for
+   first - is the same road (12-app-connectors.js).
+   ══════════════════════════════════════════════════════════════════════════ */
+let _listedMap = null;
+/* slug -> { name, url, site, at }: its address, the company's site, and the host where
+   people sign in. Read once per server, the first time one is asked for. */
+function _listedApps(){
+  if (!_listedMap) {
+    _listedMap = new Map();
+    for (const [slug, name, url, site, at] of JSON.parse(CONNECTOR_LIST)) _listedMap.set(slug, { name, url, site, at, listed: true });
+  }
+  return _listedMap;
+}
+/* The one way from a name to a service. Null for anything on neither list. */
+function _remoteApp(slug){
+  slug = String(slug || '');
+  return Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : (_listedApps().get(slug) || null);
+}
+function _remoteOff(env, slug, app){
+  return _switchedOff(env, 'connector:' + String(slug).toLowerCase(), app && app.listed ? 'connector:listed' : '');
+}
+/* The page said "You will sign in at <host>" from the same list. A service that has
+   since started sending people somewhere else is not opened until the list is read
+   again: that is what a stolen address looks like from here. */
+function _listedSignInHolds(app, meta){
+  try {
+    const h = new URL(meta.authorize).hostname.toLowerCase();
+    return h === app.at || h === app.site || h.endsWith('.' + app.site);
+  } catch (e) { return false; }
+}
+
+/* A WAY BACK OF ITS OWN FOR EACH LISTED SERVICE.
+
+   Every sign-in used to come back to the site's root. With thirty-five known companies
+   that is fine. With a thousand it is a way to steal: a service on the list that turned
+   bad can send the person on to ANOTHER company's real "Allow AMV?" page, using AMV's own
+   registration there, with its own state attached - and the answer, back at the shared
+   address, would be traded for a key at the bad service's address. The person would have
+   allowed Notion and handed Notion to a stranger.
+
+   So a listed service sends people back to /v1/remote/back/<its own name>, AMV registers
+   with it under that address only, and the server notes which answer came through that
+   door. An answer that did not is never traded (remoteFinish). Notion, Stripe, Google and
+   the rest come back to the root, where a listed service's state opens nothing.
+
+   Public, because it is where another site sends somebody's browser. It changes nothing
+   but its own note, and sends the browser to this deployment's address and nowhere else. */
+function _remoteBackTo(request, slug){ return _publicOrigin(request) + '/v1/remote/back/' + slug; }
+async function remoteBack(request, env, slug){
+  const home = _originOf(env.APP_URL || env.APP_ORIGIN);
+  if (!home) return json({ error: 'no_app_url' }, 503);
+  const blocked = await guardAction(env, 'rmcpback:' + (request.headers.get('CF-Connecting-IP') || 'anon'), 60, 2000, 'connections');
+  if (blocked) return blocked;
+  const q = new URL(request.url).searchParams, state = String(q.get('state') || ''), code = String(q.get('code') || ''), iss = String(q.get('iss') || '').slice(0, 300);
+  const go = (p) => new Response(null, { status: 302, headers: { Location: home + '/?' + new URLSearchParams(p).toString(),
+    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  const known = /^r_[A-Za-z0-9_-]{16,80}$/.test(state) ? state : 'r_unknown';
+  const rec = known === state ? await DB.get(env, 'rmcpstate', state) : null;
+  let st = null;
+  if (rec && rec.sealed) { try { st = await connOpen(env, rec.sealed); } catch (e) { st = null; } }
+  if (!st || st.slug !== slug) {
+    if (rec) await DB.del(env, 'rmcpstate', state);
+    audit(env, 'rmcp_back_elsewhere', { app: String(slug).slice(0, 40), known: !!rec });
+    return go({ state: known, error: 'unknown_state' });
+  }
+  if (q.get('error') || !code) {
+    await DB.del(env, 'rmcpstate', state);
+    return go({ state, error: q.get('error') === 'access_denied' ? 'access_denied' : 'refused' });
+  }
+  await DB.put(env, 'rmcpstate', state, Object.assign({}, rec, { came: await _sha256Hex(code) }), RMCP_STATE_KEEP);
+  return go(iss ? { state, code, iss } : { state, code });
+}
+/* Whether this answer is the one the service was asked for: through its own door when it
+   has one, and - where a service says who is answering (RFC 9207) - in its own name. */
+async function _remoteAnswerHolds(app, rec, st, code, iss){
+  if (app.listed && (!rec.came || rec.came !== await _sha256Hex(code))) return false;
+  const plain = (u) => String(u || '').replace(/\/+$/, '');
+  const want = plain(st.meta && st.meta.issuer);
+  if (iss) return !want || plain(iss) === want;
+  return !(st.meta && st.meta.namesItself);
+}
+
+/* CONNECTED MEANS AMV HAS BEEN IN.
+
+   "Connected" was said as soon as a key came back. A key can come back and open nothing:
+   the account has no such feature, the company allows only apps it has approved, the
+   person is not an administrator there. So the first thing done with a new key is the one
+   harmless question every connector answers - what can be done here - and the answer
+   decides what is said: how many things, or that the service would not let AMV in. A
+   service that simply did not answer in time is connected and said to be unchecked;
+   chat asks it again when it is needed. */
+const RMCP_FIRST_LOOK_MS = 12000;
+async function _rmcpFirstLook(app, access){
+  let timer = null;
+  const late = new Promise(res => { timer = setTimeout(() => res({ tools: null }), RMCP_FIRST_LOOK_MS); });
+  try {
+    return await Promise.race([late, (async () => {
+      try { return { tools: (await _rmcpListTools(app.url, access)).length }; }
+      catch (e) { return (e && (e.code === 'unauthorized' || e.code === 'forbidden')) ? { refused: true } : { tools: null }; }
+    })()]);
+  } finally { clearTimeout(timer); }
+}
+/* WRITTEN BY THE BUILD (scripts/connections.mjs) from data/connectors.json, read 2026-12-22: 571 services that let
+   an app connect, each on the domain of the company that runs it. [name here, name shown, address,
+   the company's site, the host where people sign in]. Do not edit: who is listed is written by hand
+   in data/connectors/listed.txt (docs/CONNECTIONS.md). */
+const CONNECTOR_LIST = "[[\"x-ilovepdf-2be02653\",\"iLovePDF\",\"https://mcp.ilovepdf.com/mcp\",\"ilovepdf.com\",\"auth.ilovepdf.com\"],[\"x-nexusmods-fdea44a5\",\"Nexus Mods\",\"https://mcp.nexusmods.com/mcp\",\"nexusmods.com\",\"nexusmods.cloudflareaccess.com\"],[\"x-tradingview-a22c5db8\",\"TradingView\",\"https://mcp.tradingview.com/mcp\",\"tradingview.com\",\"www.tradingview.com\"],[\"x-linktr-4f5512af\",\"Linktree\",\"https://mcp.linktr.ee/mcp\",\"linktr.ee\",\"ciam.linktr.ee\"],[\"x-dropbox-bbe593a3\",\"Dropbox Sign\",\"https://mcp.dropbox.com/mcp\",\"dropbox.com\",\"www.dropbox.com\"],[\"x-cloudflare-067a3ff7\",\"Cloudflare Zero Trust\",\"https://mcp.cloudflare.com/mcp\",\"cloudflare.com\",\"mcp.cloudflare.com\"],[\"x-upwork-beeefbb3\",\"Upwork\",\"https://mcp.upwork.com/mcp\",\"upwork.com\",\"www.upwork.com\"],[\"x-coinmarketcap-cbad277e\",\"CoinMarketCap\",\"https://mcp.coinmarketcap.com/mcp\",\"coinmarketcap.com\",\"coinmarketcap.com\"],[\"x-vimeo-b5bb5504\",\"Vimeo\",\"https://mcp.vimeo.com/mcp\",\"vimeo.com\",\"mcp.vimeo.com\"],[\"x-padlet-e98d7ed8\",\"Padlet\",\"https://mcp.padlet.com/\",\"padlet.com\",\"mcp.padlet.com\"],[\"x-surveymonkey-730b9c13\",\"SurveyMonkey\",\"https://mcp.surveymonkey.com/mcp\",\"surveymonkey.com\",\"mcp.surveymonkey.com\"],[\"x-deepl-1be48775\",\"DeepL\",\"https://mcp.deepl.com/v1/mcp\",\"deepl.com\",\"mcp.deepl.com\"],[\"x-tradingeconomics-e4f3eafa\",\"Trading Economics\",\"https://mcp.tradingeconomics.com/\",\"tradingeconomics.com\",\"mcp.tradingeconomics.com\"],[\"x-bloomberg-c192d246\",\"Bloomberg\",\"https://mcp.bloomberg.com/mcp\",\"bloomberg.com\",\"bsso.blpprofessional.com\"],[\"x-freeconvert-b7a1bd7c\",\"FreeConvert\",\"https://mcp.freeconvert.com/mcp\",\"freeconvert.com\",\"mcp.freeconvert.com\"],[\"x-link-5b170cfd\",\"Linkme\",\"https://mcp.link.me/mcp\",\"link.me\",\"mcp.link.me\"],[\"x-meqr-bc325530\",\"ME-QR\",\"https://mcp.me-qr.com/mcp\",\"me-qr.com\",\"mcp.me-qr.com\"],[\"x-politico-6aa58b16\",\"Politico\",\"https://mcp.politico.com/mcp\",\"politico.com\",\"auth.politico.com\"],[\"x-guard-a8dc15a9\",\"Guardio\",\"https://mcp.guard.io/mcp\",\"guard.io\",\"mcp.guard.io\"],[\"x-netlify-28ad9919\",\"Netlify\",\"https://mcp.netlify.com/mcp\",\"netlify.com\",\"mcp.netlify.com\"],[\"x-hostinger-da588f82\",\"Hostinger\",\"https://mcp.hostinger.com/\",\"hostinger.com\",\"auth.hostinger.com\"],[\"x-namecheap-aec95e84\",\"Namecheap\",\"https://mcp.namecheap.com/mcp\",\"namecheap.com\",\"www.namecheap.com\"],[\"x-fliphtml5-da62cb30\",\"FlipHTML5\",\"https://mcp.fliphtml5.com/mcp\",\"fliphtml5.com\",\"mcp.fliphtml5.com\"],[\"x-cloudconvert-84f73801\",\"CloudConvert\",\"https://mcp.cloudconvert.com/\",\"cloudconvert.com\",\"cloudconvert.com\"],[\"x-musixmatch-e9d207a9\",\"Musixmatch\",\"https://mcp.musixmatch.com/mcp\",\"musixmatch.com\",\"mcp.musixmatch.com\"],[\"x-tally-fcede0d8\",\"Tally\",\"https://mcp.tally.so/mcp\",\"tally.so\",\"api.tally.so\"],[\"x-songsterr-1353469a\",\"Songsterr\",\"https://www.songsterr.com/mcp\",\"songsterr.com\",\"www.songsterr.com\"],[\"x-greenhouse-58fcb35d\",\"Greenhouse\",\"https://mcp.greenhouse.io/mcp\",\"greenhouse.io\",\"auth.greenhouse.io\"],[\"x-genially-f973e706\",\"Genially\",\"https://mcp.genially.com/mcp\",\"genially.com\",\"auth.genially.com\"],[\"x-squareup-95625b9f\",\"Square\",\"https://mcp.squareup.com/mcp\",\"squareup.com\",\"mcp.squareup.com\"],[\"x-digitalocean-12effa1d\",\"DigitalOcean\",\"https://mcp.digitalocean.com/mcp\",\"digitalocean.com\",\"cloud.digitalocean.com\"],[\"x-whop-9f355286\",\"Whop\",\"https://mcp.whop.com/mcp\",\"whop.com\",\"mcp.whop.com\"],[\"x-expo-d151b464\",\"Expo\",\"https://mcp.expo.dev/mcp\",\"expo.dev\",\"mcp.expo.dev\"],[\"x-kapwing-06e76b23\",\"Kapwing\",\"https://www.kapwing.com/mcp\",\"kapwing.com\",\"www.kapwing.com\"],[\"x-coddy-8d91f1ec\",\"Coddy\",\"https://mcp.coddy.tech/mcp\",\"coddy.tech\",\"mcp.coddy.tech\"],[\"x-okta-cedd88e8\",\"Okta\",\"https://mcp.okta.com/mcp\",\"okta.com\",\"mcp.okta.com\"],[\"x-frame-8f20fffd\",\"Frame.io\",\"https://mcp.frame.io/v1/mcp\",\"frame.io\",\"mcp.frame.io\"],[\"x-freelancer-b55c400a\",\"Freelancer\",\"https://mcp.freelancer.com/mcp\",\"freelancer.com\",\"mcp.freelancer.com\"],[\"x-happyscribe-1ac81ed6\",\"HappyScribe\",\"https://www.happyscribe.com/mcp\",\"happyscribe.com\",\"www.happyscribe.com\"],[\"x-ahrefs-c8511afd\",\"Ahrefs\",\"https://api.ahrefs.com/mcp/mcp\",\"ahrefs.com\",\"app.ahrefs.com\"],[\"x-epidemicsound-21779025\",\"Epidemic Sound\",\"https://www.epidemicsound.com/a/mcp-service/mcp\",\"epidemicsound.com\",\"login.epidemicsound.com\"],[\"x-workable-46acd2ff\",\"Workable\",\"https://mcp.workable.com/mcp\",\"workable.com\",\"workable.com\"],[\"x-resend-e737e16f\",\"Resend\",\"https://mcp.resend.com/mcp\",\"resend.com\",\"api.resend.com\"],[\"x-railway-1c1155ef\",\"Railway\",\"https://mcp.railway.com/\",\"railway.com\",\"backboard.railway.com\"],[\"x-bitly-5a3025ea\",\"Bitly\",\"https://api-ssl.bitly.com/v4/mcp\",\"bitly.com\",\"bitly.com\"],[\"x-vidiq-ec158cab\",\"vidIQ\",\"https://mcp.vidiq.com/mcp\",\"vidiq.com\",\"mcp.vidiq.com\"],[\"x-privateemail-70fe2d78\",\"Private Email\",\"https://mcp.privateemail.com/mcp\",\"privateemail.com\",\"id.service.spaceship.com\"],[\"x-mailchimp-5f993e33\",\"Mailchimp\",\"https://mcp.mailchimp.com/mcp\",\"mailchimp.com\",\"oauth.mailchimp.com\"],[\"x-strawpoll-bea063c8\",\"StrawPoll\",\"https://strawpoll.com/mcp\",\"strawpoll.com\",\"strawpoll.com\"],[\"x-porkbun-edfdbc39\",\"Porkbun\",\"https://mcp.porkbun.com/mcp\",\"porkbun.com\",\"porkbun.com\"],[\"x-cloudinary-b08ebd86\",\"Cloudinary\",\"https://video.mcp.cloudinary.com/mcp\",\"cloudinary.com\",\"video.mcp.cloudinary.com\"],[\"x-games-457c9aba\",\"GAMES.GG\",\"https://mcp.games.gg/mcp\",\"games.gg\",\"games.gg\"],[\"x-educaplay-633fde25\",\"Educaplay\",\"https://api.educaplay.com/v1/agent/mcp/\",\"educaplay.com\",\"www.educaplay.com\"],[\"x-printify-e8fcf20f\",\"Printify\",\"https://mcp.printify.com/mcp\",\"printify.com\",\"mcp.printify.com\"],[\"x-klaviyo-2f8370a2\",\"Klaviyo\",\"https://mcp.klaviyo.com/mcp\",\"klaviyo.com\",\"mcp.klaviyo.com\"],[\"x-mailsuite-7f433617\",\"Mailsuite\",\"https://mcp.mailsuite.com/\",\"mailsuite.com\",\"mailsuite.com\"],[\"x-basecamp-67313466\",\"Basecamp\",\"https://mcp.basecamp.com/mcp\",\"basecamp.com\",\"app.basecamp.com\"],[\"x-anotepad-2f3dfb05\",\"aNotepad\",\"https://api.anotepad.com/mcp\",\"anotepad.com\",\"anotepad.com\"],[\"x-jumpcloud-770fbb78\",\"JumpCloud\",\"https://mcp.jumpcloud.com/v1\",\"jumpcloud.com\",\"mcp.jumpcloud.com\"],[\"x-helpscout-092b14a8\",\"Help Scout\",\"https://mcp.helpscout.net/mcp\",\"helpscout.net\",\"mcp.helpscout.net\"],[\"x-feedly-cb2da759\",\"Feedly\",\"https://mcp.feedly.com/mcp\",\"feedly.com\",\"mcp.feedly.com\"],[\"x-memrise-cc62d8dc\",\"Memrise\",\"https://app.memrise.com/api/mcp\",\"memrise.com\",\"app.memrise.com\"],[\"x-kajabi-b38d7f9e\",\"Kajabi\",\"https://mcp.kajabi.com/mcp\",\"kajabi.com\",\"mcp.kajabi.com\"],[\"x-appsflyer-b4d196de\",\"AppsFlyer\",\"https://mcp.appsflyer.com/auth/mcp\",\"appsflyer.com\",\"mcp.appsflyer.com\"],[\"x-zeffy-4ba36f37\",\"Zeffy\",\"https://api.zeffy.com/mcp\",\"zeffy.com\",\"api.zeffy.com\"],[\"x-airbridge-d36c89fd\",\"Airbridge\",\"https://mcp.go.airbridge.io/mcp\",\"airbridge.io\",\"mcp.go.airbridge.io\"],[\"x-buffer-35425a06\",\"Buffer\",\"https://mcp.buffer.com/mcp\",\"buffer.com\",\"auth.buffer.com\"],[\"x-dynadot-2be05806\",\"Dynadot\",\"https://mcp.dynadot.com/mcp\",\"dynadot.com\",\"oauth.dynadot.com\"],[\"x-spaceship-324f374b\",\"Spaceship\",\"https://mcp.spaceship.com/mcp\",\"spaceship.com\",\"id.service.spaceship.com\"],[\"x-framer-7cfdd067\",\"Framer\",\"https://mcp.framer.com/mcp\",\"framer.com\",\"api.framer.com\"],[\"x-intercom-c42b7672\",\"Intercom\",\"https://mcp.intercom.com/mcp\",\"intercom.com\",\"mcp.intercom.com\"],[\"x-airnavradar-72e04e61\",\"AirNav Radar\",\"https://mcp.airnavradar.com/mcp\",\"airnavradar.com\",\"mcp.airnavradar.com\"],[\"x-clickup-9bd7bad2\",\"ClickUp\",\"https://mcp.clickup.com/mcp\",\"clickup.com\",\"mcp.clickup.com\"],[\"x-mobbin-81c13544\",\"Mobbin\",\"https://api.mobbin.com/mcp\",\"mobbin.com\",\"ujasntkfphywizsdaapi.supabase.co\"],[\"x-evernote-7b600aa7\",\"Evernote\",\"https://mcp.evernote.com/mcp\",\"evernote.com\",\"accounts.evernote.com\"],[\"x-cal-b1ac2dfb\",\"Cal.com\",\"https://mcp.cal.com/mcp\",\"cal.com\",\"mcp.cal.com\"],[\"x-lucid-004fdbe6\",\"Lucid\",\"https://mcp.lucid.app/mcp\",\"lucid.app\",\"mcp.lucid.app\"],[\"x-wave-fa0192d4\",\"Wave\",\"https://mcp.wave.co/\",\"wave.co\",\"mcp.wave.co\"],[\"x-icons8-9b3b0d90\",\"Icons8\",\"https://mcp.icons8.com/mcp/\",\"icons8.com\",\"mcp.icons8.com\"],[\"x-limewire-2aa1904b\",\"LimeWire\",\"https://mcp.limewire.com/mcp\",\"limewire.com\",\"mcp.limewire.com\"],[\"x-tiiny-3602558c\",\"Tiiny Host\",\"https://mcp.tiiny.host/oauth\",\"tiiny.host\",\"api.tiiny.host\"],[\"x-posthog-676632ee\",\"PostHog\",\"https://mcp.posthog.com/mcp\",\"posthog.com\",\"oauth.posthog.com\"],[\"x-enhancv-dcc7c4c7\",\"Enhancv\",\"https://api.enhancv.com/mcp\",\"enhancv.com\",\"api.enhancv.com\"],[\"x-mixpanel-a8cee5b6\",\"Mixpanel\",\"https://mcp.mixpanel.com/mcp\",\"mixpanel.com\",\"mixpanel.com\"],[\"x-withings-53e07fa6\",\"Withings\",\"https://mcp.withings.com/mcp\",\"withings.com\",\"account.withings.com\"],[\"x-gocardless-014e4812\",\"GoCardless\",\"https://mcp.gocardless.com/mcp\",\"gocardless.com\",\"mcp.gocardless.com\"],[\"x-supersaas-585bfc9f\",\"SuperSaaS\",\"https://www.supersaas.com/mcp\",\"supersaas.com\",\"www.supersaas.com\"],[\"x-raindrop-d5578873\",\"Raindrop.io\",\"https://api.raindrop.io/rest/v2/ai/mcp\",\"raindrop.io\",\"api.raindrop.io\"],[\"x-parcellab-5766ce64\",\"parcelLab\",\"https://agents.parcellab.com/admin/mcp/\",\"parcellab.com\",\"agents.parcellab.com\"],[\"x-instapaper-2b5601d1\",\"Instapaper\",\"https://mcp.instapaper.com/mcp\",\"instapaper.com\",\"instapaper.com\"],[\"x-smartling-c4d2139d\",\"Smartling\",\"https://mcp.smartling.com/mcp\",\"smartling.com\",\"mcp.smartling.com\"],[\"x-pdf-421d5b26\",\"PDF.net\",\"https://mcp.pdf.net/mcp\",\"pdf.net\",\"mcp.pdf.net\"],[\"x-purchaseplus-459da67c\",\"PurchasePlus\",\"https://purchaseplus.com/mcp\",\"purchaseplus.com\",\"purchaseplus.com\"],[\"x-visa-455ee687\",\"Visa Developer\",\"https://developer.visa.com/mcp\",\"visa.com\",\"vammcp.visa.com\"],[\"x-fireflies-e44a5261\",\"Fireflies\",\"https://api.fireflies.ai/mcp\",\"fireflies.ai\",\"api.fireflies.ai\"],[\"x-ticktick-7cdd4481\",\"TickTick\",\"https://mcp.ticktick.com/\",\"ticktick.com\",\"ticktick.com\"],[\"x-paddle-8a3101eb\",\"Paddle\",\"https://mcp.paddle.com/mcp\",\"paddle.com\",\"id.paddle.com\"],[\"x-lottiefiles-cc1b212f\",\"LottieFiles\",\"https://creator.mcp.lottiefiles.com/mcp\",\"lottiefiles.com\",\"creator.mcp.lottiefiles.com\"],[\"x-circle-c17ff589\",\"Circle\",\"https://app.circle.so/api/mcp\",\"circle.so\",\"app.circle.so\"],[\"x-modash-491cf382\",\"Modash\",\"https://marketer.modash.io/mcp\",\"modash.io\",\"marketer.modash.io\"],[\"x-browserstack-1cef6efc\",\"BrowserStack\",\"https://mcp.browserstack.com/mcp\",\"browserstack.com\",\"mcp.browserstack.com\"],[\"x-fly-c41aaf73\",\"Fly.io\",\"https://mcp.fly.io/\",\"fly.io\",\"fly.io\"],[\"x-hootsuite-755773d1\",\"Hootsuite\",\"https://mcp.hootsuite.com/mcp\",\"hootsuite.com\",\"platform.hootsuite.com\"],[\"x-siteground-124d6207\",\"SiteGround\",\"https://client-api.siteground.com/mcp\",\"siteground.com\",\"uapi.siteground.com\"],[\"x-remote-d47d0821\",\"Remote\",\"https://mcp.remote.com/mcp\",\"remote.com\",\"api.employ.remote.com\"],[\"x-chromestats-c13c5fb2\",\"Chrome-Stats\",\"https://chrome-stats.com/api/mcp\",\"chrome-stats.com\",\"chrome-stats.com\"],[\"x-mermaid-bdd97abd\",\"Mermaid\",\"https://api.mermaid.ai/mcp/flow\",\"mermaid.ai\",\"ummcsnegloedxcrwlucz.supabase.co\"],[\"x-hypeauditor-9528dbbb\",\"HypeAuditor\",\"https://mcp.hypeauditor.com/mcp\",\"hypeauditor.com\",\"mcp.hypeauditor.com\"],[\"x-openalex-988695b0\",\"OpenAlex\",\"https://mcp.openalex.org/mcp\",\"openalex.org\",\"mcp.openalex.org\"],[\"x-zernio-c0892b1e\",\"Zernio\",\"https://mcp.zernio.com/v2/mcp\",\"zernio.com\",\"zernio.com\"],[\"x-glideapps-82835f77\",\"Glide\",\"https://mcp.glideapps.dev/mcp\",\"glideapps.dev\",\"mcp.glideapps.dev\"],[\"x-pollunit-2772c953\",\"PollUnit\",\"https://pollunit.com/mcp\",\"pollunit.com\",\"pollunit.com\"],[\"x-fathom-9d9457ba\",\"Fathom\",\"https://api.fathom.ai/mcp\",\"fathom.ai\",\"fathom.video\"],[\"x-gtmetrix-45202e8a\",\"GTmetrix\",\"https://gtmetrix.com/mcp\",\"gtmetrix.com\",\"gtmetrix.com\"],[\"x-instatus-bbf907fc\",\"Instatus\",\"https://mcp.instatus.com/mcp\",\"instatus.com\",\"api.instatus.com\"],[\"x-tradezella-01ef0d16\",\"TradeZella\",\"https://mcp.tradezella.com/mcp\",\"tradezella.com\",\"mcp.tradezella.com\"],[\"x-whimsical-6be6c6c5\",\"Whimsical\",\"https://mcp.whimsical.com/mcp\",\"whimsical.com\",\"whimsical.com\"],[\"x-scite-b53ce566\",\"Scite\",\"https://api.scite.ai/mcp\",\"scite.ai\",\"api.scite.ai\"],[\"x-viberate-1a9c166c\",\"Viberate\",\"https://mcp.viberate.com/v1/mcp\",\"viberate.com\",\"oauth-api.viberate.com\"],[\"x-bird-b5be9090\",\"Bird\",\"https://mcp.bird.com/\",\"bird.com\",\"platform.bird.com\"],[\"x-spacemail-a4d39b04\",\"Spacemail\",\"https://mcp.spacemail.com/mcp\",\"spacemail.com\",\"id.service.spaceship.com\"],[\"x-betterstack-a3cc98f4\",\"Better Stack\",\"https://mcp.betterstack.com/\",\"betterstack.com\",\"betterstack.com\"],[\"x-twelvedata-2af0ba73\",\"Twelve Data\",\"https://mcp.twelvedata.com/mcp\",\"twelvedata.com\",\"auth.twelvedata.com\"],[\"x-heroku-70ea4180\",\"Heroku\",\"https://mcp.heroku.com/mcp\",\"heroku.com\",\"mcp.heroku.com\"],[\"x-rayon-9f3201ca\",\"Rayon\",\"https://mcp.rayon.design/mcp\",\"rayon.design\",\"auth.rayon.design\"],[\"x-spline-4b366c7e\",\"Spline\",\"https://mcp.spline.design/mcp\",\"spline.design\",\"mcp.spline.design\"],[\"x-listennotes-dcc12525\",\"Listen Notes\",\"https://mcp.listennotes.com/mcp/\",\"listennotes.com\",\"www.listennotes.com\"],[\"x-bothosting-696a8c38\",\"Bot-Hosting.net\",\"https://bot-hosting.net/api/mcp\",\"bot-hosting.net\",\"bot-hosting.net\"],[\"x-keywordseverywhe-33969ddb\",\"Keywords Everywhere\",\"https://mcp.keywordseverywhere.com/mcp\",\"keywordseverywhere.com\",\"mcp.keywordseverywhere.com\"],[\"x-beehiiv-cf044820\",\"beehiiv\",\"https://mcp.beehiiv.com/mcp\",\"beehiiv.com\",\"mcp.beehiiv.com\"],[\"x-carros-a55b5c8f\",\"Carros.com\",\"https://carros.com/mcp\",\"carros.com\",\"carros.com\"],[\"x-seranking-5396ce4a\",\"SE Ranking\",\"https://api.seranking.com/mcp\",\"seranking.com\",\"api.seranking.com\"],[\"x-jam-cdd4c010\",\"Jam\",\"https://mcp.jam.dev/mcp\",\"jam.dev\",\"api.jam.dev\"],[\"x-sproutsocial-814b09e4\",\"Sprout Social\",\"https://mcp.sproutsocial.com/mcp\",\"sproutsocial.com\",\"identity.sproutsocial.com\"],[\"x-torre-ae633cba\",\"Torre\",\"https://torre.ai/mcp\",\"torre.ai\",\"torre.ai\"],[\"x-formtimer-ae2a710e\",\"FormTimer\",\"https://app.form-timer.com/mcp\",\"form-timer.com\",\"app.form-timer.com\"],[\"x-playbook-6ac18101\",\"Playbook\",\"https://mcp.playbook.com/mcp\",\"playbook.com\",\"be.playbook.com\"],[\"x-ispyconnect-68d4e723\",\"iSpy Agent DVR\",\"https://www.ispyconnect.com/mcp\",\"ispyconnect.com\",\"www.ispyconnect.com\"],[\"x-follow-eeb27cd5\",\"follow.it\",\"https://follow.it/mcp\",\"follow.it\",\"follow.it\"],[\"x-quetext-c3b136ca\",\"Quetext\",\"https://app.quetext.com/mcp\",\"quetext.com\",\"www.quetext.com\"],[\"x-elfsight-f1c0cd5a\",\"Elfsight\",\"https://mcp.elfsight.com/mcp\",\"elfsight.com\",\"dash.elfsight.com\"],[\"x-savee-14be112f\",\"Savee\",\"https://mcp.savee.com/mcp\",\"savee.com\",\"savee.com\"],[\"x-wishes-97267604\",\"Wishes\",\"https://api.wishes.app/mcp\",\"wishes.app\",\"wishes.app\"],[\"x-puter-8484509d\",\"Puter\",\"https://mcp.puter.com/\",\"puter.com\",\"mcp.puter.com\"],[\"x-expensify-2e03e17e\",\"Expensify\",\"https://mcp.expensify.com/mcp\",\"expensify.com\",\"www.expensify.com\"],[\"x-papermark-174f370f\",\"Papermark\",\"https://mcp.papermark.com/mcp\",\"papermark.com\",\"app.papermark.com\"],[\"x-shipday-dd3e1edd\",\"Shipday\",\"https://api.shipday.com/v2/mcp\",\"shipday.com\",\"dispatch-app-api.shipday.com\"],[\"x-addcal-2832bf6c\",\"AddCal\",\"https://addcal.co/mcp\",\"addcal.co\",\"addcal.co\"],[\"x-tella-864375b4\",\"Tella\",\"https://api.tella.com/mcp\",\"tella.com\",\"authkit.tella.tv\"],[\"x-typefully-327cb9bb\",\"Typefully\",\"https://mcp.typefully.com/mcp\",\"typefully.com\",\"api.typefully.com\"],[\"x-zerobounce-fc101003\",\"ZeroBounce\",\"https://mcp.zerobounce.net/mcp\",\"zerobounce.net\",\"mcp.zerobounce.net\"],[\"x-cap-924d05d0\",\"Cap\",\"https://cap.so/api/mcp\",\"cap.so\",\"cap.so\"],[\"x-avalara-69ecc88d\",\"Avalara\",\"https://mcp.avalara.com/bl\",\"avalara.com\",\"identity.avalara.com\"],[\"x-slides-86b1432a\",\"Slides\",\"https://mcp.slides.com/\",\"slides.com\",\"slides.com\"],[\"x-getstream-1439d4f8\",\"Stream\",\"https://mcp.getstream.io/mcp\",\"getstream.io\",\"mcp.getstream.io\"],[\"x-boards-ce811c98\",\"Boards\",\"https://mcp.boards.com/\",\"boards.com\",\"mcp.boards.com\"],[\"x-imagekit-a5a37f4b\",\"ImageKit\",\"https://imagekit.io/mcp/dam\",\"imagekit.io\",\"imagekit.io\"],[\"x-statusisdown-0d3e139c\",\"Status Is Down\",\"https://statusisdown.com/api/mcp\",\"statusisdown.com\",\"statusisdown.com\"],[\"x-pollforall-e84e5e5a\",\"Poll For All\",\"https://mcp.pollforall.com/mcp\",\"pollforall.com\",\"mcp.pollforall.com\"],[\"x-cryptoquant-6e4b11e8\",\"CryptoQuant\",\"https://mcp.cryptoquant.com/mcp\",\"cryptoquant.com\",\"mcp.cryptoquant.com\"],[\"x-weglot-57947a7a\",\"Weglot\",\"https://mcp.weglot.com/\",\"weglot.com\",\"auth.weglot.com\"],[\"x-baserow-db7fa685\",\"Baserow\",\"https://api.baserow.io/mcp\",\"baserow.io\",\"api.baserow.io\"],[\"x-mux-783ff8f1\",\"Mux\",\"https://mcp.mux.com/\",\"mux.com\",\"auth.mux.com\"],[\"x-pushengage-b81ca999\",\"PushEngage\",\"https://mcp.pushengage.com/mcp\",\"pushengage.com\",\"mcp.pushengage.com\"],[\"x-traktrain-886bbecb\",\"Traktrain\",\"https://traktrain.com/mcp/v1\",\"traktrain.com\",\"traktrain.com\"],[\"x-coinranking-973cae0b\",\"Coinranking\",\"https://mcp.coinranking.com/mcp\",\"coinranking.com\",\"account.coinranking.com\"],[\"x-pallyy-26757302\",\"Pallyy\",\"https://app.pallyy.com/mcp\",\"pallyy.com\",\"app.pallyy.com\"],[\"x-trmnl-c8299be5\",\"TRMNL\",\"https://trmnl.com/mcp\",\"trmnl.com\",\"trmnl.com\"],[\"x-tweek-86e5a7b5\",\"Tweek\",\"https://tweek.so/mcp\",\"tweek.so\",\"tweek.so\"],[\"x-qase-208231fe\",\"Qase\",\"https://mcp.qase.io/mcp\",\"qase.io\",\"auth.qase.io\"],[\"x-glance-49e082b2\",\"Glance\",\"https://glance.com/mcp\",\"glance.com\",\"ember.ailooks.glance.com\"],[\"x-leadpages-38525001\",\"Leadpages\",\"https://mcp.leadpages.com/mcp\",\"leadpages.com\",\"leadpages.com\"],[\"x-deliverect-bd81c0c5\",\"Deliverect\",\"https://mcp.deliverect.com/mcp\",\"deliverect.com\",\"mcp.deliverect.com\"],[\"x-safecreative-dabcda54\",\"Safe Creative\",\"https://mcp.safecreative.org/mcp\",\"safecreative.org\",\"www.safecreative.org\"],[\"x-localfalcon-952d144e\",\"Local Falcon\",\"https://mcp.localfalcon.com/mcp\",\"localfalcon.com\",\"mcp.localfalcon.com\"],[\"x-onepagecrm-48244fbb\",\"OnePageCRM\",\"https://app.onepagecrm.com/mcp\",\"onepagecrm.com\",\"secure.onepagecrm.com\"],[\"x-rechargeapps-661a63f1\",\"Recharge\",\"https://mcp.rechargeapps.com/mcp\",\"rechargeapps.com\",\"recharge-auth.rechargeapps.com\"],[\"x-pocketsmith-f56bf574\",\"PocketSmith\",\"https://mcp.pocketsmith.com/mcp\",\"pocketsmith.com\",\"mcp.pocketsmith.com\"],[\"x-userbrain-d99590a0\",\"Userbrain\",\"https://mcp.userbrain.com/mcp\",\"userbrain.com\",\"auth.userbrain.com\"],[\"x-bugherd-062aa8ce\",\"BugHerd\",\"https://mcp.bugherd.com/mcp\",\"bugherd.com\",\"mcp.bugherd.com\"],[\"x-pressable-4b5c1f3d\",\"Pressable\",\"https://mcp.pressable.com/\",\"pressable.com\",\"my.pressable.com\"],[\"x-honeycomb-273e97e4\",\"Honeycomb\",\"https://mcp.honeycomb.io/mcp\",\"honeycomb.io\",\"ui.honeycomb.io\"],[\"x-harmony-921b0e2c\",\"Harmony\",\"https://api.harmony.io/copilot/mcp\",\"harmony.io\",\"connect.harmony.io\"],[\"x-suitedash-78685290\",\"SuiteDash\",\"https://app.suitedash.com/mcp\",\"suitedash.com\",\"app.suitedash.com\"],[\"x-cookieyes-e24b87bf\",\"CookieYes\",\"https://app.cookieyes.com/mcp\",\"cookieyes.com\",\"app.cookieyes.com\"],[\"x-freehire-56c6b624\",\"FreeHire\",\"https://freehire.me/api/v1/mcp\",\"freehire.me\",\"freehire.me\"],[\"x-supermetrics-4ade35d1\",\"Supermetrics\",\"https://mcp.supermetrics.com/mcp\",\"supermetrics.com\",\"api.supermetrics.com\"],[\"x-cultureamp-539d428c\",\"Culture Amp\",\"https://mcp.cultureamp.com/mcp\",\"cultureamp.com\",\"auth.cultureamp.com\"],[\"x-workos-15e1ea47\",\"WorkOS\",\"https://mcp.workos.com/mcp\",\"workos.com\",\"signin.workos.com\"],[\"x-didit-b49913c0\",\"Didit\",\"https://mcp.didit.me/mcp\",\"didit.me\",\"business.didit.me\"],[\"x-certifier-fc8d56c2\",\"Certifier\",\"https://api.certifier.io/v1/mcp\",\"certifier.io\",\"api.certifier.io\"],[\"x-prisma-a31a52f0\",\"Prisma\",\"https://mcp.prisma.io/mcp\",\"prisma.io\",\"auth.prisma.io\"],[\"x-scientific-147d964b\",\"Scientific.Net\",\"https://mcp.scientific.net/mcp\",\"scientific.net\",\"mcp.scientific.net\"],[\"x-eraser-1c5c96ce\",\"Eraser\",\"https://app.eraser.io/api/mcp\",\"eraser.io\",\"app.eraser.io\"],[\"x-feeder-9325e614\",\"Feeder\",\"https://feeder.co/mcp\",\"feeder.co\",\"feeder.co\"],[\"x-pydantic-26496192\",\"Logfire\",\"https://logfire-us.pydantic.dev/mcp\",\"pydantic.dev\",\"logfire-us.pydantic.dev\"],[\"x-doctranslator-b751467d\",\"DocTranslator\",\"https://mcp.doctranslator.com/mcp\",\"doctranslator.com\",\"dashboard.doctranslator.com\"],[\"x-metaintro-2d6e32d6\",\"Metaintro\",\"https://www.metaintro.com/api/mcp\",\"metaintro.com\",\"www.metaintro.com\"],[\"x-mural-442bc0d0\",\"Mural\",\"https://mcp-canvas.mural.co/mcp\",\"mural.co\",\"mcp-canvas.mural.co\"],[\"x-financialfilings-bf2d1ea8\",\"Financial Filings\",\"https://mcp.financialfilings.com/mcp\",\"financialfilings.com\",\"mcp.financialfilings.com\"],[\"x-recordmeeting-3be558a6\",\"RecordMeeting\",\"https://api.recordmeeting.com/mcp\",\"recordmeeting.com\",\"recordmeeting.com\"],[\"x-smartbear-2ecee27d\",\"SmartBear\",\"https://swagger.mcp.smartbear.com/mcp\",\"smartbear.com\",\"auth.swaggerhub.com\"],[\"x-sellfy-e872afb0\",\"Sellfy\",\"https://api.sellfy.com/mcp\",\"sellfy.com\",\"app.sellfy.com\"],[\"x-boxtoplay-266e966b\",\"BoxToPlay\",\"https://api.boxtoplay.com/mcp\",\"boxtoplay.com\",\"api.boxtoplay.com\"],[\"x-socialpilot-226b757a\",\"SocialPilot\",\"https://mcp.socialpilot.co/mcp\",\"socialpilot.co\",\"secure.socialpilot.co\"],[\"x-easyship-2f6f525e\",\"Easyship\",\"https://mcp.easyship.com/mcp\",\"easyship.com\",\"auth.easyship.com\"],[\"x-circleback-1ddbc07f\",\"Circleback\",\"https://circleback.ai/api/mcp\",\"circleback.ai\",\"circleback.ai\"],[\"x-tokchart-a66e10ae\",\"Tokchart\",\"https://tokchart.com/mcp\",\"tokchart.com\",\"tokchart.com\"],[\"x-any-ac34c0e2\",\"Any.do\",\"https://mcp.any.do/mcp\",\"any.do\",\"mcp.any.do\"],[\"x-fabric-e7abf0f6\",\"Fabric\",\"https://mcp.api.fabric.so/mcp\",\"fabric.so\",\"mcp.api.fabric.so\"],[\"x-flightseatmap-82a7c9bb\",\"Flight Seatmap\",\"https://mcp.flightseatmap.com/mcp\",\"flightseatmap.com\",\"flightseatmap.com\"],[\"x-teleprompter-877910e0\",\"Teleprompter.com\",\"https://app.teleprompter.com/mcp\",\"teleprompter.com\",\"app.teleprompter.com\"],[\"x-planable-715fa68f\",\"Planable\",\"https://mcp.planable.io/mcp\",\"planable.io\",\"mcp.planable.io\"],[\"x-cloudairy-da622dfe\",\"Cloudairy\",\"https://mcp.cloudairy.com/mcp\",\"cloudairy.com\",\"mcp.cloudairy.com\"],[\"x-unstoppabledomai-b06cf948\",\"Unstoppable Domains\",\"https://api.unstoppabledomains.com/mcp/v1/\",\"unstoppabledomains.com\",\"api.unstoppabledomains.com\"],[\"x-involve-3d3e851c\",\"involve.me\",\"https://app.involve.me/mcp\",\"involve.me\",\"app.involve.me\"],[\"x-chatfuel-6176ed78\",\"Chatfuel\",\"https://mcp.chatfuel.com/panel\",\"chatfuel.com\",\"panel.chatfuel.com\"],[\"x-mintlify-cd0f1d2a\",\"Mintlify\",\"https://mcp.mintlify.com/\",\"mintlify.com\",\"mcp.mintlify.com\"],[\"x-time-c564a95c\",\"Time.Graphics\",\"https://time.graphics/mcp\",\"time.graphics\",\"time.graphics\"],[\"x-upstream-bc12b3f3\",\"Upstream\",\"https://studio.upstream.so/mcp\",\"upstream.so\",\"studio.upstream.so\"],[\"x-sliderrevolution-fab3c746\",\"Slider Revolution\",\"https://anywhere.sliderrevolution.com/api/mcp\",\"sliderrevolution.com\",\"anywhere.sliderrevolution.com\"],[\"x-saucelabs-3c05b615\",\"Sauce Labs\",\"https://mcp.saucelabs.com/mcp\",\"saucelabs.com\",\"auth.backtrace.io\"],[\"x-elasticemail-47a3e8ad\",\"Elastic Email\",\"https://mcp.elasticemail.com/\",\"elasticemail.com\",\"oidc.elasticemail.com\"],[\"x-rephonic-fcabddd4\",\"Rephonic\",\"https://mcp.rephonic.com/\",\"rephonic.com\",\"mcp.rephonic.com\"],[\"x-thenightsky-ca5cba04\",\"The Night Sky\",\"https://mcp.thenightsky.com/mcp\",\"thenightsky.com\",\"mcp.thenightsky.com\"],[\"x-xtiles-e3718ff3\",\"xTiles\",\"https://mcp.xtiles.app/mcp\",\"xtiles.app\",\"mcp.xtiles.app\"],[\"x-rootly-3867a4f4\",\"Rootly\",\"https://mcp.rootly.com/mcp\",\"rootly.com\",\"rootly.com\"],[\"x-nuelink-fa7fa4b7\",\"Nuelink\",\"https://mcp.nuelink.com/mcp\",\"nuelink.com\",\"mcp.nuelink.com\"],[\"x-boords-35d1bb8d\",\"Boords\",\"https://app.boords.com/mcp\",\"boords.com\",\"app.boords.com\"],[\"x-process-efa76c40\",\"Process Street\",\"https://mcp.process.st/\",\"process.st\",\"auth.process.st\"],[\"x-ro-6098f6af\",\"Roam\",\"https://api.ro.am/mcp\",\"ro.am\",\"ro.am\"],[\"x-mailpro-626dfe08\",\"Mailpro\",\"https://api.mailpro.com/mcp\",\"mailpro.com\",\"api.mailpro.com\"],[\"x-singular-677150f6\",\"Singular\",\"https://mcp.singular.net/mcp-server/mcp\",\"singular.net\",\"mcp.singular.net\"],[\"x-ellacard-0b23c721\",\"Ellacard\",\"https://mcp.ellacard.com/mcp\",\"ellacard.com\",\"ellacard.com\"],[\"x-hey-9fda2d56\",\"HEY\",\"https://mcp.hey.com/mcp\",\"hey.com\",\"app.hey.com\"],[\"x-geckoboard-27a0c7e2\",\"Geckoboard\",\"https://gateway.geckoboard.com/mcp\",\"geckoboard.com\",\"oauth.geckoboard.com\"],[\"x-dashthis-69f92898\",\"DashThis\",\"https://mcp.dashthis.com/\",\"dashthis.com\",\"auth.dashthis.com\"],[\"x-recall-e216ba11\",\"Recall\",\"https://backend.recall.it/mcp\",\"recall.it\",\"backend.recall.it\"],[\"x-serpstat-3dae636f\",\"Serpstat\",\"https://mcp.serpstat.com/mcp\",\"serpstat.com\",\"auth.serpstat.com\"],[\"x-xcloud-d58fe038\",\"xCloud\",\"https://app.xcloud.host/mcp\",\"xcloud.host\",\"app.xcloud.host\"],[\"x-signatureapi-abb12221\",\"SignatureAPI\",\"https://mcp.signatureapi.com/mcp\",\"signatureapi.com\",\"clerk.signatureapi.com\"],[\"x-cardnexus-7e500e35\",\"CardNexus\",\"https://mcp.cardnexus.com/mcp\",\"cardnexus.com\",\"mcp.cardnexus.com\"],[\"x-fadehost-462d2d2e\",\"FadeHost\",\"https://api.fadehost.com/mcp\",\"fadehost.com\",\"api.fadehost.com\"],[\"x-getlaunchlist-e3046a8f\",\"LaunchList\",\"https://mcp.getlaunchlist.com/\",\"getlaunchlist.com\",\"mcp.getlaunchlist.com\"],[\"x-redbooth-20bcea3b\",\"Redbooth\",\"https://redbooth.com/api/mcp\",\"redbooth.com\",\"redbooth.com\"],[\"x-3dsellers-e7eab3d1\",\"3Dsellers\",\"https://api.3dsellers.com/mcp\",\"3dsellers.com\",\"api.3dsellers.com\"],[\"x-datadive-75bd2263\",\"Data Dive\",\"https://mcp.datadive.tools/mcp\",\"datadive.tools\",\"2.datadive.tools\"],[\"x-evmux-acec021d\",\"evmux\",\"https://console.evmux.com/api/mcp\",\"evmux.com\",\"console.evmux.com\"],[\"x-gravelhost-e0b51bd4\",\"GravelHost\",\"https://mcp.gravelhost.com/mcp\",\"gravelhost.com\",\"panel.gravelhost.com\"],[\"x-podpage-bd24e2b6\",\"Podpage\",\"https://mcp.podpage.com/mcp\",\"podpage.com\",\"www.podpage.com\"],[\"x-phoneburner-16d11a50\",\"PhoneBurner\",\"https://app.phoneburner.com/mcp\",\"phoneburner.com\",\"app.phoneburner.com\"],[\"x-koongo-c9bcae27\",\"Koongo\",\"https://mcp.koongo.com/mcp\",\"koongo.com\",\"my.koongo.com\"],[\"x-tip4serv-36a14a4c\",\"Tip4Serv\",\"https://mcp.tip4serv.com/\",\"tip4serv.com\",\"auth.tip4serv.com\"],[\"x-openingsfirst-58712c51\",\"OpeningsFirst\",\"https://openingsfirst.com/mcp\",\"openingsfirst.com\",\"openingsfirst.com\"],[\"x-cayzu-01b15636\",\"Cayzu\",\"https://developer.cayzu.com/mcp\",\"cayzu.com\",\"app.cayzu.com\"],[\"x-callingly-ccbaab40\",\"Callingly\",\"https://api.callingly.com/mcp\",\"callingly.com\",\"api.callingly.com\"],[\"x-muz-bcc154eb\",\"Muzli\",\"https://mcp.muz.li/mcp\",\"muz.li\",\"mcp.muz.li\"],[\"x-fast-68eea030\",\"Fastio\",\"https://mcp.fast.io/mcp/tools\",\"fast.io\",\"go.fast.io\"],[\"x-ganttpro-3108e1ab\",\"GanttPRO\",\"https://mcp.ganttpro.com/mcp\",\"ganttpro.com\",\"app.ganttpro.com\"],[\"x-svgator-2de3663c\",\"SVGator\",\"https://mcp.svgator.com/mcp\",\"svgator.com\",\"mcp.svgator.com\"],[\"x-portant-c951da04\",\"Portant\",\"https://mcp.portant.co/mcp\",\"portant.co\",\"mcp.portant.co\"],[\"x-getguru-4f4835dd\",\"Guru\",\"https://mcp.api.getguru.com/mcp\",\"getguru.com\",\"mcp.api.getguru.com\"],[\"x-altmetric-969ecad2\",\"Altmetric\",\"https://mcp.altmetric.com/mcp\",\"altmetric.com\",\"www.altmetric.com\"],[\"x-featurebase-018d8ed4\",\"Featurebase\",\"https://mcp.featurebase.app/\",\"featurebase.app\",\"auth.featurebase.app\"],[\"x-medusajs-adeae23d\",\"Medusa\",\"https://cloud.medusajs.com/mcp\",\"medusajs.com\",\"cloud.medusajs.com\"],[\"x-productboard-568c1b71\",\"Productboard\",\"https://mcp.productboard.com/\",\"productboard.com\",\"mcp.productboard.com\"],[\"x-tripomatic-5f0c5ea3\",\"Tripomatic\",\"https://mcp.tripomatic.com/mcp\",\"tripomatic.com\",\"auth.tripomatic.com\"],[\"x-zigpoll-6b45cc8b\",\"Zigpoll\",\"https://mcp.zigpoll.com/mcp\",\"zigpoll.com\",\"mcp.zigpoll.com\"],[\"x-framebird-2c6d6c1d\",\"Framebird\",\"https://api.framebird.io/mcp\",\"framebird.io\",\"api.framebird.io\"],[\"x-socialchamp-b206be59\",\"Social Champ\",\"https://mcp.socialchamp.com/mcp\",\"socialchamp.com\",\"mcp.socialchamp.com\"],[\"x-evalmee-2263fb3a\",\"Evalmee\",\"https://app.evalmee.com/mcp\",\"evalmee.com\",\"app.evalmee.com\"],[\"x-lyssna-4d690c37\",\"Lyssna\",\"https://mcp.lyssna.com/mcp\",\"lyssna.com\",\"app.lyssna.com\"],[\"x-getquack-3efd9df3\",\"Quack\",\"https://getquack.app/mcp\",\"getquack.app\",\"getquack.app\"],[\"x-contentstudio-164d0918\",\"ContentStudio\",\"https://mcp.contentstudio.io/mcp\",\"contentstudio.io\",\"api.contentstudio.io\"],[\"x-letx-4505179b\",\"LetX\",\"https://api.letx.app/mcp\",\"letx.app\",\"letx.app\"],[\"x-caspio-804d2d96\",\"Caspio\",\"https://mcp.caspio.com/mcp\",\"caspio.com\",\"mcp.caspio.com\"],[\"x-revise-1c43560c\",\"Revise\",\"https://mcp.revise.io/mcp\",\"revise.io\",\"api.revise.io\"],[\"x-trafft-b614f815\",\"Trafft\",\"https://mcp.trafft.com/mcp\",\"trafft.com\",\"mcp.trafft.com\"],[\"x-getgaragehub-f480023d\",\"GarageHub\",\"https://mcp.getgaragehub.com/mcp\",\"getgaragehub.com\",\"api.getgaragehub.com\"],[\"x-snitcher-f217a1f5\",\"Snitcher\",\"https://app.snitcher.com/mcp/snitcher\",\"snitcher.com\",\"app.snitcher.com\"],[\"x-zabihah-d955e92b\",\"Zabihah\",\"https://www.zabihah.com/api/mcp\",\"zabihah.com\",\"molmcuxhcqubtpydpxuo.supabase.co\"],[\"x-endorphinsrunnin-268a567e\",\"Endorphins\",\"https://app.endorphinsrunning.com/mcp\",\"endorphinsrunning.com\",\"app.endorphinsrunning.com\"],[\"x-leadfeeder-ae0329d0\",\"Leadfeeder\",\"https://mcp.leadfeeder.com/mcp\",\"leadfeeder.com\",\"mcp.leadfeeder.com\"],[\"x-roic-14ff44c1\",\"ROIC.AI\",\"https://mcp.roic.ai/mcp\",\"roic.ai\",\"www.roic.ai\"],[\"x-blocksurvey-c3efc8f4\",\"BlockSurvey\",\"https://mcp.blocksurvey.io/mcp\",\"blocksurvey.io\",\"mcp.blocksurvey.io\"],[\"x-chilipiper-0c5cd9ed\",\"Chili Piper\",\"https://fire.chilipiper.com/api/fire-edge/v1/org/mcp\",\"chilipiper.com\",\"fire.chilipiper.com\"],[\"x-eventtia-8d5564c9\",\"Eventtia\",\"https://connect-mcp.eventtia.com/mcp\",\"eventtia.com\",\"connect-mcp.eventtia.com\"],[\"x-ezeep-37fcd019\",\"ezeep\",\"https://mcp.ezeep.com/mcp\",\"ezeep.com\",\"mcp.ezeep.com\"],[\"x-storydoc-7eb32c27\",\"Storydoc\",\"https://mcp.storydoc.com/mcp\",\"storydoc.com\",\"editor.storydoc.com\"],[\"x-teable-bc129efc\",\"Teable\",\"https://mcp.teable.ai/mcp\",\"teable.ai\",\"app.teable.ai\"],[\"x-skiplino-3a168fba\",\"Skiplino\",\"https://mcp.skiplino.com/\",\"skiplino.com\",\"mcp.skiplino.com\"],[\"x-formester-f05c6ba5\",\"Formester\",\"https://app.formester.com/mcp\",\"formester.com\",\"app.formester.com\"],[\"x-mailcoach-f852b01b\",\"Mailcoach\",\"https://mcp.mailcoach.app/\",\"mailcoach.app\",\"mcp.mailcoach.app\"],[\"x-back4app-0933e1f0\",\"Back4App\",\"https://mcp.back4app.com/mcp\",\"back4app.com\",\"api-v2.containers.back4app.com\"],[\"x-descope-3518c148\",\"Descope\",\"https://mcp.descope.com/\",\"descope.com\",\"api.descope.com\"],[\"x-surveyninja-350323b6\",\"SurveyNinja\",\"https://mcp.surveyninja.io/mcp/v1\",\"surveyninja.io\",\"api.surveyninja.io\"],[\"x-airbtics-e3084eb9\",\"Airbtics\",\"https://mcp.airbtics.com/mcp\",\"airbtics.com\",\"mcp.airbtics.com\"],[\"x-plain-f8a62d87\",\"Plain\",\"https://mcp.plain.com/mcp\",\"plain.com\",\"signin.auth.plain.com\"],[\"x-helpcenter-8482f84d\",\"HelpCenter.io\",\"https://mcp.helpcenter.io/\",\"helpcenter.io\",\"helpcenter.io\"],[\"x-ohdear-b2bc4673\",\"Oh Dear\",\"https://ohdear.app/mcp\",\"ohdear.app\",\"ohdear.app\"],[\"x-audd-a04581c9\",\"AudD\",\"https://mcp.audd.io/\",\"audd.io\",\"dashboard.audd.io\"],[\"x-mindtheproduct-a67cdd6d\",\"Mind the Product\",\"https://www.mindtheproduct.com/api/mcp/\",\"mindtheproduct.com\",\"www.mindtheproduct.com\"],[\"x-preset-834107f7\",\"Preset\",\"https://mcp.app.preset.io/mcp\",\"preset.io\",\"mcp.app.preset.io\"],[\"x-pinata-7e3a6eaf\",\"Pinata\",\"https://mcp.pinata.cloud/\",\"pinata.cloud\",\"clerk.pinata.cloud\"],[\"x-tapfiliate-bf709964\",\"Tapfiliate\",\"https://mcp.tapfiliate.com/mcp\",\"tapfiliate.com\",\"app.tapfiliate.com\"],[\"x-namestation-c1c2d512\",\"NameStation\",\"https://api.namestation.com/mcp\",\"namestation.com\",\"www.namestation.com\"],[\"x-paidnice-0e69ce91\",\"Paidnice\",\"https://mcp.paidnice.com/mcp\",\"paidnice.com\",\"api.paidnice.com\"],[\"x-eventify-8364767f\",\"Eventify\",\"https://amcp.eventify.io/api/v2/mcp\",\"eventify.io\",\"amcp.eventify.io\"],[\"x-meterapp-030930b4\",\"MeterApp\",\"https://www.meterapp.co/api/mcp/fleet\",\"meterapp.co\",\"cjfmupwspycojnqyfxbx.supabase.co\"],[\"x-sytex-2f557399\",\"Sytex\",\"https://mcp.sytex.io/mcp\",\"sytex.io\",\"mcp.sytex.io\"],[\"x-port-46e4e240\",\"Port\",\"https://mcp.port.io/v1\",\"port.io\",\"mcp.port.io\"],[\"x-woorise-b165d976\",\"Woorise\",\"https://api.woorise.com/mcp\",\"woorise.com\",\"woorise.com\"],[\"x-reviewflowz-0050dddd\",\"Reviewflowz\",\"https://app.reviewflowz.com/mcp/tools\",\"reviewflowz.com\",\"app.reviewflowz.com\"],[\"x-thanks-9c7b0fb1\",\"thanks.io\",\"https://mcp.thanks.io/mcp\",\"thanks.io\",\"dashboard.thanks.io\"],[\"x-travelcode-30ad4fba\",\"Travel Code\",\"https://mcp.travel-code.com/mcp\",\"travel-code.com\",\"travel-code.com\"],[\"x-useanvil-2d39ba5b\",\"Anvil\",\"https://mcp.useanvil.com/\",\"useanvil.com\",\"app.useanvil.com\"],[\"x-hellonimbly-353cc0e9\",\"Nimbly\",\"https://mcp.hellonimbly.com/\",\"hellonimbly.com\",\"api-auth-v3-bgd5wvtq7a-df.a.run.app\"],[\"x-bilanceapp-a61b822b\",\"Bilance\",\"https://mcp.bilanceapp.com/mcp\",\"bilanceapp.com\",\"vast-citadel-20.authkit.app\"],[\"x-testiny-51fc5b8e\",\"Testiny\",\"https://app.testiny.io/api/v1/mcp-server\",\"testiny.io\",\"app.testiny.io\"],[\"x-trellistech-628a15c4\",\"Trellis\",\"https://app.trellistech.com/api/v2/mcp\",\"trellistech.com\",\"tueagyazptpmyuqfiiqq.supabase.co\"],[\"x-dreamship-b8cf1024\",\"Dreamship\",\"https://mcp.dreamship.com/mcp\",\"dreamship.com\",\"app.dreamship.com\"],[\"x-reline-68d60aac\",\"Reline\",\"https://mcp.reline.so/mcp\",\"reline.so\",\"reline.so\"],[\"x-onlinefitness-a02490aa\",\"OnlineFitness.app\",\"https://onlinefitness.app/mcp\",\"onlinefitness.app\",\"onlinefitness.app\"],[\"x-shoprocket-70027810\",\"Shoprocket\",\"https://api.shoprocket.io/mcp\",\"shoprocket.io\",\"app.shoprocket.io\"],[\"x-gaana-ec0cf129\",\"Gaana\",\"https://mcp.gaana.com/\",\"gaana.com\",\"mcpauth.gaana.com\"],[\"x-handelsblatt-2ff45e8f\",\"Handelsblatt\",\"https://mcp.handelsblatt.com/mcp\",\"handelsblatt.com\",\"mcp.handelsblatt.com\"],[\"x-azbyka-0626e523\",\"Azbyka\",\"https://mcp.azbyka.ru/mcp\",\"azbyka.ru\",\"mcp.azbyka.ru\"],[\"x-wishlink-fe65396f\",\"Wishlink\",\"https://mcp.wishlink.com/mcp\",\"wishlink.com\",\"mcp.wishlink.com\"],[\"x-letelegramme-3bb8ae62\",\"Le Télégramme\",\"https://mcp.letelegramme.fr/mcp\",\"letelegramme.fr\",\"letelegramme.cloudflareaccess.com\"],[\"x-bigbasket-63f2579f\",\"BigBasket\",\"https://mcp.bigbasket.com/mcp\",\"bigbasket.com\",\"mcp.bigbasket.com\"],[\"x-bling-d004dd28\",\"Bling\",\"https://mcp.bling.com.br/mcp\",\"bling.com.br\",\"mcp.bling.com.br\"],[\"x-zepto-679c58b4\",\"Zepto\",\"https://mcp.zepto.co.in/mcp\",\"zepto.co.in\",\"auth.zepto.co.in\"],[\"x-bazar-aec61b65\",\"Bazar.bg\",\"https://mcp.bazar.bg/mcp\",\"bazar.bg\",\"bazar.bg\"],[\"x-societe-d70be69e\",\"Societe.com\",\"https://mcp.societe.com/\",\"societe.com\",\"mcp.societe.com\"],[\"x-razorpay-01e9559c\",\"Razorpay\",\"https://mcp.razorpay.com/mcp\",\"razorpay.com\",\"mcp.razorpay.com\"],[\"x-sofi-748a7e45\",\"SoFi\",\"https://mcp.sofi.com/\",\"sofi.com\",\"mcp.sofi.com\"],[\"x-milanofinanza-8f172923\",\"Milano Finanza\",\"https://mcp.milanofinanza.it/mcp\",\"milanofinanza.it\",\"mcp.milanofinanza.it\"],[\"x-continente-9f518a38\",\"Continente\",\"https://mcp.continente.pt/mcp\",\"continente.pt\",\"mcp.continente.pt\"],[\"x-swiggy-7faefe13\",\"Swiggy\",\"https://mcp.swiggy.com/mcp\",\"swiggy.com\",\"mcp.swiggy.com\"],[\"x-nubank-d47f5043\",\"Nubank\",\"https://mcp.nubank.com.br/mcp\",\"nubank.com.br\",\"mcp.nubank.com.br\"],[\"x-smaregi-05390f43\",\"Smaregi (スマレジ)\",\"https://mcp.smaregi.jp/mcp\",\"smaregi.jp\",\"mcp.smaregi.jp\"],[\"x-dana-cbe5d2ea\",\"DANA\",\"https://mcp.dana.id/\",\"dana.id\",\"mcp.dana.id\"],[\"x-freee-5e1943ae\",\"freee\",\"https://mcp.freee.co.jp/mcp\",\"freee.co.jp\",\"mcp.freee.co.jp\"],[\"x-klubi-28fcb3f2\",\"Klubi\",\"https://mcp.klubi.com.br/mcp\",\"klubi.com.br\",\"witty-unicorn-43.clerk.accounts.dev\"],[\"x-tradera-0993e78e\",\"Tradera\",\"https://mcp.tradera.com/\",\"tradera.com\",\"www.tradera.com\"],[\"x-rejestr-fbce380e\",\"Rejestr.io\",\"https://mcp.rejestr.io/mcp\",\"rejestr.io\",\"rejestr.io\"],[\"x-webuycars-4bffa9be\",\"WeBuyCars\",\"https://ai.webuycars.co.za/website\",\"webuycars.co.za\",\"appgateway.webuycars.co.za\"],[\"x-qcc-d3d8dc37\",\"Qichacha (企查查)\",\"https://agent.qcc.com/mcp/unified/stream\",\"qcc.com\",\"agent.qcc.com\"],[\"x-getonbrd-23297db0\",\"Get on Board\",\"https://www.getonbrd.com/mcp\",\"getonbrd.com\",\"www.getonbrd.com\"],[\"x-ulule-8d75e351\",\"Ulule\",\"https://api.ulule.com/mcp/public\",\"ulule.com\",\"www.ulule.com\"],[\"x-ipon-05ac9de8\",\"iPon\",\"https://ipon.hu/mcp\",\"ipon.hu\",\"ipon.hu\"],[\"x-furgonetka-85943443\",\"Furgonetka\",\"https://api.furgonetka.pl/mcp\",\"furgonetka.pl\",\"api.furgonetka.pl\"],[\"x-tirokdo-c5133ccc\",\"Tirokdo\",\"https://api.tirokdo.com/mcp\",\"tirokdo.com\",\"www.tirokdo.com\"],[\"x-ecourtsindia-8d9a34de\",\"eCourtsIndia\",\"https://mcp.ecourtsindia.com/mcp\",\"ecourtsindia.com\",\"mcp.ecourtsindia.com\"],[\"x-skydropx-b32f458c\",\"Skydropx\",\"https://mcp.skydropx.com/\",\"skydropx.com\",\"mcp.skydropx.com\"],[\"x-irbank-9d199f32\",\"IRBANK\",\"https://api.irbank.net/mcp/market\",\"irbank.net\",\"api.irbank.net\"],[\"x-calil-75f7b576\",\"Calil (カーリル)\",\"https://mcp-beta.calil.jp/mcp\",\"calil.jp\",\"calil.jp\"],[\"x-hubpolitico-c52d5581\",\"HubPolítico\",\"https://api.hubpolitico.com.br/api/mcp\",\"hubpolitico.com.br\",\"hubpolitico.com.br\"],[\"x-onlinecomponents-cd8c067a\",\"OnlineComponents\",\"https://mcp.onlinecomponents.com/mcp\",\"onlinecomponents.com\",\"auth.onlinecomponents.com\"],[\"x-cli-d574edca\",\"CaoLiao QR (草料二维码)\",\"https://open.cli.im/mcp\",\"cli.im\",\"oauth.cli.im\"],[\"x-ajel-ad4992c0\",\"Ajel\",\"https://wire.ajel.sa/mcp\",\"ajel.sa\",\"ajel.sa\"],[\"x-companyhouse-798d5aa1\",\"Companyhouse\",\"https://www.companyhouse.de/api/mcp\",\"companyhouse.de\",\"www.companyhouse.de\"],[\"x-aigei-9b45d25f\",\"Aigei (爱给网)\",\"https://www.aigei.com/mcp\",\"aigei.com\",\"www.aigei.com\"],[\"x-mercadopago-a0006b82\",\"Mercado Pago\",\"https://mcp.mercadopago.com/mcp\",\"mercadopago.com\",\"auth.mercadopago.com\"],[\"x-verified-d2dc00d7\",\"LandLens One\",\"https://verified.realestate/mcp\",\"verified.realestate\",\"verified.realestate\"],[\"x-foriio-04618f23\",\"foriio\",\"https://mcp.foriio.com/mcp\",\"foriio.com\",\"mcp.foriio.com\"],[\"x-cresclab-6d125009\",\"Crescendo Lab\",\"https://caacgo.cresclab.com/api/mcp\",\"cresclab.com\",\"caacgo.cresclab.com\"],[\"x-nolio-a60a2d7b\",\"Nolio\",\"https://mcp.nolio.io/mcp\",\"nolio.io\",\"www.nolio.io\"],[\"x-1acre-e929b3bf\",\"1acre\",\"https://mcp.1acre.in/mcp\",\"1acre.in\",\"clerk.1acre.in\"],[\"x-registercheck-0ca4f3ee\",\"Registercheck\",\"https://mcp.registercheck.de/mcp\",\"registercheck.de\",\"www.registercheck.de\"],[\"x-touslesprix-0c12c2d5\",\"Tous les Prix\",\"https://mcp.touslesprix.com/\",\"touslesprix.com\",\"mcp.touslesprix.com\"],[\"x-legitfit-7d8557a2\",\"LegitFit\",\"https://legitfit.com/api/mcp\",\"legitfit.com\",\"legitfit.com\"],[\"x-srovname-47664e3f\",\"Srovname.cz\",\"https://mcp.srovname.cz/mcp\",\"srovname.cz\",\"auth.srovname.cz\"],[\"x-moyoplan-7757134e\",\"Moyo (모요)\",\"https://api.moyoplan.com/open-api/mcp\",\"moyoplan.com\",\"api.moyoplan.com\"],[\"x-korima-58de194b\",\"Korima\",\"https://korima.app/mcp\",\"korima.app\",\"oaeyaaiirayhswvfadiw.supabase.co\"],[\"x-cyon-9708dc8a\",\"cyon\",\"https://mcp.cyon.ch/mcp\",\"cyon.ch\",\"my.cyon.ch\"],[\"x-rentometer-2248108b\",\"Rentometer\",\"https://www.rentometer.com/mcp\",\"rentometer.com\",\"www.rentometer.com\"],[\"x-visor-575b6327\",\"Visor\",\"https://mcp.visor.vin/mcp\",\"visor.vin\",\"mcp.visor.vin\"],[\"x-precip-4db978d1\",\"Precip\",\"https://api.precip.ai/mcp\",\"precip.ai\",\"app.precip.ai\"],[\"x-tenten-1b933f5e\",\"Tenten\",\"https://mcp.tenten.vn/mcp\",\"tenten.vn\",\"mcp.tenten.vn\"],[\"x-trak-d002d27c\",\"Trak\",\"https://mcp.trak.co/mcp\",\"trak.co\",\"mcp.trak.co\"],[\"x-vestd-6ffef8d5\",\"Vestd\",\"https://app.vestd.com/mcp\",\"vestd.com\",\"app.vestd.com\"],[\"x-officina-743c3461\",\"Officina.it\",\"https://mcp.officina.it/mcp\",\"officina.it\",\"officina.it\"],[\"x-bookers-49fc4a7f\",\"BOOKERS\",\"https://bookers.tech/mcp\",\"bookers.tech\",\"outstanding-oasis-64.authkit.app\"],[\"x-minutaia-2dcfb085\",\"MinutaIA\",\"https://mcp.minutaia.com.br/mcp\",\"minutaia.com.br\",\"www.minutaia.com.br\"],[\"x-matchtime-12db5d92\",\"MatchTime\",\"https://www.matchtime.com/mcp/captain\",\"matchtime.com\",\"www.matchtime.com\"],[\"x-ship-a9ee370b\",\"Ship.com\",\"https://app.ship.com/mcp\",\"ship.com\",\"app.ship.com\"],[\"x-govtribe-349be6b5\",\"GovTribe\",\"https://govtribe.com/mcp\",\"govtribe.com\",\"govtribe.com\"],[\"x-edrone-125d073a\",\"edrone\",\"https://mcp.edrone.me/mcp\",\"edrone.me\",\"oauth.edrone.me\"],[\"x-hitpay-ec24afaa\",\"HitPay\",\"https://mcp.hit-pay.com/\",\"hit-pay.com\",\"mcp.hit-pay.com\"],[\"x-casafari-4eca1ac5\",\"Casafari\",\"https://platform.casafari.com/mcp/claro\",\"casafari.com\",\"platform.casafari.com\"],[\"x-daisycon-1013673b\",\"Daisycon\",\"https://mcp.daisycon.com/advertiser/mcp\",\"daisycon.com\",\"mcp.daisycon.com\"],[\"x-atakdomain-ef01f70d\",\"Atak Domain\",\"https://api.atakdomain.com/mcp/account\",\"atakdomain.com\",\"www.atakdomain.com\"],[\"x-docupost-20c8d1d2\",\"DocuPost\",\"https://api.docupost.com/mcp\",\"docupost.com\",\"api.docupost.com\"],[\"x-chatbooks-81b1a081\",\"Chatbooks\",\"https://mcp.chatbooks.com/mcp\",\"chatbooks.com\",\"api-prod.chatbooks.com\"],[\"x-greatpages-4627b8e7\",\"GreatPages\",\"https://mcp.greatpages.com.br/mcp\",\"greatpages.com.br\",\"mcp.greatpages.com.br\"],[\"x-myspotcam-261f9b37\",\"SpotCam\",\"https://mcp.myspotcam.com/mcp\",\"myspotcam.com\",\"mcp.myspotcam.com\"],[\"x-getklar-32916831\",\"Klar\",\"https://mcp.getklar.com/mcp\",\"getklar.com\",\"mcp.getklar.com\"],[\"x-opencase-c2aaa98d\",\"OpenCase\",\"https://www.opencase.com/mcp\",\"opencase.com\",\"www.opencase.com\"],[\"x-openagenda-125c2397\",\"OpenAgenda\",\"https://mcp.openagenda.com/mcp\",\"openagenda.com\",\"openagenda.com\"],[\"x-eselt-f7e2d626\",\"Eselt\",\"https://app.eselt.de/mcp\",\"eselt.de\",\"app.eselt.de\"],[\"x-twlawbot-4d9357c6\",\"TaiLexi\",\"https://mcp.twlawbot.com/mcp\",\"twlawbot.com\",\"twlawbot.com\"],[\"x-fastformat-e993ca35\",\"FastFormat\",\"https://fastformat.co/mcp\",\"fastformat.co\",\"fastformat.co\"],[\"x-ambrook-326bb511\",\"Ambrook\",\"https://api.ambrook.com/mcp\",\"ambrook.com\",\"ambrook.com\"],[\"x-assessorsearch-16baa5bf\",\"AssessorSearch\",\"https://mcp.assessorsearch.com/mcp\",\"assessorsearch.com\",\"clerk.assessorsearch.com\"],[\"x-fieldascend-f3801a7a\",\"Field Ascend\",\"https://mcp.field-ascend.com/mcp\",\"field-ascend.com\",\"field-ascend.com\"],[\"x-tiro-8f0a9859\",\"Tiro\",\"https://mcp.tiro.ooo/mcp\",\"tiro.ooo\",\"api.tiro.ooo\"],[\"x-bizlist-5f9bb9b3\",\"BizList.gr\",\"https://api.bizlist.gr/mcp/v1\",\"bizlist.gr\",\"api.bizlist.gr\"],[\"x-flyra-da704248\",\"Flyra\",\"https://mcp.flyra.io/mcp\",\"flyra.io\",\"mcp.flyra.io\"],[\"x-propertydata-f6fcb983\",\"PropertyData\",\"https://api.propertydata.co.uk/mcp\",\"propertydata.co.uk\",\"propertydata.co.uk\"],[\"x-recaudo-8e262c73\",\"Recaudo\",\"https://recaudo.app/mcp\",\"recaudo.app\",\"recaudo.app\"],[\"x-whooing-db2fe7ea\",\"Whooing (후잉)\",\"https://whooing.com/mcp\",\"whooing.com\",\"whooing.com\"],[\"x-beycome-dee7ff2d\",\"Beycome\",\"https://mcp.beycome.com/mcp\",\"beycome.com\",\"api.beycome.com\"],[\"x-dataful-b0c18a88\",\"Dataful\",\"https://mcp.dataful.in/mcp\",\"dataful.in\",\"hydra.dataful.in\"],[\"x-erppro-df3a4238\",\"ERP Pro\",\"https://erp.erppro.com.br/api/mcp\",\"erppro.com.br\",\"erp.erppro.com.br\"],[\"x-salvy-e5df64a0\",\"Salvy\",\"https://mcp.salvy.com.br/mcp\",\"salvy.com.br\",\"clerk.salvy.com.br\"],[\"x-tartanhq-3f844550\",\"Tartan\",\"https://mcp.tartanhq.com/mcp\",\"tartanhq.com\",\"mcp.tartanhq.com\"],[\"x-themembers-5fcda0c1\",\"TheMembers\",\"https://api.themembers.com.br/mcp/themembers-ai\",\"themembers.com.br\",\"api.themembers.com.br\"],[\"x-vendizap-fd074fb5\",\"Vendizap\",\"https://api-docs.vendizap.com/mcp\",\"vendizap.com\",\"api-docs.vendizap.com\"],[\"x-youth4work-5fcae157\",\"Youth4work\",\"https://mcp.youth4work.com/mcp\",\"youth4work.com\",\"mcp.youth4work.com\"],[\"x-schooldigger-71ce229c\",\"SchoolDigger\",\"https://mcp.schooldigger.com/mcp\",\"schooldigger.com\",\"mcp.schooldigger.com\"],[\"x-datocapital-7b36344d\",\"Dato Capital\",\"https://mcp.datocapital.com/mcp\",\"datocapital.com\",\"auth.datocapital.com\"],[\"x-flightqueue-7f3ad337\",\"FlightQueue\",\"https://mcp.flightqueue.com/mcp\",\"flightqueue.com\",\"mcp.flightqueue.com\"],[\"x-meetergo-dc74cffa\",\"meetergo\",\"https://mcp.meetergo.com/mcp\",\"meetergo.com\",\"login.meetergo.com\"],[\"x-fareeqy-7b3bbe55\",\"Fareeqy\",\"https://app.fareeqy.com/api/mcp\",\"fareeqy.com\",\"app.fareeqy.com\"],[\"x-osome-387db714\",\"Osome\",\"https://mcp.osome.com/mcp\",\"osome.com\",\"mcp.osome.com\"],[\"x-luggagent-170c0f2f\",\"LuggAgent\",\"https://booking-api.luggagent.com/mcp\",\"luggagent.com\",\"booking-api.luggagent.com\"],[\"x-nailted-a62e88f6\",\"Nailted\",\"https://hris.nailted.com/api/mcp\",\"nailted.com\",\"api.hris.nailted.com\"],[\"x-chekin-742c01b6\",\"Chekin\",\"https://mcp.chekin.com/mcp\",\"chekin.com\",\"a.chekin.io\"],[\"x-directcase-56dacb21\",\"DirectCase\",\"https://mcp.directcase.ai/\",\"directcase.ai\",\"login.directcase.ai\"],[\"x-globaldatabase-23ef5d67\",\"Global Database\",\"https://mcp.globaldatabase.com/mcp\",\"globaldatabase.com\",\"mcp.globaldatabase.com\"],[\"x-idealo-ce2cfa36\",\"idealo\",\"https://mcp.idealo.com/mcp\",\"idealo.com\",\"mcp.idealo.com\"],[\"x-jobmentis-fefaa1df\",\"Jobmentis\",\"https://www.jobmentis.com/api/mcp\",\"jobmentis.com\",\"www.jobmentis.com\"],[\"x-zeeg-8177db35\",\"Zeeg\",\"https://api.zeeg.me/mcp\",\"zeeg.me\",\"api.zeeg.me\"],[\"x-belbo-83d36d7c\",\"Belbo\",\"https://mcp.belbo.com/mcp\",\"belbo.com\",\"mcp.belbo.com\"],[\"x-goma-1464472d\",\"Goma\",\"https://mcp.goma.gg/mcp/konto\",\"goma.gg\",\"huossryriofxgfiykcme.supabase.co\"],[\"x-summ-89023125\",\"Summ\",\"https://mcp.summ.com/mcp\",\"summ.com\",\"mcp.summ.com\"],[\"x-helloretail-a5192a15\",\"Hello Retail\",\"https://core.helloretail.com/mcp\",\"helloretail.com\",\"core.helloretail.com\"],[\"x-selskabsinfo-53ace8a2\",\"SelskabsInfo\",\"https://mcp.selskabsinfo.dk/\",\"selskabsinfo.dk\",\"yvpsrnjyldlyqomlonop.supabase.co\"],[\"x-mocoapp-3bd7523e\",\"MOCO\",\"https://api.mocoapp.com/mcp\",\"mocoapp.com\",\"api.mocoapp.com\"],[\"x-nexpay-d0383792\",\"NexPay\",\"https://api.nexpay.com.au/v2/mcp\",\"nexpay.com.au\",\"api.nexpay.com.au\"],[\"x-prembly-78b9bb1d\",\"Prembly\",\"https://mcp.prembly.com/mcp\",\"prembly.com\",\"backend.prembly.com\"],[\"x-propbar-1af8a28b\",\"PropBar\",\"https://mcp.propbar.co.uk/\",\"propbar.co.uk\",\"mcp.propbar.co.uk\"],[\"x-steep-d6b8d51f\",\"Steep\",\"https://mcp.steep.app/mcp\",\"steep.app\",\"oauth.steep.app\"],[\"x-waj-e8be8b14\",\"Waj\",\"https://mcp.waj.ai/mcp\",\"waj.ai\",\"mcp.waj.ai\"],[\"x-decree-5a8c371a\",\"Decree\",\"https://mcp.decree.om/mcp\",\"decree.om\",\"mcp.decree.om\"],[\"x-pdf-4f4b437c\",\"PDF.dk\",\"https://pdf.dk/api/mcp\",\"pdf.dk\",\"pdf.dk\"],[\"x-colombiamove-14262a23\",\"Colombia Move\",\"https://colombiamove.com/mcp\",\"colombiamove.com\",\"colombiamove.com\"],[\"x-dutify-bef6c29c\",\"Dutify\",\"https://dutify.com/mcp\",\"dutify.com\",\"dutify.com\"],[\"x-homejourney-b21ab540\",\"Homejourney\",\"https://ai-apps.homejourney.sg/mcp\",\"homejourney.sg\",\"www.homejourney.sg\"],[\"x-quivo-992d4d73\",\"Quivo\",\"https://mcp.quivo.co/mcp\",\"quivo.co\",\"auth.quivo.co\"],[\"x-apino-6f343e64\",\"Apino\",\"https://api.apino.sk/mcp\",\"apino.sk\",\"apino.sk\"],[\"x-bonussok-350a9494\",\"Bonussøk\",\"https://www.bonussok.no/mcp\",\"bonussok.no\",\"vtcodubvnyftgirhqxim.supabase.co\"],[\"x-hamrosan-dad71b0c\",\"Hamro SAN\",\"https://api.hamrosan.com/mcp\",\"hamrosan.com\",\"api.hamrosan.com\"],[\"x-norscout-2f215b40\",\"Norscout\",\"https://sally.norscout.com/mcp\",\"norscout.com\",\"sally.norscout.com\"],[\"x-placepoint-f761cac7\",\"Placepoint\",\"https://mcp.placepoint.no/\",\"placepoint.no\",\"mcp.placepoint.no\"],[\"x-setto-e0e579f3\",\"SETTO\",\"https://docs.setto.io/mcp\",\"setto.io\",\"api.setto.io\"],[\"x-teamengine-efd7e1c3\",\"TeamEngine\",\"https://www.teamengine.com/ai-service/mcp\",\"teamengine.com\",\"www.teamengine.com\"],[\"x-tvarka-d281b901\",\"Tvarka\",\"https://sign-api.tvarka.pro/mcp\",\"tvarka.pro\",\"sign-api.tvarka.pro\"],[\"x-vasara-108a6442\",\"Vasara\",\"https://mcp.vasara.ai/\",\"vasara.ai\",\"app.vasara.ai\"],[\"x-vexioncards-53d0c526\",\"Vexion Cards\",\"https://api.vexioncards.one/mcp\",\"vexioncards.one\",\"clerk.vexioncards.one\"],[\"x-vinteer-782a7431\",\"Vinteer\",\"https://mcp.vinteer.io/mcp\",\"vinteer.io\",\"xefncasgegypxsbvxagb.supabase.co\"],[\"x-assetfy-afb11dcc\",\"assetfy\",\"https://mcp.assetfy.com/mcp\",\"assetfy.com\",\"assetfy.com\"],[\"x-getyourjob-f4e8606f\",\"GetYourJob\",\"https://getyourjob.pro/api/mcp\",\"getyourjob.pro\",\"getyourjob.pro\"],[\"x-deliholic-51e0216c\",\"LOK Market\",\"https://app.deliholic.com/v1/agent/mcp\",\"deliholic.com\",\"app.deliholic.com\"],[\"x-mentornity-1cf5fb0a\",\"Mentornity\",\"https://api.mentornity.com/mcp\",\"mentornity.com\",\"api.mentornity.com\"],[\"x-morningscore-32e49955\",\"Morningscore\",\"https://mcp.morningscore.io/mcp\",\"morningscore.io\",\"app.morningscore.io\"],[\"x-nexana-cf440db0\",\"Nexana\",\"https://mcp.nexana.ai/mcp\",\"nexana.ai\",\"nexana.ai\"],[\"x-r2docuo-04096059\",\"R2 Docuo\",\"https://mcp.r2docuo.com/\",\"r2docuo.com\",\"mcp.r2docuo.com\"],[\"x-salla-177dd61c\",\"Salla\",\"https://mcp.salla.dev/mcp\",\"salla.dev\",\"mcp.salla.dev\"],[\"x-smartme-06c3e616\",\"smart-me\",\"https://mcp.smart-me.com/mcp\",\"smart-me.com\",\"mcp.smart-me.com\"],[\"x-teamhood-810d375b\",\"Teamhood\",\"https://api.teamhood.com/public/v1/mcp\",\"teamhood.com\",\"api.teamhood.com\"],[\"x-getuku-8fd624a1\",\"Uku\",\"https://app.getuku.com/mcp\",\"getuku.com\",\"app.getuku.com\"],[\"x-vcr-6c4d5036\",\"VCR.AM\",\"https://vcr.am/mcp\",\"vcr.am\",\"vcr.am\"],[\"x-alice-b2f4be14\",\"Alice\",\"https://mcp.alice.co.il/mcp\",\"alice.co.il\",\"mcp.alice.co.il\"],[\"x-astrid-4ab5d273\",\"Astrid\",\"https://astrid.so/api/mcp\",\"astrid.so\",\"astrid.so\"],[\"x-begad-37d5146c\",\"Begad\",\"https://begad.ae/api/agent/mcp/account\",\"begad.ae\",\"begad.ae\"],[\"x-bigboss-0b231c92\",\"BigBoss\",\"https://mcp.bigboss.co.il/mcp\",\"bigboss.co.il\",\"mcp.bigboss.co.il\"],[\"x-brujula-fb24acdd\",\"Brújula\",\"https://brujula.day/mcp\",\"brujula.day\",\"brujula.day\"],[\"x-cinode-0357835a\",\"Cinode\",\"https://mcp.cinode.com/_mcp\",\"cinode.com\",\"app.cinode.com\"],[\"x-clerk-805cda34\",\"Clerk\",\"https://clerk.do/mcp\",\"clerk.do\",\"clerk.do\"],[\"x-cluby-e526da4a\",\"Cluby\",\"https://api.cluby.com/v2/mcp\",\"cluby.com\",\"partners.cluby.com\"],[\"x-datao-2226c2c6\",\"Datao\",\"https://mcp.datao.ma/mcp\",\"datao.ma\",\"mcp.datao.ma\"],[\"x-daymaker-2dbe9439\",\"Daymaker\",\"https://daymaker.com/mcp\",\"daymaker.com\",\"daymaker.com\"],[\"x-doctr-4b70a6a0\",\"Doctr\",\"https://www.doctr.ca/mcp/platform\",\"doctr.ca\",\"www.doctr.ca\"],[\"x-doklad-ffbd2f5d\",\"Doklad.ai\",\"https://doklad.ai/mcp\",\"doklad.ai\",\"doklad.ai\"],[\"x-dokladbot-2ee57308\",\"DokladBot\",\"https://dokladbot.cz/api/mcp\",\"dokladbot.cz\",\"dokladbot.cz\"],[\"x-encontracarros-0850fa5c\",\"Encontra Carros\",\"https://api.encontracarros.pt/mcp\",\"encontracarros.pt\",\"encontracarros.pt\"],[\"x-formy-e88a8a1c\",\"Formy\",\"https://formy.co.il/mcp\",\"formy.co.il\",\"formy.co.il\"],[\"x-handyday-bd14944f\",\"HandyDay\",\"https://mcp.handyday.com/mcp\",\"handyday.com\",\"mcp.handyday.com\"],[\"x-himarket-775380e3\",\"HiMarket\",\"https://www.himarket.hk/api/mcp\",\"himarket.hk\",\"www.himarket.hk\"],[\"x-intern-e21f021e\",\"intern.lk\",\"https://mcp.intern.lk/mcp\",\"intern.lk\",\"mcp.intern.lk\"],[\"x-isramap-758ee68b\",\"Isramap\",\"https://mcp.isramap.co.il/mcp\",\"isramap.co.il\",\"mcp.isramap.co.il\"],[\"x-jober-f8a41b40\",\"Jober (자버)\",\"https://api.jober.io/mcp\",\"jober.io\",\"api.jober.io\"],[\"x-kalkulatorb2b-84c91ef5\",\"Kalkulator B2B\",\"https://autopilot.kalkulatorb2b.pl/api/mcp\",\"kalkulatorb2b.pl\",\"autopilot.kalkulatorb2b.pl\"],[\"x-kanera-8ca6a8c1\",\"Kanera\",\"https://mcp.kanera.app/mcp\",\"kanera.app\",\"api.kanera.app\"],[\"x-lomi-1c09c844\",\"lomi.\",\"https://mcp.lomi.africa/mcp\",\"lomi.africa\",\"api.lomi.africa\"],[\"x-lotai-5881bfd2\",\"Lotai\",\"https://mcp.lotai.ca/mcp\",\"lotai.ca\",\"lotai.ca\"],[\"x-mibasket-b5aa1c92\",\"Mi Basket\",\"https://mibasket.app/mcp\",\"mibasket.app\",\"mibasket.app\"],[\"x-ndbase-646292c1\",\"NDBase\",\"https://mcp.ndbase.kz/mcp\",\"ndbase.kz\",\"mcp.ndbase.kz\"],[\"x-netxl-35e8bafe\",\"NetXL\",\"https://mcp.netxl.com/mcp\",\"netxl.com\",\"www.netxl.com\"],[\"x-nexa-514ede26\",\"Nexa\",\"https://nexa.co.il/api/mcp\",\"nexa.co.il\",\"rrkfcghswdclxuukqqog.supabase.co\"],[\"x-ninolegal-fec2f330\",\"Nino Legal\",\"https://ninolegal.com/mcp\",\"ninolegal.com\",\"ninolegal.com\"],[\"x-nutricloudpro-940edac9\",\"NutriCal\",\"https://mcp.nutricloudpro.com/mcp\",\"nutricloudpro.com\",\"mcp.nutricloudpro.com\"],[\"x-optimuspos-42315afe\",\"Optimus POS\",\"https://api.optimuspos.com/api/mcp\",\"optimuspos.com\",\"pos.optimuspos.com\"],[\"x-pdmfacil-466cb8b3\",\"PDMFácil\",\"https://pdmfacil.pt/mcp\",\"pdmfacil.pt\",\"pdmfacil.pt\"],[\"x-pluia-485fe73a\",\"Pluia\",\"https://pluia.fr/mcp\",\"pluia.fr\",\"pluia.fr\"],[\"x-portfellow-7d0cb438\",\"Portfellow\",\"https://mcp.portfellow.com/mcp\",\"portfellow.com\",\"app.portfellow.com\"],[\"x-preparalapaes-08d52642\",\"PRO Universitas\",\"https://www.preparalapaes.cl/api/mcp\",\"preparalapaes.cl\",\"www.preparalapaes.cl\"],[\"x-psikan-c062ff0c\",\"Psikan\",\"https://psikan.com/v1/mcp\",\"psikan.com\",\"psikan.com\"],[\"x-safelaw-8e672507\",\"SafeLaw\",\"https://mcp.safelaw.ai/mcp\",\"safelaw.ai\",\"mcp.safelaw.ai\"],[\"x-arbiter-ff75d46f\",\"Saudi Law Portal\",\"https://mcp.law.arbiter.sa/mcp\",\"arbiter.sa\",\"law.arbiter.sa\"],[\"x-sellit-4c385085\",\"Sellit\",\"https://api.sellit.ge/mcp\",\"sellit.ge\",\"api.sellit.ge\"],[\"x-simcloud-8fcad749\",\"SIMcloud\",\"https://simcloud.co.za/api/mcp.php\",\"simcloud.co.za\",\"simcloud.co.za\"],[\"x-simfa-539994d1\",\"Simfa\",\"https://api.simfa.sk/mcp\",\"simfa.sk\",\"api.simfa.sk\"],[\"x-skipo-bc2cba14\",\"Skipo\",\"https://api.skipo.com/mcp\",\"skipo.com\",\"spontaneous-land-47.authkit.app\"],[\"x-solgt-67afc14c\",\"Solgt.no\",\"https://mcp.solgt.no/mcp\",\"solgt.no\",\"mcp.solgt.no\"],[\"x-sporty-71b243b9\",\"SportyPlus\",\"https://api.sporty.plus/mcp\",\"sporty.plus\",\"api.sporty.plus\"],[\"x-svitgrid-b37cc639\",\"SvitGrid\",\"https://api.svitgrid.app/mcp\",\"svitgrid.app\",\"api.svitgrid.app\"],[\"x-trikker-6c3d9c0e\",\"Trikker\",\"https://mcp.trikker.be/mcp\",\"trikker.be\",\"login.trikker.be\"],[\"x-turnosx-2ec502d6\",\"TurnosX\",\"https://api.turnosx.com/mcp/backoffice\",\"turnosx.com\",\"api.turnosx.com\"],[\"x-vpsnet-64524f2c\",\"VPSnet\",\"https://mcp.vpsnet.com/mcp\",\"vpsnet.com\",\"api.vpsnet.com\"],[\"x-wasabil-f5fc0a1d\",\"Wasabil\",\"https://mcp.wasabil.com/\",\"wasabil.com\",\"mcp.wasabil.com\"],[\"x-zineps-c89182d7\",\"Zineps\",\"https://mcp.zineps.com/mcp\",\"zineps.com\",\"mcp.zineps.com\"],[\"x-zodly-83c482fc\",\"Zodly\",\"https://zodly.lt/mcp/check\",\"zodly.lt\",\"zodly.lt\"],[\"x-1club-a4896070\",\"1club\",\"https://mcp.1club.ai/\",\"1club.ai\",\"auth.1club.ai\"],[\"x-aimport-daca937f\",\"AImport\",\"https://aimport.ar/mcp\",\"aimport.ar\",\"aimport.ar\"],[\"x-anewfn-c5902bad\",\"aNEWfn\",\"https://market-data.anewfn.com/mcp\",\"anewfn.com\",\"anewfn.com\"],[\"x-apifirme-19927cc0\",\"API Firme\",\"https://api.apifirme.dev/mcp\",\"apifirme.dev\",\"apifirme.dev\"],[\"x-atendedireito-a87048c1\",\"Atende Direito\",\"https://api.atendedireito.app/mcp\",\"atendedireito.app\",\"api.atendedireito.app\"],[\"x-avokata-dab6bf98\",\"Avokata\",\"https://mcp.avokata.com/mcp?src=registry\",\"avokata.com\",\"mcp.avokata.com\"],[\"x-batirarabais-eac6f971\",\"Bâtir à Rabais\",\"https://batirarabais.ca/api/mcp\",\"batirarabais.ca\",\"batirarabais.ca\"],[\"x-calendesk-7fcf0a5e\",\"Calendesk\",\"https://mcp.calendesk.com/\",\"calendesk.com\",\"mcp.calendesk.com\"],[\"x-calori-beafe0f9\",\"Calori\",\"https://mcp.calori.health/mcp\",\"calori.health\",\"qnlcyahsjuladxeiehcq.supabase.co\"],[\"x-cherchertrouver-f8afd915\",\"Chercher Trouver\",\"https://cherchertrouver.immo/api/v1/mcp\",\"cherchertrouver.immo\",\"cherchertrouver.immo\"],[\"x-civia-239f5044\",\"Civia\",\"https://civia.ro/api/mcp\",\"civia.ro\",\"civia.ro\"],[\"x-companydata-b208d1f3\",\"CompanyData.dk\",\"https://api.companydata.dk/mcp\",\"companydata.dk\",\"companydata.dk\"],[\"x-corpusiuris-fcb10321\",\"Corpus Iuris\",\"https://api.corpusiuris.mx/mcp\",\"corpusiuris.mx\",\"corpusiuris.mx\"],[\"x-dontes-4c0cab32\",\"Dontes\",\"https://dontes.app/mcp\",\"dontes.app\",\"clerk.dontes.app\"],[\"x-dubairealestated-fb5ba0ab\",\"Dubai Real Estate Data\",\"https://www.dubairealestatedata.com/api/mcp\",\"dubairealestatedata.com\",\"www.dubairealestatedata.com\"],[\"x-ekhata-4a61d969\",\"eKhata\",\"https://ekhata.ai/api/public/v1/mcp\",\"ekhata.ai\",\"ekhata.ai\"],[\"x-energyia-f5fd1bc6\",\"EnergyIA\",\"https://energyia.ar/mcp\",\"energyia.ar\",\"energyia.ar\"],[\"x-finwiseapp-0584343c\",\"FinWise\",\"https://api.finwiseapp.io/mcp\",\"finwiseapp.io\",\"api.finwiseapp.io\"],[\"x-flusia-2c4ce800\",\"Flusia\",\"https://api.flusia.it/mcp\",\"flusia.it\",\"api.flusia.it\"],[\"x-happenings-55e4230c\",\"Happenings\",\"https://api.happenings.social/mcp\",\"happenings.social\",\"api.happenings.social\"],[\"x-judaro-169a0486\",\"Judaro\",\"https://mcp.judaro.com/mcp\",\"judaro.com\",\"kind-hymn-37.authkit.app\"],[\"x-kbiz-9b2c323f\",\"kbiz.fr\",\"https://mcp.kbiz.fr/mcp\",\"kbiz.fr\",\"mcp.kbiz.fr\"],[\"x-keboola-2116588f\",\"Keboola\",\"https://mcp.us-east4.gcp.keboola.com/mcp\",\"keboola.com\",\"mcp.us-east4.gcp.keboola.com\"],[\"x-kite-b2817aa2\",\"Kite\",\"https://mcp.kite.sa/mcp\",\"kite.sa\",\"platform.kite.sa\"],[\"x-kontiq-1c6ed251\",\"Kontiq\",\"https://kontiq.se/api/mcp.php\",\"kontiq.se\",\"kontiq.se\"],[\"x-legaltech-cbb00c54\",\"Legaltech Taiwan\",\"https://legaltech.org.tw/mcp\",\"legaltech.org.tw\",\"legaltech.org.tw\"],[\"x-legal-d13ba915\",\"LEX\",\"https://mcp.legal.org.ua/api/v2/mcp\",\"legal.org.ua\",\"mcp.legal.org.ua\"],[\"x-todai-20ea3a4d\",\"Lokalplan\",\"https://lokalplan-mcp.todai.ai/mcp\",\"todai.ai\",\"onhlgtpfkhojjxvwkfna.supabase.co\"],[\"x-horusbi-33ee6789\",\"Lumo\",\"https://dataviz.horusbi.com.br/mcp\",\"horusbi.com.br\",\"dataviz.horusbi.com.br\"],[\"x-lybox-05104a1f\",\"Lybox\",\"https://api.lybox.fr/mcp\",\"lybox.fr\",\"api.lybox.fr\"],[\"x-micoradar-66f95111\",\"Micoradar\",\"https://micoradar.com/mcp\",\"micoradar.com\",\"micoradar.com\"],[\"x-oktopus-6a52329d\",\"Oktopus\",\"https://www.oktopus.lat/api/mcp\",\"oktopus.lat\",\"www.oktopus.lat\"],[\"x-openwatch-ad9ec187\",\"OpenWatch\",\"https://api.openwatch.ng/mcp/connect\",\"openwatch.ng\",\"app.openwatch.ng\"],[\"x-parola-2c034061\",\"Parola\",\"https://app.parola.com/mcp\",\"parola.com\",\"app.parola.com\"],[\"x-propradar-6196db56\",\"PropRadar\",\"https://propradar.com.au/mcp\",\"propradar.com.au\",\"propradar.com.au\"],[\"x-qalimo-9ae04b7c\",\"Qalimo\",\"https://api.qalimo.fr/mcp\",\"qalimo.fr\",\"app.qalimo.fr\"],[\"x-simplefatoora-e0dbe8cd\",\"Simple Fatoora\",\"https://mcp.simplefatoora.com/mcp\",\"simplefatoora.com\",\"mcp.simplefatoora.com\"],[\"x-spamkollen-227b0af5\",\"Spamkollen\",\"https://spamkollen.com/api/mcp\",\"spamkollen.com\",\"aeyyvcbkpugqrlonyttv.supabase.co\"],[\"x-madeintw-f9b5c9d9\",\"Taiwan Manufacturers\",\"https://madeintw.tw/mcp\",\"madeintw.tw\",\"madeintw.tw\"],[\"x-taxorio-d520bdd7\",\"Taxorio\",\"https://app.taxorio.cz/mcp\",\"taxorio.cz\",\"app.taxorio.cz\"],[\"x-teamso-9145e6af\",\"Teamso\",\"https://mcp.teamso.com/v1\",\"teamso.com\",\"mcp.teamso.com\"],[\"x-ulpianus-bfa4bbb8\",\"Ulpianus\",\"https://ulpianus.lat/mcp\",\"ulpianus.lat\",\"ulpianus.lat\"],[\"x-utleio-b9c01437\",\"Utleio\",\"https://utleio.no/api/mcp\",\"utleio.no\",\"beqpyarshyikeikuxkae.supabase.co\"],[\"x-wizstore-325cad22\",\"WizStore\",\"https://wizstore.co.il/mcp\",\"wizstore.co.il\",\"wizstore.co.il\"],[\"x-yaha-2913c057\",\"Yaha\",\"https://api.yaha.app/mcp\",\"yaha.app\",\"api.yaha.app\"],[\"x-zenarion-43e7bf42\",\"Zenarion\",\"https://zenarion.ch/api/mcp\",\"zenarion.ch\",\"soulful-square-94.authkit.app\"]]";
 /* ══════════════════════════════════════════════════════════════════════
    A SCHEDULE IS A TIME ON SOMEBODY'S CLOCK, NOT AN INTERVAL.
 
@@ -18674,6 +18839,7 @@ async function financeLinkStart(request, env){
   if(!user) return json({ error:'sign in first', code:'needs_auth' }, 401);
   const blocked = await guardAction(env, 'finlink:' + user.email, 10, 900, 'account link attempts');
   if(blocked) return blocked;
+  { const off = await _switchedOff(env, 'connector:bank'); if(off) return _switchRefusal(off, 'Linking a bank'); }
   if(!_finReady(env))
     return json({ error:'Bank linking is not switched on for this deployment. Add FINANCE_CLIENT_ID and FINANCE_SECRET and it works with no other change.', code:'needs_service' }, 503);
 
@@ -23750,6 +23916,12 @@ async function _route(request, env, ctx) {
      with no account and no app. Same treatment as a shared conversation. */
   if (request.method === 'GET' && path.startsWith('/g/')) {
     return gamePage(request, env, path.slice(3));
+  }
+
+  /* Where a listed service sends somebody's browser back to: an address of its own
+     per service, so no path here can name it (remoteBack, 12b-listed-connectors.js). */
+  if (request.method === 'GET' && /^\/v1\/remote\/back\/[a-z0-9-]{1,40}$/.test(path)) {
+    return remoteBack(request, env, path.slice('/v1/remote/back/'.length));
   }
 
   // The password-reset page must be public too - the whole point is that the
@@ -44800,10 +44972,15 @@ async function publicConfig(request, env) {
   if (_speechListenOn(env) || _speechSpeakOn(env)) out.speech = { listen: _speechListenOn(env), speak: _speechSpeakOn(env) };
   /* Whether searches can score passages by meaning too (79-meaning.js). */
   if (_meaningOn(env)) out.meaning = true;
-  /* WHICH CONNECTIONS ARE OFFERED HERE (Build 26 audit A001, A009): only what
-     is configured and was tested on this deployment. The page draws Connect
-     from this list and nothing else. */
-  try{ const offered = connOffered(env); if (offered.length) out.connect = offered; }catch(e){}
+  /* WHICH CONNECTIONS ARE OFFERED HERE (09c): what is set up on this deployment and not
+     switched off. The page draws Connect from this and nothing else; `connectListed` says
+     whether the services of the list (12b) can be connected too. A server that cannot read
+     its switches offers what is set up - a press asks the switch again. */
+  { let sw = {};
+    try{ sw = await _switches(env); }catch(e){ audit(env, 'offer_switches_unread', { why: String((e && e.message) || '').slice(0, 80) }); }
+    const offered = connOffered(env, sw); if (offered.length) out.connect = offered;
+    if (connListedOffered(env, sw)) out.connectListed = true;
+    const ways = connOwnOffered(env, sw); if (ways.length) out.connectOwn = ways; }
   /* WHETHER A CUSTOM PLAN CAN BE BOUGHT (Build 26 audit A114, A115). The page
      offers Custom only when checkout would accept it: an offer that ends in
      "unknown plan" is worse than no offer. It turns on by itself once custom
@@ -45121,19 +45298,21 @@ function _readinessReport(env, seen) {
       on: _has(env, 'CONNECT_KEY'),
       turnsOn: 'Holding account tokens so Crew jobs run with the tab closed. The key seals every stored token with AES-GCM, so a stolen copy of the database is ciphertext rather than mailboxes. Without it AMV refuses to connect an account at all - it will not store a token unencrypted.',
       how: put('CONNECT_KEY') },
-    /* WHICH CONNECTIONS ARE OFFERED (Build 26 audit A009). A provider with
-       its keys set is configured, not offered: Connections lists it only once
-       its sign-in was tested live here and its id is in CONNECT_VERIFIED.
-       The row names what is offered and what is configured but untested, so
-       the next one to test is on the screen. */
+    /* WHICH CONNECTIONS ARE OFFERED (09c): what is set up, said by name, and what
+       is still waiting for its provider's keys - each of those has a row of its
+       own below that says which. */
     (() => {
-      const listed = String(env.CONNECT_VERIFIED || '').trim(), offered = connOffered(env).map(r => r.id);
-      const ready = Object.keys(CONN_REGISTRY).filter(id => !offered.includes(id) && _connRecordConfigured(env, CONN_REGISTRY[id]));
-      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on: !!listed && offered.length > 0,
-        turnsOn: (offered.length ? 'Offered now: ' + offered.join(', ') + '. ' : 'Nothing is offered on Connections yet. ')
-          + (ready.length ? 'Configured but not yet tested here: ' + ready.join(', ') + '. ' : '')
-          + 'To offer one: connect a real test account through it, confirm the right account came back and its first read worked, disconnect it, then add its id. Record the date and evidence in docs/CONNECTIONS.md.',
-        how: put('CONNECT_VERIFIED', 'ids separated by commas, each optionally with its test date, e.g. gmail@2026-12-20,github@2026-12-20') };
+      const offered = connOffered(env).filter(r => !/^r:/.test(r.id)).map(r => r.product);
+      const waiting = Object.values(CONN_REGISTRY).filter(r => !_connRecordConfigured(env, r)).map(r => r.product);
+      const own = Object.keys(REMOTE_APPS).length + _listedApps().size, on = connListedOffered(env);
+      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on,
+        turnsOn: on
+          ? own.toLocaleString('en-US') + ' services that register AMV by themselves can be connected now' + (offered.length ? ', and with your keys: ' + offered.join(', ') : '') + '. '
+            + (waiting.length ? 'Waiting for their provider’s keys: ' + waiting.join(', ') + '. ' : '')
+            + 'Google may show its own warning, or turn people away, until it has approved AMV’s app for reading mail and files (Google Cloud console > Google Auth Platform > Verification).'
+          : 'Nothing can be connected yet: it needs CONNECT_KEY, to seal each sign-in, and APP_URL, the address to come back to.',
+        how: on ? 'Nothing to set. To take one off the screen: Founder Dashboard > Switch off one part > connector:gmail for one card, connector:google for everything behind one sign-in, connector:listed for every service on the long list.'
+                : put(_has(env, 'CONNECT_KEY') ? 'APP_URL' : 'CONNECT_KEY') };
     })(),
     /* A ROTATION IN PROGRESS IS A STATE, AND STATES BELONG ON THIS SCREEN.
 
@@ -47075,61 +47254,62 @@ function _emailShell(heading, body, cta, extra, footnote, lang) {
    person who pastes their ordinary login password gets a failure that looks
    like a bug in AMV, so the instruction has to be right there at the moment
    they are asked for it. */
+/* `web` is where its owner signs in and makes the password AMV is given: the window sends them there. */
 const MAIL_PROVIDERS = {
   /* ── China ───────────────────────────────────────────────────────── */
   qq:       { name: 'QQ Mail (QQ邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.qq.com', smtp: 'smtp.qq.com',
+              web: 'mail.qq.com', imap: 'imap.qq.com', smtp: 'smtp.qq.com',
               setup: 'Open QQ Mail on the web, go to Settings, Account, and switch on IMAP/SMTP. QQ then sends an SMS and gives you a 16-character authorisation code. Paste that code here, not your QQ password.' },
   netease163:{ name: 'NetEase 163 Mail (网易163邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.163.com', smtp: 'smtp.163.com',
+              web: 'mail.163.com', imap: 'imap.163.com', smtp: 'smtp.163.com',
               setup: 'In 163 Mail go to Settings, POP3/SMTP/IMAP, and switch IMAP on. 163 gives you a client authorisation password (客户端授权密码). Paste that, not your login password.' },
   netease126:{ name: 'NetEase 126 Mail (网易126邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.126.com', smtp: 'smtp.126.com',
+              web: 'mail.126.com', imap: 'imap.126.com', smtp: 'smtp.126.com',
               setup: 'In 126 Mail go to Settings, POP3/SMTP/IMAP, switch IMAP on, and copy the client authorisation password it gives you.' },
   sina:     { name: 'Sina Mail (新浪邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.sina.com', smtp: 'smtp.sina.com',
+              web: 'mail.sina.com.cn', imap: 'imap.sina.com', smtp: 'smtp.sina.com',
               setup: 'In Sina Mail go to Settings, Client / POP3-IMAP-SMTP, and switch IMAP on. Use the authorisation code it shows you.' },
   aliyun:   { name: 'Alibaba Mail (阿里邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.aliyun.com', smtp: 'smtp.aliyun.com',
+              web: 'qiye.aliyun.com', imap: 'imap.aliyun.com', smtp: 'smtp.aliyun.com',
               setup: 'In Alibaba Mail settings, enable IMAP and create a client-specific password.' },
 
   /* ── Korea and Japan ─────────────────────────────────────────────── */
   naver:    { name: 'Naver Mail (네이버 메일)', country: 'KR', flag: '🇰🇷',
-              imap: 'imap.naver.com', smtp: 'smtp.naver.com',
+              web: 'mail.naver.com', imap: 'imap.naver.com', smtp: 'smtp.naver.com',
               setup: 'In Naver Mail open 환경설정 (Settings), then POP3/IMAP, and set IMAP to 사용함 (on). Naver uses your normal account password once IMAP is enabled, and requires two-factor to be configured.' },
   daum:     { name: 'Daum / Hanmail (다음 한메일)', country: 'KR', flag: '🇰🇷',
-              imap: 'imap.daum.net', smtp: 'smtp.daum.net',
+              web: 'mail.daum.net', imap: 'imap.daum.net', smtp: 'smtp.daum.net',
               setup: 'In Daum Mail settings, open IMAP/POP3 and switch IMAP on.' },
   yahoojp:  { name: 'Yahoo! Japan Mail (ヤフーメール)', country: 'JP', flag: '🇯🇵',
-              imap: 'imap.mail.yahoo.co.jp', smtp: 'smtp.mail.yahoo.co.jp',
+              web: 'mail.yahoo.co.jp', imap: 'imap.mail.yahoo.co.jp', smtp: 'smtp.mail.yahoo.co.jp',
               setup: 'In Yahoo! Japan Mail settings, enable IMAP/SMTP access and create a separate app password (アプリパスワード).' },
 
   /* ── Russia, Ukraine ─────────────────────────────────────────────── */
   yandex:   { name: 'Yandex Mail (Яндекс Почта)', country: 'RU', flag: '🇷🇺',
-              imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
+              web: 'mail.yandex.ru', imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
               setup: 'In Yandex ID open Security, then App passwords, and create one for Mail. Paste that app password here, not your account password.' },
   /* Turkey. Mynet Mail's IMAP host no longer exists; after Gmail and Outlook
      the mailbox people in Turkey use is Yandex (yandex.com.tr addresses),
      served by the same Yandex IMAP host as everywhere else. */
   yandextr: { name: 'Yandex Mail (Yandex Posta)', country: 'TR', flag: '🇹🇷',
-              imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
+              web: 'mail.yandex.com.tr', imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
               setup: 'In Yandex ID open Security, then App passwords, and create one for Mail. Paste that app password here, not your account password.' },
   mailru:   { name: 'Mail.ru (Почта Mail.ru)', country: 'RU', flag: '🇷🇺',
-              imap: 'imap.mail.ru', smtp: 'smtp.mail.ru',
+              web: 'e.mail.ru', imap: 'imap.mail.ru', smtp: 'smtp.mail.ru',
               setup: 'In Mail.ru open Settings, All settings, Password and security, and create an app password (пароль для внешнего приложения).' },
   ukrnet:   { name: 'UKR.NET', country: 'UA', flag: '🇺🇦',
-              imap: 'imap.ukr.net', smtp: 'smtp.ukr.net',
+              web: 'mail.ukr.net', imap: 'imap.ukr.net', smtp: 'smtp.ukr.net',
               setup: 'In UKR.NET settings open IMAP/SMTP and generate a password for external programs.' },
 
   /* ── Germany, Switzerland, Austria ───────────────────────────────── */
   gmx:      { name: 'GMX', country: 'DE', flag: '🇩🇪',
-              imap: 'imap.gmx.net', smtp: 'mail.gmx.net',
+              web: 'www.gmx.net', imap: 'imap.gmx.net', smtp: 'mail.gmx.net',
               setup: 'In GMX open Einstellungen, POP3/IMAP Abruf, and tick the box that allows access by external programs.' },
   webde:    { name: 'WEB.DE', country: 'DE', flag: '🇩🇪',
-              imap: 'imap.web.de', smtp: 'smtp.web.de',
+              web: 'web.de', imap: 'imap.web.de', smtp: 'smtp.web.de',
               setup: 'In WEB.DE open Einstellungen, POP3/IMAP, and enable access for external mail programs.' },
   tonline:  { name: 'T-Online', country: 'DE', flag: '🇩🇪',
-              imap: 'secureimap.t-online.de', smtp: 'securesmtp.t-online.de',
+              web: 'email.t-online.de', imap: 'secureimap.t-online.de', smtp: 'securesmtp.t-online.de',
               setup: 'In your Telekom account create an app password (Passwort für E-Mail-Programme) and use that.' },
   bluewin:  { name: 'Bluewin (Swisscom)', country: 'CH', flag: '🇨🇭',
               imap: 'imaps.bluewin.ch', smtp: 'smtpauths.bluewin.ch',
@@ -47137,20 +47317,20 @@ const MAIL_PROVIDERS = {
 
   /* ── France, Belgium, Netherlands ────────────────────────────────── */
   orange:   { name: 'Orange', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.orange.fr', smtp: 'smtp.orange.fr',
+              web: 'messagerie.orange.fr', imap: 'imap.orange.fr', smtp: 'smtp.orange.fr',
               setup: 'In your Orange mail settings, enable access by an external client and generate a dedicated password if two-factor is on.' },
   free:     { name: 'Free', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.free.fr', smtp: 'smtp.free.fr',
+              web: 'webmail.free.fr', imap: 'imap.free.fr', smtp: 'smtp.free.fr',
               setup: 'Use your Free account login and password. IMAP is enabled by default.' },
   laposte:  { name: 'La Poste', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.laposte.net', smtp: 'smtp.laposte.net',
+              web: 'www.laposte.net', imap: 'imap.laposte.net', smtp: 'smtp.laposte.net',
               setup: 'In your laposte.net mailbox settings, enable IMAP access for external software.' },
   telenet:  { name: 'Telenet', country: 'BE', flag: '🇧🇪',
-              imap: 'imap.telenet.be', smtp: 'smtp.telenet.be',
+              web: 'mail.telenet.be', imap: 'imap.telenet.be', smtp: 'smtp.telenet.be',
               smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your Telenet mail address and password. IMAP is available by default.' },
   kpn:      { name: 'KPN Mail', country: 'NL', flag: '🇳🇱',
-              imap: 'imap.kpnmail.nl', smtp: 'smtp.kpnmail.nl',
+              web: 'webmail.kpnmail.nl', imap: 'imap.kpnmail.nl', smtp: 'smtp.kpnmail.nl',
               setup: 'Use your KPN mail address and password.' },
   ziggo:    { name: 'Ziggo', country: 'NL', flag: '🇳🇱',
               imap: 'imap.ziggo.nl', smtp: 'smtp.ziggo.nl',
@@ -47158,13 +47338,13 @@ const MAIL_PROVIDERS = {
 
   /* ── Southern Europe ─────────────────────────────────────────────── */
   libero:   { name: 'Libero Mail', country: 'IT', flag: '🇮🇹',
-              imap: 'imapmail.libero.it', smtp: 'smtp.libero.it',
+              web: 'mail.libero.it', imap: 'imapmail.libero.it', smtp: 'smtp.libero.it',
               setup: 'Use your Libero address and password. If you have two-factor on, generate an app password in your Libero account first.' },
   tiscali:  { name: 'Tiscali', country: 'IT', flag: '🇮🇹',
-              imap: 'imap.tiscali.it', smtp: 'smtp.tiscali.it',
+              web: 'mail.tiscali.it', imap: 'imap.tiscali.it', smtp: 'smtp.tiscali.it',
               setup: 'Use your Tiscali address and password.' },
   sapo:     { name: 'SAPO Mail', country: 'PT', flag: '🇵🇹',
-              imap: 'imap.sapo.pt', smtp: 'smtp.sapo.pt',
+              web: 'mail.sapo.pt', imap: 'imap.sapo.pt', smtp: 'smtp.sapo.pt',
               setup: 'Use your SAPO address and password. IMAP is enabled by default.' },
   telefonica:{ name: 'Movistar / Telefónica', country: 'ES', flag: '🇪🇸',
               imap: 'imap.telefonica.net', smtp: 'smtp.telefonica.net',
@@ -47172,16 +47352,16 @@ const MAIL_PROVIDERS = {
 
   /* ── Central and Eastern Europe ──────────────────────────────────── */
   seznam:   { name: 'Seznam.cz', country: 'CZ', flag: '🇨🇿',
-              imap: 'imap.seznam.cz', smtp: 'smtp.seznam.cz',
+              web: 'email.seznam.cz', imap: 'imap.seznam.cz', smtp: 'smtp.seznam.cz',
               setup: 'In Seznam Email open Nastavení, then POP3/IMAP, and switch IMAP on.' },
   wppl:     { name: 'WP.pl Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'imap.wp.pl', smtp: 'smtp.wp.pl',
+              web: 'poczta.wp.pl', imap: 'imap.wp.pl', smtp: 'smtp.wp.pl',
               setup: 'In WP Poczta open Ustawienia, Dostęp POP3/IMAP, switch IMAP on, and generate a dedicated password for external programs.' },
   onet:     { name: 'Onet Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'imap.poczta.onet.pl', smtp: 'smtp.poczta.onet.pl',
+              web: 'poczta.onet.pl', imap: 'imap.poczta.onet.pl', smtp: 'smtp.poczta.onet.pl',
               setup: 'In Onet Poczta settings enable IMAP and create a password for external applications.' },
   interia:  { name: 'Interia Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'poczta.interia.pl', smtp: 'poczta.interia.pl',
+              web: 'poczta.interia.pl', imap: 'poczta.interia.pl', smtp: 'poczta.interia.pl',
               setup: 'In Interia Poczta settings enable IMAP access for external programs.' },
 
   /* ── Nordics, UK, Turkey, Israel ─────────────────────────────────── */
@@ -47189,7 +47369,7 @@ const MAIL_PROVIDERS = {
               imap: 'mailin.telia.com', smtp: 'mailout.telia.com',
               setup: 'Use your Telia mail address and password.' },
   btinternet:{ name: 'BT Internet', country: 'GB', flag: '🇬🇧',
-              imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com',
+              web: 'email.bt.com', imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com',
               setup: 'In your BT Mail settings, create an app password if two-step is on, otherwise use your BT ID password.' },
 
   /* ── India, Brazil, Africa ───────────────────────────────────────── */
@@ -47198,16 +47378,16 @@ const MAIL_PROVIDERS = {
      no longer exists. Named as what it is, so nobody on a free account
      tries and gets a failure that looks like a wrong password. */
   rediff:   { name: 'Rediffmail Pro', country: 'IN', flag: '🇮🇳',
-              imap: 'imap.rediffmailpro.com', smtp: 'smtp.rediffmailpro.com',
+              web: 'mail.rediff.com', imap: 'imap.rediffmailpro.com', smtp: 'smtp.rediffmailpro.com',
               setup: 'Only Rediffmail Pro accounts can be connected - Rediff does not allow any app to read a free Rediffmail account. Use your Rediffmail Pro address and password.' },
   zoho:     { name: 'Zoho Mail', country: 'IN', flag: '🇮🇳',
-              imap: 'imap.zoho.com', smtp: 'smtp.zoho.com',
+              web: 'accounts.zoho.com', imap: 'imap.zoho.com', smtp: 'smtp.zoho.com',
               setup: 'In Zoho Mail open Settings, Mail Accounts, and enable IMAP. Then create an app-specific password under My Account, Security.' },
   uol:      { name: 'UOL Mail', country: 'BR', flag: '🇧🇷',
-              imap: 'imap.uol.com.br', smtp: 'smtps.uol.com.br',
+              web: 'email.uol.com.br', imap: 'imap.uol.com.br', smtp: 'smtps.uol.com.br',
               setup: 'Use your UOL address and password. IMAP is available on UOL Mail accounts.' },
   bol:      { name: 'BOL Mail', country: 'BR', flag: '🇧🇷',
-              imap: 'imap.bol.com.br', smtp: 'smtps.bol.com.br',
+              web: 'email.bol.uol.com.br', imap: 'imap.bol.com.br', smtp: 'smtps.bol.com.br',
               setup: 'BOL lets apps read mail only on its paid BOL Completo plan - a free BOL account is webmail only. On BOL Completo, use your BOL address and password.' },
   mweb:     { name: 'Mweb', country: 'ZA', flag: '🇿🇦',
               imap: 'imap.mweb.co.za', smtp: 'smtp.mweb.co.za',
@@ -47215,7 +47395,7 @@ const MAIL_PROVIDERS = {
 
   /* ── North America ───────────────────────────────────────────────── */
   comcast:  { name: 'Xfinity (Comcast)', country: 'US', flag: '🇺🇸',
-              imap: 'imap.comcast.net', smtp: 'smtp.comcast.net',
+              web: 'login.xfinity.com', imap: 'imap.comcast.net', smtp: 'smtp.comcast.net',
               setup: 'In Xfinity settings, turn on third-party access for email programs, then use your Xfinity password.' },
   bell:     { name: 'Bell / Sympatico', country: 'CA', flag: '🇨🇦',
               imap: 'imap.bell.net', smtp: 'smtp.bell.net',
@@ -47223,7 +47403,7 @@ const MAIL_PROVIDERS = {
 
   /* ── Oceania ─────────────────────────────────────────────────────── */
   telstra:  { name: 'Telstra (BigPond)', country: 'AU', flag: '🇦🇺',
-              imap: 'imap.telstra.com', smtp: 'smtp.telstra.com',
+              web: 'email.telstra.com', imap: 'imap.telstra.com', smtp: 'smtp.telstra.com',
               setup: 'Use your Telstra Mail address and password.' },
 
   /* ── ONLY REACHABLE NOW THAT SMTP CAN UPGRADE ────────────────────────
@@ -47249,17 +47429,17 @@ const MAIL_PROVIDERS = {
               imap: 'imap.telus.net', smtp: 'smtp.telus.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your TELUS email address and password.' },
   att:      { name: 'AT&T / Yahoo hosted', country: 'US', flag: '🇺🇸',
-              imap: 'imap.mail.att.net', smtp: 'smtp.mail.att.net', smtpPort: 587, smtpMode: 'starttls',
+              web: 'currently.att.yahoo.com', imap: 'imap.mail.att.net', smtp: 'smtp.mail.att.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'AT&T requires a secure mail key rather than your account password. Create one in your AT&T profile under Sign-in info.' },
   spectrum: { name: 'Spectrum (Charter)', country: 'US', flag: '🇺🇸',
-              imap: 'mobile.charter.net', smtp: 'mobile.charter.net', smtpPort: 587, smtpMode: 'starttls',
+              web: 'mail.spectrum.net', imap: 'mobile.charter.net', smtp: 'mobile.charter.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your Spectrum email address and password.' },
   /* Cox moved every cox.net mailbox to Yahoo Mail; imap.cox.net is gone. */
   cox:      { name: 'Cox (now Yahoo Mail)', country: 'US', flag: '🇺🇸',
-              imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
+              web: 'mail.yahoo.com', imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
               setup: 'Cox addresses now live in Yahoo Mail. Sign in to Yahoo with your cox.net address, open Account security, create an app password, and paste that here - not your Cox password.' },
   bt:       { name: 'BT Mail', country: 'GB', flag: '🇬🇧',
-              imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com', smtpPort: 587, smtpMode: 'starttls',
+              web: 'email.bt.com', imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your BT email address and password.' },
   xs4all:   { name: 'Freedom / XS4ALL', country: 'NL', flag: '🇳🇱',
               imap: 'imap.freedom.nl', smtp: 'smtp.freedom.nl', smtpPort: 587, smtpMode: 'starttls',
@@ -47280,19 +47460,19 @@ const MAIL_PROVIDERS = {
               imap: 'outlook.office365.com', smtp: 'smtp.office365.com',
               setup: 'If you use two-step verification, create an app password at account.microsoft.com under Security, Advanced security options. Otherwise use your normal password.' },
   yahoo:    { name: 'Yahoo Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
+              web: 'mail.yahoo.com', imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
               setup: 'Yahoo requires an app password. Go to Account Security, then Generate app password.' },
   aol:      { name: 'AOL Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.aol.com', smtp: 'smtp.aol.com',
+              web: 'mail.aol.com', imap: 'imap.aol.com', smtp: 'smtp.aol.com',
               setup: 'AOL requires an app password, created under Account Security.' },
   icloud:   { name: 'iCloud Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.me.com', smtp: 'smtp.mail.me.com',
+              web: 'account.apple.com', imap: 'imap.mail.me.com', smtp: 'smtp.mail.me.com',
               setup: 'Apple requires an app-specific password. Sign in at account.apple.com, then App-Specific Passwords, and generate one.' },
   fastmail: { name: 'Fastmail', country: '', flag: '🌐', global: true,
-              imap: 'imap.fastmail.com', smtp: 'smtp.fastmail.com',
+              web: 'app.fastmail.com', imap: 'imap.fastmail.com', smtp: 'smtp.fastmail.com',
               setup: 'In Fastmail go to Settings, Privacy & Security, App Passwords, and create one for IMAP/SMTP.' },
   mailcom:  { name: 'mail.com', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.com', smtp: 'smtp.mail.com',
+              web: 'www.mail.com', imap: 'imap.mail.com', smtp: 'smtp.mail.com',
               setup: 'In mail.com settings, enable POP3/IMAP access for external programs.' },
 
   /* ── Anywhere else ───────────────────────────────────────────────── */
@@ -47863,7 +48043,7 @@ async function mailProviders(request, env) {
   if (!user) return json({ error: 'unauthorized' }, 401);
   const list = Object.entries(MAIL_PROVIDERS).map(([id, p]) => ({
     id, name: p.name, country: p.country, flag: p.flag, custom: !!p.custom, setup: p.setup,
-    imap: p.imap, smtp: p.smtp, paused: p.paused ? String(p.paused.why || 'paused') : '',
+    imap: p.imap, smtp: p.smtp, web: p.web || '', paused: p.paused ? String(p.paused.why || 'paused') : '',
     smtpPort: p.smtpPort || MAIL_SMTP_PORT, smtpMode: p.smtpMode || 'tls',
   }));
   const countries = new Set(list.map((p) => p.country).filter(Boolean));
@@ -47891,6 +48071,7 @@ async function mailConnect(request, env) {
   if (!user) return json({ error: 'unauthorized' }, 401);
   const g = await guardAction(env, 'mailconn:' + user.email, 6, 300, 'mail connection attempts');
   if (g) return g;
+  { const off = await _switchedOff(env, 'connector:mail'); if (off) return _switchRefusal(off, 'Connecting a mailbox'); }
 
   if (!(await _mailCredKey(env))) {
     audit(env, 'mail_no_cred_key', { by: user.email });
@@ -48081,7 +48262,7 @@ const AUTO_CAPABILITIES = [
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
-    where: 'Connections, then Mail worldwide',
+    where: 'Connections, then Email',
     /* NOT the bare word "email". "Email me a summary" is a DELIVERY
        instruction, already handled by the job's notify setting, and matching it
        blocked jobs that never needed a mailbox at all - which is how a

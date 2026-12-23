@@ -484,19 +484,8 @@ function _cdirFullHTML(){
             + '</button></div>'
           : '<p class="cdir-end">' + escH(T('That is everything the registry has for this.')) + '</p>');
 
-  /* A SEARCH FINDS EVERYTHING, NOT ONLY THE REGISTRY (Nov 17, the owner:
-     "integrations search has all integrations for all countries no matter
-     what country you are selecting"). First every app on the page that
-     matches, with its own Connect or Use; then every country's services that
-     match, each with the countries it is in (country-catalog.js,
-     ccSearchServices, filled into #cdir-cc); then the registry. */
-  const found = _cdirOpen.search
-    ? '<div class="cdir-found">' + _integrationsCatalogHTML({ query: q }) + '</div>'
-      + '<div id="cdir-cc" class="cdir-cc" data-q="' + escH(q) + '"></div>'
-    : '';
   return '<section class="cdir cdir-full">'
-    + '<button class="cdir-back" data-dact="cdirBack"><span class="flip" aria-hidden="true">←</span> ' + escH(T('All categories')) + '</button>'
-    + found
+    + '<button class="cdir-back" data-dact="cdirBack"><span class="flip" aria-hidden="true">←</span> ' + escH(T('Connections')) + '</button>'
     + '<div class="sec-head"><h3>' + escH(_cdirOpen.title) + '</h3>'
       + '<span class="sec-sub">' + escH(T('Every one of these runs on your own computer through the bridge, and AMV drives it.')) + '</span></div>'
     + body
@@ -578,12 +567,12 @@ function cdirOpen(id){
     }
   });
 }
-function cdirAll(q, search){
+function cdirAll(q){
   /* Named after the topic whose door was pressed - the app topics first,
      because those are the doors on the page, then the registry's own words. */
   const app = (typeof AMV_APP_CATS !== 'undefined') ? AMV_APP_CATS.find(c => c.q === q) : null;
   const row = CDIR_CATS.find(c => c[2] === q);
-  _cdirOpen = { q, search: !!search, title: app ? String(app.t).replace(/&amp;/g, '&')
+  _cdirOpen = { q, title: app ? String(app.t).replace(/&amp;/g, '&')
                         : row ? row[1] : ('Connectors matching “' + q + '”') };
   renderIntegrationsView();
   _cdirToTop();
@@ -630,10 +619,9 @@ function cdirSearch(){
   const q = el ? String(el.value || '').trim() : '';
   _cdirFind = q;
   if(!q){ _cdirOpen = null; renderIntegrationsView(); return; }
-  cdirAll(q, true);
+  cdirAll(q);
 }
-try{ window._cdirSearchQ = () => (_cdirOpen && _cdirOpen.search) ? _cdirOpen.q : '';
-     window._cdirOpenNow=_cdirOpenNow; window._cdirReset=_cdirReset; window.cdirOpen=cdirOpen; window.cdirAll=cdirAll; window.cdirBack=cdirBack;
+try{ window._cdirOpenNow=_cdirOpenNow; window._cdirReset=_cdirReset; window.cdirOpen=cdirOpen; window.cdirAll=cdirAll; window.cdirBack=cdirBack;
      window.cdirRetry=cdirRetry; window.cdirMore=cdirMore; window.cdirSearch=cdirSearch;
      window.connectorDirectoryHTML=connectorDirectoryHTML; window.cdirSearchBarHTML=cdirSearchBarHTML;
      window.CDIR_CATS=CDIR_CATS; }catch(e){}

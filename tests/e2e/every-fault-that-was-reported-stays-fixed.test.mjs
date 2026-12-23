@@ -28,6 +28,8 @@ import { dirname, join, extname } from 'path';
 import { LAUNCH, armGeom } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { offerOnPage } from '../lib/offer.mjs';
+/* How many categories of Connections hold something that connects (section "Connections" below). */
+const CATEGORIES = 33;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUB = join(ROOT, 'public');
@@ -419,7 +421,7 @@ section('9. The round after that one');
      moved to the page behind the door, where the tiles now are. */
   /* Every connection tested here (Build 26 audit A009): the overview's topics
      are the topics that hold an offered connection. */
-  await offerOnPage(page, '*');
+  await offerOnPage(page, '*', true);
   const dir = await page.evaluate(async () => {
     AMV_API.connectors = async (o) => {
       await new Promise(r => setTimeout(r, 60));
@@ -444,14 +446,10 @@ section('9. The round after that one');
        no longer a link under each one - it is reached by searching, or from a
        Crew job that needs an app - so a topic is counted by its heading, and
        its query is the one the list itself carries. */
-    /* The app topics only. Since Nov 15 the country's own services join
-       these sections, and add two topics apps have none of (Government &
-       paperwork, Going out) - those are the country's, counted elsewhere. */
-    const extra = Object.keys(typeof CC_EXTRA_TOPICS !== 'undefined' ? CC_EXTRA_TOPICS : { gov: 1, out: 1 });
-    const secs = [...document.querySelectorAll('#int-catalog > .ss2')].filter(s => extra.indexOf(s.dataset.topic) < 0);
+    const secs = [...document.querySelectorAll('#int-catalog .cnl-sec')];
     const overview = { cats: secs.length,
       queries: AMV_APP_CATS.map(c => c.q),
-      named: secs.filter(s => s.querySelector('h3')).length,
+      named: secs.filter(s => s.querySelector('h3') && s.querySelector('.cnl-row')).length,
       doors: document.querySelectorAll('#int-catalog [data-dact="cdirAll"]').length,
       tiles: document.querySelectorAll('.cdir-tile').length,
       rows: document.querySelectorAll('.cdir-row').length };
@@ -469,9 +467,10 @@ section('9. The round after that one');
      to thirty-two when the page became one list of app topics, each ending in
      its own door, and it moves again only when that list is deliberately
      grown. That is the point of pinning it. */
-  /* Twenty-two since Dec 19: Connections lists offered connections only
-     (Build 26 audit A001), and twenty-two topics hold one. */
-  ok(dir.cats === 22, 'twenty-two topics, each holding an offered connection', String(dir.cats));
+  /* Since Dec 22 a category stands where something in it can be connected: the
+     thirty-three that hold one of AMV's own or a company of the read list
+     (data/connectors/listed.txt), counted from both. */
+  ok(dir.cats === CATEGORIES, CATEGORIES + ' categories, each holding something that connects', String(dir.cats));
   ok(dir.named === dir.cats, 'every one of them is named', dir.named + ' of ' + dir.cats);
   ok(dir.doors === 0, 'and none sends people into the unvetted registry from the overview', String(dir.doors));
   /* THE LAG, AS AN ASSERTION. Nothing is drawn from the registry on the

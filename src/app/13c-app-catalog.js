@@ -39,19 +39,20 @@
      p:<id>   the app's own standard sign-in, with its API used from chat
               (CONN_PROVIDERS on the server; live once the app is registered)
 
-   The third field is the sentence under the name. Rows that connect say what
-   AMV does there; rows that do not say what the app is, and nothing more. */
+   The third field is the line under the name. For what Connections offers it is
+   a few words that fit one line of a box (Dec 22), so names line up across a
+   row; the rest say what the app is, and nothing more. */
 
 /* Where each national mailbox above is used - the country MAIL_PROVIDERS on
-   the server gives it - so the Email topic leads with the visitor's own. */
-const AMV_MAIL_CC = { qq:'CN', sina:'CN', aliyun:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', ziggo:'NL', xs4all:'NL', libero:'IT', tiscali:'IT', sapo:'PT', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
+   the server gives it - so somebody is offered their own. Inside a country, the
+   most visited there first (data/app-reach.json, Chrome UX Report). */
+const AMV_MAIL_CC = { qq:'CN', netease163:'CN', netease126:'CN', aliyun:'CN', sina:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', xs4all:'NL', ziggo:'NL', libero:'IT', tiscali:'IT', sapo:'PT', telefonica:'ES', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
 const AMV_APP_CATS = [
   { id:'email', t:'Email', q:'email', apps:[
     /* Which accounts each covers, in the words of the connect page (Dec 9):
        a work account is the same sign-in, not a row of its own. */
-    'Gmail|g|Personal, or Google Workspace at work or school',
-    'Outlook and Hotmail|ms|Hotmail, Outlook.com, or Microsoft 365 at work or school',
-    'Mail worldwide|mail|Any provider that speaks IMAP, in 24 countries. Pick yours from the list.',
+    'Gmail|g|Personal or at work.',
+    'Outlook and Hotmail|ms|Personal or at work.',
     'Yahoo Mail|mail:yahoo|', 'iCloud Mail|mail:icloud|', 'AOL Mail|mail:aol|', 'Zoho Mail|mail:zoho|',
     'Fastmail|mail:fastmail|', 'GMX|mail:gmx|',
     /* EVERY MAILBOX THE SERVER CONNECTS, one row each (Nov 15, owner: "more
@@ -61,7 +62,10 @@ const AMV_APP_CATS = [
        Ids are the server's MAIL_PROVIDERS keys; AMV_MAIL_CC says whose each
        is, so the visitor's own country's come first (13-integrations.js). */
     'mail.com|mail:mailcom|',
+    'Another mailbox|mail:custom|Any provider, by the name of its mail server',
     'QQ Mail (QQ邮箱)|mail:qq|',
+    'NetEase 163 Mail (网易163邮箱)|mail:netease163|',
+    'NetEase 126 Mail (网易126邮箱)|mail:netease126|',
     'Sina Mail (新浪邮箱)|mail:sina|',
     'Alibaba Mail (阿里邮箱)|mail:aliyun|',
     'Naver Mail (네이버 메일)|mail:naver|',
@@ -84,6 +88,7 @@ const AMV_APP_CATS = [
     'Libero Mail|mail:libero|',
     'Tiscali|mail:tiscali|',
     'SAPO Mail|mail:sapo|',
+    'Movistar / Telefónica|mail:telefonica|',
     'Seznam.cz|mail:seznam|',
     'WP.pl Poczta|mail:wppl|',
     'Onet Poczta|mail:onet|',
@@ -107,38 +112,38 @@ const AMV_APP_CATS = [
     'Spark Mail||Email for individuals and teams.', 'Front||Shared inboxes for teams.',
   ]},
   { id:'calendar', t:'Calendar &amp; scheduling', q:'calendar', apps:[
-    'Google Calendar|g|Your week, read and arranged. Events are added only when you allow it.',
-    'Outlook Calendar|ms|Your Microsoft calendar, read and arranged.',
+    'Google Calendar|g|Your week.',
+    'Outlook Calendar|ms|Your week.',
     'Apple iCloud Calendar|cal|Read-only, through the calendar’s shared link.',
     'Any other calendar|cal|iCloud, Fastmail, Nextcloud, Yandex, Zoho, a university timetable - anything that publishes a link. Read-only: AMV sees your week and can never change it.',
-    'Calendly|p:calendly|Booking links for meetings.', 'Cal.com||Open scheduling for meetings.',
+    'Calendly|p:calendly|Booking links.', 'Cal.com||Open scheduling for meetings.',
     'Microsoft Bookings||Appointments for Microsoft 365.', 'Doodle||Find a time that suits everyone.',
     'Fantastical||A calendar app for Apple devices.', 'Notion Calendar||A calendar that works with Notion.', 'Acuity Scheduling||Client booking and payments.',
   ]},
   { id:'messaging', t:'Chat &amp; messaging', q:'messaging', apps:[
     'Telegram|tg|Run AMV from Telegram and get your background work there - through a bot you own and can revoke.',
     'Text messages (SMS)|sms|Run AMV from any phone by text - “check Project X”, “draft a reply”.',
-    'WhatsApp||Messages and calls.', 'Slack|p:slack|Team channels and direct messages.', 'Microsoft Teams||Chat and meetings for work.',
-    'Discord|p:discord|Servers, voice and chat.', 'Messenger||Chat from Facebook.', 'Zoom|p:zoom|Video meetings and chat.',
+    'WhatsApp||Messages and calls.', 'Slack|p:slack|Team messages.', 'Microsoft Teams||Chat and meetings for work.',
+    'Discord|p:discord|Servers and chat.', 'Messenger||Chat from Facebook.', 'Zoom|p:zoom|Video meetings.',
     'Google Chat||Chat for Google Workspace.', 'Google Meet||Video meetings.', 'Signal||Private messaging.', 'LINE||Messaging across Japan, Taiwan and Thailand.',
     'KakaoTalk||Korea’s messenger.',
     'Webex||Meetings and calling.', 'iMessage||Apple’s messaging.',
   ]},
   { id:'files', t:'Files &amp; documents', q:'storage', apps:[
-    'Google Drive|g|Finds and reads your files. Writes only to copies AMV makes.',
-    'Google Docs|g|Read through your Google connection.', 'Google Sheets|g|Read through your Google connection.',
-    'Google Slides|g|Read through your Google connection.',
+    'Google Drive|g|Your files',
+    'Google Docs|g|Your documents.', 'Google Sheets|g|Your spreadsheets.',
+    'Google Slides|g|Your presentations.',
     'Excel and CSV|file|Attach a workbook - AMV reads every sheet, values and formulas, and can hand back the same workbook with the cells changed.',
     'Word|file|Attach a .docx and AMV reads it, comments included - and can hand back the same document with your changes in it.',
     'PowerPoint|file|Attach a .pptx and AMV reads every slide and note - and can hand back the same deck with the text changed.',
-    'Dropbox|p:dropbox|Cloud storage and sharing.', 'OneDrive|ms|Microsoft’s cloud storage.', 'Box|p:box|Cloud content for business.',
+    'Dropbox|p:dropbox|Your files', 'OneDrive|ms|Your files', 'Box|p:box|Your files',
     'iCloud Drive||Apple’s cloud storage.', 'Evernote||Notes and web clips.', 'OneNote||Microsoft’s notebook.',
     'Adobe Acrobat||PDFs: read, sign and edit.', 'Google Keep||Quick notes and lists.', 'Apple Notes||Notes on Apple devices.',
     'Obsidian||Notes in plain files on your own computer.', 'Coda||Docs that work like apps.',
   ]},
   { id:'money', t:'Bank &amp; money', q:'finance', apps:[
     'Bank account|bank|Real balances and real transactions, read-only. The sign-in happens on your bank’s own page - AMV never sees your password and cannot move money. Morning money summary, unusual charges, low balance warnings and the money leak detector all read from this.',
-    'PayPal|r:paypal|Payments and transfers.', 'Stripe|r:stripe|Payments for businesses.', 'Wise||Money across currencies.',
+    'PayPal|r:paypal|Payments', 'Stripe|r:stripe|Payments', 'Wise||Money across currencies.',
     'Revolut||Banking and cards.', 'Venmo||Payments between friends.', 'Cash App||Send, spend and save.', 'Zelle||Bank transfers in the US.',
     'Coinbase||Buy and hold crypto.', 'Kraken||Crypto exchange.', 'Robinhood||Stocks and crypto.',
     'Interactive Brokers||Investing worldwide.', 'eToro||Social investing.', 'Trading 212||Stocks and ETFs.',
@@ -150,17 +155,17 @@ const AMV_APP_CATS = [
     'Square||Payments and point of sale.', 'YNAB||Budgeting.', 'Splitwise||Share bills with friends.', 'Expensify||Receipts and expenses.',
   ]},
   { id:'dev', t:'Developer tools', q:'developer', apps:[
-    'GitHub|gh|Reviews PRs, opens issues, reads repos and ships fixes you approve.',
+    'GitHub|gh|Code and issues.',
     'VS Code|vscode|The AMV extension: ask about your code, or have AMV change it with a diff you approve.',
-    'GitLab|r:gitlab|Code, CI and issues.', 'Bitbucket||Git hosting for teams.', 'Linear|r:linear|Issue tracking.', 'Jira|r:atlassian|Issues and projects.',
-    'Vercel|r:vercel|Deploy web apps.', 'Netlify||Deploy web sites.', 'Supabase|r:supabase|Postgres, auth and storage.', 'Firebase||Backend for apps.',
+    'GitLab|r:gitlab|Code and issues.', 'Bitbucket||Git hosting for teams.', 'Linear|r:linear|Issue tracking.', 'Jira|r:atlassian|Issues and projects.',
+    'Vercel|r:vercel|Deploy web apps.', 'Netlify||Deploy web sites.', 'Supabase|r:supabase|Database and storage.', 'Firebase||Backend for apps.',
     'Postman|r:postman|Build and test APIs.', 'Stack Overflow||Questions and answers for developers.', 'Docker Hub||Container images.',
     'npm||JavaScript packages.', 'Replit||Code in the browser.', 'Expo||Build React Native apps.',
     'JetBrains IDEs||IntelliJ, PyCharm, WebStorm and the rest.',
   ]},
   { id:'school', t:'School &amp; learning', q:'research', apps:[
     'Canvas LMS|canvas|Reads what is due, makes your own copy of the doc an assignment points at, and shares it with your teacher when you say to.',
-    'Google Classroom|g|What is due, read-only. AMV cannot hand anything in.',
+    'Google Classroom|g|Your coursework.',
     'Moodle||Courses and assignments.', 'Blackboard||Courses and assignments.', 'Schoology||Classes and coursework.',
     'Brightspace||Courses from D2L.', 'PowerSchool||Grades and attendance.', 'Seesaw||Student portfolios.', 'ClassDojo||Class updates for families.',
     'Remind||School messages.', 'Duolingo||Learn a language.', 'Khan Academy||Free lessons and practice.', 'Coursera||Online courses.',
@@ -183,17 +188,19 @@ const AMV_APP_CATS = [
     'Sonos||Speakers around the house.', 'ecobee||Smart thermostats.',
     'Arlo||Security cameras.', 'TP-Link Kasa||Smart plugs and lights.', 'iRobot||Robot vacuums.',
   ]},
+  /* Two that only the long list fills (data/connectors/listed.txt): the owner's "home, housing". */
+  { id:'housing', t:'Homes &amp; property', q:'real estate', apps:[] },
   { id:'work', t:'Work &amp; projects', q:'productivity', apps:[
-    'Notion|r:notion|Docs, wikis and projects.', 'Trello||Boards and cards.', 'Asana|p:asana|Work management.', 'Monday.com|r:monday|Work management.',
-    'ClickUp||Tasks, docs and goals.', 'Todoist|r:todoist|To-do lists.', 'Microsoft To Do||Tasks and lists.', 'Google Tasks|g|Tasks with Gmail and Calendar.',
+    'Notion|r:notion|Documents and notes.', 'Trello||Boards and cards.', 'Asana|p:asana|Work management.', 'Monday.com|r:monday|Work management.',
+    'ClickUp||Tasks, docs and goals.', 'Todoist|r:todoist|To-do lists.', 'Microsoft To Do||Tasks and lists.', 'Google Tasks|g|To-do lists.',
     'Basecamp||Projects and team communication.', 'Miro|r:miro|Online whiteboard.', 'Confluence|r:atlassian|Team wiki.', 'Wrike||Project management.',
     'Smartsheet||Work management in sheets.', 'TickTick||Tasks and habits.', 'Things||Tasks on Apple devices.', 'Microsoft Planner||Team tasks.',
     'Zoho Projects||Project management.', 'Loom||Video messages for work.', 'Craft|r:craft|Documents and notes.',
   ]},
   { id:'design', t:'Design &amp; creativity', q:'design', apps:[
-    'Canva|r:canva|Designs, social posts and presentations.', 'Figma|r:figma|Interface design together.', 'Adobe Photoshop||Photo editing.',
+    'Canva|r:canva|Designs and slides.', 'Figma|r:figma|Interface design.', 'Adobe Photoshop||Photo editing.',
     'Adobe Illustrator||Vector graphics.', 'Adobe Express||Quick designs and social posts.', 'Adobe Lightroom||Photo editing and organizing.',
-    'Procreate||Drawing on iPad.', 'Sketch||Design on the Mac.', 'Framer||Design and publish sites.', 'Webflow|r:webflow|Build websites visually.',
+    'Procreate||Drawing on iPad.', 'Sketch||Design on the Mac.', 'Framer||Design and publish sites.', 'Webflow|r:webflow|Website builder.',
     'Wix|r:wix|Website builder.', 'Squarespace||Websites and online stores.', 'WordPress||Websites and blogs.', 'Behance||Creative portfolios.',
     'Dribbble||Design inspiration.', 'Unsplash||Free photos.', 'Picsart||Photo and video editing.', 'VSCO||Photo editing.',
     'Snapseed||Photo editing.', 'Affinity||Design, photo and publishing.', 'Blender||3D creation.', 'GIMP||Open-source image editing.',
@@ -214,7 +221,7 @@ const AMV_APP_CATS = [
   ]},
   { id:'social', t:'Social networks', q:'social', apps:[
     'Instagram||Photos, reels and messages.', 'Facebook||Friends, groups and pages.', 'X||Posts and news.', 'Threads||Text posts from Instagram.',
-    'Reddit|p:reddit|Communities and discussion.', 'Pinterest|p:pinterest|Ideas and boards.', 'Bluesky||An open social network.', 'Mastodon||Decentralised social network.',
+    'Reddit|p:reddit|Communities.', 'Pinterest|p:pinterest|Ideas and boards.', 'Bluesky||An open social network.', 'Mastodon||Decentralised social network.',
     'Tumblr||Blogs and communities.', 'Quora||Questions and answers.', 'Nextdoor||Your neighborhood.', 'BeReal||One photo a day.',
   ]},
   { id:'shop', t:'Shopping', q:'ecommerce', apps:[
@@ -237,9 +244,10 @@ const AMV_APP_CATS = [
     'Ola||Rides in India.', 'Gojek||Rides and payments in Indonesia.', 'Citymapper||Public transport.',
     'Moovit||Public transport.', 'Lime||Scooters and bikes.', 'BlaBlaCar||Shared rides.',
   ]},
+  { id:'cars', t:'Cars', q:'cars', apps:[] },
   { id:'food', t:'Food &amp; delivery', q:'food', apps:[
     'Uber Eats||Food delivery.', 'DoorDash||Food delivery.', 'Deliveroo||Food delivery.', 'Just Eat||Food delivery.',
-    'Swiggy||Food delivery in India.', 'Zomato|r:zomato|Food delivery in India.', 'Rappi||Delivery in Latin America.',
+    'Swiggy||Food delivery in India.', 'Zomato|r:zomato|Food delivery.', 'Rappi||Delivery in Latin America.',
     'Glovo||Delivery in Europe and Africa.', 'Grubhub||Food delivery.', 'iFood||Delivery in Brazil.', 'foodpanda||Delivery in Asia.',
     'Talabat||Delivery in the Middle East.', 'OpenTable||Restaurant bookings.', 'Yelp||Local reviews.',
   ]},
@@ -273,18 +281,18 @@ const AMV_APP_CATS = [
     'Tidio||Live chat for stores.', 'Trustpilot||Customer reviews.', 'Kustomer||Customer service platform.',
   ]},
   { id:'auto', t:'Automation', q:'automation', apps:[
-    'Zapier|r:zapier|Connect apps with automations.', 'Make|r:make|Visual automations.', 'IFTTT|r:ifttt|Simple automations.', 'n8n||Open-source automation.',
+    'Zapier|r:zapier|Automations.', 'Make|r:make|Visual automations.', 'IFTTT|r:ifttt|Simple automations.', 'n8n||Open-source automation.',
     'Power Automate||Automations for Microsoft 365.', 'Apple Shortcuts||Automations on Apple devices.', 'Tasker||Automation on Android.',
     'Pipedream||Automations for developers.', 'Airtable Automations|r:airtable|Automations inside Airtable.',
   ]},
   { id:'data', t:'Data &amp; analytics', q:'database', apps:[
-    'Airtable|r:airtable|Spreadsheet-database.', 'Tableau||Dashboards and analytics.', 'Power BI||Microsoft’s analytics.', 'Looker Studio||Google’s dashboards.',
+    'Airtable|r:airtable|Tables and records.', 'Tableau||Dashboards and analytics.', 'Power BI||Microsoft’s analytics.', 'Looker Studio||Google’s dashboards.',
     'Snowflake||Data warehouse.', 'BigQuery||Google’s data warehouse.', 'Databricks||Data and analytics platform.', 'MongoDB Atlas||Cloud database.',
     'PostgreSQL||Open-source database.', 'MySQL||Open-source database.', 'Metabase||Open-source dashboards.', 'Mixpanel||Product analytics.',
     'Amplitude|r:amplitude|Product analytics.', 'Segment||Customer data.',
   ]},
   { id:'cloud', t:'Cloud &amp; hosting', q:'cloud', apps:[
-    'Amazon Web Services||Cloud computing.', 'Google Cloud||Cloud computing.', 'Microsoft Azure||Cloud computing.', 'Cloudflare|r:cloudflare|Network, security and hosting.',
+    'Amazon Web Services||Cloud computing.', 'Google Cloud||Cloud computing.', 'Microsoft Azure||Cloud computing.', 'Cloudflare|r:cloudflare|Security and hosting.',
     'DigitalOcean||Cloud servers.', 'Heroku||Run apps in the cloud.', 'Render||Hosting for apps and sites.', 'Fly.io||Run apps near users.',
     'Linode||Cloud servers.', 'Hetzner||Servers in Europe.', 'Oracle Cloud||Cloud computing.',
   ]},

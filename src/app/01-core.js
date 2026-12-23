@@ -582,8 +582,11 @@ function _num(v){
 let _SPEECH = { listen: false, speak: false };
 /* Whether this deployment can score search passages by meaning (79-meaning.js). */
 let _MEANING = false;
-/* Which connections this deployment offers (publicConfig.connect, Build 26 A009). */
-let _CONN_OFFER = [];
+/* Which connections this deployment offers (publicConfig.connect, 09c), and whether the services of
+   the long list can be connected too (connectListed, 12b). */
+let _CONN_OFFER = [], _CONN_LISTED = false;
+/* And which of AMV's own two ways in work here: 'mail' (a mailbox, with an app password), 'bank'. */
+let _CONN_OWN = [];
 /* Custom is offered only when the server can sell it (publicConfig.customPlan). */
 let _CUSTOM_SOLD = false;
 function _yearlyAvailable(plan){
@@ -665,7 +668,8 @@ async function _loadPublicConfigOnce(){
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
     _MEANING = d.meaning === true;
-    _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : [];
+    _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : []; _CONN_LISTED = d.connectListed === true;
+    _CONN_OWN = Array.isArray(d.connectOwn) ? d.connectOwn.slice(0, 8).map(String) : [];
     _CUSTOM_SOLD = d.customPlan === true;
     try{ if(S.tab==='integrations') _paintIntegrations(); }catch(e){}
 
@@ -1598,7 +1602,7 @@ const AMV_API = {
   },
   async remoteList(){ return this._wrote('/v1/remote/list', {}, 'The list of connected apps could not be read.'); },
   async remoteStart(app, redirect){ return this._wrote('/v1/remote/start', { app, redirect }, 'That connection could not be started.'); },
-  async remoteFinish(code, state){ return this._wrote('/v1/remote/finish', { code, state }, 'That connection could not be completed.'); },
+  async remoteFinish(code, state, iss){ return this._wrote('/v1/remote/finish', { code, state, iss: iss || '' }, 'That connection could not be completed.'); },
   async remoteRemove(app){ return this._wrote('/v1/remote/remove', { app }, 'That could not be disconnected.'); },
   async remoteTools(app){ return this._wrote('/v1/remote/tools', { app }, 'That app\u2019s tools could not be listed.'); },
   async remoteCall(app, tool, args){ return this._wrote('/v1/remote/call', { app, tool, args: args || {} }, 'That app did not complete the action.'); },
@@ -1785,7 +1789,7 @@ const AMV_API = {
   async coverage(){ const r=await this._fetch('/v1/coverage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load coverage.')); return d; },
   async telegramStatus(){ const r=await this._fetch('/v1/telegram/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
   async telegramConnect(b){ const r=await this._fetch('/v1/telegram/connect',{method:'POST',body:JSON.stringify(b)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
-  async telegramDisconnect(){ const r=await this._fetch('/v1/telegram/disconnect',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
+  async telegramDisconnect(){ return this._wrote('/v1/telegram/disconnect', {}, 'Telegram could not be disconnected.'); },
   async telegramSend(text){ const r=await this._fetch('/v1/telegram/send',{method:'POST',body:JSON.stringify({text})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
   /* GLOBAL JOB BOARDS. The apply call is the one that was missing entirely:
      the job hunt has always described an email application as something AMV
@@ -1801,7 +1805,7 @@ const AMV_API = {
   async mailProviders(){ const r=await this._fetch('/v1/mail/providers',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load providers.')); return d; },
   async mailStatus(){ const r=await this._fetch('/v1/mail/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
   async mailConnect(body){ const r=await this._fetch('/v1/mail/connect',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
-  async mailDisconnect(){ const r=await this._fetch('/v1/mail/disconnect',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
+  async mailDisconnect(){ return this._wrote('/v1/mail/disconnect', {}, 'The mailbox could not be disconnected.'); },
   async mailInbox(limit){ const r=await this._fetch('/v1/mail/inbox',{method:'POST',body:JSON.stringify({limit:limit||20})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read the mailbox.')),{code:d.code}); return d; },
   async mailMessage(uid){ const r=await this._fetch('/v1/mail/message',{method:'POST',body:JSON.stringify({uid})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read that message.')),{code:d.code}); return d; },
   async mailSend(body){ const r=await this._fetch('/v1/mail/send',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },

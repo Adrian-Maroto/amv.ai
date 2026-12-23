@@ -1,6 +1,6 @@
 /* SHOW MORE ADDS (Dec 22).
 
-   Crew's jobs, All jobs, Tasks and the search of every country's services each
+   Crew's jobs, All jobs and Tasks (and a search Connections had then) each
    drew every row again on every press - the old ones with the new. Three thousand
    rows in, a press took a second on a fast machine, and longer on a phone. The
    button that had just been pressed went with them, so somebody using a keyboard
@@ -93,21 +93,6 @@ section('Tasks');
   const asked = await page.evaluate(() => ({ tab: S.tab, box: ($('mta') || {}).value }));
   ok(asked.tab === 'chat' && asked.box === 'zzqx plumbing', 'coming back to a search with no match, Ask in chat still asks', asked);
   await page.evaluate(() => { _tkQ = ''; $('mta').value = ''; });
-}
-
-section('Services in every country');
-{
-  await page.evaluate(() => setTab('integrations')); await page.waitForTimeout(1500);
-  await page.evaluate(() => cdirAll('bank', true));
-  await page.waitForSelector('#cdir-cc-more', { timeout: 30000 });
-  const left = (t) => +String(t).replace(/\D/g, ''), said = left(await page.textContent('#cdir-cc-more'));
-  const r = await press('#cdir-cc .int-list', '#cdir-cc-more');
-  holds('a search for a bank', r, 60);
-  await page.waitForFunction((n) => +document.querySelector('#cdir-cc-more').textContent.replace(/\D/g, '') === n - 60, said, { timeout: 3000 }).catch(() => {});
-  ok(left(await page.textContent('#cdir-cc-more')) === said - 60, 'and the button counts down', { said, now: await page.textContent('#cdir-cc-more') });
-  /* Two quick presses are one: the second sixty is still on its way. */
-  const n = await page.evaluate(async () => { const b = document.querySelector('#cdir-cc-more'); b.click(); b.click(); await new Promise(r => setTimeout(r, 1200)); const ids = [...document.querySelectorAll('#cdir-cc .int-list > *')].map(e => e.textContent.trim()); return { n: ids.length, twice: ids.length - new Set(ids).size }; });
-  ok(n.n === 180 && n.twice === 0, 'pressed twice at once, it adds once', n);
 }
 
 section('What AMV remembers');

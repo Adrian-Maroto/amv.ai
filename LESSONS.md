@@ -17613,3 +17613,29 @@ wrote last won, and a run failed now and then for no reason anybody could see.
 **Rule:** a suite writes what it reads, under a name of its own (`ten-machines-run-every-suite-once` checks
 it). And a runner says how a suite ended - killed, or silent - because "failed" with nothing under it sends
 the next person looking in the wrong place.
+
+## 779 (Dec 23) - a gate that waits for a step nobody takes hides everything behind it
+
+"It says no connections are offered here yet. I don't know why." Nine providers had their keys set and forty
+services were answering. Each also had to be tried by hand and have its name written into a setting, nobody
+had done it, and the page said - truthfully - that there was nothing. The rule was written to protect people
+and protected them from the whole feature; every suite passed, because each named its connections itself.
+**Rule:** a gate that opens by hand needs a day it is looked at, or something that opens it by itself. And a
+suite asks what a fresh deployment shows, not only what a prepared one does.
+
+## 780 (Dec 23) - what a measure finds is not yet what people should be shown
+
+The public register, kept to companies whose sites people really visit, gave 1,288 services: among the first
+fifty stood robots that trade with real money, other assistants, image makers and a seller of followers. All
+of them connected, all of them popular. A list is a recommendation, and no number says whether AMV should
+make it.
+**Rule:** a measure says what is possible and in which order; who is on a list that people press is read by
+somebody, one line each, with the kinds that never go on it written at the top.
+
+## 781 (Dec 23) - a busy mark needs an end of its own
+
+Connect marks its button "Opening..." and refuses a second press until the page has gone to the service. When
+the page never opened - stopped by the person, refused by the network - nothing took the mark back, and no
+service could be connected until a reload. The happy path left the page, so nobody saw it.
+**Rule:** whatever is locked until "we have left" is let go after a time as well, and one thing being busy does
+not lock the next.

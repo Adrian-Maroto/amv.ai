@@ -68,8 +68,7 @@ outbound.on(/slack\.com\/api\/oauth\.v2\.access/, async () => { await new Promis
 outbound.on(/slack\.com\/api\//, () => ({ ok: true }));
 const env = makeEnv({ APP_URL: SITE, ALLOWED_ORIGIN: SITE, CONNECT_KEY: 'k'.repeat(40),
   SLACK_CLIENT_ID: 'slack-client', SLACK_CLIENT_SECRET: 'slack-secret',
-  /* Slack tested on this deployment, so Connections offers it (Build 26 audit A009). */
-  CONNECT_VERIFIED: 'slack' });
+  /* Slack tested on this deployment, so Connections offers it (Build 26 audit A009). */ });
 
 const browser = await chromium.launch(LAUNCH);
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -145,19 +144,13 @@ await context.route('https://slack.com/**', (route) => {
 section('Connect, from the Connections page, goes to the provider');
 {
   await page.evaluate(() => setTab('integrations'));
-  await until('the Slack row', () => page.evaluate(() =>
-    [...document.querySelectorAll('.int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('[data-int-conn]'))));
-  await page.evaluate(() => {
-    const card = [...document.querySelectorAll('.int-card')].find(c => /Slack/.test(c.textContent) && c.querySelector('[data-int-conn]'));
-    card.querySelector('[data-int-conn]').click();
-  });
-  await until('the choice of what Slack may do', () => page.evaluate(() => !!document.getElementById('conn-go')));
+  await until('the Slack box', () => page.evaluate(() => !!document.querySelector('#int-catalog [data-conn="slack"] .cnl-go')));
   /* Waited for in order - the request to Slack, then the page back on AMV,
      booted. Waiting on "an AMV address" alone is already true before the
      press, which on a loaded machine let the checks below run on a page that
      was halfway out of the door. */
   const toSlack = page.waitForRequest(r => r.url().startsWith('https://slack.com/'), { timeout: 30000 });
-  await page.click('#conn-go');
+  await page.click('#int-catalog [data-conn="slack"] .cnl-go');
   const req = await toSlack.catch(() => null);
   const sent = req ? (new URL(req.url()).searchParams.get('state') || '') : '';
   ok(/^c_/.test(sent), 'the browser went to Slack carrying the state the server issued', sent);
@@ -188,19 +181,19 @@ section('Back from the provider: connected, with no second sign-in');
   ok(!/expired|sign in again|could not be reached|did not complete/i.test(r.toasts), 'and nothing on screen says the session was lost', r.toasts);
   ok(r.tab === 'integrations', 'the page lands back on Connections, where Connect was pressed', r.tab);
   ok(!r.pending && r.search === '', 'the code is spent and out of the address bar', r);
-  /* Listed where it is managed, and not offered again (Build 26 audit A012). */
+  /* Listed where it is managed, and its box says so instead of offering it again. */
   const shown = await page.evaluate(() => ({ managed: /Slack/.test((document.getElementById('conn-body') || {}).textContent || ''),
-    offered: [...document.querySelectorAll('#int-catalog .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('[data-int-conn]')) }));
-  ok(shown.managed && !shown.offered, 'Slack is listed in Connected accounts on Connections, and not offered again', shown);
+    box: !!document.querySelector('#int-catalog [data-conn="slack"] .cnl-on'), offered: !!document.querySelector('#int-catalog [data-conn="slack"] .cnl-go') }));
+  ok(shown.managed && shown.box && !shown.offered, 'Slack is listed in Connected accounts on Connections, and its box says Connected', shown);
 }
 
 section('Settings says it too');
 {
   await page.evaluate(() => { S.settingsPane = 'integrations'; setTab('settings'); });
   await until('Settings to show Slack', () => page.evaluate(() =>
-    [...document.querySelectorAll('.set-conn .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('.int-ok'))), 10000).catch(() => {});
+    [...document.querySelectorAll('.set-conn .conn-row')].some(c => /Slack/.test(c.textContent) && !c.classList.contains('broken'))), 10000).catch(() => {});
   const r = await page.evaluate(() => ({
-    slack: [...document.querySelectorAll('.set-conn .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('.int-ok')),
+    slack: [...document.querySelectorAll('.set-conn .conn-row')].some(c => /Slack/.test(c.textContent) && !c.classList.contains('broken')),
     text: (document.querySelector('.set-conn') || {}).textContent || '',
   }));
   ok(r.slack, 'Settings → Connectors lists Slack as connected', r.text.slice(0, 200));
@@ -240,11 +233,9 @@ const signInOn = async (pg) => {
       return { open: !!v('auth-bg'), error: v('auth-err') ? v('auth-err').textContent : '', email: v('a-email') ? v('a-email').value : null, typedPassword: v('a-pass') ? v('a-pass').value.length : null,
                button: v('auth-submit') ? v('auth-submit').textContent + (v('auth-submit').disabled ? ' (busy)' : '') : null, user: !!S.user, token: !!AMV_API.token }; }).catch(x => String(x)))); });
 };
-/* Connected shows as a ticked row in Settings, and on Connections as a row of
-   Connected accounts (Build 26 audit A012). */
+/* The same row of Connected accounts on Connections and in Settings (Build 26 audit A012). */
 const slackShown = (pg, scope) => pg.evaluate((sc) =>
-  [...document.querySelectorAll(sc + ' .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('.int-ok'))
-  || [...document.querySelectorAll(sc + ' #conn-body .conn-row')].some(c => /Slack/.test(c.textContent) && !c.classList.contains('broken')), scope);
+  [...document.querySelectorAll(sc + ' .conn-row')].some(c => /Slack/.test(c.textContent) && !c.classList.contains('broken')), scope);
 
 section('Signed in on another device, the connection is already there');
 {
@@ -310,6 +301,7 @@ section('Connect pressed after the sign-in ended mid-visit asks, then carries on
 {
   /* Ended while the page was open: no reload, so nothing has asked yet. */
   await device2.clearCookies();
+  const wentTo = []; await device2.route('https://slack.com/**', r => { wentTo.push(r.request().url()); return r.fulfill({ status: 204, body: '' }); });
   await page2.evaluate(() => { AMV_API.token = 'an.expired.token'; AMV_API.refreshTok = ''; _connTried = ''; _connState = { state: 'idle', data: null, err: '' }; });
   await page2.evaluate(() => { connAddWhenReady('slack'); });
   const asked = await until('the sign-in sheet', () => page2.evaluate(() => !!document.getElementById('auth-bg')), 15000).catch(() => false);
@@ -319,12 +311,11 @@ section('Connect pressed after the sign-in ended mid-visit asks, then carries on
   await signInOn(page2);
   /* 30s, not 15: a sign-in then a connection lookup, and under the parallel
      runner this missed 15s twice in a day while passing every time alone. */
-  const picker = await until('the Connect choice', () => page2.evaluate(() => !!document.getElementById('conn-go')), 30000).catch(() => false);
-  ok(picker, 'after signing in, the Connect it interrupted opens by itself', picker || await page2.evaluate(() => ({
+  const went = await until('Slack', () => wentTo.length > 0, 30000).catch(() => false);
+  ok(went && /[?&]state=c_/.test(wentTo[0]), 'after signing in, the Connect it interrupted goes on to Slack by itself', went ? wentTo : await page2.evaluate(() => ({
     toasts: [...document.querySelectorAll('.toast')].map(t => t.textContent),
     conn: { state: _connState.state, code: _connState.code, err: _connState.err, has: !!_connState.data },
     token: !!AMV_API.token, sheet: !!document.getElementById('auth-bg') })));
-  await page2.evaluate(() => { const c = document.getElementById('conn-cancel'); if (c) c.click(); });
 }
 
 section('Settings → Connectors opened first, before Connections, still shows it');

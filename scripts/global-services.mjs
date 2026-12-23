@@ -202,22 +202,15 @@ export function buildGlobalServices(root) {
      news websites and agencies, so the papers and broadcasters read across
      borders were missing from it, and a country only had them where its own
      visit data happened to add them. These are measured, not picked: */
-  let worldHosts = [];
   if (topics.news) {
     const world = worldNews(root);
-    worldHosts = world.map(r => r[2]);
     const have = new Set(topics.news.map(r => r[2]));
     for (const r of world) if (!nameOf.has(r[2])) nameOf.set(r[2], r[1]);
     topics.news = world.filter(r => !have.has(r[2])).concat(topics.news);
   }
-  /* The visits that order each country's view: one character per host
-     shown (its bucket there, 0 for not measured), only for hosts that are
-     the service's own and measured somewhere. */
   /* ONE TABLE, POINTED INTO. A service in two topics is written once:
      `entries` holds [id, name, site] and each topic is a list of positions
-     in it. Visits are one character per entry, in the same order - 0 where
-     the report does not measure the site or it is not the service's own -
-     worldwide here and per country in global-reach/<CC>.json. */
+     in it. */
   const entries = [], pos = new Map();
   const ids = {};
   for (const [t, rows] of Object.entries(topics)) ids[t] = rows.map(r => {
@@ -225,9 +218,6 @@ export function buildGlobalServices(root) {
     return pos.get(r[2]);
   });
   const pick = (codes) => entries.map(r => (trusted(r[2]) && codes[at.get(r[2])]) || '0').join('');
-  const reach = R ? { month: R.month, g: pick(R.g) } : null;
-  /* Each country's codes in a file of its own (global-reach/<CC>.json,
-     a few KB), so a visitor fetches their own country's and no other. */
   /* EVERY SERVICE CREW NAMES THERE (Nov 23, the owner: "backed up by Crew
      jobs as well - you might need something for Crew, some integration, and
      I want it to also be in Integrations"). data/crew-services/<CC>.json
@@ -266,8 +256,5 @@ export function buildGlobalServices(root) {
     if (!/^[A-Z]{2}$/.test(cc)) continue;
     countries[cc] = JSON.stringify({ month: R ? R.month : '', codes: R && R.c && R.c[cc] ? pick(R.c[cc]) : '', crew: crew[cc] || [] });
   }
-  /* Which of the news entries are the international outlets (worldNews), so
-     the page can lead with them and not with a blogging platform. */
-  const worldPos = worldHosts.map(h => pos.get(h)).filter(i => Number.isInteger(i));
-  return { services: JSON.stringify({ source: 'Wikidata (data/global); ordered by Chrome UX Report visits, then Wikipedia sitelinks', generated, entries, topics: ids, reach, worldNews: worldPos }), countries, topics };
+  return { services: JSON.stringify({ source: 'Wikidata (data/global); ordered by Chrome UX Report visits, then Wikipedia sitelinks', generated, entries, topics: ids }), countries, topics };
 }

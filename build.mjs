@@ -21,7 +21,7 @@ import { pathToFileURL } from 'url';
 import { assetLinks } from './apps/android/assetlinks.mjs';
 import { renderCapabilities } from './tools/capabilities-doc.mjs';
 import { buildGlobalServices } from './scripts/global-services.mjs';
-import { buildServiceFind } from './scripts/service-find.mjs';
+import { buildConnections } from './scripts/connections.mjs';
 import vm from 'vm';
 
 const args = process.argv.slice(2);
@@ -61,6 +61,11 @@ function workerFromSource() {
   return files.map(f => readFileSync(`${WORKER_SRC_DIR}/${f}`, 'utf8')).join('');
 }
 function assembleWorker() {
+  /* What can be connected, in the order the world uses it (scripts/connections.mjs): the server's list of
+     addresses is one of its sources, the page's list a file of its own. Written only when it changed. */
+  { const c = buildConnections('.'), at = WORKER_SRC_DIR + '/12c-connector-list.js';
+    if (!existsSync(at) || readFileSync(at, 'utf8') !== c.worker) writeFileSync(at, c.worker);
+    writeFileSync('connections.json', c.page); }
   const full = workerFromSource();
   const prior = existsSync(WORKER_OUT) ? readFileSync(WORKER_OUT, 'utf8') : '';
   const sha = (t) => createHash('sha256').update(Buffer.from(t, 'utf8')).digest('hex');
@@ -99,8 +104,6 @@ function assembleWorker() {
    provenance than a package registry, not worse. A suite checks the served
    copy is byte-identical to the file the bridge tests drive, because a
    shipped copy that has drifted from the tested one is worse than no copy. */
-let GLOBAL_REACH = {};
-let SERVICE_FIND = {};
 const BRIDGE_SRC = 'bridge/amv-bridge.mjs';
 const BRIDGE_OUT = 'amv-bridge.mjs';
 function emitBridge() {
@@ -110,7 +113,7 @@ function emitBridge() {
   writeFileSync('cloud/amv-bridge.mjs', readFileSync(BRIDGE_SRC));
   /* The worldwide services under each Integrations topic, packed from
      data/global (scripts/global-services.mjs says what is left out and why). */
-  { const g = buildGlobalServices('.'); writeFileSync('global-services.json', g.services); GLOBAL_REACH = g.countries; }
+  writeFileSync('global-services.json', buildGlobalServices('.').services);
   /* WHICH COUNTRY NAMES A SERVICE (Nov 25). Crew and chat recognise a service
      named in what somebody says wherever it is from - a UK bank asked for
      from Spain - without fetching every country's file: this maps each
@@ -137,11 +140,6 @@ function emitBridge() {
     const out = {}; for (const k of Object.keys(names).sort()) out[k] = names[k].join(',');
     writeFileSync('service-names.json', JSON.stringify({ about: 'Service name -> the countries whose catalogue lists it (most visited only). Built by build.mjs from data/countries.', names: out }));
   }
-  /* The search index of every country's services (scripts/service-find.mjs,
-     Build 19 audit B19-P-02): a search reads a few small files instead of all
-     104 country files. Built after the country catalogue's source, whose
-     _ccClean decides what each country lists. */
-  SERVICE_FIND = buildServiceFind('.');
   /* The readable list of what AMV can do, from the checked one. */
   writeFileSync('docs/CAPABILITIES.md', renderCapabilities(JSON.parse(readFileSync('docs/capabilities.json', 'utf8')), (f) => readFileSync(f, 'utf8')));
   /* The command-line tool, downloaded from Settings -> API keys - the page
@@ -215,10 +213,6 @@ function emitSandbox() {
   writeFileSync('settings-panes.js', readFileSync('src/settings/settings-panes.js'));
   /* Shopping in AMV's browser (docs/BUYING.md), fetched when the browser runs. */
   writeFileSync('shopping.js', readFileSync('src/shopping/shopping.js'));
-  /* How much each app on Integrations is used, worldwide and per country
-     (scripts/app-reach.mjs, Chrome UX Report): fetched with the Integrations
-     screen, which orders each topic by it. */
-  writeFileSync('app-reach.json', readFileSync('data/app-reach.json'));
   writeFileSync('admin.js', readFileSync('src/admin/admin.js'));
   /* Company sign-in settings, fetched when a team's owner opens the team page. */
   writeFileSync('team-sso.js', readFileSync('src/team/team-sso.js'));
@@ -1354,7 +1348,7 @@ const PUBLISH = [
   'geo-countries.json',    // country outlines, fetched only when somebody presses Use my location
   'settings-panes.js',     // what each Settings pane draws, fetched when Settings opens
   'shopping.js',           // shopping in AMV's browser, fetched when the browser runs
-  'app-reach.json',        // how much each app is used, per country - fetched with Integrations
+  'connections.json',      // what can be connected, most used in the world first (scripts/connections.mjs) - fetched with Connections
   'global-services.json',  // the services used worldwide, per Integrations topic - fetched with Integrations
   'service-names.json',    // which country lists a service, for recognising one named from anywhere - fetched on the first lookup
   'admin.js',              // the owner console, fetched when the owner opens it
@@ -1477,15 +1471,6 @@ function emitPublishDir() {
   for (const f of ccFiles) writeFileSync(`${pubCC}/${f}`, readFileSync(`data/countries/${f}`));
   for (const f of readdirSync(pubCC)) if (!ccFiles.includes(f)) { unlinkSync(`${pubCC}/${f}`); console.warn(`  - removed ${pubCC}/${f} (no longer built)`); }
 
-  /* Visits per country to the worldwide services (scripts/global-services.mjs):
-     one small file per country, fetched with Integrations for the visitor's
-     own. Kept in step like the country files. */
-  const pubGR = `${PUBLISH_DIR}/global-reach`;
-  if (!existsSync(pubGR)) mkdirSync(pubGR, { recursive: true });
-  const grFiles = Object.keys(GLOBAL_REACH).map(cc => cc + '.json');
-  for (const cc of Object.keys(GLOBAL_REACH)) writeFileSync(`${pubGR}/${cc}.json`, GLOBAL_REACH[cc]);
-  for (const f of readdirSync(pubGR)) if (!grFiles.includes(f)) { unlinkSync(`${pubGR}/${f}`); console.warn(`  - removed ${pubGR}/${f} (no longer built)`); }
-
   /* KaTeX (katex/): the maths renderer, fetched only when an answer holds a
      formula (_mathRender, 05-ui-blocks.js). Copied from the pinned package -
      the script, its stylesheet and the woff2 fonts every current browser
@@ -1512,13 +1497,6 @@ function emitPublishDir() {
   for (const f of ftFiles) writeFileSync(`${pubFT}/${f}`, readFileSync(`src/fonts/${f}`));
   for (const f of readdirSync(pubFT)) if (!ftFiles.includes(f)) { unlinkSync(`${pubFT}/${f}`); console.warn(`  - removed ${pubFT}/${f} (no longer built)`); }
 
-  /* The search index (service-find/), kept in step the same way. */
-  const pubSF = `${PUBLISH_DIR}/service-find`;
-  if (!existsSync(pubSF)) mkdirSync(pubSF, { recursive: true });
-  const sfFiles = Object.keys(SERVICE_FIND);
-  for (const f of sfFiles) writeFileSync(`${pubSF}/${f}`, SERVICE_FIND[f]);
-  for (const f of readdirSync(pubSF)) if (!sfFiles.includes(f)) { unlinkSync(`${pubSF}/${f}`); console.warn(`  - removed ${pubSF}/${f} (no longer built)`); }
-
   /* The language packs: the one directory the build owns inside public/, kept
      exactly in step with i18n/ - a pack that is no longer built leaves. */
   const pubI18n = `${PUBLISH_DIR}/${I18N_DIR}`;
@@ -1533,7 +1511,7 @@ function emitPublishDir() {
      delete a tree is a build one typo away from deleting the wrong one. */
   const keep = new Set(PUBLISH.concat(appKept));
   for (const name of readdirSync(PUBLISH_DIR)) {
-    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach' || name === 'service-find' || name === 'katex' || name === 'fonts') continue;
+    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'katex' || name === 'fonts') continue;
     const path = `${PUBLISH_DIR}/${name}`;
     if (statSync(path).isDirectory()) {
       console.warn(`  ! ${path} is a directory this build did not create - leaving it alone`);

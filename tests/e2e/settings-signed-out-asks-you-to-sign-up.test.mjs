@@ -1,169 +1,77 @@
-/* SIGNED OUT, IN FRONT OF TWELVE CONNECT BUTTONS.
+/* SIGNED OUT, A CONNECTION NEEDS AN ACCOUNT FIRST, AND SAYS SO.
 
-   The Connections TAB is gated: a signed-out visitor pressing it in the
-   sidebar gets the sign-up sheet and "Create a free account to use
-   Connections". The SAME catalogue reached through Settings had no gate,
-   because the gate lives in the tab router and Settings does not go through
-   it.
+   Settings used to draw twelve Connect buttons to somebody signed out, nothing on
+   the screen saying an account was needed, and pressing one produced a message
+   written for the operator - "Slack isn't connected yet. It needs its API key added
+   by the operator in Settings first." True, unactionable, and silent about the one
+   thing the person reading it could do.
 
-   Measured before the fix, signed out: twelve Connect buttons, every one of
-   them enabled, nothing on the screen saying an account was needed, and
-   pressing one produced a message written for the operator - "Slack isn't
-   connected yet. It needs its API key added by the operator in Settings
-   first." True, unactionable, and silent about the one thing the person
-   reading it could actually do.
-
-   Two things are checked here, because either alone leaves the fault: that
-   the press now leads to sign-up, and that the screen says so BEFORE the
-   press. */
+   Two things are checked, because either alone leaves the fault: that Settings says
+   it before anything is pressed, with the way to do it; and that every way of
+   connecting, whatever door it is reached through, asks for the account first and
+   opens nothing of its own - a mailbox password must never be asked of somebody it
+   cannot be kept for. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'settings' });
 const { page, errors } = app;
-/* What a deployment with every connection tested offers (Build 26 audit A009). */
-await offerOnPage(page, '*');
-
-/* Genuinely signed out, and re-rendered afterwards - the catalogue reads
-   S.user while it builds, so clearing it without re-rendering would leave the
-   signed-in markup on screen and every assertion below would be about the
-   wrong page. */
-const openCatalogue = () => page.evaluate(async () => {
-  S.user = null;
-  try { localStorage.removeItem('amv_user'); } catch (e) {}
-  try { updateSbUser(); } catch (e) {}
-  S.settingsPane = 'integrations';
-  renderSetPane();
-  await new Promise(r => setTimeout(r, 400));
+await offerOnPage(page, '*', true);
+/* Genuinely signed out, and drawn again afterwards - the pane reads S.user while it builds. */
+const openPane = () => page.evaluate(async () => {
+  S.user = null; try { localStorage.removeItem('amv_user'); } catch (e) {} try { updateSbUser(); } catch (e) {}
+  S.settingsPane = 'integrations'; renderSetPane(); await new Promise(r => setTimeout(r, 400));
 });
 
-section('It says an account is needed before anything is pressed');
+section('Settings says an account is needed before anything is pressed');
 {
-  await openCatalogue();
+  await openPane();
   const v = await page.evaluate(() => {
-    const g = document.querySelector('.int-guest');
-    const cs = g && getComputedStyle(g);
-    const btn = g && g.querySelector('[data-auth="signup"]');
-    return {
-      present: !!g,
-      text: g ? g.textContent : '',
-      /* The class shipped with a rule, which is the failure mode a whole gate
-         stage and two CSS layers in this repo exist for. */
-      styled: !!(cs && cs.padding !== '0px' && cs.borderStyle !== 'none'),
-      btnText: btn ? btn.textContent.trim() : null,
-      btnTall: btn ? !__under(btn.getBoundingClientRect().height, 40) : false,
-      /* And it is above the rows, not after twelve of them. */
-      beforeRows: !!(g && document.querySelector('.int-card')
-        && (g.compareDocumentPosition(document.querySelector('.int-card')) & Node.DOCUMENT_POSITION_FOLLOWING)),
-    };
+    const p = document.getElementById('set-pane') || document.querySelector('.settings-content'), b = p.querySelector('[data-auth="signup"]');
+    return { text: p.innerText.replace(/\s+/g, ' '), btn: b ? b.textContent.trim() : null, tall: b ? !__under(b.getBoundingClientRect().height, 40) : false, rows: p.querySelectorAll('.conn-row, .cnl-row').length };
   });
-  ok(v.present, 'a signed-out visitor is told, on the screen', v.present);
-  ok(/free account/i.test(v.text), 'in the same words the rest of the product uses', v.text.slice(0, 60));
-  ok(v.styled, 'and the panel has a rule, rather than rendering as loose text');
-  ok(v.btnText === 'Create a free account', 'with the action in it', v.btnText);
-  ok(v.btnTall, 'big enough to hit on a phone');
-  ok(v.beforeRows, 'above the rows, not after twelve of them');
+  ok(/Create a free account to connect your mail, calendar, files and the apps you use\./.test(v.text), 'it says what an account is needed for', v.text.slice(0, 160));
+  ok(v.btn === 'Create a free account' && v.tall, 'with the way to do it, big enough to press', v);
+  ok(!/Nothing is connected yet/.test(v.text) && v.rows === 0, 'and does not talk about connections somebody without an account cannot have', v.text.slice(0, 160));
+  await page.click('[data-auth="signup"]:visible'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !!document.querySelector('#auth-bg #a-pass')), 'pressing it opens signing up');
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} });
 }
 
-section('And the rows are still readable, because that is a fair question');
+section('Every way of connecting asks for the account first, and opens nothing of its own');
 {
-  /* Deliberately NOT disabled. What an integration does is worth knowing
-     before signing up - the same reasoning that keeps Crew browsable to a
-     signed-out visitor. The gate is on the press, not on the reading. */
-  const v = await page.evaluate(() => {
-    const btns = [...document.querySelectorAll('[data-int-conn]')];
-    return {
-      rows: document.querySelectorAll('.int-card').length,
-      names: [...document.querySelectorAll('.int-name')].slice(0, 3).map(n => n.textContent),
-      descs: [...document.querySelectorAll('.int-desc')].filter(d => d.textContent.trim().length > 10).length,
-      enabled: btns.filter(b => !b.disabled).length,
-    };
-  });
-  ok(v.rows >= 10, 'the catalogue still renders every row', v.rows);
-  ok(v.descs >= 10, 'each still says what it does', v.descs);
-  ok(v.names.length === 3, 'and is named', v.names);
-}
-
-section('Pressing Connect leads to sign-up, not to an operator instruction');
-{
-  const r = await page.evaluate(async () => {
-    window.__opened = null;
-    const realOpen = window.openAuth;
-    /* The reason travels into the sign-up sheet now (Dec 19), not a notice
-       floating over it. */
-    window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
-    /* A row that really connects. Slack used to be the example, and it is
-       Notify me now - its Connect only ever said the sign-in was unfinished. */
-    const b = document.querySelector('[data-int-conn="github"]');
-    b.click();
-    await new Promise(r => setTimeout(r, 400));
-    const toast = window.__why;
-    window.openAuth = realOpen;
-    return { opened: window.__opened, toast };
-  });
-  ok(r.opened === 'signup', 'the sign-up sheet is what opens', r.opened);
-  ok(/Create a free account to connect/i.test(r.toast),
-     'and the message names the thing they were trying to connect', r.toast.slice(0, 90));
-  ok(/GitHub/.test(r.toast), 'by the name on the row', r.toast.slice(0, 90));
-  ok(!/operator/i.test(r.toast),
-     'rather than telling them about an API key they cannot set', r.toast.slice(0, 120));
-}
-
-section('Every connect path, not just the OAuth ones');
-{
-  /* Mail and Telegram open their own connect sheets and are branched on BEFORE
-     connectIntegration, so a gate placed after those branches would have let
-     both through - somebody with no account attaching a mailbox password. */
-  /* Connections has no mailbox or Telegram row any more (Build 26 audit A005,
-     A007), but their connect paths still exist behind other doors - so they
-     are called directly, and the rows that are on the page are pressed. */
-  for (const [id, label] of [['mail', 'mailbox'], ['telegram', 'Telegram'], ['google', 'Google'], ['rmcp', 'Notion']]) {
-    const r = await page.evaluate(async (which) => {
-      window.__opened = null;
-      const realOpen = window.openAuth;
-      /* The reason travels into the sign-up sheet now (Dec 19), not a notice
-       floating over it. */
-    window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
-      const before = document.querySelectorAll('.ov, .ovr-card, #ovr > *').length;
-      const b = document.querySelector('[data-int-conn="' + which + '"]');
-      const direct = which === 'mail' || which === 'telegram';
-      if (direct) _intConnect(which, ''); else if (b) b.click();
-      await new Promise(r => setTimeout(r, 350));
-      const after = document.querySelectorAll('.ov, .ovr-card, #ovr > *').length;
-      window.openAuth = realOpen;
-      return { found: direct || !!b, opened: window.__opened, sheetGrew: after > before };
-    }, id);
-    ok(r.found, `the ${label} row is there to press`, r.found);
-    ok(r.opened === 'signup', `pressing ${label} asks for an account`, r.opened);
-    ok(!r.sheetGrew, `and its own connect sheet did NOT open`, r.sheetGrew);
+  await page.evaluate(async () => { await _lazyLoad('integrations-view.js', () => window._intViewHere === true); await _clLoad(); });
+  const listed = await page.evaluate(() => _clRows().find(r => r.listed).id);
+  for (const [id, label, how] of [['github', 'GitHub'], ['gmail', 'Gmail'], ['r:notion', 'Notion'], ['mail:yahoo', 'Yahoo Mail'], ['bank', 'Your bank'], [listed, ''], ['mail', 'mailbox', 'door'], ['telegram', 'Telegram', 'door']]) {
+    const r = await page.evaluate(async ([which, door]) => {
+      let opened = null, why = ''; const real = window.openAuth; window.openAuth = (m, w) => { opened = m; why = w || ''; };
+      const before = document.querySelectorAll('#ovr > *').length, name = door ? '' : _clById(which).name;
+      if (door) _intConnect(which, ''); else await Promise.race([connGo(which), new Promise(x => setTimeout(x, 400))]);
+      await new Promise(x => setTimeout(x, 200)); const after = document.querySelectorAll('#ovr > *').length; window.openAuth = real;
+      return { opened, why, name, grew: after > before };
+    }, [id, how === 'door']);
+    const name = label || r.name;
+    ok(r.opened === 'signup' && !r.grew, name + ': the sign-up sheet is what opens, and nothing else', r);
+    ok(/Create a free account to connect/.test(r.why) && (how === 'door' || r.why.includes(r.name)) && !/operator|API key/i.test(r.why), name + ': it says what the account is for, by name', r.why);
   }
 }
 
 section('Signed in, none of this is in the way');
 {
   const v = await page.evaluate(async () => {
-    S.user = { name: 'Owner', email: 'owner@amv.test', ini: 'O', provider: 'email' };
-    try { updateSbUser(); } catch (e) {}
-    renderSetPane();
-    await new Promise(r => setTimeout(r, 400));
-    window.__opened = null;
-    const realOpen = window.openAuth;
-    /* The reason travels into the sign-up sheet now (Dec 19), not a notice
-       floating over it. */
-    window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
-    const b = document.querySelector('[data-int-conn="slack"]');
-    if (b) b.click();
-    await new Promise(r => setTimeout(r, 300));
-    window.openAuth = realOpen;
-    return { banner: !!document.querySelector('.int-guest'), opened: window.__opened };
+    S.user = { name: 'Owner', email: 'owner@amv.test', ini: 'O', provider: 'email' }; try { updateSbUser(); } catch (e) {}
+    renderSetPane(); await new Promise(r => setTimeout(r, 400));
+    let opened = null; const real = window.openAuth; window.openAuth = (m) => { opened = m; };
+    await Promise.race([connGo('mail:yahoo'), new Promise(x => setTimeout(x, 600))]); window.openAuth = real;
+    return { ask: !!document.querySelector('.set-conn-go [data-auth="signup"]'), opened, list: !!document.querySelector('.set-conn') };
   });
-  ok(v.banner === false, 'the panel is gone', v.banner);
+  ok(!v.ask && v.list, 'the pane shows what is connected instead', v);
   ok(v.opened === null, 'and Connect does not ask an account holder to make an account', v.opened);
 }
 
 section('Nothing broke');
 ok(errors.length === 0, 'no JavaScript errors', errors.slice(0, 3));
-
+await app.close();
 report('guest settings');
 done();
