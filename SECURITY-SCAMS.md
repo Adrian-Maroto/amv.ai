@@ -61,7 +61,7 @@ authority** on money, limits, and content.
 33. **Cost-amplification / budget-drain attack** (giant prompts to burn your API bill). → `GLOBAL_DAILY_USD_CAP` (default $500) is the hard ceiling; per-user token/daily caps enforced by an atomic Durable Object counter; agent runs are step-capped. 🛡️✅
 34. **Model extraction / scraping via the API.** → Auth required + per-minute/per-day rate limits (429). 🛡️
 35. **Spam via connected accounts** (agent sends mass email). → Recipient counts shown, warnings on large sends, and nothing sends without approval unless you explicitly set a job autonomous. ✅
-36. **SMS pumping / OTP toll fraud** (Twilio). → OTP attempts are rate-limited and lock after repeated failures. 🛡️
+36. **SMS pumping / OTP toll fraud.** → AMV sends no text messages at all (removed Dec 23, 2026), so there is nothing to pump; codes go by email, rate-limited, and lock after repeated failures. 🛡️
 
 ## E. Web & application security
 
@@ -71,7 +71,7 @@ authority** on money, limits, and content.
 40. **SSRF via image/video provider URLs.** → Those endpoints are operator-configured server secrets, not user-supplied; user URLs aren't blindly fetched. 🛡️
 41. **Open redirect** (via `APP_URL` payment returns). → Redirect targets are your configured domain, not arbitrary user input. 🛡️
 42. **Rate-limit / DoS.** → Per-IP and per-user minute/day limits across sensitive endpoints; abuse alerts to operators (throttled). 🛡️
-43. **Idempotency / double-submit** (double invite/purchase/withdrawal). → Sensitive POSTs (`market/buy|withdraw|publish`, team, deploy, sms) are idempotency-guarded server-side. 🛡️
+43. **Idempotency / double-submit** (double invite/purchase/withdrawal). → Sensitive POSTs (`market/buy|withdraw|publish`, team, deploy) are idempotency-guarded server-side. 🛡️
 44. **Sandbox escape from generated apps** (Dev/Lab code execution). → Generated pages run under a restrictive `sandbox allow-scripts allow-forms` CSP; Lab Python runs in a Web Worker with no DOM/localStorage access. ✅
 45. **Tab-nabbing via `target=_blank`.** → Every external link carries `rel="noopener noreferrer"`. `noopener` is what stops tab-nabbing and was already on all of them; `noreferrer` was on two of eighteen, so until now the destination also learned which AMV page somebody came from - which for a shared artifact or a deployed site is a URL worth not handing over. Both are on all of them. ✅
 46. **Supply-chain / external-request injection.** → The app is single-file with a strict CSP; no external runtime requests except your configured backend. ✅🛡️

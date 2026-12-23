@@ -59,7 +59,11 @@ const cards = (p, ms) => p.evaluate(async (ms) => {
 }, ms);
 section('The jobs under them hold their place too');
 {
-  const app = await bootApp({ tab: 'chat', beforeLoad: async (page) => { await page.route(/\/countries\/[A-Z]{2}\.json$/, async (r) => { await new Promise(x => setTimeout(x, 500)); r.continue(); }); } });
+  /* Held until Crew has been open for half a second. It used to arrive half a second
+     after it was asked for, and on a slower start that was before Crew was opened. */
+  let come; const held = new Promise(r => { come = r; });
+  const app = await bootApp({ tab: 'chat', beforeLoad: async (page) => { await page.route(/\/countries\/[A-Z]{2}\.json$/, async (r) => { await held; r.continue(); }); } });
+  setTimeout(come, 500);
   const s = await cards(app.page, 5500);
   ok(s.length === 2 && s[0].s === 'waiting' && s[1].s !== 'waiting', 'blank cards, and then the jobs that stay: never one list and then another', s.map(x => x.ms + 'ms ' + x.s.slice(0, 80)));
   ok(s.length === 2 && Math.abs(s[0].h - s[1].h) <= 2, 'and the blanks are the size of what takes their place, so nothing below them moves', s.map(x => x.h));

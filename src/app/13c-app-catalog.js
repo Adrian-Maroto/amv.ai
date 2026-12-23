@@ -32,7 +32,7 @@
      mail     the mailbox picker; mail:<id> opens it on that provider (ids are the
               server's MAIL_PROVIDERS keys - a wrong id just opens the picker)
      cal      a calendar's shared link, read-only
-     tg sms canvas bank jobs everyday coverage file vscode
+     tg canvas bank jobs everyday coverage file vscode
               AMV's own flows, each already on this page before this rewrite
      r:<slug> the app's own official connector, signed in to at the app
               (REMOTE_APPS on the server lists them and how each was verified)
@@ -122,7 +122,6 @@ const AMV_APP_CATS = [
   ]},
   { id:'messaging', t:'Chat &amp; messaging', q:'messaging', apps:[
     'Telegram|tg|Run AMV from Telegram and get your background work there - through a bot you own and can revoke.',
-    'Text messages (SMS)|sms|Run AMV from any phone by text - “check Project X”, “draft a reply”.',
     'WhatsApp||Messages and calls.', 'Slack|p:slack|Team messages.', 'Microsoft Teams||Chat and meetings for work.',
     'Discord|p:discord|Servers and chat.', 'Messenger||Chat from Facebook.', 'Zoom|p:zoom|Video meetings.',
     'Google Chat||Chat for Google Workspace.', 'Google Meet||Video meetings.', 'Signal||Private messaging.', 'LINE||Messaging across Japan, Taiwan and Thailand.',

@@ -127,7 +127,7 @@ Without `STRIPE_PRICE_TEAM_SEAT` the plan says it is not switched on (503
 `not_configured`) instead of failing at the till.
 
 `_planPriceUSD(plan, cfg)` is the ONE definition of what a plan costs - the chat
-backstop, the SMS backstop, the automation budget and MRR all read it.
+backstop, the automation budget and MRR all read it.
 
 ### The funnel (AMV-101)
 `signup -> activated -> returned -> paid`, as cumulative counters
@@ -169,7 +169,7 @@ Required: `AMV_MODEL_KEY`, `JWT_SECRET`.
 Also: `ADMIN_TOKEN`, `EMAIL_API_KEY`, `GLOBAL_DAILY_USD_CAP` (default $500),
 Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*`),
 PayPal (`PAYPAL_CLIENT_ID`/`SECRET`/`MODE`, `PAYPAL_PLAN_*`),
-Twilio, Google (`GOOGLE_CLIENT_ID`), `ALERT_WEBHOOK`,
+Google (`GOOGLE_CLIENT_ID`), `ALERT_WEBHOOK`,
 `TURNSTILE_SECRET` (+ client `window.__AMV_TURNSTILE_SITE_KEY__`).
 
 ---
@@ -309,7 +309,7 @@ mono **JetBrains Mono**. Sidebar `#sb` becomes a drawer + bottom-nav at
 
 ### KV prefixes per user (deletion keeps `tokepoch`)
 acct, ent, entitleitem, data, auto, team, userteam, teamtasks, sites, site, abuse,
-seller, widget, market, wallet, purchases, stripecust, tokepoch, sms.
+seller, widget, market, wallet, purchases, stripecust, tokepoch.
 
 ---
 

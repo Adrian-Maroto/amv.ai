@@ -580,7 +580,7 @@
 "e2e/teach-amv-by-showing-it.test.mjs": 3.8,
 "e2e/team-reads-honest.test.mjs": 2.1,
 "e2e/team-seats.test.mjs": 5.1,
-"e2e/telegram-and-texts-live-in-notifications.test.mjs": 5.4,
+"e2e/telegram-lives-in-notifications.test.mjs": 5.4,
 "e2e/tell-chat-to-connect-anything.test.mjs": 36.4,
 "e2e/telling-amv-how-to-talk-actually-works.test.mjs": 1.7,
 "e2e/text-somebody-can-read.test.mjs": 4.4,

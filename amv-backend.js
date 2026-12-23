@@ -609,8 +609,8 @@ function _resolveEffort(eng, want, rank) {
 
 /* The model behind a tier, read from the one place that defines it.
    Three worker paths hardcoded a model id instead - the browser agent's
-   per-step decision (up to WEB_MAX_STEPS calls per run), the SMS agent, and the
-   chat default. Retuning ENGINES therefore missed exactly the paths that fire
+   per-step decision (up to WEB_MAX_STEPS calls per run), a text-message agent
+   that is gone since, and the chat default. Retuning ENGINES therefore missed exactly the paths that fire
    most often, which is the opposite of what a tier table is for: switching to a
    cheaper provider has to be one edit, not a hunt for literals. */
 function engineModel(key){
@@ -719,15 +719,6 @@ function _modelHeaders(env, extra){
 /* Long enough for a slow streamed answer, short enough that a stalled
    provider fails as a request rather than as a dead Worker. */
 const MODEL_DEADLINE_MS = 120000;
-
-/* What one inbound text can cost, for the reservation the SMS path takes before
-   it runs. The output figure is runSmsAgent's own max_tokens; the input one is
-   a generous allowance for a 1600-character message plus the system prompt.
-   Both are upper bounds - the reservation is settled against the real usage the
-   moment the turn returns, so over-reserving costs nothing but a slightly
-   earlier refusal for somebody already at their ceiling. */
-const SMS_MAX_OUT_TOK = 400;
-const SMS_EST_IN_TOK = 1200;
 
 /* WHAT AMV ITSELF ADDS TO EVERY REQUEST, IN TOKENS.
 
@@ -2173,8 +2164,8 @@ async function _accountHold(env, subject, what) {
    total and hoping nothing else arrives before the charge lands.
 
    `usd` is what this call will cost. Where the price is published and fixed the
-   reservation is exact; where it is not - SMS reserves a full-length reply at
-   the tier's rate before knowing what the turn will use - it is an upper bound,
+   reservation is exact; where it is not - a run reserves what its longest
+   answer could cost before knowing what it will use - it is an upper bound,
    and the difference is settled afterwards.
 
    `out` is filled in with what was booked, per counter, so the caller MUST pass
@@ -15662,8 +15653,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
 
   /* THE DAY'S CEILING, WHICH THIS PATH CONTRIBUTED TO AND NEVER CONSULTED.
 
-     Chat, the widget and SMS all check the global daily cap before
-     spending. This tick incremented it afterwards and never asked - so once
+     Chat and the widget check the global daily cap before spending. This tick incremented it afterwards and never asked - so once
      the ceiling was reached, every path a person can SEE refused, and the
      unattended cron kept going. The one thing running while nobody is
      watching was the one thing the ceiling did not stop, which is the worst
@@ -21118,7 +21108,7 @@ const BACKUP_PREFIXES = [
      would leave jobs whose agent no longer exists, and they would stop. */
   'agents:',
   'teamtasks:', 'sites:', 'site:', 'abuse:', 'seller:', 'widget:', 'market:',
-  'wallet:', 'purchases:', 'stripecust:', 'tokepoch:', 'sms:', 'mktreport:', 'sharereport:', 'mailpref:', 'taskuse:',
+  'wallet:', 'purchases:', 'stripecust:', 'tokepoch:', 'mktreport:', 'sharereport:', 'mailpref:', 'taskuse:',
   'erased:',   // which accounts were erased (a hash): a rebuilt store must still refuse to bring them back
   'consent:', 'apikeys:', 'billing:', 'fam:', 'links:', 'approvals:',
   'game:', 'gameown:',
@@ -23952,11 +23942,10 @@ async function _route(request, env, ctx) {
   /* AMV-003: THE EMERGENCY STOP STOPPED ONE NAMESPACE.
 
      This was `path.startsWith('/v1/')`, which reads like "the API" and is not.
-     /sms/incoming is outside it and calls the model through runSmsAgent, so
-     the one control that exists to stop AMV spending money did not stop the
-     one inbound channel a stranger can trigger by sending a text. The switch
-     that is supposed to be the last line of defence had a hole in exactly the
-     place an attacker does not need an account to reach.
+     A route for incoming text messages stood outside it and called the model,
+     so the one control that exists to stop AMV spending money did not stop the
+     one channel a stranger could trigger without an account. (Text messages
+     are gone since Dec 23; the rule they taught stays.)
 
      Now everything is stopped except a named few, so a route added tomorrow is
      covered by default rather than by remembering. The exceptions, each for a
@@ -24381,9 +24370,7 @@ async function _route(request, env, ctx) {
     case '/v1/account/access':           return accountAccessLog(request, env);
     case '/v1/tasks/cancel':             return tasksCancel(request, env);
     case '/v1/usage':        return usageReport(request, env);
-    case '/sms/register':    return smsRegister(request, env);
     case '/waitlist':        return waitlistAdd(request, env);
-    case '/sms/incoming':    return smsIncoming(request, env, ctx);
     // --- PAYMENTS (real Stripe + PayPal) ---
     case '/v1/stripe/checkout': return stripeCheckout(request, env);
     case '/v1/stripe/portal':   return stripePortal(request, env);
@@ -27069,13 +27056,13 @@ async function _eraseAccount(env, email, opt) {
     }
   } catch { _eraseFailed('account-link invitations'); }
 
-  // 4) Unlink phone/SMS records (email↔phone are cross-referenced).
+  // 4) A phone number linked for text messages, from before they were removed (Dec 23). Nothing writes these now.
   try {
     const link = await env.AMV_KV.get(`sms:user:${email}`);
     if (link) { let phone = link; try { phone = JSON.parse(link).phone || link; } catch { /* an older row held the number as a bare string; that IS the fallback, not a failure to delete anything */ } if (phone) await env.AMV_KV.delete(`sms:phone:${phone}`); }
     await env.AMV_KV.delete(`sms:user:${email}`);
     await env.AMV_KV.delete(`sms:email:${email}`);
-  } catch { _eraseFailed('phone and SMS records'); }
+  } catch { _eraseFailed('phone number records'); }
 
   /* 5) END THE SUBSCRIPTION BEFORE ERASING WHAT MAKES IT FINDABLE.
 
@@ -27410,8 +27397,8 @@ async function _eraseAccount(env, email, opt) {
 
      `resume:` is a parked answer - the person's own model output, held server
      side so a dropped connection does not cost them a regeneration.
-     `smsverify:` is a live verification code AND their phone number, in the
-     key itself. `mktsess:` names them and the item they were part-way through
+     `smsverify:` was a verification code AND their phone number, in the key
+     itself (text messages, removed Dec 23). `mktsess:` names them and the item they were part-way through
      buying, which is a record of what somebody was shopping for. All three are
      exactly what erasure is for. */
   for (const prefix of [`resume:${email}:`, `smsverify:${email}:`, `mktsess:${email}:`, `sess:${email}:`,
@@ -27618,7 +27605,7 @@ function _teamPlanPrice(cfg){ return _teamSeatCount(cfg) * TEAM_SEAT_PRICE_USD; 
 /* What this plan costs per month, in dollars. ONE definition.
 
    There were three copies of `{pro:15, elite:75, ultra:200}` - the chat cost
-   backstop, the SMS backstop and the automation budget - each with its own
+   backstop, the one for text messages and the automation budget - each with its own
    handling of a custom plan. Three copies of a price table is three chances for
    one of them to be a month out of date while still looking authoritative, and
    the number they compute is the profit guarantee. A per-seat plan would have
@@ -29699,8 +29686,8 @@ async function syncPush(request, env){
 
    Everything downstream - quotas, dollar ceilings, holds, family limits, team
    billing - reads fields off the object the auth path returns. There were three
-   places that built one: the browser session, the API key, and the SMS handler,
-   and only the first was complete.
+   places that built one: the browser session, the API key, and the handler for
+   text messages (gone since Dec 23), and only the first was complete.
 
    An API key returned `{ email, plan, customCfg, billing, bonusTokens }`. No
    billingSubject, so a team member's key drew on their own email instead of the
@@ -29710,15 +29697,15 @@ async function syncPush(request, env){
    month could create an API key and spend without the cap - the one control a
    parent set, defeated by a button in settings.
 
-   The SMS handler is the same defect with a comment on top. It builds a user by
-   hand and passes it to the shared ceiling helper, under a note saying "the
-   shared ceiling, so a parent's limit reaches this too". The object has no
+   The text handler was the same defect with a comment on top. It built a user by
+   hand and passed it to the shared ceiling helper, under a note saying "the
+   shared ceiling, so a parent's limit reaches this too". The object had no
    family on it, so the helper could only ever answer with the plan backstop.
    The prose described the intent and the code guaranteed the opposite.
 
    Neither was a missing idea. Both were a second copy of a resolution that
-   already existed, drifting from it. So there is one now, and the three callers
-   share it - which is also the only version where adding a fourth field cannot
+   already existed, drifting from it. So there is one now, and every caller
+   shares it - which is also the only version where adding a fourth field cannot
    reach two paths out of three. */
 async function _principalOf(env, email, ent, extra) {
   const em = String(email || '').toLowerCase();
@@ -31077,7 +31064,7 @@ async function aiProxy(request, env, ctx, principal) {
      `x-api-key: ''` - which the provider refuses, so the person waited for a
      network round trip to be told something that was knowable before the
      request left. Every other integration here refuses up front and says which
-     secret is missing (payments, SMS, Google, video); this is that, for the
+     secret is missing (payments, Google, banks); this is that, for the
      one that matters most. The 401 path below still exists, because a key that
      is SET and rejected is a different failure and pages the operator. */
   if (!_modelKey(env)) {
@@ -33571,7 +33558,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
 
      That ceiling could therefore never be reached by a widget, however much a
      stranger on somebody else's website typed into it. It is the same shape as
-     the SMS ceiling and the wash-trading signal: a control that reads a number
+     the wash-trading signal: a control that reads a number
      nothing feeds. */
   if (acctCostName) {
     const dOwner = cost - (reservedAcctUSD || 0);
@@ -34182,7 +34169,7 @@ async function widgetChat(request, env, ctx) {
      The widget was bounded by three things and none of them was this one: a
      per-widget message cap, a per-widget daily spend cap the owner sets (and
      which defaults to unlimited), and the owner's TOKEN allowance. Tokens are
-     a count. The ceiling that stops chat and SMS is a dollar
+     a count. The ceiling that stops chat is a dollar
      figure - the lower of the plan's cost backstop and a parent's monthly
      limit - and a widget belonging to a capped account ran past it, because
      the widget asked a different question.
@@ -35114,439 +35101,6 @@ async function verifyToken(token, secret, env = null, expectedTyp = 'access') {
      wrangler kv:key delete --binding=AMV_KV GLOBAL_KILL    (resume)
    ===================================================================== */
 
-/* =====================================================================
-   SMS / TEXT-MESSAGE AGENT  (Poke-style "run agents from your phone")
-   ---------------------------------------------------------------------
-   Lets users text a phone number and get AI replies - "check project X",
-   "summarize my latest task", etc. Profit-safe: SMS users consume the
-   same metered, capped credit pool as everyone else.
-
-   HOW IT WORKS (the part only a backend can do):
-   1. You rent a number from Twilio and point its "A MESSAGE COMES IN"
-      webhook to:  https://<your-worker>/sms/incoming
-   2. A user registers their phone in the website (Settings → Text Messages),
-      which links that number to their AMV account.
-   3. When they text the number, Twilio POSTs here, we run the AI under
-      THEIR account + limits, and text the reply back.
-
-   SECRETS to set (wrangler secret put ...):
-     TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
-
-   SECURITY: When TWILIO_AUTH_TOKEN is set, every inbound /sms/incoming
-   request is verified against Twilio's X-Twilio-Signature (HMAC-SHA1 over
-   URL + params). Forged requests get a 403. ALWAYS set TWILIO_AUTH_TOKEN
-   in production - without it, anyone could POST here and trigger AI spend.
-   Also ensure your webhook URL in the Twilio console EXACTLY matches the
-   deployed URL (scheme + host + path), since it's part of the signature.
-   ===================================================================== */
-
-// Link a phone number to an AMV account (called by the website after the
-// user verifies they own the number). Stored as phone -> email in KV.
-/* AMV-025: how many guesses a six-digit code is worth. Five, like the reset
-   code, because the two are the same thing for the same reason. */
-const SMS_CODE_MAX_ATTEMPTS = 5;
-
-async function smsRegister(request, env) {
-  const user = await requireUser(request, env);
-  if (!user) return json({ error: 'unauthorized' }, 401);
-  const body = await request.json().catch(() => ({}));
-  const phone = normalizePhone(body.phone || '');
-  if (!phone) return json({ error: 'invalid phone number' }, 400);
-  const email = user.email.toLowerCase();
-
-  // AMV-033: a phone number is not self-asserted identity. Never bind a number to
-  // an account on an unverified claim (that would send an unsolicited SMS and let
-  // an attacker link a victim's number). Require a one-time code AND enforce
-  // one-account-per-phone uniqueness.
-  const existing = await env.AMV_KV.get(`sms:phone:${phone}`);
-  if (existing && existing !== email) return json({ error: 'that phone number is already linked to another account' }, 409);
-
-  const code = String(body.code || '').trim();
-  if (!code) {
-    if (!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM_NUMBER))
-      return json({ error: 'SMS is not configured on this workspace yet.', code: 'sms_unconfigured' }, 503);
-    const rl = await limitAction(env, `smsverify:${phone}`, 3, 10);
-    if (!rl.ok && rl.unavailable) return json({ error: 'Codes cannot be sent just now. Please try again in a moment.', code: 'limit_unavailable' }, 503);
-    if (!rl.ok) return json({ error: 'Too many codes requested. Please wait a few minutes.' }, 429);
-    /* AMV-025: NOT Math.random.
-
-       Math.random is a fast generator, not an unpredictable one - its internal
-       state is recoverable from a handful of outputs, and here the outputs are
-       handed to whoever asks for a code. Three requests to your own number, and
-       the next code sent to somebody else's is predictable. It is the same
-       crypto.getRandomValues the reset codes have always used; there was never
-       a reason for these two to differ. */
-    const vcode = _sixDigitCode();
-    await env.AMV_KV.put(`smsverify:${email}:${phone}`,
-      JSON.stringify({ code: vcode, attempts: 0, at: Date.now(), n: _sixDigitCode() + '.' + Date.now() }), { expirationTtl: 600 });
-    try { await sendSms(env, phone, `Your AMV verification code is ${vcode}. It expires in 10 minutes.`); }
-    catch (e) { return json({ error: 'Could not send the verification code.' }, 502); }
-    return json({ ok: true, pending: true });
-  }
-
-  /* AMV-025: A SIX-DIGIT CODE WITH NO ATTEMPT LIMIT IS A FOUR-MINUTE LOCK.
-
-     There was no cap on guesses at all. A million possibilities sounds like a
-     lot until nothing is counting: the code lives for ten minutes and the only
-     thing between an attacker and somebody else's number was how fast they
-     could send requests.
-
-     Counted inside the record lock, for the reason AMV-018 found on the reset
-     code: a read, a compare, an increment and a write is four steps with three
-     gaps, and guesses arriving together all read the same number and all decide
-     they are under the limit. */
-  /* AND COUNTED WHERE A STALE COPY CANNOT UNDO THE COUNT (Build 17 audit
-     B17-010). The lock serialises guesses, but its read is a KV copy, which in
-     another region can be a minute old - an older copy with fewer attempts
-     on it handed back guesses. Each try is counted in the atomic object first,
-     per issue of the code, as sign-in and reset codes are; the attempts on
-     the record are the second count, kept for the message. */
-  let verdict, issue = '';
-  try {
-    verdict = await _withKV(env, 'smsverify', `${email}:${phone}`, (rec) => {
-      if (!rec || !rec.code || rec.used) return { gone: true };
-      issue = String(rec.n || rec.at || '');
-      return { peek: true, commit: false };
-    }, null);
-    if (verdict && verdict.peek) {
-      let tried;
-      try { tried = await _challengeTry(env, 'sms:' + email + ':' + phone + ':' + issue, SMS_CODE_MAX_ATTEMPTS, 600); }
-      catch (e) { return json({ error: 'AMV cannot check that code just now. Try again in a moment.', code: 'limit_unavailable' }, 503, { 'Retry-After': '5' }); }
-      if (!tried.ok) verdict = { exhausted: true };
-      else verdict = await _withKV(env, 'smsverify', `${email}:${phone}`, (rec) => {
-      if (!rec || !rec.code || rec.used) return { gone: true };
-      if (String(rec.n || rec.at || '') !== issue) return { gone: true };
-      if ((rec.attempts || 0) >= SMS_CODE_MAX_ATTEMPTS) return { exhausted: true };
-      rec.attempts = (rec.attempts || 0) + 1;
-      const match = timingSafeEqual(new TextEncoder().encode(code), new TextEncoder().encode(String(rec.code)));
-      if (!match) return { wrong: true, left: Math.max(0, SMS_CODE_MAX_ATTEMPTS - rec.attempts) };
-      rec.used = true;
-      return { ok: true };
-    }, null);
-    }
-  } catch (e) {
-    if (_isBusy(e)) return _busyJson('phone verification');
-    /* A verification code is a throwaway, so a record that cannot be read is
-       answered as an expired one rather than as a server error - re-requesting
-       is the recovery, and it works. Anything else is a real fault. */
-    if (e instanceof UnreadableRecordError) verdict = { gone: true };
-    else throw e;
-  }
-
-  if (!verdict || verdict.gone) return json({ error: 'Incorrect or expired code.' }, 401);
-  if (verdict.exhausted)
-    return json({ error: 'Too many incorrect codes. Request a new one.', code: 'code_exhausted' }, 429);
-  if (verdict.wrong)
-    return json({ error: 'Incorrect or expired code. ' + verdict.left + ' attempt' + (verdict.left === 1 ? '' : 's') + ' left.' }, 401);
-
-  await env.AMV_KV.delete(`smsverify:${email}:${phone}`);
-
-  /* AMV-025: THE UNIQUENESS CHECK WAS READ AT THE TOP AND WRITTEN AT THE BOTTOM.
-
-     "one account per number" was decided from a read taken before the code was
-     even checked, and enforced by a `put` that overwrites whatever is there. Two
-     accounts verifying the same number in the same minute both passed the check
-     and the second write won - so one number ends up linked to two accounts,
-     with the loser's link silently gone and the winner able to text as them.
-
-     Claimed atomically instead: the first one through owns the number. */
-  const claimedBy = await _claimPhone(env, phone, email);
-  if (claimedBy && claimedBy !== email)
-    return json({ error: 'that phone number is already linked to another account' }, 409);
-
-  /* AMV-024: THE NUMBER THEY JUST REPLACED WAS STILL LINKED.
-
-     `sms:user:<email>` was overwritten with the new number and
-     `sms:phone:<old>` was left exactly as it was. That row is the one
-     /sms/incoming reads to decide whose account a text belongs to - so somebody
-     who changed their number because they LOST the old handset, or sold it, or
-     left a shared phone behind, had just told AMV a new number and left the old
-     one able to spend their allowance and read their assistant. The screen said
-     the number was changed. Both of them worked.
-
-     The old link is removed here, after the new one is safely claimed, so a
-     failure in between leaves them reachable rather than locked out. */
-  const previous = await env.AMV_KV.get(`sms:user:${email}`);
-  await env.AMV_KV.put(`sms:user:${email}`, phone);
-  if (previous && previous !== phone) {
-    try {
-      const ownedBy = await env.AMV_KV.get(`sms:phone:${previous}`);
-      if (ownedBy === email) await env.AMV_KV.delete(`sms:phone:${previous}`);
-      audit(env, 'sms_number_replaced', { email, had: previous.slice(-4), now: phone.slice(-4) });
-      await _userEvent(env, request, email, 'phone_changed', { endsWith: phone.slice(-4) });
-    } catch (e) { /* the new number is live either way; this must not undo it */ }
-  }
-  return json({ ok: true, phone, verified: true, replaced: previous && previous !== phone ? true : false });
-}
-
-/* One account per number, decided once rather than checked and later written.
-   Returns the address that owns it - this one if the claim succeeded, somebody
-   else's if it was already taken.
-
-   Deliberately on the SAME key /sms/incoming reads, in the same bare-address
-   format, rather than a second record beside it. A claim record and a lookup
-   record that have to agree are two records that can disagree, which is the
-   whole class of defect this file has spent a week removing. The lock and the
-   write are on the one row that decides. */
-async function _claimPhone(env, phone, email) {
-  let owner = '';
-  await _withRecord(env, 'smsphone', String(phone || ''),
-    async (e, k) => (await e.AMV_KV.get(`sms:phone:${k}`)) || '',
-    async (e, k) => { if (owner === email) await e.AMV_KV.put(`sms:phone:${k}`, email); },
-    (current) => { owner = current || email; });
-  return owner;
-}
-
-// Send an outbound SMS via Twilio's REST API.
-async function sendSms(env, to, body) {
-  const sid = env.TWILIO_ACCOUNT_SID, token = env.TWILIO_AUTH_TOKEN, from = env.TWILIO_FROM_NUMBER;
-  if (!sid || !token || !from) throw new Error('twilio_not_configured');
-  const url = `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`;
-  const form = new URLSearchParams({ To: to, From: from, Body: body });
-  const resp = await fetchDeadline(url, {
-    method: 'POST',
-    headers: {
-      'Authorization': 'Basic ' + btoa(sid + ':' + token),
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: form.toString(),
-  });
-  if (!resp.ok) throw new Error('twilio_send_failed_' + resp.status);
-  return resp.json();
-}
-
-// Twilio calls this when a text arrives. We reply with TwiML.
-async function smsIncoming(request, env, ctx) {
-  // Twilio sends application/x-www-form-urlencoded
-  const form = await request.formData().catch(() => null);
-  if (!form) return twiml('Sorry, could not read that message.');
-
-  // --- SECURITY: verify this request actually came from Twilio ---
-  // Without this, anyone could POST here and trigger AI spend on a linked
-  // account. Twilio signs each webhook with HMAC-SHA1 over the URL + params.
-  // FAIL CLOSED (AMV-033): never accept an inbound webhook we can't authenticate.
-  // If TWILIO_AUTH_TOKEN isn't configured, reject rather than run the AI agent
-  // (and incur model/Twilio cost) on a forged, unsigned request.
-  if (!env.TWILIO_AUTH_TOKEN) { audit(env,'sms_unconfigured',{}); return new Response('Forbidden', { status: 403 }); }
-  {
-    const sig = request.headers.get('X-Twilio-Signature') || '';
-    const params = {};
-    for (const [k, v] of form.entries()) params[k] = v;
-    const ok = await verifyTwilioSignature(env.TWILIO_AUTH_TOKEN, request.url, params, sig);
-    if (!ok) { audit(env,'forged_webhook',{kind:'twilio'}); return new Response('Forbidden', { status: 403 }); }
-  }
-
-  const from = normalizePhone(form.get('From') || '');
-  const text = (form.get('Body') || '').trim();
-  if (!from || !text) return twiml('Send a message to get started.');
-  if (text.length > 1600) return twiml('That message is too long. Please keep it under 1600 characters.');
-
-  // who is this number linked to?
-  const email = await env.AMV_KV.get(`sms:phone:${from}`);
-  if (!email) {
-    return twiml('This number isn\u2019t linked to an AMV account yet. Sign up at AMV and add your phone in Settings \u2192 Text Messages.');
-  }
-
-  // load their plan + enforce the SAME limits/caps as the web app
-  const e = (await DB.get(env, 'ent', email)) || {};
-  /* AMV-023: the SAME principal, not a hand-built one.
-
-     This used to assemble six fields itself. The ceiling check further down
-     calls the shared helper and carries a comment saying a parent's limit
-     reaches SMS through it - and `family` was not one of the six, so the helper
-     could only ever answer with the plan backstop. A child capped at $10 a
-     month could text AMV all month against the plan's allowance instead, and
-     the comment said otherwise. */
-  const user = await _principalOf(env, email, e, { via: 'sms' });
-  /* Answered in Twilio's own language rather than as JSON - this reply is read
-     aloud to somebody's phone, and a 403 body would arrive as nothing at all. */
-  if (await _accountHold(env, user, 'sms')) {
-    return twiml('This account is on hold and cannot use paid features. Contact support if you think that is wrong.');
-  }
-
-  // rate-limit SMS per number (cheap abuse guard) - atomic test-and-increment
-  const smsRlName = `sms:rl:${from}:${Math.floor(Date.now() / 60000)}`;
-  const smsRl = await counter(env, smsRlName, { op: 'rateCheck', limit: 8, windowMs: 60000 });
-  /* A counter that cannot be reached is not the sender going too fast: say
-     so, and send nothing on, since what it would cost cannot be bounded. */
-  if (smsRl.unavailable) return twiml('AMV can\u2019t take messages for a moment. Please try again in a few minutes.');
-  if (!smsRl.allowed) return twiml('You\u2019re sending messages too fast. Give it a minute.');
-  // Daily cap per number - SMS costs real money (Twilio). Even at 8/min the
-  // per-minute limit alone would allow thousands/day; this bounds the bill.
-  const smsDayName = `sms:day:${from}:${todayKey()}`;
-  const smsDay = await counter(env, smsDayName, { op: 'reserve', amount: 1, cap: 200, ttlMs: 86400000 * 2 });
-  if (!smsDay.allowed) return twiml('You\u2019ve reached today\u2019s message limit. It resets tomorrow.');
-
-  /* Monthly cost backstop - SMS shares the account's profit-safe ceiling.
-
-     This used to be skipped entirely when the price was zero, which is exactly
-     the case that needed it: a FREE account could run an agent turn per inbound
-     message with no dollar ceiling at all, bounded only by 200 messages a day
-     per number. Every plan gets a ceiling now, and a free one gets the same
-     small real budget its automations get rather than an unlimited one.
-
-     Keyed by the billing subject so a team's messages come out of the team's
-     budget (AMV-100), which is also the only reading under which the seat the
-     team paid for is the thing being spent. */
-  const price = _planPriceUSD(user.plan, user.customCfg);
-  const smsBook = {};
-  {
-    /* THROUGH THE ONE GATE, like every other path that spends.
-
-       This used to do half of _spendGate's job inline: it asked the account's
-       monthly ceiling and never asked the DAY'S. So the control that exists to
-       stop a runaway bill could not see SMS at all, and SMS is the cheapest way
-       to produce real concurrency against AMV - a script can post to this
-       endpoint as fast as it likes. It also repeated the ceiling arithmetic,
-       which is how the family limit came to be missing from it in the first
-       place: a rule that lives at each call site is a rule the next call site
-       will not have.
-
-       AMV-004: booked, not read. Reserved at the tier's published rate for a
-       full-length reply, settled below to what the turn really cost.
-
-       The free case is passed in rather than looked up, because a free account
-       has no plan backstop and the gate would otherwise leave it to the global
-       free share alone - which is a budget for everybody, not for one number
-       texting in a loop. */
-    const smsEng = ENGINES['amv-pulse'];
-    const reserveUSD = (SMS_EST_IN_TOK / 1e6) * smsEng.inCost + (SMS_MAX_OUT_TOK / 1e6) * smsEng.outCost;
-    const refused = await _spendGate(env, user, 'sms', reserveUSD, smsBook,
-                                     { fallbackCeilingUSD: FREE_AUTO_CEILING_USD });
-    if (refused) {
-      /* The gate answers in JSON because most callers are the web app. Over SMS
-         the only thing that can be sent is a sentence, so the code is turned
-         back into one here rather than a customer receiving a status number. */
-      let code = '';
-      try { code = (await refused.clone().json()).code || ''; } catch (e) {}
-      if (code === 'account_blocked')
-        return twiml('This account is on hold and cannot use paid features. Contact support if you think that is wrong.');
-      if (code === 'family_cap')
-        return twiml('You\u2019ve used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.');
-      if (code === 'global_cap' || code === 'free_capacity')
-        return twiml('AMV is unusually busy right now. Try again shortly.');
-      return twiml(price > 0
-        ? 'You\u2019ve used your plan\u2019s allowance for this cycle. It resets next month.'
-        : 'You\u2019ve used what the free plan covers for texting this month. Upgrade for more, or it resets next month.');
-    }
-  }
-
-  /* AMV-003 (second half): THE CEILING WAS CHECKED AND NEVER FED.
-
-     The block above asks whether this account is under its monthly dollar
-     ceiling. Nothing below ever told the counter that an SMS turn had cost
-     anything, so the answer was always computed from web spend alone. An
-     account that used AMV only by text had a cost counter of exactly zero for
-     ever, and the ceiling it is measured against could never be reached.
-
-     What actually bounded the bill was `sms:day` - 200 messages per number per
-     day - which is a message count, not money, and does not care how many
-     numbers are linked. Checking a limit while never incrementing it is the
-     same defect as the wash-trading signal that read a field nobody wrote: it
-     reads as a control and cannot fire.
-
-     Recorded through _recordSpend like chat and the widget, so it lands in
-     the account ceiling, the day's global spend, the platform total and the
-     per-feature split - and 'sms' becomes a line the owner can see rather than
-     a cost hidden inside somebody else's total. */
-  let reply;
-  let smsUsage = null;
-  try {
-    const out = await runSmsAgent(text, env);
-    reply = out.text;
-    smsUsage = out.usage;
-  } catch (err) {
-    reply = 'Something went wrong handling that. Try again in a moment.';
-  }
-  if (smsUsage) {
-    const eng = ENGINES['amv-pulse'];
-    const usd = (smsUsage.input / 1e6) * eng.inCost + (smsUsage.output / 1e6) * eng.outCost;
-    await _recordSpend(env, user.billingSubject || email, usd, 'sms', smsBook.period,
-                       smsBook);
-  } else {
-    /* The turn failed, so there is nothing to settle against - hand the whole
-       reservation back rather than leaving somebody's allowance holding money
-       for an answer they never got. Both halves, since the gate books the
-       day's ceiling as well as the account's. */
-    await _releaseSpendGate(env, smsBook);
-  }
-  // SMS segments are 160 chars; keep replies tight
-  if (reply.length > 600) reply = reply.slice(0, 590) + '…';
-  return twiml(reply);
-}
-
-async function runSmsAgent(text, env) {
-  const sys = 'You are AMV over SMS. Reply in plain text, no markdown, concise (a few sentences max, fits in a text message). The user may ask you to check tasks, summarize, draft, or answer questions. Be direct and useful. Never use em or en dashes; use a plain hyphen (-) instead. ACCURACY: never invent facts, numbers, prices, dates or sources, and never say you did something (checked, sent, booked, completed) unless it actually happened. If you are unsure or cannot verify, say so briefly instead of guessing.';
-  const resp = await _modelFetch(env, {
-    model: engineModel('amv-pulse'), // cheapest tier - SMS is short Q&A
-    /* The same constant the pre-flight reservation prices against. Two literals
-       would drift, and the one that drifts silently is the reservation - it
-       would simply stop matching what a turn can cost. */
-    max_tokens: SMS_MAX_OUT_TOK,
-    system: sys,
-    messages: [{ role: 'user', content: text }],
-  });
-  const data = await resp.json();
-  /* Returns what it cost as well as what it said. The caller cannot price a
-     turn it has no token counts for, and this is the only place they exist. */
-  const u = data.usage || {};
-  return {
-    text: (data.content || []).map(b => b.text || '').join('').trim() || 'No response.',
-    usage: { input: +u.input_tokens || 0, output: +u.output_tokens || 0 },
-  };
-}
-
-function normalizePhone(p) {
-  // Strip everything except digits and a leading '+', then validate as E.164.
-  let d = String(p || '').trim().replace(/[^\d+]/g, '');
-  if (!d) return '';
-  // collapse any '+' that isn't the leading char
-  const hasPlus = d.startsWith('+');
-  d = (hasPlus ? '+' : '') + d.replace(/\+/g, '');
-  let digits = d.replace(/^\+/, '');
-  if (!hasPlus) {
-    // assume US/Canada if 10 digits; if 11 starting with 1, keep as-is
-    if (digits.length === 10) digits = '1' + digits;
-  }
-  // E.164: 8-15 digits, leading digit 1-9 (no leading zero on country code)
-  if (digits.length < 8 || digits.length > 15) return '';
-  if (!/^[1-9]\d{7,14}$/.test(digits)) return '';
-  return '+' + digits;
-}
-
-/* Verify a Twilio webhook signature (HMAC-SHA1 over URL + sorted POST params,
-   base64-encoded). Constant-time compare. Returns true only if it matches. */
-async function verifyTwilioSignature(authToken, url, params, signature) {
-  try {
-    if (!signature) return false;
-    // Twilio concatenates the full URL, then each sorted param key+value.
-    const sortedKeys = Object.keys(params).sort();
-    let data = url;
-    for (const k of sortedKeys) data += k + params[k];
-    const key = await crypto.subtle.importKey(
-      'raw', new TextEncoder().encode(authToken),
-      { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
-    );
-    const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
-    // base64 (standard, not url-safe) - matches Twilio's encoding
-    let bin = ''; const bytes = new Uint8Array(mac);
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    const expected = btoa(bin);
-    // constant-time compare
-    if (expected.length !== signature.length) return false;
-    let diff = 0;
-    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
-    return diff === 0;
-  } catch { return false; }
-}
-
-function twiml(message) {
-  const xml = '<?xml version="1.0" encoding="UTF-8"?><Response><Message>' +
-    String(message).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') +
-    '</Message></Response>';
-  return new Response(xml, { headers: { 'Content-Type': 'text/xml' } });
-}
-
 /* Waitlist - captures interest for not-yet-launched apps (Chrome, iOS, etc.).
    Stored in KV so you have a real list to email when each product ships. */
 async function waitlistAdd(request, env) {
@@ -35932,10 +35486,9 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     if (cf.country) ev.country = String(cf.country).slice(0, 2);
     if (detail && typeof detail === 'object') {
       /* Only short extras that name nobody else - this record is shown back to the user.
-         Which way renewal was turned, how somebody got in, the end of the new phone number,
-         which passkey, which shop and how much were all sent here and dropped, so the list
+         Which way renewal was turned, how somebody got in, which passkey, which shop and how much were all sent here and dropped, so the list
          said "changed" and could not say how (found Dec 22). */
-      for (const k of ['plan', 'from', 'to', 'reason', 'count', 'via', 'with', 'name', 'endsWith', 'store', 'total', 'amount', 'currency', 'host']) {
+      for (const k of ['plan', 'from', 'to', 'reason', 'count', 'via', 'with', 'name', 'store', 'total', 'amount', 'currency', 'host']) {
         if (detail[k] != null) ev[k] = String(detail[k]).slice(0, 40);
       }
       if (typeof detail.on === 'boolean') ev.on = detail.on;
@@ -44260,7 +43813,7 @@ async function adminStats(request, env) {
   const freeCost = +(cohorts.free ? cohorts.free.cost : 0).toFixed(2);
 
   // Where the money went this month, and what caching saved.
-  const features = ['chat', 'crew', 'build', 'code', 'voice', 'automation', 'background', 'agent', 'api', 'batch', 'other', 'sms', 'widget'];
+  const features = ['chat', 'crew', 'build', 'code', 'voice', 'automation', 'background', 'agent', 'api', 'batch', 'other', 'widget'];
   const featureCost = {};
   /* Whether every place these figures live answered (AMV21-06): collected by
      every read below and said in the response, so a store fault reads as
@@ -45402,7 +44955,7 @@ function _readinessReport(env, seen) {
        none of it had a line here. The screen listed sixteen things; the
        Worker read forty-nine names. So the one screen whose entire job is
        to say what this deployment can do was silent about GitHub connect,
-       every PayPal path, text messages, the three Stripe price ids, error
+       every PayPal path, the three Stripe price ids, error
        reporting, product analytics, the audit stream, bank connections and
        the key that lets a mailbox credential be stored at all.
 
@@ -45509,11 +45062,6 @@ function _readinessReport(env, seen) {
       on: _speechListenOn(env) || _speechSpeakOn(env),
       turnsOn: 'Transcribing recordings and audio files with timestamps, and answers spoken in a natural voice that can be interrupted - on every browser, in every language the supplier hears. Without it AMV uses the browser\u2019s own voice where there is one, and says audio files cannot be read. Billed per minute heard and per character spoken against the plan allowance, at the prices you set.',
       how: put('AMV_SPEECH_KEY') + '; then, as plain variables: AMV_SPEECH_URL (the supplier\u2019s https base), AMV_SPEECH_LISTEN_MODEL and AMV_SPEECH_LISTEN_USD_PER_MIN for hearing, AMV_SPEECH_VOICE_MODEL, AMV_SPEECH_VOICE and AMV_SPEECH_VOICE_USD_PER_1K_CHARS for speaking. A half without its price stays off.' },
-    { id: 'sms', name: 'Text messages', blocking: false,
-      on: _has(env, 'TWILIO_ACCOUNT_SID') && _has(env, 'TWILIO_AUTH_TOKEN') && _has(env, 'TWILIO_FROM_NUMBER'),
-      turnsOn: 'Sending a result to a phone instead of only to the app. Needs a Twilio account and a number you own, billed per message. All three parts, or nothing sends.',
-      how: put('TWILIO_ACCOUNT_SID') + ', ' + put('TWILIO_AUTH_TOKEN') + ' and ' + put('TWILIO_FROM_NUMBER') },
-
     { id: 'push', name: 'Notifications on people\u2019s phones and computers', blocking: false,
       on: _pushOn(env),
       turnsOn: 'A device that said yes is told when a background job has a result or is waiting for approval - on Android, Windows, Mac, and on an iPhone once AMV is added to the Home Screen. Free: the browsers\u2019 own push services carry it. It names the job, never the result. Without it results wait in the app, or an email for those who chose one.',
@@ -45728,7 +45276,7 @@ function _readinessReport(env, seen) {
     stripeTax: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
     paypalHook: 'Taking money', paypalLive: 'Taking money', payTestOpen: 'Taking money',
-    email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
+    email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectOffered: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
@@ -49236,8 +48784,8 @@ async function coverageMap(request, env) {
 /* ═══════════════════════════════════════════════════════════════════════
    TELEGRAM - one integration, and a large part of the world.
 
-   AMV can be reached by text message, which costs money per message and is
-   really a United States and Western Europe assumption. Telegram is the
+   A text message costs money each time and is really a United States and
+   Western Europe assumption (AMV had them, until Dec 23). Telegram is the
    default messenger across Russia, Ukraine, Iran, much of Central Asia, and
    is enormous in Brazil, India, Indonesia and Nigeria. Its Bot API is
    official, free, needs no business verification, and is a plain HTTPS call -
@@ -56811,7 +56359,6 @@ const SWITCH_FEATURES = {
   buying:      { what: 'Buying for you',                prefixes: ['/v1/spend/hold'] },
   finance:     { what: 'Bank connections',              prefixes: ['/v1/finance'] },
   telegram:    { what: 'Telegram',                      prefixes: ['/v1/telegram'] },
-  sms:         { what: 'Text messages',                 prefixes: ['/sms/'] },
   api:         { what: 'The AMV API (API keys)',        prefixes: [] },          // by credential, see _switchForRequest
   automations: { what: 'Background jobs',               prefixes: ['/auto/create'] }, // and the scheduler itself
   /* Every change, by anybody: what a restore runs under (27a-nightly-backup.js,
@@ -58075,7 +57622,7 @@ async function libSearch(request, env){
    the change itself has already happened and must not be undone by mail.
    ════════════════════════════════════════════════════════════════════════ */
 const SECURITY_NOTICE_KINDS = new Set(['password_changed', 'password_reset_admin', 'mfa_on', 'mfa_off',
-  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'phone_changed', 'new_sign_in',
+  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'new_sign_in',
   'account_deleted']);
 const SECURITY_WORDS = {
  "sec.subject": {
@@ -58257,26 +57804,6 @@ const SECURITY_WORDS = {
   "it": "È stato usato un codice di recupero per accedere",
   "ko": "로그인에 복구 코드가 사용되었습니다",
   "ta": "உள்நுழைய ஒரு மீட்புக் குறியீடு பயன்படுத்தப்பட்டது"
- },
- "sec.phone_changed": {
-  "en": "Your phone number was changed",
-  "es": "Se cambió tu número de teléfono",
-  "zh": "你的手机号码已更改",
-  "hi": "आपका फ़ोन नंबर बदल दिया गया",
-  "ar": "تم تغيير رقم هاتفك",
-  "pt": "Seu número de telefone foi alterado",
-  "fr": "Votre numéro de téléphone a été modifié",
-  "de": "Deine Telefonnummer wurde geändert",
-  "ja": "電話番号が変更されました",
-  "ru": "Ваш номер телефона изменён",
-  "id": "Nomor telepon Anda telah diubah",
-  "bn": "আপনার ফোন নম্বর পরিবর্তন করা হয়েছে",
-  "ur": "آپ کا فون نمبر تبدیل کر دیا گیا",
-  "tr": "Telefon numaranız değiştirildi",
-  "vi": "Số điện thoại của bạn đã được thay đổi",
-  "it": "Il tuo numero di telefono è stato cambiato",
-  "ko": "전화번호가 변경되었습니다",
-  "ta": "உங்கள் தொலைபேசி எண் மாற்றப்பட்டது"
  },
  "sec.new_sign_in": {
   "en": "New sign-in to your account",

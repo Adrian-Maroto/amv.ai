@@ -301,7 +301,7 @@ async function widgetChat(request, env, ctx) {
      The widget was bounded by three things and none of them was this one: a
      per-widget message cap, a per-widget daily spend cap the owner sets (and
      which defaults to unlimited), and the owner's TOKEN allowance. Tokens are
-     a count. The ceiling that stops chat and SMS is a dollar
+     a count. The ceiling that stops chat is a dollar
      figure - the lower of the plan's cost backstop and a parent's monthly
      limit - and a widget belonging to a capped account ran past it, because
      the widget asked a different question.

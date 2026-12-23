@@ -2518,6 +2518,9 @@ function _wipeAccountState(){
     S._admFinanceLoading=false; S._admStatsLoading=false;
     S._hoPulledConv=null;
   }catch(e){}
+  /* What that account was connected to: its mailbox's address, its bot, the services
+     it had signed in to, and the tools chat was offered for them. */
+  try{ _connForget(); }catch(e){ console.warn('[AMV] could not forget the connections', e); }
   try{ _CREW_RESULTS.length=0; }catch(e){}
   try{ if(typeof _TASKS!=='undefined' && Array.isArray(_TASKS)) _TASKS.length=0; }catch(e){}
 

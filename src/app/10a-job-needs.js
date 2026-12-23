@@ -405,7 +405,7 @@ async function cwConnectResume(){
   const j=(_cwJobs()||[]).find(x=>x.id===want.job)||_cwFindJob(want.job);
   if(!j || j.on) return;
   /* Asked of a fresh list, not of whatever was cached before the trip. */
-  try{ if(typeof _connLoad==='function') await _connLoad(true); }catch(e){}
+  try{ await Promise.all([_connLoad(true), _waysLoad()]); }catch(e){}
   if(_cwMissingNeeds(j).length) return;      // still not connected: nothing to resume
   try{ setTab('crew'); }catch(e){}
   /* Awaited, so the page below is drawn only once the job really is on - after
@@ -2061,7 +2061,8 @@ function _cwRedrawIfChanged(){
     sig = JSON.stringify([
       _same((typeof _AUTOS !== 'undefined') ? _AUTOS : null),
       _same((typeof _AUTO_RESULTS !== 'undefined') ? _AUTO_RESULTS : null),
-      _same((typeof _connState !== 'undefined' && _connState) ? _connState.data : null)
+      _same((typeof _connState !== 'undefined' && _connState) ? _connState.data : null),
+      _mailConnectedAccount()
     ]);
   }catch(e){
     /* Unserialisable means unknowable, and an unknowable answer must not be

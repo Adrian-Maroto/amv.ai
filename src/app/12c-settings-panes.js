@@ -12,7 +12,6 @@ const INTEGRATION_META = {
   google:  { name:'Google',     oauth:'amv_gauth' },
   outlook: { name:'Microsoft 365', key:'amv_outlook', oauth:'amv_ms_client' },
   slack:   { name:'Slack',      key:'amv_slack',   oauth:'amv_slack_client' },
-  sms:     { name:'Text messages', key:'amv_sms_phone' },
   discord: { name:'Discord',    key:'amv_discord', oauth:'amv_discord_client' },
   github:  { name:'GitHub',     key:'amv_github',  oauth:'amv_gh_client' },
   vscode:  { name:'VS Code',    key:'amv_vscode' },
@@ -93,8 +92,6 @@ async function connectIntegration(id){
     toast(T('AMV could not read the Connections list, so Google cannot be connected yet. Reload the page and try again.'),'info',7000);
     return;
   }
-  // SMS uses the phone link flow
-  if(id==='sms'){ return connectSms(); }
   // VS Code: the extension is a download from Settings - API keys, not a web
   // OAuth. Show how to get it rather than forcing a protocol navigation
   // (which can blank the page if the handler isn't installed).
@@ -178,29 +175,6 @@ function _openOAuthPopup(url, id){
     if(seen){ clearInterval(iv); toast(_tf('{0} is connected.',meta.name),'success'); _refreshIntegrationsUI(); }
     if(tries>60 || (pop&&pop.closed)){ clearInterval(iv); _refreshIntegrationsUI(); }
   },1000);
-}
-async function connectSms(){
-  const phone = await showTextPromptAsync(T('Your mobile number, with its country code. You can then text AMV from it:'));
-  if(!phone) return;
-  const clean = phone.replace(/[^\d+]/g,'');
-  if(clean.replace(/\D/g,'').length<10){ showError(T('That is not a full mobile number. Start with the country code, like +34 600 000 000.')); return; }
-  if(!(window.AMV_API && AMV_API.live)){ toast(T('Sign in to AMV first to link your number.'),'error',5000); return; }
-  try{
-    const r1=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean})});
-    const d1=await r1.json().catch(()=>({}));
-    if(r1.status===503 || d1.code==='sms_unconfigured'){ toast(T('Text messages are not switched on yet.'),'error',5000); return; }
-    if(r1.status===409){ toast(T(d1.error||'That number is already linked to another account.'),'error',5000); return; }
-    if(!d1.pending){ toast(T(d1.error||'Your number could not be linked just now. Check your connection and try again.'),'error',5000); return; }
-    const code=await showTextPromptAsync(_tf('Enter the 6-digit code AMV just texted to {0}:',clean));
-    if(!code) return;
-    const r2=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean, code:String(code).replace(/\D/g,'')})});
-    const d2=await r2.json().catch(()=>({}));
-    if(r2.status===200 && d2.verified){
-      saveStr('amv_sms_phone',clean);
-      toast(T('Your number is linked. You can text AMV from it now.'),'success',5000);
-      _refreshIntegrationsUI();
-    } else { toast(T(d2.error||'That code did not match. Try linking again.'),'error',5000); }
-  }catch(e){ toast(T('Your number could not be linked just now. Check your connection and try again.'),'error',5000); }
 }
 function disconnectIntegration(id){
   const m=INTEGRATION_META[id]; if(!m) return;

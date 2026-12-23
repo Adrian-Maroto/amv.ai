@@ -247,8 +247,8 @@ async function syncPush(request, env){
 
    Everything downstream - quotas, dollar ceilings, holds, family limits, team
    billing - reads fields off the object the auth path returns. There were three
-   places that built one: the browser session, the API key, and the SMS handler,
-   and only the first was complete.
+   places that built one: the browser session, the API key, and the handler for
+   text messages (gone since Dec 23), and only the first was complete.
 
    An API key returned `{ email, plan, customCfg, billing, bonusTokens }`. No
    billingSubject, so a team member's key drew on their own email instead of the
@@ -258,15 +258,15 @@ async function syncPush(request, env){
    month could create an API key and spend without the cap - the one control a
    parent set, defeated by a button in settings.
 
-   The SMS handler is the same defect with a comment on top. It builds a user by
-   hand and passes it to the shared ceiling helper, under a note saying "the
-   shared ceiling, so a parent's limit reaches this too". The object has no
+   The text handler was the same defect with a comment on top. It built a user by
+   hand and passed it to the shared ceiling helper, under a note saying "the
+   shared ceiling, so a parent's limit reaches this too". The object had no
    family on it, so the helper could only ever answer with the plan backstop.
    The prose described the intent and the code guaranteed the opposite.
 
    Neither was a missing idea. Both were a second copy of a resolution that
-   already existed, drifting from it. So there is one now, and the three callers
-   share it - which is also the only version where adding a fourth field cannot
+   already existed, drifting from it. So there is one now, and every caller
+   shares it - which is also the only version where adding a fourth field cannot
    reach two paths out of three. */
 async function _principalOf(env, email, ent, extra) {
   const em = String(email || '').toLowerCase();

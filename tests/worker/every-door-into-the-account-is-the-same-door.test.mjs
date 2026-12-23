@@ -6,22 +6,20 @@
 
    Three places built that object. The browser session built it completely. The
    API key returned five fields of its own - email, plan, custom config, billing
-   state, bonus tokens - and none of the three that stop spending. The SMS
-   handler built six by hand and also left out the family.
+   state, bonus tokens - and none of the three that stop spending. The handler
+   for text messages (gone since Dec 23) built six by hand and also left out the family.
 
    So the parent's monthly limit, which is the whole point of a family account,
    applied to the browser and to nothing else. A child could create an API key
-   in settings and spend past it, or text AMV all month. A team member's key
+   in settings and spend past it. A team member's key
    drew on their own email rather than the team's pooled allowance, so the
    ceiling the team pays for did not apply to it. An account blocked for
    charging back kept working through a key it made earlier.
 
    None of it was a missing idea. It was one resolution copied twice and then
-   left behind as the original grew - and the SMS copy carries a comment saying
-   a parent's limit reaches it, above code that could not do that.
+   left behind as the original grew.
 
-   These cases go through the real routes with a real key and a real signed
-   text, because the defect was never in the helper. It was in what the callers
+   These cases go through the real routes with a real key, because the defect was never in the helper. It was in what the callers
    handed it. */
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -42,8 +40,6 @@ const worker = W.default;
 
 const CHILD = 'child@example.com';
 const PW = 'A-real-Passw0rd!';
-const TWILIO = 'twilio-auth-token';
-const PHONE = '+15550002222';
 const CAP = 10;
 
 const realFetch = globalThis.fetch;
@@ -65,7 +61,7 @@ function mkEnv() {
   const m = new Map(); const vals = new Map(); modelCalls = 0;
   return {
     AMV_MODEL_KEY: 'k', MODEL_API_URL: 'https://model.example',
-    JWT_SECRET: 'j', APP_URL: 'https://amv.test', TWILIO_AUTH_TOKEN: TWILIO,
+    JWT_SECRET: 'j', APP_URL: 'https://amv.test',
     GLOBAL_DAILY_USD_CAP: '100000',
     _vals: vals,
     AMV_KV: {
@@ -123,22 +119,6 @@ async function apiKey(env, tok) {
   const r = await call(env, '/v1/keys/create', { name: 'mine' }, { Authorization: 'Bearer ' + tok });
   const d = await r.json();
   return d.key || d.apiKey || d.value || '';
-}
-async function sms(env, body) {
-  const url = 'https://api.amv.test/sms/incoming';
-  const params = { From: PHONE, Body: body };
-  let data = url;
-  for (const k of Object.keys(params).sort()) data += k + params[k];
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(TWILIO),
-                                            { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
-  return worker.fetch(new Request(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded',
-               'X-Twilio-Signature': Buffer.from(new Uint8Array(mac)).toString('base64'),
-               'CF-Connecting-IP': '8.8.8.8' },
-    body: new URLSearchParams(params).toString(),
-  }), env, ctx);
 }
 const costKey = (env) => [...env._vals.keys()].find(k => k.startsWith('cost:')) || '';
 
@@ -223,31 +203,6 @@ section('A blocked account cannot spend through a key it made earlier');
   ok(modelCalls === before, 'with no model call made', modelCalls - before);
 }
 
-section('And a text message is bounded by the same limit');
-{
-  /* AMV-023. The ceiling check on this path calls the shared helper under a
-     comment saying a parent's limit reaches it - and the object it was handed
-     had no family on it, so it could only ever answer with the plan backstop. */
-  const env = mkEnv();
-  await child(env);
-  env.AMV_KV._map.set(`sms:phone:${PHONE}`, CHILD);
-
-  const first = await sms(env, 'hello');
-  await ctx.settle();
-  ok(first.status === 200, 'an ordinary text is answered', first.status);
-
-  const ck = costKey(env);
-  ok(ck, 'the same cost counter the browser uses', ck);
-  env._vals.set(ck, CAP);
-
-  const before = modelCalls;
-  const after = await sms(env, 'again');
-  const text = await after.text();
-  ok(modelCalls === before, 'past the family limit no model call is made', modelCalls - before);
-  ok(/limit|allowance|resets/i.test(text),
-     'and the sender is told, in a text they can read', text.slice(0, 140));
-}
-
 section('There is one resolution, not three');
 {
   /* The structural half, and the property is not "one call site exists".
@@ -262,7 +217,7 @@ section('There is one resolution, not three');
      What matters is that every door a REQUEST comes through resolves the same
      way, and that the shared resolution really covers the three things that
      were missing. */
-  for (const fn of ['requireUser', '_userFromApiKey', 'smsIncoming']) {
+  for (const fn of ['requireUser', '_userFromApiKey']) {
     const body = codeOnly(functionBody(src, fn));
     ok(/_principalOf\(/.test(body), fn + ' goes through the shared principal', true);
   }

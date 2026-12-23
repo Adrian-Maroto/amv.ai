@@ -185,7 +185,7 @@ function chatConnectGo(code){
     /* Cards drawn before Dec 22, in chats that are still there. */
     if(c.indexOf('how:') === 0){
       const how = c.slice(4), k = how.split(':')[0], v = how.indexOf(':') >= 0 ? how.slice(how.indexOf(':') + 1) : '';
-      const conn = { g:'google', ms:'outlook', gh:'github', tg:'telegram', sms:'sms', canvas:'canvas' }[how];
+      const conn = { g:'google', ms:'outlook', gh:'github', tg:'telegram', canvas:'canvas' }[how];
       if(conn) return _intConnect(conn, '');
       if(k === 'mail') return _intConnect('mail', v);
       if(k === 'p') return _intConnect('prov', v);

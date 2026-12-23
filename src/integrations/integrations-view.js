@@ -839,7 +839,7 @@ function renderIntegrationsView(){
   try{ _killTokenAutofill&&_killTokenAutofill(); }catch(e){}
   /* What this account has signed in to. Asked once per situation; the page is drawn again only
      if the answer changed what it shows. */
-  setTimeout(() => { _rmcpLoad(false).then(ch => { if(ch) _paintIntegrations(); }); }, 0);
+  setTimeout(() => { _connWaysToo().then(ch => { if(ch) _paintIntegrations(); }); }, 0);
 }
 window.renderIntegrationsView=renderIntegrationsView;
 function _bgAddGmailCheck(){ _bgAddTask({type:'gmail_check',title:'Check Gmail inbox'}); }

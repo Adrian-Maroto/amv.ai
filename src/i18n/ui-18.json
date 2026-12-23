@@ -18,25 +18,6 @@
   "ko": "Telegram에서 AMV를 실행하고 백그라운드 작업 결과도 거기서 받으세요. 내가 소유하고 언제든 해지할 수 있는 봇을 통해서입니다.",
   "ta": "Telegram-இலிருந்து AMV-ஐ இயக்கி, உங்கள் பின்னணி வேலைகளை அங்கேயே பெறுங்கள் - நீங்கள் வைத்திருக்கும், திரும்பப் பெறக்கூடிய ஒரு பாட் மூலம்."
  },
- "Run AMV from any phone by text - “check Project X”, “draft a reply”.": {
-  "es": "Usa AMV desde cualquier teléfono por mensaje de texto: «revisa el Proyecto X», «redacta una respuesta».",
-  "zh": "用任何手机发短信使用 AMV——“检查项目 X”“起草回复”。",
-  "hi": "किसी भी फ़ोन से मैसेज भेजकर AMV चलाएँ - “प्रोजेक्ट X देखो”, “जवाब का ड्राफ़्ट बनाओ”।",
-  "ar": "شغّل AMV من أي هاتف عبر رسالة نصية - «تحقّق من المشروع X»، «اكتب مسودة رد».",
-  "pt": "Use a AMV de qualquer celular por mensagem - “verifique o Projeto X”, “escreva uma resposta”.",
-  "fr": "Utilisez AMV depuis n’importe quel téléphone par SMS - « vérifie le projet X », « rédige une réponse ».",
-  "de": "Steuern Sie AMV per SMS von jedem Telefon - „Projekt X prüfen“, „Antwort entwerfen“.",
-  "ja": "どんな電話からでもテキストで AMV を操作 -「プロジェクト X を確認して」「返信の下書きを作って」。",
-  "ru": "Управляйте AMV с любого телефона по SMS - «проверь проект X», «набросай ответ».",
-  "id": "Jalankan AMV dari ponsel apa pun lewat SMS - “cek Proyek X”, “buat draf balasan”.",
-  "bn": "যেকোনো ফোন থেকে টেক্সট করে AMV চালান - “প্রজেক্ট X দেখো”, “একটা উত্তরের খসড়া লেখো”।",
-  "ur": "کسی بھی فون سے ٹیکسٹ کر کے AMV چلائیں - “پروجیکٹ X دیکھو”، “جواب کا ڈرافٹ بناؤ”۔",
-  "tr": "Herhangi bir telefondan mesajla AMV’yi çalıştırın - “X Projesini kontrol et”, “bir yanıt taslağı yaz”.",
-  "vi": "Dùng AMV từ mọi điện thoại bằng tin nhắn - “kiểm tra Dự án X”, “soạn thư trả lời”.",
-  "it": "Usa AMV da qualsiasi telefono via SMS - “controlla il Progetto X”, “scrivi una bozza di risposta”.",
-  "ko": "어떤 휴대폰에서든 문자로 AMV를 실행하세요 - “프로젝트 X 확인해 줘”, “답장 초안 써 줘”.",
-  "ta": "எந்தத் தொலைபேசியிலிருந்தும் குறுஞ்செய்தி மூலம் AMV-ஐ இயக்குங்கள் - “Project X-ஐச் சரிபார்”, “பதில் வரைவு எழுது”."
- },
  "Run a standing job": {
   "es": "Ejecutar una tarea permanente",
   "zh": "运行一个常驻任务",

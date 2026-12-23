@@ -540,7 +540,6 @@ your bill:
 - Automations / research watches: now metered against the SAME monthly cost cap. Free
   plans do not run paid automations; over-cap users are skipped; each run records its
   cost. (This closed a real leak - scheduled jobs previously spent uncapped.)
-- SMS: per-number per-minute limit AND a daily cap (200/number) - SMS is real Twilio money.
 - Write endpoints (handoff, marketplace publish/message, crew jobs, sync, widget): a
   reusable per-minute + per-day limiter (guardAction) returns 429 on floods.
 

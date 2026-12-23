@@ -47,7 +47,7 @@ person. Reaches every server within about a minute.
 | A connected account gives wrong results or errors | `connector:<app>` (e.g. `connector:gmail`) |
 | One kind of write is unsafe | `write:<action>` (e.g. `write:gmail.send`) |
 | One engine fails or is slow | `model:<engine>` (e.g. `model:amv-core`) |
-| A feature is broken | `feature:browser`, `computer`, `library`, `widget`, `speech`, `meaning`, `marketplace`, `finance`, `telegram`, `sms`, `api`, `automations` |
+| A feature is broken | `feature:browser`, `computer`, `library`, `widget`, `speech`, `meaning`, `marketplace`, `finance`, `telegram`, `api`, `automations` |
 
 People using a switched-off part are told it is paused and that everything
 else works. Nothing is quietly replaced by something else. Switching off

@@ -923,7 +923,7 @@ step('No window read reaches for a binding that is not on window', () => {
 
    The go-live readiness screen listed SIXTEEN capabilities. The Worker read
    forty-nine secret names. So thirty of the things this deployment can
-   actually do - GitHub connect, every PayPal path, text messages, the three
+   actually do - GitHub connect, every PayPal path, the three
    Stripe price ids, error reporting, product analytics, the audit stream,
    bank connections, the key without which a mailbox credential cannot be
    stored - were invisible on the one screen whose entire job is to name them.

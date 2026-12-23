@@ -3166,7 +3166,7 @@ function _showModalAsync({title, body, okText='OK', cancelText, placeholder, def
 
        Thirty-one call sites await this, and they are not small ones - cancelling
        a subscription, pausing the entire service for every user, disconnecting a
-       mailbox, typing the six-digit code from a text message, and the approval
+       mailbox, typing a six-digit code, and the approval
        gate that stands in front of a real action on somebody's connected
        account. Pressing Escape on any of them stopped the flow silently and
        left nothing on screen to say so, so the natural next move is to press the

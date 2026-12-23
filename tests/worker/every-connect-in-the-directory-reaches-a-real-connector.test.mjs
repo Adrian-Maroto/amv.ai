@@ -80,9 +80,12 @@ section('Every mailbox the server opens has a row of its own');
 {
   /* "Any provider that speaks IMAP, in 22 countries" was one row that stood for
      them all, and somebody in Seoul had no reason to press it. Since Dec 22 a
-     mailbox is a box under its own name, in Email; only one that is paused on
-     the server has none that can be pressed. */
-  const has = new Set(coded('mail').map(x => x.id)), without = Object.keys(MAIL).filter(k => !MAIL[k].paused && !has.has(k));
+     mailbox is a box under its own name, in Email. Gmail and Outlook are there by
+     their own company's sign-in, and BT stands in the server's table twice (the older
+     name is kept for the mailboxes connected under it) and in the directory once. */
+  const has = new Set(coded('mail').map(x => x.id)), hows = new Set(rows.map(r => r.how)), own = { gmail: 'g', outlook: 'ms' };
+  const twice = (k) => [...has].some(o => o !== k && MAIL[o] && MAIL[o].imap === MAIL[k].imap && MAIL[o].country === MAIL[k].country);
+  const without = Object.keys(MAIL).filter(k => !MAIL[k].paused && !has.has(k) && !(own[k] && hows.has(own[k])) && !twice(k));
   ok(Object.keys(MAIL).length > 40 && without.length === 0, 'each of ' + Object.keys(MAIL).length + ' mailboxes is in the directory by name', without);
 }
 

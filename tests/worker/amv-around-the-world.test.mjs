@@ -204,7 +204,7 @@ section('What the screen says about a connection, it asked the server');
   const app = codeOnly(readFileSync(join(ROOT, 'app.js'), 'utf8'));
   ok(/async function refreshTelegramStatus\(\)/.test(app),
      'the connected state is fetched, not guessed from the browser', true);
-  ok(/_TG_STATUS = await AMV_API\.telegramStatus\(\)/.test(app),
+  ok(/_TG_STATUS = await _wayAsk\(\(\) => AMV_API\.telegramStatus\(\)\)/.test(app),
      'and it comes from the route that holds the token', true);
   ok(!/isConn\('amv_telegram/.test(app),
      'no local flag stands in for a credential the server holds', true);

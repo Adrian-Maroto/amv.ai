@@ -62,7 +62,6 @@ section('Each line says how, how much and which - in the person’s own language
     { at: now - 2000, kind: 'signed_in', dev: 'Chrome on Mac', country: 'GB', via: 'passkey' },
     { at: now - 3000, kind: 'autorenew_changed', on: false },
     { at: now - 4000, kind: 'autorenew_changed', on: true },
-    { at: now - 5000, kind: 'phone_changed', endsWith: '4417' },
     { at: now - 6000, kind: 'purchase', store: 'Zara', total: '49.9', currency: 'EUR' },
     { at: now - 7000, kind: 'refund_auto', amount: '20', currency: 'USD' },
     { at: now - 8000, kind: 'passkey_added', name: 'Dana’s phone' },
@@ -72,16 +71,16 @@ section('Each line says how, how much and which - in the person’s own language
     { at: now - 12000, kind: 'plan_changed', plan: 'team' },
   ];
   const lines = () => page.evaluate(() => [...document.querySelectorAll('.act-row')].map(r => r.textContent.replace(/[\u2066-\u2069]/g, '').replace(/\u00a0|\u202f/g, ' ')));
-  await serve(HOW); await openSecurity(); await page.waitForFunction(() => document.querySelectorAll('.act-row').length === 12, { timeout: 4000 });
+  await serve(HOW); await openSecurity(); await page.waitForFunction(() => document.querySelectorAll('.act-row').length === 11, { timeout: 4000 });
   const en = await lines();
-  const want = [/Signed in with Google/, /Signed in with a passkey/, /Auto-renew turned off/, /Auto-renew turned on/, /now ends in 4417/, /Zara, €49\.90/, /Refunded \$20\.00/, /passkey was added: Dana’s phone/, /Codes left: 7/, /device list: Firefox on Windows/, /connected: calendar\.example\.com/, /Plan changed to Team/];
+  const want = [/Signed in with Google/, /Signed in with a passkey/, /Auto-renew turned off/, /Auto-renew turned on/, /Zara, €49\.90/, /Refunded \$20\.00/, /passkey was added: Dana’s phone/, /Codes left: 7/, /device list: Firefox on Windows/, /connected: calendar\.example\.com/, /Plan changed to Team/];
   ok(want.every((w, i) => w.test(en[i])), 'in English every line has its detail', want.map((w, i) => w.test(en[i]) ? null : en[i]).filter(Boolean));
 
   await page.evaluate(async () => { saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); renderSetPane(); });
   await page.waitForFunction(() => /Google/.test((document.querySelector('.act-row') || {}).textContent || '') && !/Signed in/.test(document.querySelector('.act-row').textContent), { timeout: 5000 }).catch(() => {});
   const es = await lines();
-  const quiere = [/Acceso con Google/, /Acceso con una llave de acceso/, /Renovación automática desactivada/, /Renovación automática activada/, /termina en 4417/, /Zara, 49,90 €/, /20,00/, /llave de acceso: Dana’s phone/, /7/, /Firefox en Windows/, /calendar\.example\.com/, /Equipo|Team/];
-  ok(es.length === 12 && quiere.every((w, i) => w.test(es[i])), 'and in Spanish the same detail, in Spanish words, amounts and all', quiere.map((w, i) => w.test(es[i] || '') ? null : es[i]).filter(Boolean));
+  const quiere = [/Acceso con Google/, /Acceso con una llave de acceso/, /Renovación automática desactivada/, /Renovación automática activada/, /Zara, 49,90 €/, /20,00/, /llave de acceso: Dana’s phone/, /7/, /Firefox en Windows/, /calendar\.example\.com/, /Equipo|Team/];
+  ok(es.length === 11 && quiere.every((w, i) => w.test(es[i])), 'and in Spanish the same detail, in Spanish words, amounts and all', quiere.map((w, i) => w.test(es[i] || '') ? null : es[i]).filter(Boolean));
   ok(es.every(t => !/\b(Signed|turned|changed|connected|added|bought|Codes left|ago)\b/.test(t)), 'with no English left in any line', es.filter(t => /\b(Signed|turned|changed|connected|added|bought|Codes left|ago)\b/.test(t)));
   ok(/Reino Unido/.test(es[0]) && !/United Kingdom/.test(es[0]), 'the country too', es[0]);
   await page.evaluate(() => { saveStr('amv_lang', 'en'); });
