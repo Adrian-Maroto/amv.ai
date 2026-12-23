@@ -97,7 +97,7 @@ function openTemplateForm(p){
     closeOvr();
     _putInComposer(out);
   });
-  setTimeout(() => { try{ const f = document.querySelector('#tpl-form input, #tpl-form textarea'); if(f) f.focus(); }catch(e){} }, 30);
+  _focusSoon(() => document.querySelector('#tpl-form input, #tpl-form textarea'));
 }
 function _putInComposer(text){
   setTab('chat');

@@ -2380,6 +2380,20 @@ function _initOverlayFocus(){
   }catch(e){}
 }
 
+/* THE CURSOR STAYS WHERE THE PERSON PUT IT (Dec 23). A window puts the cursor in its first field a
+   moment after it opens. On a busy phone that moment can come late - after somebody has pressed
+   into another field and begun to type, and the rest of their words went into the first one: a
+   letter's text ended up in its title. So a field of the same window that already has the cursor
+   keeps it. `find` is asked when the moment comes. */
+function _focusSoon(find, ms){
+  setTimeout(()=>{
+    const el=find(), cur=document.activeElement; if(!el||el===cur) return;
+    const box=el.closest('#ovr,[role="dialog"]');
+    if(cur&&box&&box.contains(cur)&&(cur.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(cur.tagName))) return;
+    el.focus();
+  }, ms==null?30:ms);
+}
+
 /* Set while "Sign in to continue" is the question on screen - see
    _askToSignInAgain. The PERSON closing that question without signing in is
    an answer; code closing it on the way to something else is not. So this is
@@ -6443,7 +6457,7 @@ function _renderForgot(){
     const go=()=>_forgotSend();
     on($('fp-send'),'click',go);
     on($('fp-email'),'keydown',e=>{ if(e.key==='Enter') go(); });
-    setTimeout(()=>$('fp-email')?.focus(),60);
+    _focusSoon(()=>$('fp-email'),60);
   }
   if(step===2){
     const go=()=>_forgotVerify();
@@ -6462,7 +6476,7 @@ function _renderForgot(){
     const go=()=>_forgotSave();
     on($('fp-save'),'click',go);
     on($('fp-pw2'),'keydown',e=>{ if(e.key==='Enter') go(); });
-    setTimeout(()=>$('fp-pw')?.focus(),60);
+    _focusSoon(()=>$('fp-pw'),60);
   }
 }
 
@@ -8786,7 +8800,7 @@ function openTemplateForm(p){
     closeOvr();
     _putInComposer(out);
   });
-  setTimeout(() => { try{ const f = document.querySelector('#tpl-form input, #tpl-form textarea'); if(f) f.focus(); }catch(e){} }, 30);
+  _focusSoon(() => document.querySelector('#tpl-form input, #tpl-form textarea'));
 }
 function _putInComposer(text){
   setTab('chat');
@@ -14119,13 +14133,17 @@ function fitChatComposer(el){
   try{
     const cib = el.id === 'mta' && el.closest('#cib');
     if(cib){
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 22;
-      /* Measured against the box's own one-line height, kept while it is
-         empty: comparing the full height (padding included) with 1.6 lines
-         called a single letter "two lines", and the box jumped taller on the
-         first keystroke (owner, Dec 10). */
-      if(!el.value || !el._oneLine) el._oneLine = el._oneLine || need;
-      const tall = !!el.value && (need > el._oneLine + lh * 0.5 || /\n/.test(el.value) || cib.classList.contains('cib-tall'));
+      const cs = getComputedStyle(el), px = (v) => parseFloat(v) || 0, lh = px(cs.lineHeight) || 22;
+      /* Measured against one line of this box: a line and the padding around
+         it, or the least the box may be. Comparing the full height with 1.6
+         lines called a single letter "two lines", and the box jumped taller on
+         the first keystroke (owner, Dec 10). Worked out rather than remembered
+         from the first look: a box filled before it was ever seen empty - a
+         ready-made task, a question brought from another screen - took its own
+         fourteen lines for one, and on a phone stood them in a thin column
+         between the buttons (Dec 23). */
+      const one = Math.max(px(cs.minHeight), lh + px(cs.paddingTop) + px(cs.paddingBottom));
+      const tall = !!el.value && (need > one + lh * 0.5 || /\n/.test(el.value) || cib.classList.contains('cib-tall'));
       if(tall !== cib.classList.contains('cib-tall')){ cib.classList.toggle('cib-tall', tall); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight || need, max) + 'px'; }
     }
   }catch(e){}
@@ -32515,7 +32533,7 @@ function openFeedback(kind){
   const fbClose=()=>{ closeOvr(); if(opener && opener.isConnected){ try{ opener.focus(); }catch(e){} } };
   onBackdrop($('fb-bg'), fbClose);
   on($('fb-bg'),'keydown',(e)=>{ if(e.key==='Escape'){ e.preventDefault(); fbClose(); } });
-  setTimeout(()=>{ try{ $('fb-text').focus(); }catch(e){} },0);
+  _focusSoon(()=>$('fb-text'),0);
   let curKind=kind;
   ovr.querySelectorAll('[data-fbk]').forEach(b=>on(b,'click',()=>{ curKind=b.dataset.fbk; ovr.querySelectorAll('.fb-type').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }));
   on($('fb-cancel'),'click',fbClose);
@@ -40545,7 +40563,7 @@ function _schedEdit(id, drawn){
     /* The next run, in the job's own zone, before anything is saved. */
     const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
   r.querySelectorAll('select,input').forEach(x=>on(x,'change',sync)); sync();
-  setTimeout(()=>{ try{ $('sce-goal').focus(); }catch(e){} },30);
+  _focusSoon(()=>$('sce-goal'));
 }
 /* The calendar as the form shows it: an hour 0-23 and a minute 0-59 read
    as numbers (0 is midnight, not "missing"), the zone chosen, and what the

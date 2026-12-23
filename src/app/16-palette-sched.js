@@ -793,7 +793,7 @@ function _schedEdit(id, drawn){
     /* The next run, in the job's own zone, before anything is saved. */
     const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
   r.querySelectorAll('select,input').forEach(x=>on(x,'change',sync)); sync();
-  setTimeout(()=>{ try{ $('sce-goal').focus(); }catch(e){} },30);
+  _focusSoon(()=>$('sce-goal'));
 }
 /* The calendar as the form shows it: an hour 0-23 and a minute 0-59 read
    as numbers (0 is midnight, not "missing"), the zone chosen, and what the
