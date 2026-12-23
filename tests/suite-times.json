@@ -622,6 +622,7 @@
 "e2e/the-country-you-chose-is-still-chosen.test.mjs": 17,
 "e2e/the-country-you-pick-changes-the-page.test.mjs": 8.8,
 "e2e/the-crew-box-is-a-conversation.test.mjs": 38.5,
+"e2e/the-cursor-stays-where-it-was-put.test.mjs": 9.0,
 "e2e/the-dashboard-finds-the-backend-it-was-built-with.test.mjs": 0.1,
 "e2e/the-decision-is-on-the-screen.test.mjs": 3.3,
 "e2e/the-design-audit-rows-hold-2.test.mjs": 12.5,

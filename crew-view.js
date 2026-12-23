@@ -3034,7 +3034,7 @@ function apvEdit(id){
   _sendToWire(r, by=>{ const n=$('ape-next'), go=$('ape-go');
     if(go) go.hidden=held&&!same();
     if(n) n.textContent = held&&by!=='me' ? _sendToSays(by) : act.verb==='send'&&!w&&a.destination ? _tf('AMV emails this to your own address, {0}, when you approve it.', a.destination) : w ? (a.actionType==='send'?T('Approve this to have AMV email it to you.'):T('Nothing is sent when you approve this. It only leaves this list.')) : act.line; });
-  setTimeout(()=>{ try{ (held&&act.verb==='where' ? $(w.by==='slack'?'sto-ch':'sto-to') : $('ape-to')||(w?$('ape-body'):$('ape-title'))).focus(); }catch(e){} },30);
+  _focusSoon(()=>held&&act.verb==='where' ? $(w.by==='slack'?'sto-ch':'sto-to') : $('ape-to')||(w?$('ape-body'):$('ape-title')));
 }
 /* WHERE IT GOES, AS A FIELD (Dec 22) - one, for a draft and for the job that writes
    them. `sendWays` is what of theirs can send, as the server last said. */
