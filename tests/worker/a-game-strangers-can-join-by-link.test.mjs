@@ -22,7 +22,7 @@ const ROOT = join(__dir, '..', '..');
 const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'game.harness.mjs');
-writeFileSync(harness, src + '\nexport { gameCreate, gameJoin, gameAnswer, gameState, gameClose, gameReveal, gameMine, gamePage, _autoMakeGame, authSignup, issueTokens };\n');
+writeFileSync(harness, src + '\nexport { gameCreate, gameJoin, gameAnswer, gameState, gameClose, gameReveal, gameMine, gamePage, _autoMakeGame, _autoAppendGame, authSignup, issueTokens };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const PW = 'A-real-Passw0rd!';
@@ -139,6 +139,23 @@ section('Somebody else’s game is not theirs to close');
   ok(r.status === 404, 'a stranger with a valid id is told there is no such game', r.status);
 }
 
+section('The host stops the answers, and a game holds only so many');
+{
+  /* A host of their own: one account makes six games a minute at most. */
+  const host = (await W.issueTokens(env, 'closer@x.com', 'Closer')).token;
+  const make = async (title) => (await jj(await W.gameCreate(req('/v1/game/create', { title, prompts: [{ text: 'Who brings the cake?' }] }, host), env))).body.id;
+  const id = await make('Stop'), ada = await jj(await W.gameJoin(req('/v1/game/join', { id, nick: 'Ada' }, null, '9.4.4.4'), env));
+  const c = await jj(await W.gameClose(req('/v1/game/close', { id }, host), env));
+  ok(c.status === 200 && c.body.state === 'closed', 'closed by its host', c);
+  const late = await jj(await W.gameJoin(req('/v1/game/join', { id, nick: 'Late' }, null, '9.4.4.5'), env)), ans = await jj(await W.gameAnswer(req('/v1/game/answer', { id, token: ada.body.token, values: { q0: 'Me' } }, null, '9.4.4.4'), env));
+  ok(late.status === 409 && late.body.code === 'game_closed' && ans.status === 409 && ans.body.code === 'game_closed', 'nobody joins or answers after that, and both are told why', [late, ans]);
+  const st = await jj(await W.gameState(req('/v1/game/state', { id, token: ada.body.token }, null, '9.4.4.4'), env));
+  ok(st.body.game.state === 'closed' && !st.body.game.answers && !st.body.game.results, 'closing shows nobody the answers', st.body.game);
+  const full = await make('Crowd'), rec = JSON.parse(store.get('game:' + full)); rec.players = Array.from({ length: 200 }, (_, i) => ({ nick: 'P' + i, tok: 't'.repeat(20) + String(1000 + i) })); store.set('game:' + full, JSON.stringify(rec));
+  const one = await jj(await W.gameJoin(req('/v1/game/join', { id: full, nick: 'One more' }, null, '9.4.4.6'), env));
+  ok(one.status === 409 && one.body.code === 'game_full' && JSON.parse(store.get('game:' + full)).players.length === 200, 'the two hundred and first is told it is full', one);
+}
+
 section('The host sees who answered, not what they said');
 {
   const mk = await jj(await W.gameCreate(req('/v1/game/create', {
@@ -198,6 +215,15 @@ section('The page a stranger opens needs no account and no app');
   ok(/default-src 'none'/.test(csp), 'and nothing else is permitted at all', true);
   ok((r.headers.get('X-Robots-Tag') || '').indexOf('noindex') >= 0,
      'a private game is not offered to search engines', r.headers.get('X-Robots-Tag'));
+}
+
+section('What a host writes is text on a stranger’s screen, never part of the page');
+{
+  const host = (await W.issueTokens(env, 'marks@x.com', 'Marks')).token;
+  const mk = await jj(await W.gameCreate(req('/v1/game/create', { title: '<img src=x onerror=alert(1)>', prompts: [{ text: '</div><script>alert(2)</script> Who?', options: ['<b onmouseover=alert(3)>x</b>', '"><svg onload=alert(4)>'] }] }, host), env));
+  const html = await (await W.gamePage(new Request('https://api.amv.test/g/' + mk.body.id), env, mk.body.id)).text();
+  ok(mk.status === 200 && !/<img|<svg|<b\b|<script>alert/.test(html) && !/data-v="">/.test(html), 'no tag of theirs is one', (html.match(/<(?:img|svg|b|script)[^>]{0,40}>/g) || []).slice(0, 5));
+  ok(html.includes('&lt;script&gt;alert(2)') && html.includes('&lt;img src=x') && html.includes('&lt;svg onload'), 'and all of it is there to read');
 }
 
 section('The page leaks nothing before the reveal');
@@ -263,6 +289,17 @@ section('A scheduled job ends with something the group can open');
      screen and is erased with their account. */
   const mine = await jj(await W.gameMine(req('/v1/game/mine', {}, host), env));
   ok((mine.body.games || []).some(g => g.id === made.id), 'it is listed for the account that scheduled it', true);
+}
+
+section('And the job’s result says so, or keeps its questions when the link could not be made');
+{
+  const item = { kind: 'game', detail: 'Friday night game' }, out = 'Who arrives last?\nWho would survive with no phone?';
+  const good = await W._autoAppendGame(env, 'host@x.com', item, out);
+  ok(good.startsWith(out) && /Your game is ready[^]*\/g\/[a-z0-9]{24}/.test(good), 'the link is under the questions', good);
+  const broken = { ...env, AMV_KV: { ...env.AMV_KV, async put() { throw new Error('storage is down'); } } }, quiet = console.log; console.log = () => {};
+  const bad = await W._autoAppendGame(broken, 'host@x.com', item, out); console.log = quiet;
+  ok(bad.startsWith(out) && /could not create the game link this time/.test(bad) && !/\/g\//.test(bad), 'a store that is down costs the link, not the work - and it is said', bad);
+  ok(await W._autoAppendGame(env, 'host@x.com', { kind: 'task' }, out) === out, 'any other job’s result is left as it is');
 }
 
 section('A scheduled game cannot drift towards money either');

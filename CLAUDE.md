@@ -349,6 +349,11 @@ Companion docs (do not duplicate them here - read them):
   other tab, a renewal that answers for somebody else (`_anothers`, 01-core.js) and signing in as somebody
   else. A sync push says whose it is (`of`) and the server refuses another's. In a suite, sign out with
   `toNewPage(page, () => signOut())` (tests/lib/harness.mjs). LESSONS 782.
+- **What somebody without an account reads is drawn by the server** (`36a-visitor-pages.js`): a shared
+  game, a shared chat with its report form, and every "this is no longer here". One look, eighteen
+  languages in one table (`VW`, `_vw`), the reader's own language from the browser. Such a page finds
+  the server from its OWN address (on the real site that is under `/api`), and its policy allows what
+  it does and nothing else. Its suites open it in a browser at `/api`. LESSONS 784.
 - **A sign-in goes only to the company it belongs to.** Every action in `CONN_ACTIONS`
   names its `provider` (one that does not stops the Worker starting) and `connUse`
   picks a connection of that company; jobs read mail and calendars from every connected

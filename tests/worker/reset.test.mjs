@@ -370,5 +370,27 @@ section('One sender cannot bomb a thousand different inboxes');
   ok(d3.rateLimited !== true, 'somebody else on another address is unaffected', d3);
 }
 
+section('A provider that refuses the code changes nothing for whoever asks, and the owner hears of it');
+{
+  const told = [], down = mkEnv({ EMAIL_API_KEY: 'k', ALERT_WEBHOOK: 'https://hooks.example.com/owner' });
+  globalThis.fetch = async (url, opts) => /hooks\.example/.test(String(url)) ? (told.push(String(opts.body)), new Response('{}')) : new Response('{"message":"down"}', { status: 500 });
+  const quiet = console.log, said = []; console.log = (...x) => said.push(x.join(' '));
+  const ask = async (email) => (await W.authResetCode(post('/auth/reset/code', { email }), down)).json();
+  const known = await ask('onlykey@test.com'), again = await ask('onlykey@test.com'), stranger = await ask('nobody-at-all@test.com'); console.log = quiet;
+  ok(known.sent === true && JSON.stringify(known) === JSON.stringify(stranger), 'an address with an account and one without get the same answer', { known, stranger });
+  ok(said.some(l => /reset_delivery_failed/.test(l)), 'it is on record', said.slice(0, 2));
+  ok(told.length === 1 && /reset codes are not being delivered/.test(told[0]) && !/onlykey/.test(told[0]) && again.ok, 'and the owner is told once, without whose it was', told);
+}
+
+section('An account something else is changing keeps its password, and the operator is told to try again');
+{
+  const busy = mkEnv({ USAGE_COUNTER: undefined }), was = store.get('acct:onlykey@test.com'), quiet = console.log; console.log = () => {};
+  busy.AMV_KV = { ...busy.AMV_KV, async put(k, v) { if (k === 'acct:onlykey@test.com') throw new Error('locked'); store.set(k, v); } };
+  const x = await W.authAdminReset(adminPost('/auth/admin-reset', { email: 'onlykey@test.com', password: 'another-Pass-4411' }, 'admin-secret'), busy), y = await x.json(); console.log = quiet;
+  ok(x.status === 503 && y.code === 'acct_busy' && /was not changed/.test(y.error) && store.get('acct:onlykey@test.com') === was, 'nothing was changed, and it says so', { s: x.status, y });
+  const none = await W.authAdminReset(adminPost('/auth/admin-reset', { email: 'nobody-at-all@test.com', password: 'another-Pass-4411' }, 'admin-secret'), env);
+  ok(none.status === 404, 'an address without an account is not given one', none.status);
+}
+
 report();
 done();

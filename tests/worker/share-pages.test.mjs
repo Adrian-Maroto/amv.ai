@@ -48,6 +48,7 @@ section('A shared link is a real page a preview crawler can read');
   const page = await W.sharePage(new Request(d.url), env, d.id);
   const html = await page.text();
   ok(page.status === 200, 'the page loads with no login', page.status);
+  ok(/\bAccept-Language\b/.test(page.headers.get('Vary') || ''), 'and a cache keeps one copy for each language, not the first reader’s for everybody', page.headers.get('Vary'));
   ok(html.includes('<meta property="og:title" content="How to price a SaaS">'),
      'carrying a real title, so a pasted link renders as a card');
   ok(/og:description" content="How should I price my SaaS product\?"/.test(html),

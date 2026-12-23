@@ -32319,20 +32319,20 @@ const GAME_JS = String.raw`(function(){
 var D=JSON.parse(document.getElementById('d').textContent),W=D.w,K='amvg:'+D.id,tok='',timer=0;
 var AT=location.pathname.replace(/\/g\/[^\/]*\/?$/,'');
 try{tok=localStorage.getItem(K)||''}catch(e){}
-function $(i){return document.getElementById(i)}
-function say(t){$('msg').textContent=t||''}
-function many(k,n){return W[k].replace('{n}',n)}
-function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null){e.dir='auto';e.textContent=s}return e}
-function post(n,b){return fetch(AT+'/v1/game/'+n,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).catch(function(){return {}})}
-function vals(){var o={};document.querySelectorAll('.q').forEach(function(q){var s=q.querySelector('.opt[aria-pressed="true"]'),i=q.querySelector('.ans'),v=s?s.getAttribute('data-v'):(i?i.value.trim():'');if(v)o[q.getAttribute('data-q')]=v});return o}
+ function $(i){return document.getElementById(i)}
+ function say(t){$('msg').textContent=t||''}
+ function many(k,n){return W[k].replace('{n}',n)}
+ function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null){e.dir='auto';e.textContent=s}return e}
+ function post(n,b){return fetch(AT+'/v1/game/'+n,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).catch(function(){return {}})}
+ function vals(){var o={};document.querySelectorAll('.q').forEach(function(q){var s=q.querySelector('.opt[aria-pressed="true"]'),i=q.querySelector('.ans'),v=s?s.getAttribute('data-v'):(i?i.value.trim():'');if(v)o[q.getAttribute('data-q')]=v});return o}
 document.querySelectorAll('.opts').forEach(function(g){g.addEventListener('click',function(e){var b=e.target.closest('.opt');if(!b)return;g.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})});
-function results(g){clearInterval(timer);var box=$('resbox'),t=(g.results&&g.results.tally)||{};box.replaceChildren();
+ function results(g){clearInterval(timer);var box=$('resbox'),t=(g.results&&g.results.tally)||{};box.replaceChildren();
 Object.keys(t).forEach(function(k){var r=el('div','res');r.appendChild(el('h2','qt',t[k].text));
 (t[k].ranked||[]).forEach(function(x,i){var w=el('div','row');w.appendChild(el('span',i===0&&!t[k].tied?'win':'',x.value));w.appendChild(el('span','',String(x.votes)));r.appendChild(w)});
 if(!(t[k].ranked||[]).length)r.appendChild(el('p','mu',W.none));box.appendChild(r)});
 box.hidden=false;$('playbox').hidden=true;$('joinbox').hidden=true;say('');$('sub').textContent=many('answered',g.results?g.results.answered:0)}
-function sent(g){$('send').disabled=true;$('send').textContent=W.sent;say(W.wait+(g?' '+many('players',g.players):''))}
-function refresh(){return post('state',{id:D.id,token:tok}).then(function(d){var g=d&&d.game;if(!g)return;
+ function sent(g){$('send').disabled=true;$('send').textContent=W.sent;say(W.wait+(g?' '+many('players',g.players):''))}
+ function refresh(){return post('state',{id:D.id,token:tok}).then(function(d){var g=d&&d.game;if(!g)return;
 if(g.state==='revealed')return results(g);
 if(tok&&!g.you)tok='';
 $('joinbox').hidden=!!tok||g.state!=='open';$('playbox').hidden=!tok;

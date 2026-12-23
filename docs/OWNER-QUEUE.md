@@ -616,10 +616,9 @@ payments are off on the live site.
 26. **(Done Dec 22.) Short notices and shared pages follow the language.** "Link copied" was
     English in every language with its translation sitting unused, and the page a share link opens
     was never translated at all: for most of its readers it is the first they see of AMV.
-27. **The emailed reset link can go.** Settings changes the password with the 6-digit code now,
-    inside AMV and in every language, like "Forgot password?". The link, its email and its page
-    are English only and serve nothing but tabs opened before this update: take them out in a
-    later one.
+27. **(Done Dec 23.) The emailed reset link is gone.** A password is changed with the 6-digit code,
+    inside AMV and in every language. The link, its email and its page were English only. Somebody
+    who opens an old one is told so and gets a button that asks for a code.
 28. **What is still only in English, everywhere else.** A chat's own answers are in the person's
     language already. The rest of the app is mostly translated, and what is not is put into their
     language by AMV itself once the AI key is there - a moment late the first time, and unread by
@@ -665,8 +664,14 @@ payments are off on the live site.
     next chat, a new one, Crew and Settings. The chat stands beside it now, the menu shows its icons
     while there is little room, and it closes when you leave its chat. On a phone and a small tablet
     it is the whole screen. Its words and its share window are in the person's language.
-39. **Still in English only, for people without an account:** the page a shared game opens on, and
-    the one that says a link is no longer there.
+39. **(Done Dec 23.) People without an account read their own language.** The page a shared game opens
+    on, a shared chat with its report form, and every "this is no longer here" page speak eighteen
+    languages, in the reader's light or dark. Opening them in a browser at the live site's address
+    showed two things that had never worked there: everybody who opened a shared game was told
+    "Could not join", and no report of a shared page ever arrived. Both work now.
+    The Privacy Policy, the Terms, the Usage Policy and the accessibility statement have an address
+    of their own each (amv.homes/privacy.html and so on). Google, Microsoft and Apple ask for one
+    before they let an app read mail, and a window inside the app is not one.
 
 ### Asked for on Dec 22, by voice (two messages)
 To be done when the work above is finished, in the owner's own order.
