@@ -46,7 +46,9 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
   let now = null;
 
   async function world(email, extraEnv) {
-    const store = new Map(), vals = new Map(), claims = new Set();
+    const store = new Map(), vals = new Map(), claims = new Set(), objects = new Map();
+    const object = (n) => { if (!objects.has(n)) { const m = new Map(); objects.set(n, new W.AMVCounter({ storage: { async get(k) { return m.has(k) ? structuredClone(m.get(k)) : undefined; }, async put(k, v) { m.set(k, structuredClone(v)); },
+      async delete(k) { return m.delete(k); }, async deleteAll() { m.clear(); }, async setAlarm() {}, async deleteAlarm() {} } }, {})); } return objects.get(n); };
     const w = { email, store, claims, graph: makeGraph({ tokens: ['MS-AT'] }), gmail: [], gcal: [], letters: [], mailbox: [], own: [], prompts: [], systems: [], handed: [],
       dead: new Set(), said: 'Here is your summary.', gmailSend: null, ownMail: null,
       slack: makeSlack({ tokens: ['S-AT'] }) };
@@ -57,6 +59,8 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
         async list({ prefix } = {}) { return { keys: [...store.keys()].filter(k => !prefix || k.startsWith(prefix)).map(n => ({ name: n })), list_complete: true }; } },
       AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: (n) => ({ async fetch(_u, init) {
         const b = JSON.parse(init.body), cur = vals.get(n) || 0, R = (o) => new Response(JSON.stringify(o));
+        /* A window that opens, counts and closes is the real object's own code, not a copy of it. */
+        if (/^session|^clear$/.test(b.op)) { if (b.op === 'clear') vals.delete(n); return object(n).fetch(new Request('https://do/counter', { method: 'POST', body: init.body })); }
         if (b.op === 'claim') { if (claims.has(n)) return R({ claimed: false }); claims.add(n); return R({ claimed: true, owner: n }); }
         if (b.op === 'release') { claims.delete(n); return R({ ok: true }); }
         if (b.op === 'reserve') { vals.set(n, cur + b.amount); return R({ allowed: true, value: vals.get(n) }); }
@@ -91,6 +95,8 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
     w.rec = () => JSON.parse(store.get('auto:' + email) || '{"items":[],"results":[]}');
     w.tick = async () => { now = w; w.prompts = []; w.systems = []; const r = w.rec(); const due = Math.max(...r.items.filter(i => i.active).map(i => i.next || 0), Date.now()); await W.runDueAutomations(w.env, due + 1000); return w.rec(); };
     w.waiting = async () => (await w.call('GET', '/api/approvals')).d;
+    /* Say something to one of its counter objects, past the Worker. */
+    w.count = async (name, b) => (await w.env.AMV_COUNTER.get(name).fetch('https://do/counter', { method: 'POST', body: JSON.stringify(b) })).json();
     w.act = (id, action, o) => w.post('/api/approvals/act', Object.assign({ id, action }, o || {}));
     /* Every sign-in that reached a company it does not belong to. */
     w.astray = () => w.handed.filter(h => !(h.host === issuer(h.token) || h.host.endsWith('.' + issuer(h.token))));

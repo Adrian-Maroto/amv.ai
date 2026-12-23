@@ -76,11 +76,20 @@ section('A charge that cannot: why, in a sentence, and a request');
   await page.waitForTimeout(200);
   let sent = await page.evaluate(() => window.__rf.calls.filter(c => typeof c === 'object'));
   ok(sent.length === 0, 'an empty request is not sent', sent);
-  await page.fill('#bill-rf-why', 'I was charged twice');
+  /* News of the plan arrives while they are writing, and Billing is drawn again (once on GitHub, by chance: the
+     form had folded and the words were gone). */
+  await page.fill('#bill-rf-why', 'I was twice'); await page.focus('#bill-rf-why'); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+  const again = await page.evaluate(async () => { const old = document.getElementById('bill-rf-why'); renderBillingView();
+    for (let i = 0; i < 50 && (!document.getElementById('bill-rf-why') || document.getElementById('bill-rf-why') === old); i++) await new Promise(r => setTimeout(r, 100));
+    const t = document.getElementById('bill-rf-why'); return { drawn: !!t && t !== old, open: !!t && t.offsetHeight > 0, text: t && t.value, focus: document.activeElement === t, at: t && t.selectionStart }; });
+  ok(again.drawn && again.open && again.text === 'I was twice' && again.focus && again.at === 5, 'drawn again while they write: the form stays open, with their words and the cursor where it was', again);
+  await page.keyboard.type(' charged'); ok(await page.inputValue('#bill-rf-why') === 'I was charged twice', 'and they go on typing where they were', await page.inputValue('#bill-rf-why'));
   await page.click('#bill-rf-send');
   await page.waitForTimeout(400);
   sent = await page.evaluate(() => window.__rf.calls.filter(c => typeof c === 'object'));
   ok(sent.length === 1 && sent[0].mode === 'request' && sent[0].reason === 'I was charged twice', 'a written one is', sent);
+  const left = await page.evaluate(async () => { renderBillingView(); await new Promise(r => setTimeout(r, 900)); const t = document.getElementById('bill-rf-why'); return { open: !!t && t.offsetHeight > 0, text: t && t.value }; });
+  ok(!left.open && !left.text, 'once it is sent nothing of it is left in the form', left);
 }
 
 section('An open request says so, instead of offering a second');

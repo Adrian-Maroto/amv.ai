@@ -1175,6 +1175,9 @@ async function _fdSwitches(base, tok){
    with under 20% of the plan used, the whole charge back in one press, once a
    year; anything else is a request the owner decides). Everything it says is
    the server's answer - 68-refunds.js decides, this only reads it out. */
+/* What somebody is writing to ask for their money back. Billing is drawn again whenever news of the
+   plan arrives, usually a second or two after it opens, and that folded the form and took their words. */
+let _rfDraft = null;
 async function _billRefundFill(targetEl){
   const box = $('bill-refund'); if(!box) return;
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
@@ -1224,6 +1227,17 @@ async function _billRefundFill(targetEl){
   }
   box.innerHTML = head + body;
   box.hidden = false;
+  const why = $('bill-rf-why');
+  if(!why) _rfDraft = null;
+  else{
+    const keep = () => { if(_rfDraft){ _rfDraft.text = why.value; _rfDraft.at = why.selectionStart; _rfDraft.on = true; } };
+    ['input', 'focus', 'keyup', 'click'].forEach(e => on(why, e, keep));
+    on(why, 'blur', () => setTimeout(() => { if(_rfDraft && why.isConnected) _rfDraft.on = false; }, 0));   // left by the person, not taken away
+    if(_rfDraft){
+      $('bill-rf-form').hidden = false; why.value = _rfDraft.text;
+      if(_rfDraft.on && document.activeElement === document.body){ const at = _rfDraft.at; why.focus({ preventScroll: true }); why.setSelectionRange(at, at); }
+    }
+  }
   on($('bill-rf-go'), 'click', () => {
     const b = $('bill-rf-go'); if(!b) return;
     const asked = (typeof confirmModal === 'function') && confirmModal(
@@ -1248,7 +1262,7 @@ async function _billRefundFill(targetEl){
       }, { confirm: T('Refund and end my plan'), cancel: T('Keep my plan') });
     if(!asked) toast(T('Could not open the confirmation, so nothing was changed.'), 'error', 5000);
   });
-  on($('bill-rf-ask'), 'click', () => { const f = $('bill-rf-form'); if(f){ f.hidden = false; try{ $('bill-rf-why').focus(); }catch(e){} } });
+  on($('bill-rf-ask'), 'click', () => { const f = $('bill-rf-form'); if(f){ if(!_rfDraft) _rfDraft = { text: '', at: 0, on: true }; f.hidden = false; try{ $('bill-rf-why').focus(); }catch(e){} } });
   on($('bill-rf-send'), 'click', async () => {
     const t = $('bill-rf-why'), b = $('bill-rf-send'); if(!t || !b) return;
     const reason = t.value.trim();
@@ -1256,6 +1270,7 @@ async function _billRefundFill(targetEl){
     b.disabled = true;
     try{
       await AMV_API.refund({ mode:'request', reason });
+      _rfDraft = null;
       toast(T('Your refund request was sent.'), 'success', 5000);
       _billRefundFill(targetEl);
     }catch(e){

@@ -875,7 +875,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   const acct = page ? { text: '', missing: [], soft: [], drafts: [], trigger: { checked: 1, matched: 1 }, watch: page.watch, commit: async () => {} }
              : hooked ? { text: '', missing: [], soft: [], drafts: [], trigger: { checked: 1, matched: 1 }, commit: async () => {},
                           watch: { upto: Math.max(...hooked.map(d => d.at)), at: Date.now() } }
-             : await _autoAccountContext(env, item, email, never);
+             : (!item.when && (item.uses || []).length && await _autoStep(item, 'read'), await _autoAccountContext(env, item, email, never));   // a watch that only looks is not work to show
   /* A trigger whose check found nothing to act on stops here: no model, no
      cost, no result - only the time it looked, so its row can say so. */
   /* And one that could not look at all - disconnected, or a mailbox it cannot
@@ -1018,6 +1018,8 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     body.tools = [{ type:'web_search_20250305', name:'web_search', max_uses: AUTO_MAX_SEARCHES }];
   }
 
+  /* Stopped while it was reading: the engine is not asked (15c-live-runs.js). */
+  if(!(await _autoStep(item, 'write'))) throw Object.assign(new Error('stopped'), { __stopped: true });
   const r = await _modelFetch(env, body);
   if(!r.ok){
     const t = await r.text().catch(()=>'');
@@ -1886,6 +1888,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
   if(await _autoQuarantined(env, email)) return { scanned: 0, ran: 0, failed: 0, quarantined: true };
   /* What a run writes is in the language the person reads AMV in now. */
   for(const it of (rec.items || [])){ const L = it && _jobLang(rec, it); if(L) it.lang = L; }
+  /* Each job as this run found it, so that what is written back is what the run changed (see the end). */
+  const found = new Map((rec.items || []).map(i => [i && i.id, AUTO_CARRY_KEYS.map(k => JSON.stringify(i && i[k]))]));
   let scanned = 0, ran = 0, failed = 0, platformStop = false;
   let changed = false;
   /* Held until the results this account produced are durable. See the end of
@@ -2047,7 +2051,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
        past, so it goes at a reasonable hour instead of the moment the window
        closes for every job at once. Nothing is lost: this is a deferral, and
        the row says so rather than going quiet. */
-    if(_quietNow(rec && rec.quiet, now)){
+    if(_quietNow(rec && rec.quiet, now) && !(+item.nowAt > 0 && +item.nowAt === +item.next)){   // one they pressed for themselves is not held
       item.next = _quietEndsAt(rec.quiet, now);
       /* `heldUntil`, NOT `lastError`. The screen prefixes lastError with
          "Last run:", and a held job did not have a run - describing a
@@ -2187,7 +2191,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          - every takeover is counted (autotry), and a slot that has died
            AUTO_RUN_MAX_TRIES times is stopped and says so on its row,
            instead of crashing for ever. */
-    const runSlot = `${email}:${item.id}:${item.next}`;
+    const runSlot = _autoSlotOf(email, item);
     {
       let doneMark = null;
       try{ doneMark = await env.AMV_KV.get('autodone:' + runSlot); }catch(e){ doneMark = null; }
@@ -2319,6 +2323,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          a few seconds, where before it cost the whole day. The deadline is
          the tick's own, so a retry that would eat into somebody else's
          overdue job is not started. */
+      _autoLiveStart(env, email, item);
+      if(!item.when) await _autoStep(item, 'start');
       const tried = await _autoExecuteTried(env, item, budget, email, rec.standing || '',
                                             _neverList(rec), deadline, agent ? Object.assign({}, agent, { _ek: runEk, _memory: _agentMemory(rec, agent.id) }) : agent);
       const exec = tried.exec;
@@ -2389,13 +2395,16 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       /* What happened to this result, decided here rather than guessed later.
          "It ran" and "it reached you" are different facts, and the second one
          is the one somebody is actually asking about when they look. */
-      const outcome = (level === 'require') ? 'waiting'
+      const stopped = !(await _autoStep(item, 'end'));   // asked and answered in one: who came first, this or a press on Stop
+      if(stopped){ out = ''; stepOut = ''; }
+      const outcome = stopped ? 'stopped' : (level === 'require') ? 'waiting'
                     : (item.notify === 'email' && env.EMAIL_API_KEY) ? 'emailed'
                     : 'in-app';
       const resultId = _resultId();
       rec.results = (rec.results||[]).concat({
         id: resultId,
-        autoId: item.id, detail: item.detail, out, at: Date.now(), read: false, kind: item.kind||'task',
+        /* What went to their mailbox, and what they stopped themselves, is not news here. */
+        autoId: item.id, detail: item.detail, out, at: Date.now(), read: outcome === 'emailed' || stopped, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
            thing that will have changed by the time anybody reads it back. */
@@ -2412,9 +2421,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            owner's decision was their own mail client now, their own mailbox
            later, never AMV's domain. Omitted entirely when there are none,
            so an old result and a run that found nothing read the same. */
-        ...(exec && exec.drafts && exec.drafts.length ? { drafts: exec.drafts.slice(0, 10) } : {}),
+        ...(exec && exec.drafts && exec.drafts.length && !stopped ? { drafts: exec.drafts.slice(0, 10) } : {}),
       }).slice(-AUTO_MAX_RESULTS);
-      try{ await _outcomeAdd(env, agent ? 'agent' : 'background', email, !(exec && exec.contractFail) && !!String(out || '').trim()); }catch(e){ /* the owner's ratio */ }
+      if(!stopped) try{ await _outcomeAdd(env, agent ? 'agent' : 'background', email, !(exec && exec.contractFail) && !!String(out || '').trim()); }catch(e){ /* the owner's ratio */ }
       item.runs = (item.runs||0) + 1;
       item.lastLevel = level;
       /* The steering note, if there was one, has now been used. */
@@ -2440,8 +2449,11 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          the whole point of the ceiling is that it cannot be got past. */
       /* A result unchanged since last time is not news (quietUnchanged);
          one waiting for approval always is. */
-      if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
-      if(level === 'require'){
+      /* And one that went to their mailbox rings there, not here as well (owner, Dec 23: "if they
+         choose email, it shouldn't show up on AMV"). */
+      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
+      if(stopped){ /* nothing goes anywhere */ }
+      else if(level === 'require'){
         try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
         catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
@@ -2458,10 +2470,19 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            to email: the row went green while the numbers behind it came from
            a read that did not work. The send below writes to this field only
            when it has something true to put there. */
-        mails.push({ item, out });
+        mails.push({ item, out, id: resultId });
       }
     }catch(e){
       if(e && e.__quiet){ item.next = _autoNextAfter(item, now, 'ran'); changed = true; continue; }
+      /* Stopped - also when it broke after they were told so: that is no failure of the job. What was
+         booked goes back only when the engine was never asked; otherwise nobody knows what it cost. */
+      if((e && e.__stopped) || !(await _autoStep(item, 'end'))){
+        if(e && e.__stopped) await releaseItem();
+        rec.results = (rec.results||[]).concat({ id: _resultId(), autoId: item.id, detail: item.detail, out: '', at: Date.now(), read: true, kind: 'stopped', approval: level, outcome: 'stopped', costUSD: 0 }).slice(-AUTO_MAX_RESULTS);
+        item.runs = (item.runs||0) + 1; item.next = _autoNextAfter(item, now, 'ran'); changed = true;
+        if(item.done) _autoSettleSteps(rec, item, false, '', now, 'it was stopped');
+        continue;
+      }
       /* Not this job's failure: the run reached the platform's call limit.
          Rescheduled the way a failed run is (so whatever half-happened is not
          repeated a minute later), with no error, no attempt and no result
@@ -2504,7 +2525,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
         out: item.errors >= 5 ? _autoGiveUpAdvice(item, why, Number(item.attempts) || item.errors)
            : _autoFailedText(item, why, Number(e && e.attempts) || 1)
       }).slice(-AUTO_MAX_RESULTS);
-    }
+    }finally{ await _autoStep(item, 'end'); }   // however it ended, it is not at work any more
     item.next = _autoNextAfter(item, now, runFailed ? 'failed' : 'ran');
     /* A finished step releases what waits on it, with what it produced - or,
        having failed for good, cancels it. Written before the loop reaches
@@ -2533,7 +2554,10 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const why = mails.length > 1
         ? 'The results are here in AMV. The one email carrying them could not be delivered.'
         : 'The result is here in AMV. The email could not be delivered.';
-      for(const m of mails) m.item.lastError = why;
+      for(const m of mails){ m.item.lastError = why;
+        /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
+        const r = m.id && rec.results.find(x => x && x.id === m.id);
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ detail: String(m.item.detail || ''), waiting: false }); } }
     }
     changed = true;
   }
@@ -2558,7 +2582,11 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const item of (fresh.items||[])){
         const after = ran.get(item.id);
         if(!after) continue;
-        for(const k of AUTO_CARRY_KEYS) item[k] = after[k];
+        /* Only what the run changed. All of it was copied, so a job given another time while a different
+           one was running went back to the old time (Dec 23). */
+        const was = found.get(item.id) || [];
+        AUTO_CARRY_KEYS.forEach((k, n) => { if(JSON.stringify(after[k]) !== was[n]) item[k] = after[k]; });
+        if(item.nowAt && item.next !== item.nowAt){ delete item.nowAt; delete item.thenAt; }
         if(_hookIsOn(item)) _hookAfterRun(item, now);
         /* A job the RUN switched off after five failures stays off. A job the
            PERSON switched off stays off too - so this only ever turns one
@@ -2570,6 +2598,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       if(fresher.length) fresh.results = (fresh.results||[]).concat(fresher).slice(-AUTO_RESULTS_KEEP);
     }, { items:[], results:[] });
   }
+  await _autoLiveOver(env, email, rec.items);
   if(finished.length) await _jobsFinished(env, email, finished, now);
 
   /* ONLY NOW. The results are in the record the person reads them from, so

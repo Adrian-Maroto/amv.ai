@@ -17735,3 +17735,22 @@ other six had written down the size of the day in place of what they were for - 
 than its four lines - and now say that.
 **Rule:** neither the number nor the page is changed until it is known which of the two is wrong. A check says
 what it means ("a tenth smaller than the text above it"), and then a new size does not have to argue with it.
+
+## 792 (Dec 23) - work that is copied to main is never seen to be there
+
+GitHub said `main` was 155 behind the working branch, and the owner asked what had been left out. Fifteen commits had; the
+other 140 were on `main` already, as copies. The helper that sent work for its check made a merge commit on the branch, and
+the one that put it live made a new commit with the same files on `main`: the same work under two names, and a
+number that could only grow. `main` takes no merge commits, so the two can never meet again.
+**Rule:** what was checked is what goes live, the same commit: one parent, on top of `main`, moved to by going
+forward. And "behind" is a question to ask with a diff of the files, not with a count of the commits.
+
+## 793 (Dec 23) - a mark that changes every second is not part of a record
+
+What a run was doing was written on the account's own record at each step, and the store refuses a second write to a
+key inside a second: a thousand people at once would have lost results to a line about progress. It belongs in a
+counter object of the job's own - which then turned out to be the place to settle who came first, a press on Stop or
+the delivery, because it takes one at a time. Breaking it on purpose found what no check had asked: a run that was
+stopped, and whose engine then broke, was written down as failed, and five of those switch a job off.
+**Rule:** what is only true for a moment lives where moments are kept, and ends by itself. And when somebody has been
+told that something happened, every way it can still go wrong afterwards has to agree with what they were told.

@@ -2050,6 +2050,9 @@ async function _eraseAccount(env, email, opt) {
                         `revblob:acct:${email}:`, `revblob:ent:${email}:`, `revblob:fam:${email}:`, `revblob:apikeys:${email}:`,
                         /* Each time support looked (83-support.js), one key a look. */
                         `accesslog:${email}:`,
+                        /* That one run of a job finished, and how often one was cut off:
+                           three days, but with their address in the name. */
+                        `autodone:${email}:`, `autotry:${email}:`,
                         /* Answers to writes kept under their Idempotency-Key (connAct). */
                         `actidem:${email}:`,
                         /* The throttle on this very endpoint. Confirming a deletion takes a

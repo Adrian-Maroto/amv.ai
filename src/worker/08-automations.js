@@ -121,10 +121,10 @@ async function autoList(request, env){
      because this is a screen somebody opens constantly. */
   let _conn = {};
   try { _conn = await _autoConnected(env, user.email); } catch (e) { _conn = {}; }
-  const _items = (rec.items || []).map((it) => {
+  const _items = await _autoLiveShown(env, _autoKey(user.email), (rec.items || []).map((it) => {
     const n = _autoNeedsFor(it, _conn, it.discoveredNeeds);
     return _hookShown(n.ready ? it : Object.assign({}, it, { willNeed: n.missing }));
-  });
+  }));
   /* A JOB WITH A BUDGET SAYS WHERE IT STANDS (Nov 1 audit USAGE-004): what it
      has spent this month and what is left, read from the same counter the run
      is held to - only for jobs that have one, so the list stays cheap. */

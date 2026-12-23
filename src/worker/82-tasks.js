@@ -20,7 +20,8 @@ const BG_TASK_STATUSES = ['scheduled', 'due', 'waiting', 'held', 'paused', 'done
 function _taskOfJob(it, rec, now, spent){
   const results = (rec.results || []).filter(r => r && r.autoId === it.id);
   const last = results[results.length - 1] || null;
-  const status = it.cancelled ? 'cancelled'
+  const status = it.live ? (it.live.stopping ? 'canceling' : 'running')   // at work this minute (15c-live-runs.js)
+    : it.cancelled ? 'cancelled'
     : it.done ? ((last && last.kind === 'failed') ? 'failed' : 'done')
     : it.waiting ? 'waiting'
     : !it.active ? 'paused'
@@ -61,7 +62,7 @@ async function tasksList(request, env){
   const now = Date.now();
   const rec = (await DB.get(env, 'auto', _autoKey(email))) || { items: [], results: [] };
   const tasks = [];
-  for (const it of (rec.items || [])) {
+  for (const it of await _autoLiveShown(env, _autoKey(email), rec.items)) {
     if (!it || !it.id) continue;
     let spent = null;
     if (+it.budgetUSD > 0) { try { spent = Math.round(+((await counter(env, _jobCostKey(email, it.id), { op: 'get' })).value || 0) * 100) / 100; } catch (e) { spent = null; } }
@@ -93,6 +94,8 @@ async function tasksCancel(request, env){
      resumed from Crew; a one-time job or a step is finished as cancelled, and
      whatever waited on it is cancelled with it and says why. */
   let found = null, already = false;
+  { const at = ((await DB.get(env, 'auto', _autoKey(email))) || {}).items, x = (at || []).find(i => i && i.id === m[2]);
+    if (x) await _autoStopAsk(env, _autoKey(email), x); }   // the run it is in the middle of, too
   await _withAuto(env, _autoKey(email), (fresh) => {
     if (!fresh) return null;
     const it = (fresh.items || []).find(x => x && x.id === m[2]);

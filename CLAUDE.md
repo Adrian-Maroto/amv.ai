@@ -429,6 +429,9 @@ Companion docs (do not duplicate them here - read them):
   an hour and makes everything beside it two to four times slower - do not run it while working.
   `gh api -X POST repos/<repo>/actions/workflows/test.yml/dispatches -f ref=<branch>` asks for the whole
   answer about a branch that is not on main.
+  **What was checked is what goes live, the same commit** (LESSONS 792): one parent, on top of `main`, moved to by going
+  forward (`scripts/dev/pushrun.sh`, `tomain.sh`). Never a merge commit on the branch and a copy on `main`: GitHub then
+  counts `main` as behind for ever, with nothing missing.
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,

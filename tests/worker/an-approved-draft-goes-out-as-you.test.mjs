@@ -191,6 +191,16 @@ section('An email to somebody else, from the person’s own mailbox');
   ok(w.rec().results[0].outcome === 'sent' && w.rec().results[0].sentTo === 'ana@client.example' && w.rec().results[0].sentFrom === 'Gmail', 'and the run says to whom it went', w.rec().results[0].sentTo);
 }
 
+{
+  /* The engine was asked for a subject and gave none. An email without one reads as spam, and "no subject" would go out in their name. */
+  const w = await world('plain@test.com'); await w.connect('google', ['mail.send'], { scope: 'https://www.googleapis.com/auth/gmail.send' });
+  await w.job('Every Monday write a short progress note and email it to ana@client.example');
+  w.said = 'Hi Ana,\n\nThe page is finished and the new shelves for the workshop are in the catalogue since Friday.\n\nAll the best,\nSam'; await w.tick(); let a = await one(w);
+  ok(a.result.subject === 'The page is finished and the new shelves for the workshop are in the' && a.result.body.startsWith('Hi Ana,') && a.result.body.endsWith('Sam'), 'without a subject line it is the first sentence that says something, never the greeting, cut at a word', a.result.subject);
+  await w.act(a.id, 'approve', { digest: a.digest, via: a.way.via }); ok(w.letters.length === 1 && w.letters[0].subject === a.result.subject, 'and that is what arrives', w.letters.map(l => l.subject));
+  w.said = 'Hi Ana,\n\nAll done.'; await w.tick(); a = await one(w); ok(/^Every Monday write a short progress note/.test(a.result.subject), 'a letter with no such sentence is called what the job is', a.result.subject);
+}
+
 section('Outlook, and a mailbox connected with an app password, the same');
 {
   const w = await world('ms@test.com');

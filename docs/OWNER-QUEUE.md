@@ -760,6 +760,10 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     edited, accepted or declined. What goes out by email is not repeated in AMV, and a job allowed to act
     by itself does not ring: it is seen under what is always on. A notification opens the job and shows
     how it ran.
+    **Said again, clearer (Dec 23, evening):** "The running now has to be organized ... split up": first what
+    is actually running; then what is coming up in the next hours; then what is already done, "which you can
+    X out". "And then below that are the continuously running ones, things that happen every couple hours,
+    every day. But that's not part of running now. That's a whole other section."
 57. **PDFs can be pasted**, wherever something can be typed: the chat, Crew, Coding, Studio.
 58. **(Done Dec 23.) A refresh shows the ghost of the screen**, not a mark and not the thin blue line: "the whole screen
     ... it's like a loader ... it should show literally like loading."
