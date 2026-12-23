@@ -1,7 +1,8 @@
 /* THE PUBLIC PAGES ARE READABLE (Build 21 audit AMV21-137).
 
-   The pages AMV serves to people who are not signed in - password reset, a
-   game joined by link, a shared conversation with its report form - had
+   The pages AMV serves to people who are not signed in - a game joined by
+   link, a shared conversation with its report form, the page that says a
+   link is no longer there, and once a password reset - had
    action labels and links below the 4.5:1 text contrast WCAG asks for:
    "Set new password" 3.20:1, "Join" 4.36:1, the shared page's buttons
    3.67:1 and its light-mode footer link 3.55:1. Each page is produced by the
@@ -70,9 +71,9 @@ for (const [name, html] of Object.entries(pages)) {
       if (name === 'share') await page.evaluate(() => { const d = document.querySelector('details.rep'); if (d) d.open = true; });
       const rest = await page.evaluate(() => window.__measure(document.body));
       const low = rest.filter(x => x.ratio < x.need);
-      ok(rest.length > 3 && low.length === 0, 'every piece of text meets its contrast (' + rest.length + ' measured)', low);
+      ok(rest.length >= 3 && low.length === 0, 'every piece of text meets its contrast (' + rest.length + ' measured)', low);
       /* Each action, hovered, then focused from the keyboard. */
-      const acts = await page.$$('button:not([disabled]), a.cta, .foot a, summary');
+      const acts = await page.$$('button:not([disabled]), a[href], summary');   // every one there is, not the ones with a known class
       const hovered = [], rings = [];
       for (const a of acts) {
         if (!(await a.isVisible())) continue;
