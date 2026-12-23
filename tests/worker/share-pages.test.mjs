@@ -67,8 +67,8 @@ section('A stranger who signs up from a shared answer is credited to whoever sha
   ok(/^[0-9A-Z]{6,12}$/.test(code || '') && env._kv.get('refcode:' + code) === 'sharer@x.com', 'sharing gives the sharer a referral code if they had none', code);
   const writesBefore = env._kv.size;
   const html = await (await W.sharePage(new Request(d.url), env, d.id)).text();
-  ok(html.includes('href="https://amv.test/?ref=' + code + '&amp;from=share"'), 'both invitations on the page carry it', (html.match(/href="https:\/\/amv\.test[^"]*"/g) || []));
-  ok((html.match(/\?ref=/g) || []).length === 2, 'the call to action and the footer link both');
+  ok(html.includes('href="https://amv.test/?ref=' + code + '&amp;from=share"'), 'the invitation on the page carries it', (html.match(/href="https:\/\/amv\.test[^"]*"/g) || []));
+  ok((html.match(/\?ref=/g) || []).length === (html.match(/href="https:\/\/amv\.test/g) || []).length, 'and so does every link to AMV there is', html.match(/href="https:\/\/amv\.test[^"]*"/g));
   ok(env._kv.size === writesBefore, 'and opening the page wrote nothing');
   env._kv.delete('refmine:sharer@x.com');
   const plain = await (await W.sharePage(new Request(d.url), env, d.id)).text();

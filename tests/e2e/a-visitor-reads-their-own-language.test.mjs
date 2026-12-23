@@ -65,10 +65,11 @@ const p = await visitor('es-ES');
   ok(g.players.length === 1 && g.answers.length === 1 && g.answers[0].values.q0 === 'Ben <b>' && g.answers[0].values.q1 === 'Porque sí', 'the answers reached the server', g.answers);
   const q = await visitor('es-MX', { ip: '9.9.9.2' }); await q.goto(at + '/g/' + GID); await q.fill('#nick', 'zoe'); await q.click('#joinbtn'); await q.waitForTimeout(500);
   ok(await said(q, 'g.taken'), 'a name already taken is refused in Spanish', await q.textContent('#msg')); await q.context().close();
-  await DB.put(env, 'game', GID, { ...g, state: 'revealed', results: { answered: 1, players: 1, tally: { q0: { text: '¿Quién trae la tarta?', ranked: [{ value: 'Ben <b>', votes: 1 }], tied: false }, q1: { text: '¿Por qué?', ranked: [] } } } });
+  await DB.put(env, 'game', GID, { ...g, state: 'revealed', results: { answered: 1, players: 1, tally: { q0: { text: '¿Quién trae la tarta?', ranked: [{ value: 'Ben <b>', votes: 1 }], tied: false }, q1: { text: '¿Por qué?', ranked: [] }, q2: { text: 'من سيأتي معنا؟', ranked: [{ value: 'ليلى وأمها', votes: 1 }], tied: false } } } });
   await p.reload(); await p.waitForSelector('#resbox:not([hidden])', { timeout: 6000 }).catch(() => {});
-  const r = await p.evaluate(() => ({ t: document.getElementById('resbox').innerText, win: (document.querySelector('.win') || {}).textContent, b: document.querySelectorAll('#resbox b').length, wide: document.documentElement.scrollWidth - innerWidth }));
+  const r = await p.evaluate(() => ({ t: document.getElementById('resbox').innerText, win: (document.querySelector('.win') || {}).textContent, b: document.querySelectorAll('#resbox b').length, way: [...document.querySelectorAll('#resbox .res')].map(e => getComputedStyle(e.querySelector('.qt')).direction).join(), wide: document.documentElement.scrollWidth - innerWidth }));
   ok(r.win === 'Ben <b>' && r.b === 0 && r.t.includes(VW['g.none'][VW_LANGS.indexOf('es')]) && r.wide <= 0 && !(await english(p, 'es')).length, 'the results are shown, as text, in Spanish', r);
+  ok(r.way === 'ltr,ltr,rtl', 'and an Arabic question among them reads from the right', r.way);
   ok(!p.said.length, 'and the browser refused nothing', p.said.slice(0, 3));
 }
 

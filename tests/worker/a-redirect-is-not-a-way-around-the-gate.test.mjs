@@ -169,13 +169,20 @@ section('Every outbound request has a deadline, or is named with why not');
      literal, so they are found by their indentation-free `var r = await
      fetch('/` shape and excluded by path: a served page only calls AMV's own
      relative routes. */
-    const bare = [...src.matchAll(/(?:await\s+|=\s*|return\s+)fetch\(\s*([^\n]{0,60})/g)]
+  /* The script of a shared game's page is one of those. It finds the server from the page's own
+     address, so its call does not begin with a quote; it is left out by name, and only while every
+     call in it goes to that same server. */
+  const played = (src.match(/const GAME_JS = String\.raw`([\s\S]*?)`;/) || [])[1] || '';
+  ok(/var AT=location\.pathname\.replace\(/.test(played) && (played.match(/fetch\(/g) || []).length === 1 && played.includes("fetch(AT+'/v1/game/'"),
+     'the script of a shared game calls the server its page came from, and nothing else', played.match(/fetch\([^,]*/g));
+  const ours = src.replace(played, '');
+  const bare = [...ours.matchAll(/(?:await\s+|=\s*|return\s+)fetch\(\s*([^\n]{0,60})/g)]
     .map(m => ({ arg: m[1].trim(), at: m.index }))
     .filter(f => !/^['"`]\.?\//.test(f.arg))       // a relative path ('/x' or './x'): browser JS in a served page
     .filter(f => !/^\s*['"`]https:\/\/do\//.test(f.arg));  // the Durable Object stub, not the network
 
   const owner = (at) => {
-    const before = src.slice(0, at);
+    const before = ours.slice(0, at);
     const m = [...before.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)];
     return m.length ? m[m.length - 1][1] : '(top level)';
   };

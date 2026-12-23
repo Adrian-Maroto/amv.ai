@@ -49,6 +49,8 @@ async function open(from, hash, width = 1280) {
     window.__cls = 0; window.__src = [];
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__cls += e.value;
       window.__src.push((e.sources || []).map(x => x.node && (x.node.id || x.node.className)).join(' ').slice(0, 80)); } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+    /* Every country the heading of the jobs ever named, and the first job under it. */
+    window.__named = []; const see = () => { const h = document.getElementById('cx-jobs-h'), c = document.querySelector('#cj-grid .cj-card-t'), s = (h ? h.textContent.trim() : '') + ' / ' + (c ? c.textContent.trim() : ''); if (h && window.__named.at(-1) !== s) window.__named.push(s); requestAnimationFrame(see); }; requestAnimationFrame(see);
   });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
@@ -81,9 +83,11 @@ async function openConnectors(from, width = 1280) {
    read from the ranking and both halves are checked to be where they belong. */
 const ten = async (page) => {
   /* Nov 15: Crew is one list, and the country's ten lead it, in order. */
-  await page.waitForFunction(() => { const h = (document.getElementById('cx-jobs-h') || {}).textContent || '';
-    return /Jobs for (?!you)/.test(h) && _cwTopTen(_cwCountryGuess()).length >= 10 && document.querySelectorAll('#cj-grid .cj-card').length >= 10; }, null, { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(400);
+  /* The country is the server's answer, not the browser's guess, and the list has stood still for
+     a moment: read between two draws it was empty, one run in many. */
+  await page.waitForFunction(() => { const h = (document.getElementById('cx-jobs-h') || {}).textContent || '', g = document.getElementById('cj-grid');
+    const there = !!_cwHere && /Jobs for (?!you)/.test(h) && _cwTopTen(_cwCountryGuess()).length >= 10 && g.querySelectorAll('.cj-card').length >= 10 && !g.querySelector('.cj-blank');
+    window.__there = there ? window.__there || performance.now() : 0; return there && performance.now() - window.__there > 400; }, null, { timeout: 30000 }).catch(() => {});
   return page.evaluate(() => {
     const cards = [...document.querySelectorAll('#cj-grid .cj-card')];
     const all = _cwTopTen(_cwCountryGuess());
@@ -231,6 +235,8 @@ section('Once enough people in a country have started jobs, their order wins');
   const r = await ten(page);
   ok(r.sec[0] === 'Groceries' && r.sec[1] === 'Home' && r.sec[2] === 'Mail', 'Spain: groceries, then homes, then mail - the order people there chose', r.sec.slice(0, 4));
   ok(r.fiveAreFirst, 'and the list leads with them in that order', r.shown);
+  const named = await page.evaluate(() => window.__named);
+  ok(named.length >= 2 && !named.some(n => /United States/.test(n)) && named.filter(n => / \/ ./.test(n)).every(n => /Spain/.test(n)), 'in Spain with a browser set to American English, the jobs of the United States are never shown first', named);
   ok(r.cls < 0.001, 'with the counted order there from the first draw - nothing reshuffles', { cls: +r.cls.toFixed(4), src: r.src });
   await ctx.close();
   const us = await open('US', 'crew');
