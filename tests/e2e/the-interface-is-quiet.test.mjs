@@ -41,7 +41,7 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
       const c = getComputedStyle(e), px = parseFloat(c.fontSize), weight = +c.fontWeight, answer = !!e.closest('.mb');
       const who = (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : e.tagName.toLowerCase()) + ' "' + own.slice(0, 28) + '"';
       if (weight > (answer ? 600 : 500)) out.push(['thick', who, weight]);
-      if (!answer && px > (e.closest('.pl2') ? 26.1 : e.closest('.chome-title') ? 23 : 20.1) * K) out.push(['large', who, px]);
+      if (!answer && px > (e.closest('.pl2') ? 26.1 : 20.1) * K) out.push(['large', who, px]);
       if (px < 10.9) out.push(['tiny', who, px]);
       if (!answer && !/^"?Inter"?/.test(c.fontFamily) && !/^var|JetBrains/.test(c.fontFamily)) out.push(['typeface', who, c.fontFamily.split(',')[0]]);
       /* A heading in disguise: a few small grey words, no full stop, with the thing they head right under them. An address is not one. */
@@ -85,7 +85,7 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
     const all = [...found.values()], of = (k) => all.filter(x => x[1] === k).map(x => x[0] + ': ' + x.slice(2).join(' '));
     ok(seen.length >= 36 && seen.every(x => x[1] > 60), 'every screen was opened and had words on it', seen.filter(x => x[1] <= 60));
     ok(!of('thick').length, 'nothing is thicker than medium', of('thick'));
-    ok(!of('large').length, 'no title is larger than 20 of the sheet’s pixels, 23 in the greeting, or 26 where a plan is chosen', of('large'));
+    ok(!of('large').length, 'no title is larger than 20 of the sheet’s pixels, or 26 where a plan is chosen', of('large'));
     ok(!of('tiny').length, 'nothing is smaller than 11px', of('tiny'));
     ok(!of('typeface').length, 'every word is in AMV’s own typeface', of('typeface'));
     ok(!of('grey label').length, 'no small grey words stand over a group as its heading', of('grey label'));

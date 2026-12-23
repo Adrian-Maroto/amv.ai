@@ -47,7 +47,7 @@ section('Each step is a quiet line; what was asked is a bubble');
 {
   const r = await page.evaluate(() => {
     const sys = getComputedStyle(document.querySelector('.dev-msg-sys')), u = document.querySelector('.dev-msg-u');
-    return { mono: /mono|courier|menlo|consolas/i.test(sys.fontFamily), small: parseFloat(sys.fontSize) <= 13, mark: getComputedStyle(u, '::before').content, radius: parseFloat(getComputedStyle(u).borderTopLeftRadius), border: parseFloat(getComputedStyle(u).borderTopWidth), right: (() => { const l = document.getElementById('dev-log').getBoundingClientRect(), b = u.getBoundingClientRect(); return b.width < l.width * 0.9 && l.right - b.right < 40; })() };
+    return { mono: /mono|courier|menlo|consolas/i.test(sys.fontFamily), small: parseFloat(sys.fontSize) <= 0.9 * parseFloat(getComputedStyle(u).fontSize), px: [sys.fontSize, getComputedStyle(u).fontSize], mark: getComputedStyle(u, '::before').content, radius: parseFloat(getComputedStyle(u).borderTopLeftRadius), border: parseFloat(getComputedStyle(u).borderTopWidth), right: (() => { const l = document.getElementById('dev-log').getBoundingClientRect(), b = u.getBoundingClientRect(); return b.width < l.width * 0.9 && l.right - b.right < 40; })() };
   });
   ok(!r.mono && r.small, 'an agent step is a small line in the normal font, not a code font (owner, Dec 13)', r);
   ok(!/›/.test(r.mark) && r.radius >= 16 && r.border === 0 && r.right, 'a request is a rounded bubble on the right, like a chat (owner, Dec 12)', r);

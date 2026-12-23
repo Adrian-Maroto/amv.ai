@@ -34,7 +34,7 @@ const SCREENS = {
 const look = () => {
   const out = {}, W = document.documentElement.clientWidth, back = document.documentElement.dir === 'rtl';
   const walk = (e, path) => {
-    if (/^(SCRIPT|STYLE|IFRAME|CANVAS|PRE|CODE)$/.test(e.tagName) || e.matches('.skip-link,.chome-title,.ws-hi,.logo-wm,#toast-wrap,.ghost') || (back && e.matches('[dir=ltr]'))) return;
+    if (/^(SCRIPT|STYLE|IFRAME|CANVAS|PRE|CODE)$/.test(e.tagName) || e.matches('.skip-link,.chome-title,.ws-hi,.logo-wm,#toast-wrap,.scr-ghost') || (back && e.matches('[dir=ltr]'))) return;
     const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return;
     const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && r.right > -5 && r.left < W + 5 && s.display !== 'inline') out[path] = [r.left, r.right, e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className.baseVal ?? e.className).trim().split(/\s+/).slice(0, 2).join('.')];
     if (e.tagName !== 'svg') [...e.children].forEach((c, i) => walk(c, path + '/' + i));

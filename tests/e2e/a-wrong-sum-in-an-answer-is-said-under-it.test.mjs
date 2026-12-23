@@ -49,8 +49,8 @@ section('Only the wrong ones get a line, with the right figure');
   ok(/March 3, 2026 is a Tuesday, not a Wednesday/.test(l[4]), 'a wrong weekday: the day it really is', l[4]);
   ok(l[5] === 'Check: the Cost column adds up to $5.50, not $6.50.', 'a table whose Total row is wrong: the column and what it adds up to', l[5]);
   ok(l[6] === 'Check: 5 miles is 8.05 km, not 10 km.', 'a wrong conversion: what it really is', l[6]);
-  const look = await page.evaluate(() => { const n = document.querySelector('.ai-chk'); const cs = getComputedStyle(n); return { size: parseFloat(cs.fontSize), border: cs.borderTopWidth, bg: cs.backgroundColor, tag: n.tagName }; });
-  ok(look.size <= 13 && look.border === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(look.bg), 'one small line, no box', look);
+  const look = await page.evaluate(() => { const n = document.querySelector('.ai-chk'); const cs = getComputedStyle(n); return { size: parseFloat(cs.fontSize), text: parseFloat(getComputedStyle(n.closest('.mb') || n.parentElement).fontSize), border: cs.borderTopWidth, bg: cs.backgroundColor, tag: n.tagName }; });
+  ok(look.size <= look.text * 0.9 && look.size >= 11 && look.border === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(look.bg), 'one small line, no box', look);
 }
 
 section('An answer still being written is not checked until it is finished');

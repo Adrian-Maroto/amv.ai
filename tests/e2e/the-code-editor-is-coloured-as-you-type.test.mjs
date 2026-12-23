@@ -47,6 +47,8 @@ section('The colours are really on the screen');
 {
   /* Read from a picture of the editor, not from the page's structure: a
      layer that exists but is painted over is not a coloured editor. */
+  /* Once the ghost of the screen has gone: it stands over the first half second of any screen. */
+  await page.waitForFunction(() => !document.querySelector('.scr-ghost.on'));
   const box = await page.locator('#dev-code-ed').boundingBox();
   const png = await page.screenshot({ clip: { x: box.x, y: box.y, width: Math.min(700, box.width), height: 200 } });
   const r = await page.evaluate(async (b64) => {

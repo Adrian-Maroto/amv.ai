@@ -906,6 +906,7 @@
 "worker/a-run-asks-for-what-it-needs.test.mjs": 0.4,
 "worker/a-run-keeps-going-without-the-tab.test.mjs": 2.1,
 "worker/a-run-keeps-what-it-started-in.test.mjs": 0.4,
+"worker/a-run-says-what-it-is-doing-and-can-be-stopped.test.mjs": 0.4,
 "worker/a-scan-that-did-not-run-is-not-clean.test.mjs": 0.5,
 "worker/a-scheduled-time-is-the-time-asked-for.test.mjs": 25.5,
 "worker/a-school-joins-by-its-own-domain.test.mjs": 0.3,
