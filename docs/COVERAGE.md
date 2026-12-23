@@ -112,7 +112,7 @@ Functions 53/53 (100.0%), code 93.5%.
 | `40-widget.js` | 12/12 | 93.2% |
 | `41-signed-tokens.js` | 32/32 | 94.7% |
 | `42-deploy-routes.js` | 0/0 | 100.0% |
-| `43-sms-agent.js` | 9/9 | 89.7% |
+| `43-waitlist.js` | 1/1 | 83.4% |
 | `44-payments.js` | 5/5 | 99.5% |
 | `44a-stripe-shapes.js` | 8/8 | 99.7% |
 | `45-abuse-and-activity.js` | 6/6 | 97.9% |

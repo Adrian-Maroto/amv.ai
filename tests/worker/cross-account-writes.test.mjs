@@ -128,7 +128,6 @@ const CLASSIFIED = {
      id on the wire to point somewhere else. */
   teamTaskCreate:    'the board is keyed by the caller\'s own team, resolved from their membership rather than taken from the request',
   teamTaskUpdate:    'the same board, and the task is re-found by id inside the lock so two editors cannot overwrite each other',
-  smsRegister:       'a short-lived verification row keyed by the address being verified',
   marketWithdraw:    'a payout keyed by its own generated id',
   /* Two cross-account writes and both are the point of the route rather than a
      slip. A report is BY one person ABOUT another person's listing, so it

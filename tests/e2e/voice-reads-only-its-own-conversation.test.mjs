@@ -214,19 +214,25 @@ section('Switching to Birch before the first sentence: nothing from Birch is eve
 section('Switching to Birch while Harbor is being spoken: it stops, nothing more is asked for');
 {
   spoken.length = 0;
-  await page.evaluate(() => { window.__played = []; window.__paused = 0; loadConv('cHarbor'); toggleVoiceMode(); });
+  /* Counted where the asking happens, stamped as each request leaves the page: the speech service
+     hears one a moment later, so a sentence asked for just BEFORE the switch could reach it after a
+     count taken there, and read as one asked for after. */
+  await page.evaluate(() => {
+    window.__speakAsked = []; const f = window.fetch;
+    window.fetch = function (u, o) { if (/\/v1\/audio\/speak/.test(String(u && u.url || u))) window.__speakAsked.push(performance.now()); return f.apply(this, arguments); };
+    window.__played = []; window.__paused = 0; loadConv('cHarbor'); toggleVoiceMode(); });
   await page.waitForFunction(() => _lvDrive.state() === 'listening', null, { timeout: 8000 }).catch(() => {});
   heardText = 'Tell me everything about the harbor.';
   scripts = [[[50, Array.from({ length: 8 }, (_, i) => 'Harbor fact number ' + (i + 1) + ' is here.').join(' ') + ' ']]];
   await page.waitForTimeout(3000);
   await page.evaluate(() => _lvDrive.endTurn());
   await page.waitForFunction(() => window.__played.length >= 1, null, { timeout: 15000 }).catch(() => {});
-  const before = spoken.length;
-  const playedBefore = await page.evaluate(() => { loadConv('cBirch'); return window.__played.length; });
+  const playedBefore = await page.evaluate(() => { window.__leftAt = performance.now(); loadConv('cBirch'); return window.__played.length; });
   await sleep(1500);
   const r = await page.evaluate(() => ({ on: _liveVoiceOn(), queued: _lvDrive.queuedText().length, played: window.__played.length }));
   ok(!r.on && r.queued === 0 && r.played === playedBefore, 'voice stopped, the rest was dropped, and nothing more was played', { ...r, playedBefore });
-  ok(spoken.length === before && !spoken.some(x => /BIRCH/.test(x)), 'nothing more was asked for, and nothing from Birch', { before, after: spoken.length });
+  const asked = await page.evaluate(() => ({ all: window.__speakAsked.length, after: window.__speakAsked.filter(t => t > window.__leftAt).length }));
+  ok(asked.all >= 1 && asked.after === 0 && !spoken.some(x => /BIRCH/.test(x)), 'nothing more was asked for, and nothing from Birch', { ...asked, spoken });
 }
 
 section('Starting voice in Birch reads Birch\'s own answer');

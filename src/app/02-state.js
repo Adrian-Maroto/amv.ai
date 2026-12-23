@@ -22,8 +22,9 @@ const _AMVState = {
   get(key){ return _raw[key]; },
   get persistedKeys(){ return Object.keys(_PERSIST); },
 };
+let _persistOff = false;      // while a page is being emptied (_wipeAccountState)
 function _persist(key, val){
-  if(!(key in _PERSIST)) return;
+  if(_persistOff || !(key in _PERSIST)) return;
   const sk=_PERSIST[key]; if(!sk) return;
   try{
     if(val===undefined||val===null){ /* keep */ }
