@@ -312,6 +312,8 @@ section('Old sessions a reset could not end: said, kept, and fixable (Build 21 a
       if (/\/auth\/logout/.test(path)) { window.__out.push(JSON.parse((o && o.body) || '{}')); return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
       return real(path, o);
     };
+    /* Held back: the new page that signing out starts, so what is left in this one can be read. */
+    window._freshPage = () => true;
     window.confirmDestructive = (t, b, fn) => { fn(); return true; };
     document.getElementById('amv-sop-go').click();
     await new Promise(r => setTimeout(r, 800));
