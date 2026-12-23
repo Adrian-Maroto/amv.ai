@@ -173,7 +173,7 @@ section('4.6 - a change to how the account is protected is mailed to its owner')
      code needs, so the owner can still get back in that day. */
   for (let i = 0; i < 14; i++) await call('/auth/admin-reset', { email: 'plain@example.com', password: 'yet another new phrase ' + i }, null, adm);
   sent.length = 0;
-  const rr = await call('/auth/reset', { email: 'plain@example.com' });
+  const rr = await call('/auth/reset/code', { email: 'plain@example.com' });
   ok(rr.status === 200 && sent.some(x => (x.to || []).includes('plain@example.com') && !/security alert/i.test(x.subject)),
      'after sixteen security notices in a day, a reset email still goes out', [rr.status, sent.map(x => x.subject)]);
   globalThis.fetch = realFetch; void acct;

@@ -22,6 +22,7 @@ import { assetLinks } from './apps/android/assetlinks.mjs';
 import { renderCapabilities } from './tools/capabilities-doc.mjs';
 import { buildGlobalServices } from './scripts/global-services.mjs';
 import { buildConnections } from './scripts/connections.mjs';
+import { legalPages } from './scripts/legal-pages.mjs';
 import vm from 'vm';
 
 const args = process.argv.slice(2);
@@ -272,8 +273,10 @@ function emitSandbox() {
   writeFileSync('trip-task.js', readFileSync('src/tasks/trip-task.js'));
   /* The Help center's questions, fetched when Help is opened. */
   writeFileSync('help-faqs.js', readFileSync('src/help/faqs.js'));
-  /* The Terms of Service and the Privacy Policy, fetched when one is opened. */
+  /* The Terms of Service and the Privacy Policy, fetched when one is opened - and the same
+     documents as pages with an address, for whoever has to be given one. */
   writeFileSync('legal.js', readFileSync('src/legal/legal.js'));
+  for (const [f, html] of legalPages()) writeFileSync(f, html);
   writeFileSync('widget-form.js', readFileSync('src/settings/widget-form.js'));
   writeFileSync('live-voice.js', readFileSync('src/voice/live-voice.js'));
   writeFileSync('web-live.js', readFileSync('src/web/web-live.js'));
@@ -1383,6 +1386,10 @@ const PUBLISH = [
   'embed.js',              // the widget's chat panel, fetched inside a site's widget frame
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened
   'legal.js',              // the Terms of Service and the Privacy Policy, fetched when one is opened
+  'privacy.html',          // the same documents at an address of their own (scripts/legal-pages.mjs), for
+  'terms.html',            // a company whose sign-in AMV asks for, a card processor, a search engine,
+  'usage-policy.html',     // and a visitor whose browser has not run the app
+  'accessibility.html',
   'widget-form.js',        // the website widget's settings form, fetched when that pane is opened
   'live-voice.js',         // the live voice conversation, fetched when voice mode starts with server speech
   'web-live.js',           // the panel that shows a web run as it happens, fetched when one starts

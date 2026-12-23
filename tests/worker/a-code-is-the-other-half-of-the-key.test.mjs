@@ -336,7 +336,7 @@ section('A sender the provider refuses outright locks nobody out - and says so')
   /* The moment the domain is verified, the next send goes through and codes
      are required again - nobody has to remember to switch them back on. */
   provider = 'ok';
-  await call(env, '/auth/reset', { email: 'refused@example.com' });
+  await call(env, '/auth/reset/code', { email: 'refused@example.com' });
   const back = await call(env, '/auth/login', { email: 'refused@example.com', password: PW });
   ok(back.d.needsCode && !back.d.token, 'once mail goes through again, a new device needs the code again', back.d);
 }

@@ -48,21 +48,23 @@ function makeKV() {
   };
 }
 
-/* Every email the worker tries to send, captured rather than sent. The LINK is
-   what a real person would click, so it is what the cases below use. */
+/* Every email the worker tries to send, captured rather than sent. The CODE in it
+   is what a real person types, so it is what the cases below use. */
 let sent = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts) => {
   sent.push({ url: String(url), body: String((opts && opts.body) || '') });
   return { ok: true, status: 200, json: async () => ({ id: 'em_1' }) };
 };
-const linkFromEmail = () => {
+const codeFromEmail = () => {
   for (let i = sent.length - 1; i >= 0; i--) {
-    const m = sent[i].body.match(/reset\?token=([A-Za-z0-9]+)/);
-    if (m) return m[1];
+    let text = ''; try { text = JSON.parse(sent[i].body).text || ''; } catch (e) {}
+    const m = /password[\s\S]*?\b(\d{6})\b/i.exec(text); if (m) return m[1];
   }
   return '';
 };
+/* Typed in, it opens the step where a new password is chosen. */
+const typed = async (email, code) => (await (await call('/auth/reset/verify', { email, code: code || codeFromEmail() })).json().catch(() => ({}))).token || '';
 
 let env, ctx;
 function reset(extra) {
@@ -99,30 +101,31 @@ const login = async (email, password, deviceToken) => {
   return { status: r.status, d: await r.json().catch(() => ({})) };
 };
 
-section('Somebody locked out asks for a link, and one is really sent');
+section('Somebody locked out asks for a code, and one is really sent');
 {
   reset();
   await signup(USER, OLD);
-  const r = await call('/auth/reset', { email: USER });
+  const r = await call('/auth/reset/code', { email: USER });
   const d = await r.json();
   ok(r.status === 200 && d.ok === true, 'the request is accepted', d);
   ok(d.sent === true, 'and the answer says an email really went out', d.sent);
   ok(sent.length > 0, 'because one did', sent.length);
-  ok(!!linkFromEmail(), 'carrying a link with a token in it', !!linkFromEmail());
+  ok(/^\d{6}$/.test(codeFromEmail()), 'carrying a 6-digit code', codeFromEmail());
+  ok(!/https?:[^\s"]*(reset|token)/i.test(JSON.stringify(sent)), 'and no link that would let whoever reads the inbox in', '');
   ok(sent.some(s => s.body.includes(USER)), 'addressed to them', true);
 }
 
-section('The link works, and they can sign in with the new password');
+section('The code works, and they can sign in with the new password');
 {
   /* The whole point. Everything else in this file is about the ways it must
      not work; this is the one case a customer actually lives. */
-  const token = linkFromEmail();
+  const token = await typed(USER);
   const r = await call('/auth/reset/confirm', { token, password: NEW });
   ok(r.status === 200, 'the new password is accepted', r.status);
-  /* The link came to their inbox, so the device that used it has proved the
+  /* The code came to their inbox, so the device that used it has proved the
      address, and is trusted for the next sign-in. */
   const deviceToken = (await r.json().catch(() => ({}))).deviceToken;
-  ok(!!deviceToken, 'and the device that used the link is trusted', !!deviceToken);
+  ok(!!deviceToken, 'and the device that used the code is trusted', !!deviceToken);
 
   const good = await login(USER, NEW, deviceToken);
   ok(good.status === 200 && !!good.d.token, 'and they are back in', good.status);
@@ -138,15 +141,16 @@ section('The link works, and they can sign in with the new password');
   ok(stale.status >= 400, 'while the old password no longer works', stale.status);
 }
 
-section('A link is single use');
+section('A code is single use');
 {
-  /* A reset link lives in an inbox, and inboxes get read by other people,
+  /* A code lives in an inbox, and inboxes get read by other people,
      forwarded, and left signed in on shared machines. One use is the whole
      protection. */
   reset();
   await signup(USER, OLD);
-  await call('/auth/reset', { email: USER });
-  const token = linkFromEmail();
+  await call('/auth/reset/code', { email: USER });
+  const code = codeFromEmail(), token = await typed(USER, code);
+  ok(!(await typed(USER, code)), 'typed a second time, the code opens nothing');
   const first = await call('/auth/reset/confirm', { token, password: NEW });
   ok(first.status === 200, 'the first use works', first.status);
   const second = await call('/auth/reset/confirm', { token, password: 'Another-Passw0rd!7' });
@@ -176,8 +180,8 @@ section('Asking about an address that has no account looks identical');
      disclosure, and for everybody else is a list for credential stuffing. */
   reset();
   await signup(USER, OLD);
-  const known = await call('/auth/reset', { email: USER });
-  const unknown = await call('/auth/reset', { email: 'nobody-at-all@example.com' });
+  const known = await call('/auth/reset/code', { email: USER });
+  const unknown = await call('/auth/reset/code', { email: 'nobody-at-all@example.com' });
   const kd = await known.json(), ud = await unknown.json();
   ok(known.status === unknown.status, 'the same status either way', { known: known.status, unknown: unknown.status });
   ok(kd.ok === ud.ok, 'and the same shape of answer', { kd, ud });
@@ -189,10 +193,10 @@ section('The reset never carries the password anywhere');
 {
   reset();
   await signup(USER, OLD);
-  await call('/auth/reset', { email: USER });
+  await call('/auth/reset/code', { email: USER });
   const all = JSON.stringify(sent);
   ok(!all.includes(OLD), 'the old password is not in the email', !all.includes(OLD));
-  const token = linkFromEmail();
+  const token = await typed(USER);
   await call('/auth/reset/confirm', { token, password: NEW });
   const stored = JSON.stringify([...env.AMV_KV._map.values()]);
   ok(!stored.includes(NEW),
@@ -206,7 +210,7 @@ section('With no email provider it says so, instead of pretending');
      that cannot arrive, and the operator with no idea it is happening. */
   reset({ EMAIL_API_KEY: '' });
   await signup(USER, OLD);
-  const r = await call('/auth/reset', { email: USER });
+  const r = await call('/auth/reset/code', { email: USER });
   const d = await r.json();
   ok(d.ok === true, 'the request still succeeds, so it cannot be used to probe', d.ok);
   ok(d.sent === false,
@@ -231,8 +235,8 @@ section('It is rate limited, because it sends mail to whoever is named');
   let refusedPerson = 0;
 await withFrozenClock(async () => {
     for (let i = 0; i < 12; i++) {
-      const r = await call('/auth/reset', { email: USER }, '10.0.0.' + i);
-      if (r.status === 429) refusedPerson++;
+      const r = await call('/auth/reset/code', { email: USER }, '10.0.0.' + i);
+      if ((await r.json()).rateLimited) refusedPerson++;
     }
 });
   ok(refusedPerson > 0,
@@ -245,9 +249,9 @@ await withFrozenClock(async () => {
   reset();
   let refusedList = 0;
 await withFrozenClock(async () => {
-    for (let i = 0; i < 40; i++) {
-      const r = await call('/auth/reset', { email: `victim${i}@elsewhere.test` }, '7.7.7.7');
-      if (r.status === 429) refusedList++;
+    for (let i = 0; i < 80; i++) {
+      const r = await call('/auth/reset/code', { email: `victim${i}@elsewhere.test` }, '7.7.7.7');
+      if ((await r.json()).rateLimited) refusedList++;
     }
 });
   ok(refusedList > 0,
@@ -262,8 +266,8 @@ section('But a real person asking twice is not treated as an attack');
      to let back in. */
   reset();
   await signup(USER, OLD);
-  const first = await call('/auth/reset', { email: USER }, '4.4.4.4');
-  const second = await call('/auth/reset', { email: USER }, '4.4.4.4');
+  const first = await call('/auth/reset/code', { email: USER }, '4.4.4.4');
+  const second = await call('/auth/reset/code', { email: USER }, '4.4.4.4');
   ok(first.status === 200, 'the first request works', first.status);
   ok(second.status === 200, 'and so does asking again', second.status);
   ok(sent.length === 2, 'both emails really went out', sent.length);
@@ -273,7 +277,7 @@ section('But a real person asking twice is not treated as an attack');
   reset();
   for (const who of ['a@x.com', 'b@x.com', 'c@x.com', 'd@x.com']) {
     await signup(who, OLD);
-    const r = await call('/auth/reset', { email: who }, '8.8.8.8');
+    const r = await call('/auth/reset/code', { email: who }, '8.8.8.8');
     if (r.status !== 200) { ok(false, 'four colleagues behind one address all get through', who); break; }
   }
   ok(sent.length === 4, 'four different people on one connection are all served', sent.length);

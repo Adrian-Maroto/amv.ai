@@ -671,12 +671,12 @@ const _clTick = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" str
    words for it, its web address, which is also what somebody should check; and for a country's own,
    the country, unless the heading above says it. */
 function _clRowHTML(r, open){
-  const st = _clState(r), from = r.g && r.g !== '-' && !(open && r.h === r.g) ? _clCountry(r.g) : '';
+  const st = _clState(r), going = _clGoing === r.id, from = r.g && r.g !== '-' && !(open && r.h === r.g) ? _clCountry(r.g) : '';
   return '<div class="cnl-row" data-conn="' + escH(r.id) + '">' + _appMarkHTML(r.name) +
     '<div class="cnl-txt"><div class="cnl-name" data-no-i18n>' + escH(r.name) + '</div>' +
       (from ? '<div class="cnl-sub" data-no-i18n>' + escH(from) + '</div>' : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub).replace(/[\s.。।۔]+$/, '')) + '</div>' : '<div class="cnl-sub cnl-site" data-no-i18n><bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +
     (st === 'on' ? '<span class="cnl-on">' + _clTick + escH(T('Connected')) + '</span>'
-      : '<button class="cnl-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '" aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(st ? 'Reconnect' : 'Connect')) + '</button>') + '</div>';
+      : '<button class="cnl-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '"' + (going ? ' disabled aria-busy="true"' : '') + ' aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(going ? 'Opening…' : st ? 'Reconnect' : 'Connect')) + '</button>') + '</div>';
 }
 /* Boxes `from` to `to` of one list, under their headings once the category is open. In the first
    dozen a heading over one box would be more heading than box. */
@@ -745,6 +745,11 @@ function connFewer(id){
    short window says whose it is and where the sign-in is before anything opens. The button that
    was pressed says so while it opens, and a second press starts nothing (A034). */
 let _clGoing = '', _clAsking = false, _clFree = null;
+/* The button as it stands on the page now: the list may have been drawn again since the press. */
+function _clMark(id, on){
+  const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .cnl-go'), r = b && _clById(id); if(!r) return;
+  b.disabled = on; b.textContent = T(on ? 'Opening…' : _clState(r) ? 'Reconnect' : 'Connect'); if(on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+}
 async function connGo(id){
   const r = _clById(id); if(!r) return;
   if(_intNeedsAccount(r.name)) return;
@@ -755,9 +760,8 @@ async function connGo(id){
      change of mind and goes instead. */
   if(_clAsking || _clGoing === id) return;
   if(_clFree) _clFree();
-  const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .cnl-go'), was = b && b.textContent;
-  _clGoing = id; _clAsking = true; if(b){ b.disabled = true; b.textContent = T('Opening…'); b.setAttribute('aria-busy', 'true'); }
-  let leaving = false; const free = _clFree = () => { if(_clGoing !== id) return; _clGoing = ''; _clFree = null; if(b && b.isConnected){ b.disabled = false; b.textContent = was; b.removeAttribute('aria-busy'); } };
+  _clGoing = id; _clAsking = true; _clMark(id, true);
+  let leaving = false; const free = _clFree = () => { if(_clGoing !== id) return; _clGoing = ''; _clFree = null; _clMark(id, false); };
   try{ leaving = (/^r:/.test(id) ? await rmcpConnect(id.slice(2)) : await connAddWhenReady(r.offer.provider, r.offer)) === undefined; }
   /* On its way: still here ten seconds later means the service's page did not open, or was stopped. */
   finally{ _clAsking = false; if(leaving) setTimeout(free, 10000); else free(); }

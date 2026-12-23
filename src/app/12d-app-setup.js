@@ -47,6 +47,9 @@ function setupApp(){
     const gs=e.target.closest('[data-gs]');
     if(gs) { e.stopPropagation(); goSettings(gs.dataset.gs); return; }
     const da=e.target.closest('[data-dact]');
+    /* A link with an address of its own opens here on a plain press; in a new tab or window it is
+       the browser's, as any link is. */
+    if(da && da.matches('a[href]')){ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return; e.preventDefault(); }
     if(da) { e.stopPropagation(); const fn=da.dataset.dact,arg=da.dataset.darg; if(fn==='askAmv')askAmv(); else if(fn==='toastInfo')toastInfo(arg); else if(window[fn])window[fn](arg); return; }
     const st=e.target.closest('[data-stab]');
     if(st) { e.stopPropagation(); setTab(st.dataset.stab); return; }

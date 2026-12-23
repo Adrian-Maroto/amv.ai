@@ -59,7 +59,7 @@ for (const [w, h, n] of [[1280, 860, 4], [1024, 600, 2], [390, 844, 4], [390, 66
   await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(350);
   const r = await page.evaluate(() => {
     const box = (e) => e.getBoundingClientRect(), seen = (e) => e.getClientRects().length > 0, hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-    const mine = [...document.querySelectorAll('.chome-legal button')].filter(seen), all = [...document.querySelectorAll('button,textarea,.chome-greet,.amv-disclaimer')].filter(e => seen(e) && !e.closest('.chome-legal') && !e.closest('#sb'));
+    const mine = [...document.querySelectorAll('.chome-legal a')].filter(seen), all = [...document.querySelectorAll('button,textarea,.chome-greet,.amv-disclaimer')].filter(e => seen(e) && !e.closest('.chome-legal') && !e.closest('#sb'));
     const greet = document.querySelector('.chome-greet'), icons = [...document.querySelectorAll('#cv-temp,#cv-study')].filter(seen);
     return { n: mine.length, on: mine.flatMap(m => all.filter(e => hit(box(m), box(e))).map(e => m.textContent + ' / ' + (e.id || e.className))), off: mine.filter(m => { const b = box(m), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !(t === m || m.contains(t)); }).map(m => m.textContent),
       small: innerWidth <= 760 ? mine.filter(m => box(m).height < 43.5).length : 0, greet: icons.some(i => hit(box(i), box(greet))), wide: document.documentElement.scrollWidth - innerWidth };
