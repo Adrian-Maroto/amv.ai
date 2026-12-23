@@ -196,8 +196,7 @@ function _actSignOutEverywhere(sayId){
     if(ok === 'pending'){
       /* This browser is out; the others are not confirmed out. Said as that,
          and this device signs out - the person asked for it to. */
-      try{ toast(T('Signed out here. AMV could not yet confirm your other devices are signed out - sign in and try again in a minute.'),'error',9000); }catch(e){}
-      signOut();
+      signOut({ say:[T('Signed out here. AMV could not yet confirm your other devices are signed out - sign in and try again in a minute.'),'error',9000] });
       return;
     }
     if(!ok){
@@ -205,9 +204,8 @@ function _actSignOutEverywhere(sayId){
       try{ toast('Sign out everywhere failed - nothing was changed','error',5000); }catch(e){}
       return;
     }
-    try{ toast('Signed out of all devices','success',3000); }catch(e){}
     _signoutPendingClear();
-    signOut();
+    signOut({ say:[T('Signed out of all devices'),'success',4000] });
   };
   /* Same correction as the other two: the return value decides, and the
      fallback ASKS rather than doing it. Signing every device out without a

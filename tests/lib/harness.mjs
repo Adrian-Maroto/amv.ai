@@ -296,6 +296,16 @@ export async function armGeom(pageOrContext) {
   });
 }
 
+/* SIGNING OUT, OR SIGNING IN AS SOMEBODY ELSE, ENDS THE PAGE AND STARTS A NEW ONE (Dec 23,
+   _freshPage in 03-sessions.js). Does `act` in this page and waits until the next one is drawn;
+   what `act` handed back is returned. Anything read from the page afterwards is the new page. */
+export async function toNewPage(page, act, arg) {
+  const born = await page.evaluate(() => performance.timeOrigin);
+  const r = await page.evaluate(act, arg);
+  await page.waitForFunction((t) => performance.timeOrigin !== t && typeof goApp === 'function' && !!document.querySelector('#vc > *'), born, { timeout: 20000 });
+  return r;
+}
+
 /* Boot the app: signed in, on a tab, cookie banner dismissed.
    Pass { user: null } to test the signed-out state. */
 /* THE HARNESS STATES THE DEPLOYMENT, RATHER THAN INHERITING ONE.

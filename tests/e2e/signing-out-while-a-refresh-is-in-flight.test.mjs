@@ -86,6 +86,8 @@ section('Signing out mid-refresh leaves nothing behind');
   const r = await page.evaluate(async () => {
     const call = AMV_API._fetch('/v1/usage').catch(() => null);
     await new Promise(s => setTimeout(s, 150));         // the refresh is in flight
+    /* Held back: the new page that signing out starts, so what is left in this one can be read. */
+    const fresh = window._freshPage; window._freshPage = () => true;
     signOut();
     const justAfter = { token: String(AMV_API.token || ''), mem: String(AMV_API._atMem || '') };
     await call;
@@ -97,7 +99,7 @@ section('Signing out mid-refresh leaves nothing behind');
       hasSession: !!AMV_API.hasSession,
       restoring: !!AMV_API._restoring,
     };
-    window.fetch = window.__realFetch;
+    window.fetch = window.__realFetch; window._freshPage = fresh;
     return { justAfter, settled };
   });
   ok(r.justAfter.token === '', 'sign-out clears it immediately', JSON.stringify(r.justAfter));

@@ -454,7 +454,7 @@ function _retentionTrimLocal(r){
 }
 const AMVSync = {
   _timer: null,
-  enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession); }catch(e){ return false; } },
+  enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession && !AMV_API._over); }catch(e){ return false; } },
   /* WHAT THE SCREEN COULD SHOW FROM THE SYNCED DATA, IN A FEW HUNDRED BYTES.
 
      A pull ended by repainting whatever screen was open, from scratch, every
@@ -624,7 +624,7 @@ const AMVSync = {
     this._pending = false;
     try{
       const data = this.collect();
-      const body = JSON.stringify({ data, baseRev: AMV_API.syncRev });
+      const body = JSON.stringify({ data, baseRev: AMV_API.syncRev, of: _pageOf });
       /* Under the keepalive ceiling, with room to spare for anything else the
          page is sending as it goes. */
       if(body.length < 56 * 1024 && typeof AMV_API._fetch === 'function'){

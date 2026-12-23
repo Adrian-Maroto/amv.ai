@@ -22,6 +22,9 @@ const app = await bootApp({ tab: 'chat', user: { name: 'A', email: 'a@x.com', in
    call its functions directly, so it is here before they start. */
 await app.page.evaluate(() => _loadCrewView());
 const { page, errors } = app;
+/* Another account's sign-in starts a page of its own (_pageTaken); what these cases look at is what
+   the device keeps for each, so they sign in on a page that has been nobody's. */
+await page.evaluate(() => { const real = window.loginUser; window.loginUser = (u) => { _pageOf = ''; return real(u); }; });
 
 section('What one account writes, another cannot read');
 {

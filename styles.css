@@ -19026,3 +19026,8 @@ body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 
 @media (max-width:360px){.cc-actions{flex-wrap:wrap}}
 /* Nobody signed in, nothing to notify: the bell carries `hidden`, and its own display drew it anyway. */
 .notif-btn[hidden]{display:none!important}
+
+/* ══ LAYER A593 - A PAGE THAT IS ENDING ══ (Dec 23)
+   Signing out starts AMV again (_freshPage, 03-sessions.js). Until the new page is here this one
+   is covered by the same mark that opens it, so nothing of the account is seen or pressed. */
+#page-over{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--bg)}

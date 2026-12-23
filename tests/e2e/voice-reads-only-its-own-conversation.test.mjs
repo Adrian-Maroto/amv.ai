@@ -263,7 +263,8 @@ section('Signing out while it speaks stops voice with the account');
      did, and read as a request after sign-out. What must hold is that the page
      issues none once signed out, so each speech request is stamped as it
      leaves the page and compared with the moment of signOut. */
-  await page.evaluate(() => { window.__signedOutAt = performance.now(); try { signOut(); } catch (e) {} });
+  /* Held back: the new page that signing out starts, so what is left in this one can be read. */
+  await page.evaluate(() => { window._freshPage = () => true; window.__signedOutAt = performance.now(); try { signOut(); } catch (e) {} });
   await sleep(1500);
   const r = await page.evaluate(() => ({ on: _liveVoiceOn(), queued: _lvDrive.queuedText().length, stopped: window.__trackStopped,
     after: window.__speakAsked.filter(t => t > window.__signedOutAt).length, asked: window.__speakAsked.length }));
