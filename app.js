@@ -3424,8 +3424,9 @@ const _AMVState = {
   get(key){ return _raw[key]; },
   get persistedKeys(){ return Object.keys(_PERSIST); },
 };
+let _persistOff = false;      // while a page is being emptied (_wipeAccountState)
 function _persist(key, val){
-  if(!(key in _PERSIST)) return;
+  if(_persistOff || !(key in _PERSIST)) return;
   const sk=_PERSIST[key]; if(!sk) return;
   try{
     if(val===undefined||val===null){ /* keep */ }
@@ -7643,7 +7644,12 @@ const _S_SIGNOUT_KEEP = [
   '_adminTab','_mktTab','_setSearch','user',
 ];
 try{ window._S_SIGNOUT_KEEP=_S_SIGNOUT_KEEP; }catch(e){}
-function _wipeAccountState(){
+/* EMPTYING THE PAGE IS NOT DELETING WHAT IT HELD (Dec 23). Each `S.memory = []` below also wrote
+   itself to the device, under whichever account the browser remembers - so when a sign-in had run
+   out and somebody else signed in there, the first person's memories on this device were
+   overwritten with nothing. */
+function _wipeAccountState(){ _persistOff = true; try{ _emptyThePage(); }finally{ _persistOff = false; } }
+function _emptyThePage(){
   try{ _SESSIONS.length = 0; }catch(e){ try{ _SESSIONS=[]; }catch(e2){} }
   /* An answer still being written for the account that is leaving stops
      now - named to the server like a Stop - and none is left in the map. */
@@ -7988,12 +7994,17 @@ function _pageSays(){
   let s = null; try{ s = JSON.parse(sessionStorage.getItem('amv_say') || 'null'); sessionStorage.removeItem('amv_say'); }catch(e){}
   if(Array.isArray(s) && s[0]) toast(String(s[0]), s[1], s[2]);
 }
-/* The browser is signed in as somebody else, or as nobody. What was unsaved here is kept on the device
-   under the name of whoever it belongs to, and nothing of it is sent. */
+/* What was still on its way to this device, under the name of whoever it belongs to. */
+function _keepUnsaved(){
+  if(!(S.user && S.user.email)) return;
+  try{ _sessFlushAll(); _streamSaveFlush(); saveUserConvs(S.user.email, S.convs); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
+}
+/* The browser is signed in as somebody else, or as nobody. What was unsaved here is kept on the device,
+   and nothing of it is sent. */
 function _pageIsAnothers(now){
   if(AMV_API._over) return;
   try{ AMV_API.abortAll(); }catch(e){}
-  try{ _sessFlushAll(); _streamSaveFlush(); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
+  _keepUnsaved();
   if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom(now));
   if(_freshPage()) return;
   _raw.user = null; _wipeAccountState(); S.tab = 'chat'; _ensureConv(); _addressHome(); goApp();
@@ -8004,8 +8015,7 @@ const _whoFrom = (a) => { const name = a.name || String(a.email).split('@')[0];
    gets a page of its own. */
 function _pageTaken(acct){
   if(_pageOf && !_sameAccount(_pageOf, acct.email)){
-    if(S.user) try{ _sessFlushAll(); _streamSaveFlush(); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
-    _raw.user = null; _wipeAccountState();
+    _keepUnsaved(); _raw.user = null; _wipeAccountState();
     store('amv_user', _whoFrom(acct));
     if(_freshPage()) return true;
   }
@@ -11039,7 +11049,7 @@ function _sysWorkspace(){
    not there in the first moment it is needed is not swapped in afterwards -
    so they are fetched while the page is idle, before the first answer asks
    for them. Only the files for the language on screen. */
-const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); document.fonts.load("1em 'Source Serif 4'", x); document.fonts.load("1em 'JetBrains Mono'", x); } catch (e) {} };
+const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); for (const f of ['Source Serif 4', 'JetBrains Mono']) document.fonts.load("1em '" + f + "'", x).catch(() => {}); } catch (e) {} };
 const _idleFetch = () => { _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {

@@ -344,6 +344,11 @@ Companion docs (do not duplicate them here - read them):
   "not sent". A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
   only for something the person can actually give. The permission question
   (consent.js) reads the same object the action will send. LESSONS 751-765.
+- **A page belongs to one account** (`_freshPage`, `_pageIsAnothers`, `_pageTaken`, 03-sessions.js).
+  Signing out ends the page and a new one starts; so does a sign-out or somebody else's sign-in in any
+  other tab, a renewal that answers for somebody else (`_anothers`, 01-core.js) and signing in as somebody
+  else. A sync push says whose it is (`of`) and the server refuses another's. In a suite, sign out with
+  `toNewPage(page, () => signOut())` (tests/lib/harness.mjs). LESSONS 782.
 - **A sign-in goes only to the company it belongs to.** Every action in `CONN_ACTIONS`
   names its `provider` (one that does not stops the Worker starting) and `connUse`
   picks a connection of that company; jobs read mail and calendars from every connected

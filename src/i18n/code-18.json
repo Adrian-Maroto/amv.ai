@@ -73414,5 +73414,24 @@
   "it": "AMV non invia SMS. Può scriverti un’email o mostrare una notifica sul telefono o sul computer: Impostazioni, Notifiche.",
   "ko": "AMV는 문자 메시지를 보내지 않습니다. 이메일을 보내거나 휴대전화 또는 컴퓨터에 알림을 표시할 수 있습니다: 설정, 알림.",
   "ta": "AMV குறுஞ்செய்திகளை அனுப்பாது. உங்களுக்கு மின்னஞ்சல் அனுப்பலாம், அல்லது உங்கள் தொலைபேசியிலோ கணினியிலோ அறிவிப்பைக் காட்டலாம்: அமைப்புகள், அறிவிப்புகள்."
+ },
+ "Signed out, and {0} items were erased from this device.": {
+  "es": "Sesión cerrada, y se borraron {0} elementos de este dispositivo.",
+  "zh": "已退出登录，并从此设备清除了 {0} 项内容。",
+  "hi": "साइन आउट हो गया, और इस डिवाइस से {0} चीज़ें मिटा दी गईं।",
+  "ar": "تم تسجيل الخروج، ومُسح {0} من العناصر من هذا الجهاز.",
+  "pt": "Você saiu, e {0} itens foram apagados deste dispositivo.",
+  "fr": "Vous êtes déconnecté, et {0} éléments ont été effacés de cet appareil.",
+  "de": "Sie sind abgemeldet, und {0} Elemente wurden von diesem Gerät gelöscht.",
+  "ja": "サインアウトし、この端末から{0}件のデータを消去しました。",
+  "ru": "Вы вышли, и с этого устройства удалено элементов: {0}.",
+  "id": "Anda telah keluar, dan {0} item dihapus dari perangkat ini.",
+  "bn": "সাইন আউট হয়েছে, এবং এই ডিভাইস থেকে {0}টি আইটেম মুছে ফেলা হয়েছে।",
+  "ur": "سائن آؤٹ ہو گیا، اور اس ڈیوائس سے {0} چیزیں مٹا دی گئیں۔",
+  "tr": "Çıkış yapıldı ve bu cihazdan {0} öğe silindi.",
+  "vi": "Đã đăng xuất và {0} mục đã được xóa khỏi thiết bị này.",
+  "it": "Disconnessione completata: {0} elementi cancellati da questo dispositivo.",
+  "ko": "로그아웃했으며 이 기기에서 항목 {0}개를 지웠습니다.",
+  "ta": "வெளியேறிவிட்டீர்கள், இந்தச் சாதனத்திலிருந்து {0} உருப்படிகள் அழிக்கப்பட்டன."
  }
 }

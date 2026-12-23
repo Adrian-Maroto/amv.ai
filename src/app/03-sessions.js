@@ -2455,7 +2455,12 @@ const _S_SIGNOUT_KEEP = [
   '_adminTab','_mktTab','_setSearch','user',
 ];
 try{ window._S_SIGNOUT_KEEP=_S_SIGNOUT_KEEP; }catch(e){}
-function _wipeAccountState(){
+/* EMPTYING THE PAGE IS NOT DELETING WHAT IT HELD (Dec 23). Each `S.memory = []` below also wrote
+   itself to the device, under whichever account the browser remembers - so when a sign-in had run
+   out and somebody else signed in there, the first person's memories on this device were
+   overwritten with nothing. */
+function _wipeAccountState(){ _persistOff = true; try{ _emptyThePage(); }finally{ _persistOff = false; } }
+function _emptyThePage(){
   try{ _SESSIONS.length = 0; }catch(e){ try{ _SESSIONS=[]; }catch(e2){} }
   /* An answer still being written for the account that is leaving stops
      now - named to the server like a Stop - and none is left in the map. */
@@ -2800,12 +2805,17 @@ function _pageSays(){
   let s = null; try{ s = JSON.parse(sessionStorage.getItem('amv_say') || 'null'); sessionStorage.removeItem('amv_say'); }catch(e){}
   if(Array.isArray(s) && s[0]) toast(String(s[0]), s[1], s[2]);
 }
-/* The browser is signed in as somebody else, or as nobody. What was unsaved here is kept on the device
-   under the name of whoever it belongs to, and nothing of it is sent. */
+/* What was still on its way to this device, under the name of whoever it belongs to. */
+function _keepUnsaved(){
+  if(!(S.user && S.user.email)) return;
+  try{ _sessFlushAll(); _streamSaveFlush(); saveUserConvs(S.user.email, S.convs); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
+}
+/* The browser is signed in as somebody else, or as nobody. What was unsaved here is kept on the device,
+   and nothing of it is sent. */
 function _pageIsAnothers(now){
   if(AMV_API._over) return;
   try{ AMV_API.abortAll(); }catch(e){}
-  try{ _sessFlushAll(); _streamSaveFlush(); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
+  _keepUnsaved();
   if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom(now));
   if(_freshPage()) return;
   _raw.user = null; _wipeAccountState(); S.tab = 'chat'; _ensureConv(); _addressHome(); goApp();
@@ -2816,8 +2826,7 @@ const _whoFrom = (a) => { const name = a.name || String(a.email).split('@')[0];
    gets a page of its own. */
 function _pageTaken(acct){
   if(_pageOf && !_sameAccount(_pageOf, acct.email)){
-    if(S.user) try{ _sessFlushAll(); _streamSaveFlush(); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
-    _raw.user = null; _wipeAccountState();
+    _keepUnsaved(); _raw.user = null; _wipeAccountState();
     store('amv_user', _whoFrom(acct));
     if(_freshPage()) return true;
   }

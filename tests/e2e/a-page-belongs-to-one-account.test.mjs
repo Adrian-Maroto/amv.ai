@@ -49,7 +49,7 @@ section('A tab that was asleep, and somebody else signed in meanwhile');
   const Z = await tab(); ok(await who(Z) === 'alice@example.com', 'Alice is on both', await who(Z));
   /* It hears nothing of what happens in the other tab. */
   await Z.evaluate(() => { window._pageStillMine = () => {}; });
-  await Z.evaluate(() => { _raw.convs[0].msgs.push({ r: 'u', c: 'a line written in the sleeping tab' }); _raw.convs[0].updated = Date.now(); });
+  await Z.evaluate(() => { const c = S.convs.find(x => x.id === 'c-alice'); c.msgs.push({ r: 'u', c: 'a line written in the sleeping tab' }); c.updated = Date.now(); });
   await toNewPage(B, () => { if (S.user) signOut(); else location.reload(); }).catch(() => {});
   if (await who(A)) await toNewPage(A, () => signOut());
   await signIn(B, 'signup', 'bob@example.com', 'Bob');
@@ -61,7 +61,8 @@ section('A tab that was asleep, and somebody else signed in meanwhile');
   await Z.waitForTimeout(2000); await L.settle();
   ok(!inStore('bob@').includes(SECRET) && !inStore('bob@').includes('sleeping tab'), 'and nothing of Alice’s is in Bob’s account');
   ok(!(await Z.evaluate((s) => JSON.stringify(S.convs).includes(s), SECRET)), 'nor in his page');
-  ok(await Z.evaluate(() => (localStorage.getItem('u:alice@example.com|amv_convs') || localStorage.getItem(convKey('alice@example.com')) || '').length > 0), 'hers are still on this device, under her name');
+  const kept = await Z.evaluate(() => Object.keys(localStorage).filter(k => (localStorage.getItem(k) || '').includes('sleeping tab')));
+  ok(kept.length === 1 && kept[0].startsWith('u:alice@example.com|'), 'what she had just written is on this device, under her name', kept);
   await Z.close();
 }
 
@@ -80,11 +81,12 @@ section('The server refuses a save that says it is somebody else’s');
 section('A sign-in that ran out, and somebody else signs in on that page');
 {
   const at = await born(B);
-  await B.evaluate(() => { _FAM_STATE = { note: 'bob-only' }; _quotaMsg = 'bob-only'; S.convs = [{ id: 'c-bob', title: 'Bob private', created: Date.now(), updated: Date.now(), msgs: [{ r: 'u', c: 'bob private words' }] }]; S.cur = 'c-bob'; });
+  await B.evaluate(() => { S.memory = [{ id: 'm-bob', text: 'bob takes his tea with lemon', added: 1 }]; _FAM_STATE = { note: 'bob-only' }; _quotaMsg = 'bob-only'; S.convs = [{ id: 'c-bob', title: 'Bob private', created: Date.now(), updated: Date.now(), msgs: [{ r: 'u', c: 'bob private words' }] }]; S.cur = 'c-bob'; });
   await form(B, 'login', 'alice@example.com');
   ok(await until(B, (t) => performance.timeOrigin !== t && typeof S !== 'undefined' && S.user && S.user.email === 'alice@example.com' && !!AMV_API.token, at), 'Alice gets a page of her own');
   const left = await B.evaluate(() => ({ fam: _FAM_STATE, quota: _quotaMsg, bob: JSON.stringify(S.convs).includes('bob private') }));
   ok(!left.fam && !left.quota && !left.bob, 'with nothing of Bob’s in it', left);
+  ok(await B.evaluate(() => /lemon/.test(localStorage.getItem('u:bob@example.com|amv_memory') || '')), 'and what he had AMV remember is still on the device for him', await B.evaluate(() => localStorage.getItem('u:bob@example.com|amv_memory')));
   await B.waitForTimeout(1800); await L.settle();
   ok(!inStore('alice@').includes('bob private') && inStore('alice@').includes(SECRET), 'her account holds hers and none of his');
 }
