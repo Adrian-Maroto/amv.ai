@@ -112,7 +112,7 @@ function _webLiveOpen(goal){
     const teach = opts && opts.teach;
     el.classList.remove('done'); el.classList.add('taking');
     const now = el.querySelector('#wlv-now');
-    now.textContent = teach
+    const told = now.textContent = teach
       ? T('Show AMV the task: tap the picture to click there and type below. Each step is written down - except what goes into a password or code box. The browser stays open for ten minutes.')
       : T('Your turn: AMV stopped at something only you can do. Tap the picture to click there, type below, then carry on. The browser stays open for ten minutes.');
     const box = document.createElement('div');
@@ -135,6 +135,8 @@ function _webLiveOpen(goal){
       try{
         const d = await act(a);
         if(d && d.shot) setPic(d.shot, T('The page'));
+        /* A box the page put up is answered No at once (it is not on the picture): what it asked is said here, until the next step. */
+        now.textContent = d && d.asked ? _tf('The page asked “{0}”, and AMV answered No. To answer Yes, do this step in your own browser.', d.asked) : told;
         /* A check is kept only when the page shows the text NOW - a check
            that fails while it is being taught would fail every replay. */
         const kept = d && d.check ? (d.check.shown ? { kind: 'check', text: d.check.text } : null) : (d && d.step);
@@ -415,7 +417,8 @@ async function _webReplay(id){
     const r = (d.results || []).find(x => x.i === i);
     const mark = r ? (r.ok ? '✓' : '✕') : '–';
     return '<li class="' + (r ? (r.ok ? 'ok' : 'bad') : 'skip') + '"><span aria-hidden="true">' + mark + '</span> ' + escH(_webTeachSay(s))
-      + (r && !r.ok ? '<div class="wrp-why">' + escH(r.why || '') + '</div>' : '') + '</li>';
+      + (r && !r.ok ? '<div class="wrp-why">' + escH(r.why || '') + '</div>' : '')
+      + (r && r.asked ? '<div class="wrp-why">' + escH(_tf('The page asked “{0}”, and AMV answered No.', r.asked)) + '</div>' : '') + '</li>';
   }).join('');
   ovr.innerHTML = '<div class="ov" id="wrp-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="wrp-h">'
     + '<button class="oc" type="button" data-wrp="no" aria-label="' + escH(T('Close')) + '">&#215;</button>'

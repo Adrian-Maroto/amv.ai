@@ -23,6 +23,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { tabs } from '../lib/hosted-browser.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -67,7 +68,7 @@ function fakeService() {
   const s = { launches: [], connects: 0, closed: 0, disconnects: 0, gotos: [], typed: [], clicks: [], keys: [], described: [], intercepts: 0, alive: true, connected: false, captcha: true, landAt: null };
   const page = { u: 'about:blank',
     async setViewport(){}, async setRequestInterception(){ s.intercepts++; }, on(){},
-    async goto(u){ s.gotos.push(u); this.u = u; }, async url(){ return this.u; },
+    async goto(u){ s.gotos.push(u); this.u = u; }, url(){ return this.u; },
     async setCookie(){}, async cookies(){ return []; },
     async evaluate(x){
       if (typeof x === 'string' && /elementFromPoint/.test(x)) { s.described.push(x); return S.under; }
@@ -79,8 +80,8 @@ function fakeService() {
     mouse: { async click(x, y){ s.clicks.push([x, y]); if (s.landAt) page.u = s.landAt; } },
     keyboard: { async type(t){ s.typed.push(t); }, async press(k){ s.keys.push(k); if (k === 'Enter') s.captcha = false; } },
     async screenshot(){ return Buffer.from('jpeg').toString('base64'); } };
-  const browser = { sessionId(){ return 'sess-1'; },
-    async newPage(){ return page; }, async pages(){ return [page]; },
+  const browser = { ...tabs(page), sessionId(){ return 'sess-1'; },
+    async newPage(){ return page; },
     async close(){ s.closed++; s.alive = false; s.connected = false; },
     async disconnect(){ s.disconnects++; s.connected = false; } };
   S = s;

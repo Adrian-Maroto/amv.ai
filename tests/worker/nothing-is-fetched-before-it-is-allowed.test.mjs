@@ -24,6 +24,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { tabs, realBinding } from '../lib/hosted-browser.mjs';
 import { codeOnly, functionBody } from '../lib/source.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,7 @@ const ROOT = join(__dir, '..', '..');
 const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'webisolate.harness.mjs');
-writeFileSync(harness, src + '\nexport { _webIsolate };\n');
+writeFileSync(harness, src + '\nexport { _webIsolate, _webLaunch, _webConnect };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 /* An unhandled rejection anywhere in here is a failure, not a warning: this
@@ -84,7 +85,7 @@ const INTERNAL = [
 section('Interception is on before anything can be requested');
 {
   const page = fakePage();
-  const on = await W._webIsolate(page, () => {});
+  const on = await W._webIsolate(page, () => {}, tabs(page));
   ok(on === true, 'the layer reports that it is in place', on);
   ok(page.intercepting === true, 'and the browser is actually intercepting', page.intercepting);
   ok(typeof page.handlers.request === 'function', 'with a handler on every request', typeof page.handlers.request);
@@ -97,7 +98,7 @@ section('An internal address is aborted, not fetched and then complained about')
      on the next line. */
   const page = fakePage();
   const blocked = [];
-  await W._webIsolate(page, (url, why, kind) => blocked.push({ url, why, kind }));
+  await W._webIsolate(page, (url, why, kind) => blocked.push({ url, why, kind }), tabs(page));
   for (const [url, what] of INTERNAL) {
     const verdict = page.fire(url, 'document');
     ok(verdict === 'aborted', 'never reaches ' + what, { url, verdict });
@@ -114,7 +115,7 @@ section('A redirect hop is a request, and is checked like one');
      for the hop, which is the moment the gate now gets. */
   const page = fakePage();
   const blocked = [];
-  await W._webIsolate(page, (u, w, k) => blocked.push(u));
+  await W._webIsolate(page, (u, w, k) => blocked.push(u), tabs(page));
   ok(page.fire('https://harmless.example.com/go', 'document') === 'continued',
      'the address the person actually typed loads');
   ok(page.fire('http://169.254.169.254/latest/meta-data/', 'document') === 'aborted',
@@ -127,7 +128,7 @@ section('And so is everything the page asks for that nobody instructed');
   /* None of these ever changed page.url(), so before interception not one of
      them was looked at. */
   const page = fakePage();
-  await W._webIsolate(page, () => {});
+  await W._webIsolate(page, () => {}, tabs(page));
   const kinds = [
     ['image', 'http://192.168.1.1/status.png', 'an image tag'],
     ['script', 'http://10.1.2.3/x.js', 'a script tag'],
@@ -155,7 +156,7 @@ section('What never leaves the browser is left alone');
      break ordinary pages and protect nothing, and a control that breaks the
      product is a control somebody switches off. */
   const page = fakePage();
-  await W._webIsolate(page, () => {});
+  await W._webIsolate(page, () => {}, tabs(page));
   for (const url of ['data:image/png;base64,iVBORw0KGgo=', 'blob:https://example.com/abc-123',
                      'about:blank', 'about:srcdoc'])
     ok(page.fire(url, 'other') === 'continued', 'passes through: ' + url.slice(0, 28));
@@ -167,12 +168,12 @@ section('A page cannot end the run by malforming a request');
      unhandled rejection in it takes the session down, which makes an isolation
      layer into a denial of service any page can trigger. */
   const page = fakePage();
-  await W._webIsolate(page, () => {});
+  await W._webIsolate(page, () => {}, tabs(page));
   ok(page.fire('', 'document') === 'aborted', 'an empty URL is refused rather than allowed');
   ok(page.fire('http://', 'document') === 'aborted', 'and so is an unparseable one');
 
   const t = fakePage();
-  await W._webIsolate(t, () => {});
+  await W._webIsolate(t, () => {}, tabs(t));
   let threw = null;
   try { t.fire('https://example.com/', 'document', { urlThrows: true }); }
   catch (e) { threw = e; }
@@ -189,7 +190,7 @@ section('A page cannot end the run by malforming a request');
   /* A reporter that throws is the caller's bug, and it must not become the
      page's weapon. */
   const r = fakePage();
-  await W._webIsolate(r, () => { throw new Error('reporter is broken'); });
+  await W._webIsolate(r, () => { throw new Error('reporter is broken'); }, tabs(r));
   let repThrew = null;
   try { r.fire('http://127.0.0.1/', 'document'); } catch (e) { repThrew = e; }
   ok(repThrew === null, 'a broken reporter does not reach the browser', repThrew && repThrew.message);
@@ -199,11 +200,53 @@ section('A page cannot end the run by malforming a request');
 section('And neither continue nor abort can leave a rejection behind');
 {
   const page = fakePage({ rejects: true });
-  await W._webIsolate(page, () => {});
+  await W._webIsolate(page, () => {}, tabs(page));
   page.fire('https://example.com/', 'document');
   page.fire('http://169.254.169.254/', 'document');
   await new Promise(r => setTimeout(r, 30));
   ok(rejections.length === 0, 'nothing was left unhandled', rejections);
+}
+
+section('A tab somebody opens from the page is behind the same gate');
+{
+  /* What was here belonged to one tab. Against a real browser (smoke-browser.mjs) a link that opens a
+     new one reached an address inside the network twice; the browser's own gate sees every tab. */
+  const page = fakePage(), b = tabs(page), blocked = [];
+  ok(await W._webIsolate(page, (url, why, kind) => blocked.push({ url, why, kind }), b) === true && b.gate.on === 1, 'the gate is put on the browser itself as well', b.gate.on);
+  for (const [url, what] of INTERNAL) ok(b.gate.ask(url) === 'stopped', 'a new tab never reaches ' + what, url);
+  ok(blocked.length === INTERNAL.length && blocked[0].kind === 'document' && blocked[0].why.length > 5, 'each is reported like any other', blocked[0]);
+  ok(b.gate.ask('https://example.com/') === 'let through' && b.gate.ask('data:text/html,hi') === 'let through' && blocked.length === INTERNAL.length, 'and an ordinary page opens', blocked.length);
+  /* After a reconnect the browser's gate does not see what an OPEN page asks for, so each has its own. */
+  const one = fakePage(), two = fakePage();
+  await W._webIsolate([one, two], () => {}, tabs(one));
+  ok(one.fire('http://10.0.0.5/') === 'aborted' && two.fire('http://10.0.0.5/') === 'aborted', 'every tab that is open already is guarded, not only the one in front', [one.seen, two.seen]);
+  ok(await W._webIsolate(page, () => {}, { target() { throw new Error('no such thing'); } }) === false && await W._webIsolate(page, () => {}) === false,
+     'and a browser that cannot be guarded as a whole is refused');
+}
+
+section('A box on a page is answered at once, the careful way');
+{
+  const page = fakePage(), asked = [];
+  await W._webIsolate(page, () => {}, tabs(page), (q) => asked.push(q));
+  const box = (kind, text) => { let said = 'nothing'; page.handlers.dialog({ type: () => kind, message: () => text, accept: async () => { said = 'yes'; }, dismiss: async () => { said = 'no'; throw new Error('gone already'); } }); return said; };
+  ok(box('confirm', 'Really delete it?') === 'no' && box('prompt', 'Your name?') === 'no' && box('alert', 'Welcome!') === 'no', '"Really delete it?" gets No');
+  ok(box('beforeunload', '') === 'yes', '"Leave this page?" gets yes: leaving is what was asked for');
+  ok(asked.join('|') === 'Really delete it?|Your name?', 'a question is passed on; "Welcome!" asks nothing', asked);
+  await new Promise((r) => setTimeout(r, 20));
+  ok(rejections.length === 0, 'and a page that is gone by then ends nothing', rejections);
+}
+
+section('A real binding says "function" to every name, and is not believed');
+{
+  /* `typeof env.BROWSER.launch` is "function" on a deployment, where there is no such thing: whatever is
+     called on it is passed on. AMV called it, and no browser could ever have started. */
+  const calls = [];
+  const BROWSER = realBinding(async (u) => { calls.push(String((u && u.url) || u)); return new Response(JSON.stringify({ error: 'none here' }), { status: 503 }); });
+  ok(typeof BROWSER.launch === 'function' && typeof BROWSER.anythingAtAll === 'function', 'the stand-in answers as the real one does');
+  const e1 = await W._webLaunch({ BROWSER }, {}).then(() => null, (e) => String(e && e.message));
+  const e2 = await W._webConnect({ BROWSER }, 'a-session-id').then(() => null, (e) => String(e && e.message));
+  ok(!/does not implement the method/.test(e1 + e2), 'nothing is called on it that is not there', [e1, e2]);
+  ok(calls.length === 2 && calls.every((u) => /\/v1\/(devtools|acquire|connect)/.test(u)) && calls[1].includes('a-session-id'), 'a browser is asked for, and gone back to, the way the library does it', calls);
 }
 
 section('A driver that cannot intercept is refused, not quietly downgraded');
@@ -229,7 +272,7 @@ section('It is armed before the first request, not after it');
      exactly the hole the finding describes, and every behavioural check above
      would still pass. */
   const run = codeOnly(functionBody(src, 'browserRun') || '');
-  const iIsolate = run.indexOf('_webIsolate(page');
+  const iIsolate = run.indexOf('_webIsolate(tabs');
   const iGoto = run.indexOf('page.goto(gate.url');
   const iNewPage = run.indexOf('browser.newPage()');
   ok(iIsolate > -1 && iGoto > -1, 'both were found', { isolate: iIsolate, goto: iGoto });

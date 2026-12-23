@@ -75580,5 +75580,43 @@
   "it": "Molto piccolo",
   "ko": "매우 작게",
   "ta": "மிகச் சிறியது"
+ },
+ "The page asked “{0}”, and AMV answered No. To answer Yes, do this step in your own browser.": {
+  "es": "La página preguntó “{0}” y AMV respondió que no. Para responder que sí, haz este paso en tu propio navegador.",
+  "zh": "页面询问“{0}”，AMV 回答了“否”。如要回答“是”，请在你自己的浏览器中完成这一步。",
+  "hi": "पेज ने पूछा “{0}” और AMV ने “नहीं” में जवाब दिया। “हाँ” कहने के लिए यह चरण अपने ब्राउज़र में करें।",
+  "ar": "سألت الصفحة “{0}” فأجاب AMV بـ“لا”. للإجابة بـ“نعم”، نفّذ هذه الخطوة في متصفحك.",
+  "pt": "A página perguntou “{0}” e o AMV respondeu que não. Para responder que sim, faça esta etapa no seu próprio navegador.",
+  "fr": "La page a demandé « {0} » et AMV a répondu non. Pour répondre oui, faites cette étape dans votre propre navigateur.",
+  "de": "Die Seite hat „{0}“ gefragt, und AMV hat mit Nein geantwortet. Um mit Ja zu antworten, führen Sie diesen Schritt in Ihrem eigenen Browser aus.",
+  "ja": "ページに「{0}」と聞かれ、AMV は「いいえ」と答えました。「はい」と答えるには、この手順をご自身のブラウザで行ってください。",
+  "ru": "Страница спросила «{0}», и AMV ответил «Нет». Чтобы ответить «Да», выполните этот шаг в своём браузере.",
+  "id": "Halaman menanyakan “{0}” dan AMV menjawab Tidak. Untuk menjawab Ya, lakukan langkah ini di browser Anda sendiri.",
+  "bn": "পেজটি জিজ্ঞেস করেছে “{0}”, আর AMV “না” বলেছে। “হ্যাঁ” বলতে এই ধাপটি আপনার নিজের ব্রাউজারে করুন।",
+  "ur": "صفحے نے پوچھا “{0}” اور AMV نے “نہیں” کہا۔ “ہاں” کہنے کے لیے یہ مرحلہ اپنے براؤزر میں کریں۔",
+  "tr": "Sayfa “{0}” diye sordu ve AMV Hayır yanıtını verdi. Evet demek için bu adımı kendi tarayıcınızda yapın.",
+  "vi": "Trang đã hỏi “{0}” và AMV trả lời Không. Để trả lời Có, hãy làm bước này trong trình duyệt của bạn.",
+  "it": "La pagina ha chiesto “{0}” e AMV ha risposto di no. Per rispondere di sì, fai questo passaggio nel tuo browser.",
+  "ko": "페이지에서 “{0}”라고 물었고 AMV는 ‘아니요’라고 답했습니다. ‘예’라고 답하려면 이 단계를 본인의 브라우저에서 진행하세요.",
+  "ta": "பக்கம் “{0}” என்று கேட்டது, AMV “இல்லை” என்று பதிலளித்தது. “ஆம்” என்று பதிலளிக்க, இந்தப் படியை உங்கள் சொந்த உலாவியில் செய்யுங்கள்."
+ },
+ "The page asked “{0}”, and AMV answered No.": {
+  "es": "La página preguntó “{0}” y AMV respondió que no.",
+  "zh": "页面询问“{0}”，AMV 回答了“否”。",
+  "hi": "पेज ने पूछा “{0}” और AMV ने “नहीं” में जवाब दिया।",
+  "ar": "سألت الصفحة “{0}” فأجاب AMV بـ“لا”.",
+  "pt": "A página perguntou “{0}” e o AMV respondeu que não.",
+  "fr": "La page a demandé « {0} » et AMV a répondu non.",
+  "de": "Die Seite hat „{0}“ gefragt, und AMV hat mit Nein geantwortet.",
+  "ja": "ページに「{0}」と聞かれ、AMV は「いいえ」と答えました。",
+  "ru": "Страница спросила «{0}», и AMV ответил «Нет».",
+  "id": "Halaman menanyakan “{0}” dan AMV menjawab Tidak.",
+  "bn": "পেজটি জিজ্ঞেস করেছে “{0}”, আর AMV “না” বলেছে।",
+  "ur": "صفحے نے پوچھا “{0}” اور AMV نے “نہیں” کہا۔",
+  "tr": "Sayfa “{0}” diye sordu ve AMV Hayır yanıtını verdi.",
+  "vi": "Trang đã hỏi “{0}” và AMV trả lời Không.",
+  "it": "La pagina ha chiesto “{0}” e AMV ha risposto di no.",
+  "ko": "페이지에서 “{0}”라고 물었고 AMV는 ‘아니요’라고 답했습니다.",
+  "ta": "பக்கம் “{0}” என்று கேட்டது, AMV “இல்லை” என்று பதிலளித்தது."
  }
 }

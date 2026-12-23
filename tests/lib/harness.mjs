@@ -382,6 +382,9 @@ export async function bootApp(opts = {}) {
      handler for it runs once at boot and cannot be reached any other way. */
   await page.goto(url + (opts.query || ''), { waitUntil: 'load' });
   await page.waitForTimeout(600);
+  /* Safari has no idle callback, so the code Chromium has fetched by now (_idleFetch) comes a second and a
+     half after the page there. A suite asks what the page does, not what it does before it has arrived. */
+  if (ENGINE !== 'chromium') await page.waitForFunction(() => !!window._wsNew, null, { timeout: 8000 }).catch(() => {});
 
   await page.evaluate((o) => {
     localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true }));

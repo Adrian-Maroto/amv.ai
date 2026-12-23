@@ -535,7 +535,8 @@ async function browserRun(request, env, ctx, emit, out){
       return json({ error:'The browser driver is not installed in this deployment. Run npm install and redeploy to enable web automation.', code:'needs_service' }, 503);
     }
     meter.browserFrom = Date.now();
-    const page = resumeH ? ((await browser.pages().catch(() => [])).slice(-1)[0] || await browser.newPage()) : await browser.newPage();
+    const tabs = resumeH ? await _webTabs(browser) : [await browser.newPage()];
+    let page = null;   // the one in front, once nothing can be reached that must not be
     /* HANDING OVER, in a run somebody is watching: the browser is let go of,
        not closed, and kept for WEB_HOLD_MS so they can do the step only they
        can - and that holding time is charged here, once. Returns the handle,
@@ -558,23 +559,27 @@ async function browserRun(request, env, ctx, emit, out){
        text), and scrubbed of saved details like everything else that leaves. */
     const shot = async (step, verb, why) => {
       if(!emit) return;
-      let img = '', here = '';
+      let img = '';
       try{ img = await page.screenshot({ type:'jpeg', quality:45, encoding:'base64' }); }catch(e){ img = ''; }
-      try{ here = await page.url(); }catch(e){ here = ''; }
+      const here = await _webAt(page);
       await emit({ type:'step', step, verb, why:_webRedact(String(why || ''), secrets).slice(0, 300),
                    url:_webRedact(String(here || ''), secrets).slice(0, 500), shot: img.length <= WEB_SHOT_MAX ? img : '' });
     };
-    if(!resumeH) await page.setViewport({ width:1280, height:900 });
-
     /* AMV-002: BEFORE the first goto, because the first goto is one of the
        requests it guards. A 302 to an internal address used to be caught by
        reading page.url() afterwards, which is after the request was sent and
        after the answer came back. */
     const denied = [];
     let seenDenied = 0;
-    const isolated = await _webIsolate(page, (url, why, kind) => {
+    /* "Are you over 18?" is answered No (_webBoxes), and a page then shows what it shows somebody who said
+       No. The engine is told that in AMV's words - the page's own stay inside <PAGE>, like all of its text -
+       and the answer says it whatever the engine makes of it. A tab a page opens by itself is not followed:
+       a run presses nothing, so it can only be an advertisement. */
+    const boxes = [], answeredNo = [];
+    const onAsked = (q) => { if(boxes.length + answeredNo.length < 5) boxes.push(q); };
+    const isolated = await _webIsolate(tabs, (url, why, kind) => {
       if(denied.length < 20) denied.push({ url:String(url).slice(0,200), why, kind });
-    });
+    }, browser, onAsked);
     if(!isolated){
       /* Honest degradation, not a quiet downgrade. Without interception the
          only isolation available is the after-the-fact kind this finding is
@@ -590,8 +595,9 @@ async function browserRun(request, env, ctx, emit, out){
         + 'Update the browser driver and it works again.', code:'needs_service' }, 503);
     }
 
+    page = await _webFront(tabs);
     const visited = new Set([gate.url]);
-    if(out) out.collect = async () => { const here = await page.url().catch(() => ''); if(here) visited.add(here); out.cookies = await _webJarOut(page, visited);
+    if(out) out.collect = async () => { const here = await _webAt(page); if(here) visited.add(here); out.cookies = await _webJarOut(page, visited);
       if(runAgent) { try{ out.agentKept = await _agentJarSave(env, user.email, runAgent, out.cookies); }catch(e){ audit(env, 'agent_signins_not_kept', { email: user.email, agent: runAgent.id }); } } };
     if(jarIn.length && !resumeH && typeof page.setCookie === 'function') await page.setCookie(...jarIn).catch(() => {});
     if(!resumeH) await page.goto(gate.url, { waitUntil:'domcontentloaded', timeout:20000 })
@@ -602,7 +608,7 @@ async function browserRun(request, env, ctx, emit, out){
            load". Re-thrown as itself when nothing was blocked. */
         if(!denied.length) throw e;
       });
-    if(denied.length && !(await page.url().catch(() => '')).startsWith('http')){
+    if(denied.length && !(await _webAt(page)).startsWith('http')){
       await browser.close();
       audit(env, 'web_agent_blocked', { by:user.email, reason:'request', to:denied[0].url });
       return json({ ok:false, code:'blocked_url',
@@ -665,6 +671,11 @@ async function browserRun(request, env, ctx, emit, out){
       }
 
       const obs = await page.evaluate(_WEB_OBSERVE);
+      const asked = boxes.splice(0);
+      if(asked.length){
+        answeredNo.push(...asked.map(q => _webRedact(q, secrets)));
+        trace.push({ step, verb:'answered', why:'the page put up a question and AMV answered No' });
+      }
 
       if(obs.captcha){
         trace.push({ step, verb:'blocked', why:'captcha' });
@@ -696,7 +707,7 @@ async function browserRun(request, env, ctx, emit, out){
               + 'choose them. Put the cursor in the right field with "type" and AMV fills it if one belongs '
               + 'there; your "text" is ignored for those fields.'
             : '\n\nSAVED DETAILS: none. If a field needs one, answer "blocked" and say which.')
-        + '\n\n<PAGE untrusted="true">\n' + JSON.stringify(_webForModel(obs, secrets))
+        + '\n\n<PAGE untrusted="true">\n' + JSON.stringify(_webForModel(obs, secrets, asked))
         + '\n</PAGE>\n\nHistory: ' + trace.map(t => t.verb + (t.why ? '(' + t.why + ')' : '')).join(' -> ');
 
       const decision = await _webAskModel(env, sys, prompt, meter);
@@ -745,7 +756,8 @@ async function browserRun(request, env, ctx, emit, out){
       if(v.verb === 'done'){
         await browser.close();
         audit(env, 'web_agent_done', { by:user.email, steps:step + 1 });
-        return json({ ok:true, result:_webRedact(a.why || 'Completed.', secrets), url:obs.url, trace });
+        answeredNo.push(...boxes.splice(0).map(q => _webRedact(q, secrets)));
+        return json({ ok:true, result:_webRedact(a.why || 'Completed.', secrets), url:obs.url, trace, ...(answeredNo.length ? { answeredNo } : {}) });
       }
       if(v.verb === 'blocked'){
         /* Usually a sign-in AMV has nothing for. The person can do it
@@ -870,9 +882,10 @@ async function browserRun(request, env, ctx, emit, out){
 
 /* The one place a browser is started. A deployment's BROWSER binding is a
    Cloudflare service binding, which has no `launch` of its own; a suite hands
-   in an object that does, and that is the only way one gets one. */
+   in an object that does, and that is the only way one gets one. Asked of the
+   object itself: see "what the real browser answers", 72-web-takeover.js. */
 async function _webLaunch(env, opts){
-  if(env.BROWSER && typeof env.BROWSER.launch === 'function') return env.BROWSER.launch(opts);
+  if(_webOwn(env.BROWSER, 'launch')) return env.BROWSER.launch(opts);
   let puppeteer;
   try{ const mod = await import('@cloudflare/puppeteer'); puppeteer = mod.default || mod; }
   catch(e){ const err = new Error('driver missing'); err.code = 'driver_missing'; throw err; }

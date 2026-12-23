@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { tabs } from '../lib/hosted-browser.mjs';
 import { withAuthOps, revCommitOp } from '../lib/auth-object.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -30,8 +31,11 @@ const origLog = console.log; console.log = (...a) => { const s = a.join(' '); if
 /* The hosted browser, standing in: it records every call, and has no click,
    type or submit at all - a run that reached for one would throw. */
 const calls = [];
+const walls = [];   // what guards a page while it carries a sign-in: put on before anything is opened
 const BROWSER = { launch: async () => ({
+  ...tabs(null), target: () => { walls.push('browser'); return tabs(null).target(); },
   newPage: async () => ({
+    on: () => {}, setRequestInterception: async () => { walls.push('page, after ' + calls.length + ' calls'); },
     setCookie: async (...c) => { calls.push(['setCookie', c.map(x => x.domain)]); },
     goto: async (u) => { calls.push(['goto', u]); },
     evaluate: async () => { const last = [...calls].reverse().find(c => c[0] === 'goto'); return 'Inbox for the person at ' + (last ? last[1] : '?'); },
@@ -130,6 +134,11 @@ section('Read unattended: only the listed pages its job names, and nothing but r
   ok(audits.some(a => a.event === 'agent_signins_used' && a.agent === AG) && !JSON.stringify(audits).includes('SECRET'), 'the use is on the record, with no cookie in it', audits.map(a => a.event));
   const none = await W._agentReadSites(env, ME, await agent(), 'Summarise the news.');
   ok(none.length === 0, 'a job that names none of its pages opens nothing', none.length);
+  /* Dec 23: a page of theirs may send the browser on to somewhere it must not go, with the sign-in in it. */
+  ok(walls.length === 2 && walls.includes('browser') && walls.includes('page, after 0 calls'), 'the walls that keep a page out of the network inside are up before it is given anything', walls);
+  { const bare = BROWSER.launch; BROWSER.launch = async () => { const b = await bare(); delete b.target; return b; }; calls.length = 0;
+    const open = await W._agentReadSites(env, ME, await agent(), 'Read https://tracker.example.com/board/42 please.'); BROWSER.launch = bare;
+    ok(open.length === 1 && !open[0].text && /cannot be used safely/.test(open[0].error || '') && calls.map(c => c[0]).join() === 'close', 'and where they cannot be put up, no cookie is handed over and no page is opened', [open, calls]); }
   /* Nov 1 audit AGENT-013: the sign-in could not be put into the browser. */
   const realLaunch = BROWSER.launch;
   BROWSER.launch = async () => { const b = await realLaunch(); const np = b.newPage; b.newPage = async () => { const p = await np(); p.setCookie = async () => { throw new Error('cookie refused'); }; return p; }; return b; };

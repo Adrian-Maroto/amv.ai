@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { tabs } from '../lib/hosted-browser.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -62,21 +63,22 @@ const other = await W.issueTokens(env, OTHER, 'Other');
    a session that lives until it is closed. One connection at a time. */
 let S;
 function fakeService() {
-  const s = { launches: [], connects: 0, closed: 0, disconnects: 0, gotos: [], typed: [], clicks: [], keys: [], intercepts: 0, alive: true, connected: false, captcha: true, landAt: null };
+  const s = { launches: [], connects: 0, closed: 0, disconnects: 0, gotos: [], typed: [], clicks: [], keys: [], sizes: [], box: null, ask: '', second: null, intercepts: 0, alive: true, connected: false, captcha: true, landAt: null };
   const page = { u: 'about:blank',
-    async setViewport(){}, async setRequestInterception(){ s.intercepts++; }, on(){},
-    async goto(u){ s.gotos.push(u); this.u = u; }, async url(){ return this.u; },
+    async setViewport(v){ s.sizes.push(v.width + 'x' + v.height); }, async setRequestInterception(){ s.intercepts++; }, on(what, f){ if (what === 'dialog') s.box = f; },
+    async goto(u){ s.gotos.push(u); this.u = u; }, url(){ if (s.unread) throw new Error('Target closed'); return this.u; },
     async setCookie(){}, async cookies(){ return []; },
     async evaluate(x){
       if (typeof x === 'string' && /getBoundingClientRect/.test(x))
         return { url: this.u, title: 'Sign in', text: s.captcha ? 'Are you a robot?' : 'Welcome back, Kim.', captcha: s.captcha, elements: [{ ref: 1, tag: 'a', type: '', label: 'Account' }] };
     },
     async click(){}, async type(){}, async select(){},
-    mouse: { async click(x, y){ s.clicks.push([x, y]); if (s.landAt) page.u = s.landAt; } },
+    mouse: { async click(x, y){ s.clicks.push([x, y]); if (s.landAt) page.u = s.landAt; if (s.goesAway) s.unread = true; if (s.ask) s.box({ type: () => 'confirm', message: () => s.ask, accept: async () => {}, dismiss: async () => {} }); } },
     keyboard: { async type(t){ s.typed.push(t); }, async press(k){ s.keys.push(k); if (k === 'Enter') s.captcha = false; } },
     async screenshot(){ return Buffer.from('jpeg').toString('base64'); } };
-  const browser = { sessionId(){ return 'sess-1'; },
-    async newPage(){ return page; }, async pages(){ return [page]; },
+  const all = tabs(page, () => !!s.second);
+  const browser = { ...all, async pages(){ return [...(s.second ? [s.second] : []), ...await all.pages()]; }, sessionId(){ return 'sess-1'; },
+    async newPage(){ return page; },
     async close(){ s.closed++; s.alive = false; s.connected = false; },
     async disconnect(){ s.disconnects++; s.connected = false; } };
   S = s;
@@ -153,6 +155,25 @@ section('The person’s hands: click, type, keys - isolation first, every time')
   ok(bad.status === 400 && far.status === 400 && long.status === 400, 'anything outside the known keys, the page or the length is refused', [bad.status, far.status, long.status]);
 }
 
+section('What a real browser does to a page between two actions');
+{
+  /* It gives a page its own default size at every connection, lists its tabs in no fixed order, and a
+     link can open one more (measured, smoke-browser.mjs). */
+  ok(S.sizes.length > 3 && S.sizes.every((x) => x === '1280x900'), 'every picture is taken at the size a tap is measured in', [...new Set(S.sizes)]);
+  S.ask = 'Really delete it?';
+  const q = await take(handle, { kind: 'click', x: 300, y: 300 });
+  S.ask = '';
+  ok(q.status === 200 && q.d.asked === 'Really delete it?', 'what the page asked, and was answered No to, is told to them', q.d.asked);
+  const quiet = await take(handle, { kind: 'look' });
+  ok(quiet.status === 200 && !('asked' in quiet.d), 'and nothing is said when nothing was asked', Object.keys(quiet.d));
+  const shown = S.second = { url: () => 'https://club.example.com/second', on() {}, off() {}, async waitForNetworkIdle() {}, async setViewport() {}, async setRequestInterception() { shown.guarded = true; },
+    async evaluate(x) { return /visibilityState/.test(String(x)) ? 'visible' : 'Second'; }, async screenshot() { return Buffer.from('the second tab').toString('base64'); } };
+  const tab = await take(handle, { kind: 'look' });
+  ok(tab.status === 200 && tab.d.url === 'https://club.example.com/second' && Buffer.from(tab.d.shot, 'base64').toString() === 'the second tab', 'the tab in front is the one they see', [tab.status, tab.d.url]);
+  ok(shown.guarded === true, 'and it is guarded like the first one', shown.guarded);
+  S.second = null;
+}
+
 section('The handle is the account’s own, and only while the browser lives');
 {
   const theirs = await take(handle, { kind: 'look' }, other.token);
@@ -183,6 +204,15 @@ section('A page that lands somewhere it must not ends the browser');
   S.landAt = 'http://169.254.169.254/latest/meta-data';
   const r = await take(e.takeover, { kind: 'click', x: 10, y: 10 });
   ok(r.status === 400 && r.d.code === 'blocked_url' && S.closed === 1, 'refused, and the browser is closed', [r.status, S.closed]);
+}
+
+section('And so does one whose address cannot be read');
+{
+  env.BROWSER = fakeService();
+  const e = await endOf(await req('/v1/browser/run?live=1', GOAL));
+  S.goesAway = true;
+  const r = await take(e.takeover, { kind: 'click', x: 10, y: 10 });
+  ok(r.status === 400 && r.d.code === 'blocked_url' && !r.d.shot && S.closed === 1, '"nobody can tell where this is" is not "somewhere allowed"', [r.status, r.d.code, S.closed]);
 }
 
 section('Close is the person’s too');

@@ -53,8 +53,8 @@
   {
    "type": "library",
    "name": "@cloudflare/puppeteer",
-   "version": "1.3.0",
-   "purl": "pkg:npm/%40cloudflare/puppeteer@1.3.0",
+   "version": "2.0.1",
+   "purl": "pkg:npm/%40cloudflare/puppeteer@2.0.1",
    "scope": "required",
    "licenses": [
     {
@@ -89,8 +89,8 @@
   {
    "type": "library",
    "name": "@cloudflare/workerd-darwin-64",
-   "version": "1.20261201.1",
-   "purl": "pkg:npm/%40cloudflare/workerd-darwin-64@1.20261201.1",
+   "version": "1.20261216.1",
+   "purl": "pkg:npm/%40cloudflare/workerd-darwin-64@1.20261216.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -111,8 +111,8 @@
   {
    "type": "library",
    "name": "@cloudflare/workerd-darwin-arm64",
-   "version": "1.20261201.1",
-   "purl": "pkg:npm/%40cloudflare/workerd-darwin-arm64@1.20261201.1",
+   "version": "1.20261216.1",
+   "purl": "pkg:npm/%40cloudflare/workerd-darwin-arm64@1.20261216.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -133,8 +133,8 @@
   {
    "type": "library",
    "name": "@cloudflare/workerd-linux-64",
-   "version": "1.20261201.1",
-   "purl": "pkg:npm/%40cloudflare/workerd-linux-64@1.20261201.1",
+   "version": "1.20261216.1",
+   "purl": "pkg:npm/%40cloudflare/workerd-linux-64@1.20261216.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -155,8 +155,8 @@
   {
    "type": "library",
    "name": "@cloudflare/workerd-linux-arm64",
-   "version": "1.20261201.1",
-   "purl": "pkg:npm/%40cloudflare/workerd-linux-arm64@1.20261201.1",
+   "version": "1.20261216.1",
+   "purl": "pkg:npm/%40cloudflare/workerd-linux-arm64@1.20261216.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -177,8 +177,8 @@
   {
    "type": "library",
    "name": "@cloudflare/workerd-windows-64",
-   "version": "1.20261201.1",
-   "purl": "pkg:npm/%40cloudflare/workerd-windows-64@1.20261201.1",
+   "version": "1.20261216.1",
+   "purl": "pkg:npm/%40cloudflare/workerd-windows-64@1.20261216.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -198,9 +198,27 @@
   },
   {
    "type": "library",
+   "name": "@cloudflare/workers-types",
+   "version": "5.20261216.1",
+   "purl": "pkg:npm/%40cloudflare/workers-types@5.20261216.1",
+   "scope": "excluded",
+   "licenses": [
+    {
+     "expression": "MIT OR Apache-2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/@cloudflare/workers-types"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "@cloudflare/workers-utils",
-   "version": "0.61.0",
-   "purl": "pkg:npm/%40cloudflare/workers-utils@0.61.0",
+   "version": "0.67.0",
+   "purl": "pkg:npm/%40cloudflare/workers-utils@0.67.0",
    "scope": "excluded",
    "licenses": [
     {
@@ -847,8 +865,8 @@
   {
    "type": "library",
    "name": "@img/sharp-darwin-arm64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-darwin-arm64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-darwin-arm64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -858,7 +876,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-darwin-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-darwin-arm64"
     },
     {
      "name": "amv:optional",
@@ -869,8 +887,8 @@
   {
    "type": "library",
    "name": "@img/sharp-darwin-x64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-darwin-x64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-darwin-x64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -880,7 +898,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-darwin-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-darwin-x64"
     },
     {
      "name": "amv:optional",
@@ -891,8 +909,8 @@
   {
    "type": "library",
    "name": "@img/sharp-freebsd-wasm32",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-freebsd-wasm32@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-freebsd-wasm32@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -902,7 +920,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-freebsd-wasm32"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-freebsd-wasm32"
     },
     {
      "name": "amv:optional",
@@ -913,8 +931,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-darwin-arm64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-darwin-arm64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-darwin-arm64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -924,7 +942,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-darwin-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-darwin-arm64"
     },
     {
      "name": "amv:optional",
@@ -935,8 +953,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-darwin-x64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-darwin-x64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-darwin-x64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -946,7 +964,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-darwin-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-darwin-x64"
     },
     {
      "name": "amv:optional",
@@ -957,8 +975,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linux-arm",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linux-arm@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linux-arm@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -968,7 +986,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linux-arm"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linux-arm"
     },
     {
      "name": "amv:optional",
@@ -979,8 +997,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linux-arm64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linux-arm64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linux-arm64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -990,7 +1008,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linux-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linux-arm64"
     },
     {
      "name": "amv:optional",
@@ -1001,8 +1019,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linux-ppc64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linux-ppc64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linux-ppc64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -1012,7 +1030,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linux-ppc64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linux-ppc64"
     },
     {
      "name": "amv:optional",
@@ -1023,8 +1041,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linux-riscv64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linux-riscv64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linux-riscv64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -1034,7 +1052,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linux-riscv64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linux-riscv64"
     },
     {
      "name": "amv:optional",
@@ -1045,8 +1063,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linux-s390x",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linux-s390x@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linux-s390x@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -1056,7 +1074,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linux-s390x"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linux-s390x"
     },
     {
      "name": "amv:optional",
@@ -1067,8 +1085,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linux-x64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linux-x64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linux-x64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -1078,7 +1096,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linux-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linux-x64"
     },
     {
      "name": "amv:optional",
@@ -1089,8 +1107,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linuxmusl-arm64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-arm64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-arm64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -1100,7 +1118,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linuxmusl-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linuxmusl-arm64"
     },
     {
      "name": "amv:optional",
@@ -1111,8 +1129,8 @@
   {
    "type": "library",
    "name": "@img/sharp-libvips-linuxmusl-x64",
-   "version": "1.3.5",
-   "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-x64@1.3.5",
+   "version": "1.3.4",
+   "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-x64@1.3.4",
    "scope": "excluded",
    "licenses": [
     {
@@ -1122,7 +1140,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-libvips-linuxmusl-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-libvips-linuxmusl-x64"
     },
     {
      "name": "amv:optional",
@@ -1133,8 +1151,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linux-arm",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linux-arm@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linux-arm@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1144,7 +1162,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linux-arm"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linux-arm"
     },
     {
      "name": "amv:optional",
@@ -1155,8 +1173,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linux-arm64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linux-arm64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linux-arm64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1166,7 +1184,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linux-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linux-arm64"
     },
     {
      "name": "amv:optional",
@@ -1177,8 +1195,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linux-ppc64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linux-ppc64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linux-ppc64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1188,7 +1206,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linux-ppc64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linux-ppc64"
     },
     {
      "name": "amv:optional",
@@ -1199,8 +1217,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linux-riscv64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linux-riscv64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linux-riscv64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1210,7 +1228,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linux-riscv64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linux-riscv64"
     },
     {
      "name": "amv:optional",
@@ -1221,8 +1239,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linux-s390x",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linux-s390x@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linux-s390x@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1232,7 +1250,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linux-s390x"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linux-s390x"
     },
     {
      "name": "amv:optional",
@@ -1243,8 +1261,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linux-x64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linux-x64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linux-x64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1254,7 +1272,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linux-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linux-x64"
     },
     {
      "name": "amv:optional",
@@ -1265,8 +1283,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linuxmusl-arm64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linuxmusl-arm64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linuxmusl-arm64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1276,7 +1294,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linuxmusl-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linuxmusl-arm64"
     },
     {
      "name": "amv:optional",
@@ -1287,8 +1305,8 @@
   {
    "type": "library",
    "name": "@img/sharp-linuxmusl-x64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-linuxmusl-x64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-linuxmusl-x64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1298,7 +1316,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-linuxmusl-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-linuxmusl-x64"
     },
     {
      "name": "amv:optional",
@@ -1309,8 +1327,8 @@
   {
    "type": "library",
    "name": "@img/sharp-wasm32",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-wasm32@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-wasm32@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1320,7 +1338,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-wasm32"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-wasm32"
     },
     {
      "name": "amv:optional",
@@ -1331,8 +1349,8 @@
   {
    "type": "library",
    "name": "@img/sharp-webcontainers-wasm32",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-webcontainers-wasm32@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-webcontainers-wasm32@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1342,7 +1360,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-webcontainers-wasm32"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-webcontainers-wasm32"
     },
     {
      "name": "amv:optional",
@@ -1353,8 +1371,8 @@
   {
    "type": "library",
    "name": "@img/sharp-win32-arm64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-win32-arm64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-win32-arm64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1364,7 +1382,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-win32-arm64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-win32-arm64"
     },
     {
      "name": "amv:optional",
@@ -1375,8 +1393,8 @@
   {
    "type": "library",
    "name": "@img/sharp-win32-ia32",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-win32-ia32@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-win32-ia32@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1386,7 +1404,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-win32-ia32"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-win32-ia32"
     },
     {
      "name": "amv:optional",
@@ -1397,8 +1415,8 @@
   {
    "type": "library",
    "name": "@img/sharp-win32-x64",
-   "version": "0.35.6",
-   "purl": "pkg:npm/%40img/sharp-win32-x64@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/%40img/sharp-win32-x64@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -1408,7 +1426,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/@img/sharp-win32-x64"
+     "value": "node_modules/miniflare/node_modules/@img/sharp-win32-x64"
     },
     {
      "name": "amv:optional",
@@ -1580,24 +1598,6 @@
   },
   {
    "type": "library",
-   "name": "@puppeteer/browsers",
-   "version": "2.2.4",
-   "purl": "pkg:npm/%40puppeteer/browsers@2.2.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/@puppeteer/browsers"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "@sindresorhus/is",
    "version": "7.2.0",
    "purl": "pkg:npm/%40sindresorhus/is@7.2.0",
@@ -1634,24 +1634,6 @@
   },
   {
    "type": "library",
-   "name": "@tootallnate/quickjs-emscripten",
-   "version": "0.23.0",
-   "purl": "pkg:npm/%40tootallnate/quickjs-emscripten@0.23.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/@tootallnate/quickjs-emscripten"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "@types/node-fetch",
    "version": "2.6.13",
    "purl": "pkg:npm/%40types/node-fetch@2.6.13",
@@ -1665,6 +1647,24 @@
     {
      "name": "amv:path",
      "value": "node_modules/@types/node-fetch"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@types/node",
+   "version": "18.19.130",
+   "purl": "pkg:npm/%40types/node@18.19.130",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/@cloudflare/puppeteer/node_modules/@types/node"
     }
    ]
   },
@@ -1691,7 +1691,7 @@
    "name": "@types/node",
    "version": "26.2.0",
    "purl": "pkg:npm/%40types/node@26.2.0",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "MIT"
@@ -1701,6 +1701,24 @@
     {
      "name": "amv:path",
      "value": "node_modules/@types/node"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@types/ws",
+   "version": "8.5.10",
+   "purl": "pkg:npm/%40types/ws@8.5.10",
+   "scope": "excluded",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/@types/ws"
     }
    ]
   },
@@ -1742,28 +1760,6 @@
   },
   {
    "type": "library",
-   "name": "@types/yauzl",
-   "version": "2.10.3",
-   "purl": "pkg:npm/%40types/yauzl@2.10.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/@types/yauzl"
-    },
-    {
-     "name": "amv:optional",
-     "value": "true"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "abort-controller",
    "version": "3.0.0",
    "purl": "pkg:npm/abort-controller@3.0.0",
@@ -1800,24 +1796,6 @@
   },
   {
    "type": "library",
-   "name": "agent-base",
-   "version": "7.1.4",
-   "purl": "pkg:npm/agent-base@7.1.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/agent-base"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "agentkeepalive",
    "version": "4.6.0",
    "purl": "pkg:npm/agentkeepalive@4.6.0",
@@ -1831,60 +1809,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/agentkeepalive"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "ansi-regex",
-   "version": "5.0.1",
-   "purl": "pkg:npm/ansi-regex@5.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/ansi-regex"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "ansi-styles",
-   "version": "4.3.0",
-   "purl": "pkg:npm/ansi-styles@4.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/ansi-styles"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "ast-types",
-   "version": "0.13.4",
-   "purl": "pkg:npm/ast-types@0.13.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/ast-types"
     }
    ]
   },
@@ -1908,168 +1832,6 @@
   },
   {
    "type": "library",
-   "name": "b4a",
-   "version": "1.8.1",
-   "purl": "pkg:npm/b4a@1.8.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/b4a"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "bare-events",
-   "version": "2.9.1",
-   "purl": "pkg:npm/bare-events@2.9.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/bare-events"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "bare-fs",
-   "version": "4.8.0",
-   "purl": "pkg:npm/bare-fs@4.8.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/bare-fs"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "bare-path",
-   "version": "3.1.1",
-   "purl": "pkg:npm/bare-path@3.1.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/bare-path"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "bare-stream",
-   "version": "2.13.3",
-   "purl": "pkg:npm/bare-stream@2.13.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/bare-stream"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "bare-url",
-   "version": "2.5.2",
-   "purl": "pkg:npm/bare-url@2.5.2",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/bare-url"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "base64-js",
-   "version": "1.5.1",
-   "purl": "pkg:npm/base64-js@1.5.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/base64-js"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "basic-ftp",
-   "version": "5.3.1",
-   "purl": "pkg:npm/basic-ftp@5.3.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/basic-ftp"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "buffer-crc32",
-   "version": "0.2.13",
-   "purl": "pkg:npm/buffer-crc32@0.2.13",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/buffer-crc32"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "buffer-from",
    "version": "1.1.2",
    "purl": "pkg:npm/buffer-from@1.1.2",
@@ -2083,24 +1845,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/buffer-from"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "buffer",
-   "version": "5.7.1",
-   "purl": "pkg:npm/buffer@5.7.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/buffer"
     }
    ]
   },
@@ -2142,24 +1886,6 @@
   },
   {
    "type": "library",
-   "name": "cliui",
-   "version": "8.0.1",
-   "purl": "pkg:npm/cliui@8.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/cliui"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "cloudflare",
    "version": "5.2.0",
    "purl": "pkg:npm/cloudflare@5.2.0",
@@ -2173,42 +1899,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/cloudflare"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "color-convert",
-   "version": "2.0.1",
-   "purl": "pkg:npm/color-convert@2.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/color-convert"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "color-name",
-   "version": "1.1.4",
-   "purl": "pkg:npm/color-name@1.1.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/color-name"
     }
    ]
   },
@@ -2286,60 +1976,6 @@
   },
   {
    "type": "library",
-   "name": "data-uri-to-buffer",
-   "version": "6.0.2",
-   "purl": "pkg:npm/data-uri-to-buffer@6.0.2",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/data-uri-to-buffer"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "debug",
-   "version": "4.4.3",
-   "purl": "pkg:npm/debug@4.4.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/debug"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "degenerator",
-   "version": "5.0.1",
-   "purl": "pkg:npm/degenerator@5.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/degenerator"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "delayed-stream",
    "version": "1.0.0",
    "purl": "pkg:npm/delayed-stream@1.0.0",
@@ -2395,8 +2031,8 @@
   {
    "type": "library",
    "name": "devtools-protocol",
-   "version": "0.0.1299070",
-   "purl": "pkg:npm/devtools-protocol@0.0.1299070",
+   "version": "0.0.1666840",
+   "purl": "pkg:npm/devtools-protocol@0.0.1666840",
    "scope": "required",
    "licenses": [
     {
@@ -2443,42 +2079,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/dunder-proto"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "emoji-regex",
-   "version": "8.0.0",
-   "purl": "pkg:npm/emoji-regex@8.0.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/emoji-regex"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "end-of-stream",
-   "version": "1.4.5",
-   "purl": "pkg:npm/end-of-stream@1.4.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/end-of-stream"
     }
    ]
   },
@@ -2592,96 +2192,6 @@
   },
   {
    "type": "library",
-   "name": "escalade",
-   "version": "3.2.0",
-   "purl": "pkg:npm/escalade@3.2.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/escalade"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "escodegen",
-   "version": "2.1.0",
-   "purl": "pkg:npm/escodegen@2.1.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD-2-Clause"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/escodegen"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "esprima",
-   "version": "4.0.1",
-   "purl": "pkg:npm/esprima@4.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD-2-Clause"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/esprima"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "estraverse",
-   "version": "5.3.0",
-   "purl": "pkg:npm/estraverse@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD-2-Clause"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/estraverse"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "esutils",
-   "version": "2.0.3",
-   "purl": "pkg:npm/esutils@2.0.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD-2-Clause"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/esutils"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "event-target-shim",
    "version": "5.0.1",
    "purl": "pkg:npm/event-target-shim@5.0.1",
@@ -2695,78 +2205,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/event-target-shim"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "events-universal",
-   "version": "1.0.1",
-   "purl": "pkg:npm/events-universal@1.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/events-universal"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "extract-zip",
-   "version": "2.0.1",
-   "purl": "pkg:npm/extract-zip@2.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD-2-Clause"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/extract-zip"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "fast-fifo",
-   "version": "1.3.2",
-   "purl": "pkg:npm/fast-fifo@1.3.2",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/fast-fifo"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "fd-slicer",
-   "version": "1.1.0",
-   "purl": "pkg:npm/fd-slicer@1.1.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/fd-slicer"
     }
    ]
   },
@@ -2866,24 +2304,6 @@
   },
   {
    "type": "library",
-   "name": "get-caller-file",
-   "version": "2.0.5",
-   "purl": "pkg:npm/get-caller-file@2.0.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/get-caller-file"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "get-intrinsic",
    "version": "1.3.0",
    "purl": "pkg:npm/get-intrinsic@1.3.0",
@@ -2915,42 +2335,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/get-proto"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "get-stream",
-   "version": "5.2.0",
-   "purl": "pkg:npm/get-stream@5.2.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/get-stream"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "get-uri",
-   "version": "6.0.5",
-   "purl": "pkg:npm/get-uri@6.0.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/get-uri"
     }
    ]
   },
@@ -3028,42 +2412,6 @@
   },
   {
    "type": "library",
-   "name": "http-proxy-agent",
-   "version": "7.0.2",
-   "purl": "pkg:npm/http-proxy-agent@7.0.2",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/http-proxy-agent"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "https-proxy-agent",
-   "version": "7.0.6",
-   "purl": "pkg:npm/https-proxy-agent@7.0.6",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/https-proxy-agent"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "humanize-ms",
    "version": "1.2.1",
    "purl": "pkg:npm/humanize-ms@1.2.1",
@@ -3077,60 +2425,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/humanize-ms"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "ieee754",
-   "version": "1.2.1",
-   "purl": "pkg:npm/ieee754@1.2.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD-3-Clause"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/ieee754"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "ip-address",
-   "version": "10.7.4",
-   "purl": "pkg:npm/ip-address@10.7.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/ip-address"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "is-fullwidth-code-point",
-   "version": "3.0.0",
-   "purl": "pkg:npm/is-fullwidth-code-point@3.0.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/is-fullwidth-code-point"
     }
    ]
   },
@@ -3167,24 +2461,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/kleur"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "lru-cache",
-   "version": "7.18.3",
-   "purl": "pkg:npm/lru-cache@7.18.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/lru-cache"
     }
    ]
   },
@@ -3245,8 +2521,8 @@
   {
    "type": "library",
    "name": "miniflare",
-   "version": "5.20261201.0-beta",
-   "purl": "pkg:npm/miniflare@5.20261201.0-beta",
+   "version": "5.20261216.0",
+   "purl": "pkg:npm/miniflare@5.20261216.0",
    "scope": "excluded",
    "licenses": [
     {
@@ -3262,10 +2538,28 @@
   },
   {
    "type": "library",
+   "name": "mitt",
+   "version": "3.0.1",
+   "purl": "pkg:npm/mitt@3.0.1",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/mitt"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "ms",
    "version": "2.1.3",
    "purl": "pkg:npm/ms@2.1.3",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "MIT"
@@ -3275,24 +2569,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/ms"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "netmask",
-   "version": "2.1.1",
-   "purl": "pkg:npm/netmask@2.1.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/netmask"
     }
    ]
   },
@@ -3334,27 +2610,9 @@
   },
   {
    "type": "library",
-   "name": "once",
-   "version": "1.4.0",
-   "purl": "pkg:npm/once@1.4.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/once"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "pac-proxy-agent",
-   "version": "7.2.0",
-   "purl": "pkg:npm/pac-proxy-agent@7.2.0",
+   "name": "parsel-js",
+   "version": "1.2.2",
+   "purl": "pkg:npm/parsel-js@1.2.2",
    "scope": "required",
    "licenses": [
     {
@@ -3364,25 +2622,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/pac-proxy-agent"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "pac-resolver",
-   "version": "7.0.1",
-   "purl": "pkg:npm/pac-resolver@7.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/pac-resolver"
+     "value": "node_modules/parsel-js"
     }
    ]
   },
@@ -3424,27 +2664,9 @@
   },
   {
    "type": "library",
-   "name": "pend",
-   "version": "1.2.0",
-   "purl": "pkg:npm/pend@1.2.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/pend"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "playwright-core",
-   "version": "1.65.2",
-   "purl": "pkg:npm/playwright-core@1.65.2",
+   "version": "1.66.1",
+   "purl": "pkg:npm/playwright-core@1.66.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -3461,8 +2683,8 @@
   {
    "type": "library",
    "name": "playwright",
-   "version": "1.65.2",
-   "purl": "pkg:npm/playwright@1.65.2",
+   "version": "1.66.1",
+   "purl": "pkg:npm/playwright@1.66.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -3479,8 +2701,8 @@
   {
    "type": "library",
    "name": "postgres",
-   "version": "3.4.9",
-   "purl": "pkg:npm/postgres@3.4.9",
+   "version": "3.4.11",
+   "purl": "pkg:npm/postgres@3.4.11",
    "scope": "required",
    "licenses": [
     {
@@ -3496,91 +2718,19 @@
   },
   {
    "type": "library",
-   "name": "progress",
-   "version": "2.0.3",
-   "purl": "pkg:npm/progress@2.0.3",
+   "name": "rxjs",
+   "version": "7.8.2",
+   "purl": "pkg:npm/rxjs@7.8.2",
    "scope": "required",
    "licenses": [
     {
-     "expression": "MIT"
+     "expression": "Apache-2.0"
     }
    ],
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/progress"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "proxy-agent",
-   "version": "6.5.0",
-   "purl": "pkg:npm/proxy-agent@6.5.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/proxy-agent"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "proxy-from-env",
-   "version": "1.1.0",
-   "purl": "pkg:npm/proxy-from-env@1.1.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/proxy-from-env"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "pump",
-   "version": "3.0.4",
-   "purl": "pkg:npm/pump@3.0.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/pump"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "require-directory",
-   "version": "2.1.1",
-   "purl": "pkg:npm/require-directory@2.1.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/require-directory"
+     "value": "node_modules/rxjs"
     }
    ]
   },
@@ -3589,7 +2739,7 @@
    "name": "semver",
    "version": "7.8.6",
    "purl": "pkg:npm/semver@7.8.6",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "ISC"
@@ -3605,8 +2755,8 @@
   {
    "type": "library",
    "name": "sharp",
-   "version": "0.35.6",
-   "purl": "pkg:npm/sharp@0.35.6",
+   "version": "0.35.5",
+   "purl": "pkg:npm/sharp@0.35.5",
    "scope": "excluded",
    "licenses": [
     {
@@ -3616,61 +2766,7 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/sharp"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "smart-buffer",
-   "version": "4.2.0",
-   "purl": "pkg:npm/smart-buffer@4.2.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/smart-buffer"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "socks-proxy-agent",
-   "version": "8.0.5",
-   "purl": "pkg:npm/socks-proxy-agent@8.0.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/socks-proxy-agent"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "socks",
-   "version": "2.8.9",
-   "purl": "pkg:npm/socks@2.8.9",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/socks"
+     "value": "node_modules/miniflare/node_modules/sharp"
     }
    ]
   },
@@ -3697,7 +2793,7 @@
    "name": "source-map",
    "version": "0.6.1",
    "purl": "pkg:npm/source-map@0.6.1",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "BSD-3-Clause"
@@ -3707,60 +2803,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/source-map"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "streamx",
-   "version": "2.28.0",
-   "purl": "pkg:npm/streamx@2.28.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/streamx"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "string-width",
-   "version": "4.2.3",
-   "purl": "pkg:npm/string-width@4.2.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/string-width"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "strip-ansi",
-   "version": "6.0.1",
-   "purl": "pkg:npm/strip-ansi@6.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/strip-ansi"
     }
    ]
   },
@@ -3784,60 +2826,6 @@
   },
   {
    "type": "library",
-   "name": "tar-fs",
-   "version": "3.1.3",
-   "purl": "pkg:npm/tar-fs@3.1.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/tar-fs"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "tar-stream",
-   "version": "3.2.0",
-   "purl": "pkg:npm/tar-stream@3.2.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/tar-stream"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "teex",
-   "version": "1.0.1",
-   "purl": "pkg:npm/teex@1.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/teex"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "terser",
    "version": "5.51.4",
    "purl": "pkg:npm/terser@5.51.4",
@@ -3851,42 +2839,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/terser"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "text-decoder",
-   "version": "1.2.7",
-   "purl": "pkg:npm/text-decoder@1.2.7",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/text-decoder"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "through",
-   "version": "2.3.8",
-   "purl": "pkg:npm/through@2.3.8",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/through"
     }
    ]
   },
@@ -3928,9 +2880,9 @@
   },
   {
    "type": "library",
-   "name": "unbzip2-stream",
-   "version": "1.4.3",
-   "purl": "pkg:npm/unbzip2-stream@1.4.3",
+   "name": "typed-query-selector",
+   "version": "2.12.4",
+   "purl": "pkg:npm/typed-query-selector@2.12.4",
    "scope": "required",
    "licenses": [
     {
@@ -3940,7 +2892,25 @@
    "properties": [
     {
      "name": "amv:path",
-     "value": "node_modules/unbzip2-stream"
+     "value": "node_modules/typed-query-selector"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "undici-types",
+   "version": "5.26.5",
+   "purl": "pkg:npm/undici-types@5.26.5",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/@cloudflare/puppeteer/node_modules/undici-types"
     }
    ]
   },
@@ -3967,7 +2937,7 @@
    "name": "undici-types",
    "version": "8.3.0",
    "purl": "pkg:npm/undici-types@8.3.0",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "MIT"
@@ -3983,8 +2953,8 @@
   {
    "type": "library",
    "name": "undici",
-   "version": "7.30.5",
-   "purl": "pkg:npm/undici@7.30.5",
+   "version": "8.13.1",
+   "purl": "pkg:npm/undici@8.13.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -4013,6 +2983,24 @@
     {
      "name": "amv:path",
      "value": "node_modules/unenv"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "urlpattern-polyfill",
+   "version": "10.1.0",
+   "purl": "pkg:npm/urlpattern-polyfill@10.1.0",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/urlpattern-polyfill"
     }
    ]
   },
@@ -4073,8 +3061,8 @@
   {
    "type": "library",
    "name": "workerd",
-   "version": "1.20261201.1",
-   "purl": "pkg:npm/workerd@1.20261201.1",
+   "version": "1.20261216.1",
+   "purl": "pkg:npm/workerd@1.20261216.1",
    "scope": "excluded",
    "licenses": [
     {
@@ -4091,8 +3079,8 @@
   {
    "type": "library",
    "name": "wrangler",
-   "version": "4.171.0",
-   "purl": "pkg:npm/wrangler@4.171.0",
+   "version": "4.176.0",
+   "purl": "pkg:npm/wrangler@4.176.0",
    "scope": "excluded",
    "licenses": [
     {
@@ -4108,46 +3096,10 @@
   },
   {
    "type": "library",
-   "name": "wrap-ansi",
-   "version": "7.0.0",
-   "purl": "pkg:npm/wrap-ansi@7.0.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/wrap-ansi"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "wrappy",
-   "version": "1.0.2",
-   "purl": "pkg:npm/wrappy@1.0.2",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/wrappy"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "ws",
    "version": "8.23.1",
    "purl": "pkg:npm/ws@8.23.1",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "MIT"
@@ -4157,78 +3109,6 @@
     {
      "name": "amv:path",
      "value": "node_modules/ws"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "y18n",
-   "version": "5.0.8",
-   "purl": "pkg:npm/y18n@5.0.8",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/y18n"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "yargs-parser",
-   "version": "21.1.1",
-   "purl": "pkg:npm/yargs-parser@21.1.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/yargs-parser"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "yargs",
-   "version": "17.7.3",
-   "purl": "pkg:npm/yargs@17.7.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/yargs"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "yauzl",
-   "version": "2.10.0",
-   "purl": "pkg:npm/yauzl@2.10.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "amv:path",
-     "value": "node_modules/yauzl"
     }
    ]
   },
@@ -4265,6 +3145,24 @@
     {
      "name": "amv:path",
      "value": "node_modules/youch"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "zod",
+   "version": "4.6.6",
+   "purl": "pkg:npm/zod@4.6.6",
+   "scope": "excluded",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "amv:path",
+     "value": "node_modules/zod"
     }
    ]
   }

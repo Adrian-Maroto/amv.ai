@@ -10,6 +10,7 @@
    together here; the server half, where the stream really is a stream and a
    run nobody watches ends, is a-web-run-is-watched-and-paid-for. What this
    adds is what the person sees, and what pressing Stop does on their side. */
+import { tabs } from '../lib/hosted-browser.mjs';
 import { bootLive, makeEnv, makeOutbound } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
@@ -33,7 +34,7 @@ const page = { u: 'about:blank',
   /* A site that signs you in when its account page opens. Clicking is handed to
      the person now (a label cannot attest what a button does), so the sign-in
      arrives on a page AMV opened rather than on one it clicked. */
-  async goto(u){ this.u = u; if (B.signin) B.jar = [{ name: 'sid', value: 'SESSION-SECRET-9c1d', domain: '.gyms.example.com', path: '/', httpOnly: true, secure: true, sameSite: 'Lax', expires: -1 }]; }, async url(){ return this.u; },
+  async goto(u){ this.u = u; if (B.signin) B.jar = [{ name: 'sid', value: 'SESSION-SECRET-9c1d', domain: '.gyms.example.com', path: '/', httpOnly: true, secure: true, sameSite: 'Lax', expires: -1 }]; }, url(){ return this.u; },
   async evaluate(x){ if (typeof x === 'string' && /getBoundingClientRect/.test(x)) return { url: this.u, title: 'Gym prices', text: 'Monthly prices.', captcha: false,
     elements: [{ ref: 1, tag: 'a', type: '', label: 'Prices' }, { ref: 2, tag: 'button', type: 'button', label: 'Show more' }] }; },
   async click(sel){ if (sel.includes('"1"')) B.jar = [{ name: 'sid', value: 'SESSION-SECRET-9c1d', domain: '.gyms.example.com', path: '/', httpOnly: true, secure: true, sameSite: 'Lax', expires: -1 }]; },
@@ -45,7 +46,7 @@ const page = { u: 'about:blank',
 const vals = new Map();
 const env = makeEnv({
   APP_URL: 'http://localhost:9187', AMV_MODEL_KEY: 'k', MODEL_API_URL: 'https://model.example',
-  BROWSER: { async launch(){ B.launched++; return { async newPage(){ return page; }, async close(){ B.closed++; } }; } },
+  BROWSER: { async launch(){ B.launched++; return { ...tabs(page), async newPage(){ return page; }, async close(){ B.closed++; } }; } },
   AMV_COUNTER: withAuthOps({
     idFromName: (n) => n,
     get: (n) => ({ async fetch(_u, init) {
@@ -166,9 +167,10 @@ section('Handed over: the person takes the browser, then AMV carries on in it');
   const TK = { captcha: true, clicks: [], typed: [], keys: [], closed: 0, connected: true, alive: true, connects: 0 };
   const tp = Object.assign({}, page, { u: 'about:blank',
     async evaluate(x){ if (typeof x === 'string' && /getBoundingClientRect/.test(x)) return { url: this.u, title: 'Sign in', text: TK.captcha ? 'Are you a robot?' : 'Inbox', captcha: TK.captcha, elements: [{ ref: 1, tag: 'a', type: '', label: 'Inbox' }] }; },
-    mouse: { async click(x, y){ TK.clicks.push([x, y]); } },
+    on(what, f){ if (what === 'dialog') TK.box = f; },
+    mouse: { async click(x, y){ TK.clicks.push([x, y]); if (TK.ask) TK.box({ type: () => 'confirm', message: () => TK.ask, accept: async () => {}, dismiss: async () => {} }); } },
     keyboard: { async type(t){ TK.typed.push(t); }, async press(k){ TK.keys.push(k); if (k === 'Enter') TK.captcha = false; } } });
-  const tb = { sessionId(){ return 's1'; }, async newPage(){ return tp; }, async pages(){ return [tp]; },
+  const tb = { ...tabs(tp), sessionId(){ return 's1'; }, async newPage(){ return tp; },
     async close(){ TK.closed++; TK.alive = false; }, async disconnect(){ TK.connected = false; } };
   env.BROWSER = { async launch(){ TK.connected = true; return tb; },
                   async connect(id){ if (!TK.alive || TK.connected || id !== 's1') throw new Error('busy'); TK.connects++; TK.connected = true; return tb; } };
@@ -197,9 +199,20 @@ section('Handed over: the person takes the browser, then AMV carries on in it');
      reported in whole ones), and one of the page's own for the rounding. */
   const [cx, cy] = TK.clicks[0] || [], one = 1280 / box.w, at = [Math.round(box.w / 2) * one, Math.round(box.h / 4) * (900 / box.h)];
   ok(Math.abs(cx - at[0]) <= one + 1 && Math.abs(cy - at[1]) <= one + 1, 'a tap on the picture clicks the same spot on the page', { clicked: TK.clicks, pressed: at, one });
+  /* A box is not on the picture: without a word the tap would look as if it had done nothing. */
+  const ready = () => P.waitForFunction(() => !document.querySelector('[data-take="type"]').disabled, null, { timeout: 8000 }).catch(() => {});
+  await ready();
+  TK.ask = 'Really delete it?';
+  await P.click('#wlv-img', { position: { x: 40, y: 40 } });
+  await P.waitForFunction(() => /Really delete it/.test(document.getElementById('wlv-now').textContent), null, { timeout: 8000 }).catch(() => {});
+  const boxed = await P.textContent('#wlv-now');
+  ok(boxed === 'The page asked “Really delete it?”, and AMV answered No. To answer Yes, do this step in your own browser.', 'a box the page put up is said in words, with what was answered', boxed);
+  TK.ask = ''; await ready();
   await P.fill('#wlv-text', 'I-am-human-42');
   await P.click('[data-take="type"]');
   for (let i = 0; i < 50 && !TK.typed.length; i++) await new Promise(r => setTimeout(r, 100));
+  await ready();
+  ok(/Your turn/.test(await P.textContent('#wlv-now')), 'and the next step puts the words back', await P.textContent('#wlv-now'));
   ok(TK.typed[0] === 'I-am-human-42' && (await P.inputValue('#wlv-text')) === '', 'what is typed reaches the page, and the box is cleared at once', TK.typed);
   await P.click('[data-take="Enter"]');
   for (let i = 0; i < 50 && !TK.keys.length; i++) await new Promise(r => setTimeout(r, 100));

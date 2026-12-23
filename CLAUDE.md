@@ -289,6 +289,12 @@ Companion docs (do not duplicate them here - read them):
   into the real site; AMV never asks for one. Six tools (run code, page script,
   raw network, file upload/drop) are withheld from the model. Do not add a
   server-side password vault instead - see LESSONS 537.
+- **AMV's hosted browser** (`/v1/browser/*`: a run in 25-linked-accounts.js, taking over and teaching in
+  72-web-takeover.js, doing it again in 78-teach-replay.js) is written and NOT switched on (no `BROWSER`
+  binding; wrangler.toml says what to know first). `_webIsolate` guards the whole browser AND every open tab,
+  before anything is opened; a box a page puts up is answered No and the person is told; a run presses nothing
+  by itself. `smoke-browser.mjs` drives all of it against a real Chrome in the complete check; the suites'
+  stand-ins get what a real one has from `tests/lib/hosted-browser.mjs` - never draw a kinder one (LESSONS 794).
 - **Company sign-in** (`teamSso`, `authSsoStart`, `authSsoFinish` in the Worker)
   is OpenID Connect per team: a domain is proved by DNS before anyone signs in,
   public mail domains can never be claimed, only addresses at the proved domain

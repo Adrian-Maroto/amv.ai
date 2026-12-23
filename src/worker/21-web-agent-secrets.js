@@ -26,29 +26,66 @@
    nothing, and a control that breaks the product is one somebody turns off. */
 const _WEB_LOCAL_SCHEME = /^(data|blob|about|javascript):/i;
 
-async function _webIsolate(page, onBlocked) {
+/* EVERY TAB, NOT ONLY THE ONE BEING LOOKED AT (Dec 23). What was here belonged
+   to one tab, and a link that opens a new one walked past it: against a real
+   browser an internal address was reached twice (smoke-browser.mjs). So the
+   same verdict is asked for in two places. On the browser itself, where every
+   tab, frame and worker opened from now on comes by; and on each tab that is
+   open already, because after a reconnect the browser's own gate does not see
+   what an open page asks for. `pages` is the tab, or all of them. */
+async function _webIsolate(pages, onBlocked, browser, onAsked) {
   /* Feature-detected, and the caller REFUSES if this is false. Isolation that
      silently is not there is worse than none, because the run reports the same
      success either way. */
-  if (!page || typeof page.setRequestInterception !== 'function' || typeof page.on !== 'function')
+  const tabs = [].concat(pages || []);
+  if (!tabs.length || tabs.some((p) => !p || typeof p.setRequestInterception !== 'function' || typeof p.on !== 'function'))
     return false;
-  await page.setRequestInterception(true);
   /* Every one of these is wrapped. A throw or an unhandled rejection inside a
      request handler takes down the run - and an isolation layer that ends the
      session on a malformed URL is a denial of service any page can trigger. */
   const _q = (v) => { try { if (v && typeof v.catch === 'function') v.catch(() => {}); } catch (e) {} };
   const _try = (fn, fallback) => { try { return fn(); } catch (e) { return fallback; } };
-  page.on('request', (req) => {
-    const url = _try(() => String(req.url()), '');
-    if (_WEB_LOCAL_SCHEME.test(url)) { _q(_try(() => req.continue())); return; }
+  const refused = (url, kind) => {
+    if (_WEB_LOCAL_SCHEME.test(url)) return false;
     const g = _webHostAllowed(url);
-    if (g.ok) { _q(_try(() => req.continue())); return; }
-    _try(() => onBlocked(url, g.why, _try(() => req.resourceType(), '')));
-    /* Aborted, not continued and reported afterwards. This is the whole
-       finding: the connection is never made. */
-    _q(_try(() => req.abort()));
-  });
+    if (!g.ok) _try(() => onBlocked(url, g.why, kind));
+    return !g.ok;
+  };
+  try {
+    const net = await browser.target().createCDPSession();
+    net.on('Fetch.requestPaused', (e) => {
+      const requestId = e.requestId;
+      _q(_try(() => refused(_try(() => String(e.request.url), ''), String(e.resourceType || '').toLowerCase())
+        ? net.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }) : net.send('Fetch.continueRequest', { requestId })));
+    });
+    await net.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  } catch (e) { return false; }
+  for (const page of tabs) {
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      /* Aborted, not continued and reported afterwards. This is the whole
+         finding: the connection is never made. */
+      _q(_try(() => refused(_try(() => String(req.url()), ''), _try(() => req.resourceType(), '')) ? req.abort() : req.continue()));
+    });
+    _webBoxes(page, onAsked);
+  }
   return true;
+}
+
+/* A box a page puts up - "Welcome!", "Really delete it?" - stops everything
+   until it is answered, and a picture of the page does not show it. A run
+   waited twenty seconds and gave up; somebody who had taken over got no answer
+   at all. So it is answered at once and the careful way: the only button there
+   is, or No - and what was asked is said (onAsked). "Leave this page?" is
+   answered yes: leaving is what was asked for. */
+function _webBoxes(page, onAsked) {
+  page.on('dialog', (d) => {
+    try {
+      const kind = d.type(), leaving = kind === 'beforeunload';
+      if (onAsked && (kind === 'confirm' || kind === 'prompt')) onAsked(String(d.message() || '').slice(0, 300));
+      Promise.resolve(leaving ? d.accept() : d.dismiss()).catch(() => {});   // the page went away first: nothing is waiting any more
+    } catch (e) { /* the box is gone already */ }
+  });
 }
 
 /* ============================================================
@@ -202,12 +239,13 @@ function _webTypePlan(el, opts) {
    removed - a filled field reports its own value back through `label` and
    through the page text, so without this a secret typed on step 2 is in the
    prompt on step 3, in the provider's logs, and in any error that quotes it. */
-function _webForModel(obs, secrets) {
+function _webForModel(obs, secrets, asked) {
   const red = (s) => _webRedact(s, secrets);
   return {
     url: red(obs && obs.url),
     title: red(obs && obs.title),
     text: red(obs && obs.text),
+    ...(asked && asked.length ? { asked: asked.map(red) } : {}),   // in a box of its own, answered No
     elements: ((obs && obs.elements) || []).map(el => ({
       ref: el.ref, tag: el.tag, type: el.type, label: red(el.label),
     })),

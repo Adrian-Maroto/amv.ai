@@ -23,6 +23,13 @@ updates:
       tooling:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # postgres 4 is a complete rewrite, weeks old when it was looked at (Dec 23), for a mirror
+      # (HYPERDRIVE) that is not switched on yet. Read its changes and run the four Postgres suites
+      # against it BEFORE that is switched on; until then 3.4 still gets its security fixes, and this
+      # hides nothing else.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /cloud
     schedule:

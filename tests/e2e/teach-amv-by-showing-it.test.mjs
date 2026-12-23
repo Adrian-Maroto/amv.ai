@@ -19,7 +19,7 @@ await page.route('https://teach-test.workers.dev/**', async (route) => {
   const req = route.request(); const path = new URL(req.url()).pathname; let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (e) {}
   calls.push({ path, body });
   const send = (o, status) => route.fulfill({ status: status || 200, contentType: 'application/json', body: JSON.stringify(o) });
-  if (path === '/v1/browser/replay') return send({ ok: true, ran: body.steps.length, of: body.steps.length, results: body.steps.map((_, i) => ({ i, kind: body.steps[i].kind, ok: true })), url: body.url, shot });
+  if (path === '/v1/browser/replay') return send({ ok: true, ran: body.steps.length, of: body.steps.length, results: body.steps.map((_, i) => ({ i, kind: body.steps[i].kind, ok: true, ...(i === 1 ? { asked: 'Tell the customer?' } : {}) })), url: body.url, shot });
   if (path === '/v1/browser/teach') return send({ ok: true, handle: 'h-1', url: body.url, at: 'crm.example.com/deals', shot, forMs: 600000 });
   if (path === '/v1/browser/takeover') {
     const a = body.act || {};
@@ -116,8 +116,9 @@ section('Run it now replays exactly what was recorded, asking for the secret for
   const r = calls.find(c => c.path === '/v1/browser/replay');
   ok(r && r.body.url === 'https://crm.example.com/deals' && r.body.steps.length === 4, 'the recorded steps are sent to be replayed where they began', r && r.body.url);
   ok(r && r.body.secrets && r.body.secrets['2'] === 'Hunter2!', 'with the secret typed for this run, against its step', r && Object.keys(r.body.secrets || {}));
-  const shown = await page.evaluate(() => ({ h: document.getElementById('wrp-h').textContent, rows: [...document.querySelectorAll('.wrp-steps li')].map(l => l.className) }));
+  const shown = await page.evaluate(() => ({ h: document.getElementById('wrp-h').textContent, rows: [...document.querySelectorAll('.wrp-steps li')].map(l => l.className), asked: [...document.querySelectorAll('.wrp-steps li')].map(l => (l.querySelector('.wrp-why') || {}).textContent || '') }));
   ok(/every step checked/.test(shown.h) && shown.rows.length === 4 && shown.rows.every(c => c === 'ok'), 'and every step is shown as done and checked', shown);
+  ok(shown.asked.join('|') === '|The page asked “Tell the customer?”, and AMV answered No.||', 'what the page asked, and was answered No to, is under the step it belongs to', shown.asked);
   ok(await page.evaluate(() => !JSON.stringify(localStorage).includes('Hunter2')), 'the secret is kept nowhere on the device');
 }
 

@@ -132,7 +132,7 @@ let stepNum = 0;
    Full: syntax, worker, build, suites, bare classes, dead guards, page weight,
    deps, real runtime, preflight.
    Fast skips the two that need a clear machine and a long wait (suites, runtime). */
-const TOTAL = FAST ? 22 : 26;
+const TOTAL = FAST ? 22 : 27;
 /* Stages that ran but did nothing, so the final verdict can say so instead of
    letting a green tick stand in for work that never happened. */
 const skipped = [];
@@ -1872,6 +1872,18 @@ if (!FAST) step('The Worker runs in workerd, not just in a mock', () => {
    the one thing that runs with no request behind it. */
 if (!FAST) step('Scheduled work is wired, gated and stoppable', () => {
   const out = sh('node smoke-crew.mjs');
+  const m = /^SKIP\s+(.*)$/m.exec(out);
+  return m ? 'SKIPPED: ' + m[1].trim() : '';
+});
+
+/* ── 14c. AMV'S OWN BROWSER, WITH A BROWSER ────────────────────────────────
+
+   Six suites drove it with a stand-in, all green, and it could not have started
+   once (LESSONS 794). This is the deployed server, the deployed library and a
+   real Chrome, on a small shop of its own. Same skip rule as the others: no
+   Chrome to be had here is said, not failed. */
+if (!FAST) step('AMV\'s own browser works with a real one', () => {
+  const out = sh('node smoke-browser.mjs');
   const m = /^SKIP\s+(.*)$/m.exec(out);
   return m ? 'SKIPPED: ' + m[1].trim() : '';
 });

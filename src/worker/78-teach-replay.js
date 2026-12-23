@@ -107,18 +107,22 @@ async function browserReplay(request, env, ctx){
   try{
     try{ browser = await _webLaunch(env, {}); }
     catch(e){ await _recordSpend(env, subject, 0, 'webreplay', book.period, book).catch(() => {}); return json({ error:'AMV’s browser could not be started. Try again in a moment.', code:'needs_service' }, 503); }
-    const page = await browser.newPage();
-    await page.setViewport({ width:1280, height:900 });
+    let page = await browser.newPage();
+    await page.setViewport(WEB_VIEW);
     const denied = [];
-    const isolated = await _webIsolate(page, (url, w, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why: w, kind }); });
+    /* What the page asked during a step and was answered No to, as when it was taught: said under that step. */
+    let asked = '';
+    const onAsked = (q) => { asked = asked || q; };
+    const did = (i, kind, more) => { results.push({ i, kind, ok: true, ...more, ...(asked ? { asked } : {}) }); asked = ''; };
+    const isolated = await _webIsolate(page, (url, w, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why: w, kind }); }, browser, onAsked);
     if(!isolated) throw Object.assign(new Error('isolation'), { amv: 'AMV’s browser cannot be used safely on this deployment right now.' });
     const jarIn = _webJarIn(body.cookies);
     if(jarIn.length && typeof page.setCookie === 'function') await page.setCookie(...jarIn).catch(() => {});
     await page.goto(gate.url, { waitUntil:'domcontentloaded', timeout:20000 }).catch(() => {});
     for(let i = 0; i < steps.length; i++){
       const s = steps[i];
-      const stop = (w, n) => { failedAt = i; why = w; if(n) need = n; results.push({ i, kind: s.kind, ok: false, why: w }); };
-      const here = await page.url().catch(() => '');
+      const stop = (w, n) => { failedAt = i; why = w; if(n) need = n; did(i, s.kind, { ok: false, why: w }); };
+      const here = await _webAt(page);
       const g = here ? _webHostAllowed(here) : { ok: false, why: 'The page could not be read.' };
       if(!g.ok){ stop('The page went somewhere AMV is not allowed to go. ' + (g.why || '')); break; }
       if(s.kind === 'check'){
@@ -129,34 +133,31 @@ async function browserReplay(request, env, ctx){
           if(!shown) await new Promise(r => setTimeout(r, 400));
         }
         if(!shown){ stop('The page does not show “' + s.text + '”.'); break; }
-        results.push({ i, kind: 'check', ok: true });
+        did(i, 'check');
         continue;
       }
       if(s.kind === 'key'){
-        await page.keyboard.press(s.key === 'Space' ? ' ' : s.key).catch(() => {});
-        await new Promise(r => setTimeout(r, WEB_SETTLE_MS));
-        results.push({ i, kind: 'key', ok: true });
+        page = await _webPress(browser, page, onAsked, () => page.keyboard.press(s.key === 'Space' ? ' ' : s.key));
+        did(i, 'key');
         continue;
       }
+      /* Whoever showed it waited until the thing was there before pressing it. */
       let at = null;
-      try{ at = await page.evaluate(_replayLocate(s.find)); }catch(e){ at = null; }
-      if(!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)){ stop('Could not find ' + (s.label ? '“' + s.label + '”' : 'what this step uses') + ' on the page.'); break; }
-      if(s.kind === 'type' && s.secret){
-        const v = secrets[String(i)];
-        if(typeof v !== 'string' || !v || v.length > WEB_TAKE_TYPE_MAX){ stop('This step types a secret, and none was given for this run.', 'secret'); break; }
-        await page.mouse.click(at.x, at.y).catch(() => {});
-        await page.keyboard.type(v).catch(() => {});
-      } else if(s.kind === 'type'){
-        await page.mouse.click(at.x, at.y).catch(() => {});
-        await page.keyboard.type(s.text).catch(() => {});
-      } else {
-        await page.mouse.click(at.x, at.y).catch(() => {});
+      for(const until = Date.now() + REPLAY_CHECK_MS; !at;){
+        try{ at = await page.evaluate(_replayLocate(s.find)); }catch(e){ at = null; }
+        if(at || Date.now() > until) break;
+        await new Promise(r => setTimeout(r, 400));
       }
-      await new Promise(r => setTimeout(r, WEB_SETTLE_MS));
-      results.push({ i, kind: s.kind, ok: true });
+      if(!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)){ stop('Could not find ' + (s.label ? '“' + s.label + '”' : 'what this step uses') + ' on the page.'); break; }
+      const text = s.kind !== 'type' ? '' : s.secret ? secrets[String(i)] : s.text;
+      if(s.secret && s.kind === 'type' && (typeof text !== 'string' || !text || text.length > WEB_TAKE_TYPE_MAX)){ stop('This step types a secret, and none was given for this run.', 'secret'); break; }
+      page = await _webPress(browser, page, onAsked, async () => {
+        await page.mouse.click(at.x, at.y);
+        if(s.kind === 'type') await page.keyboard.type(text);   // only into what was pressed: a press that failed types nothing
+      });
+      did(i, s.kind);
     }
-    let shot = '', url = '';
-    try{ url = await page.url(); }catch(e){}
+    let shot = ''; const url = await _webAt(page);
     try{ shot = await page.screenshot({ type:'jpeg', quality:45, encoding:'base64' }); }catch(e){}
     await browser.close().catch(() => {}); browser = null;
     /* What it actually held the browser for, not the reservation. */

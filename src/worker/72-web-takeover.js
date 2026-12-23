@@ -17,11 +17,13 @@
        sealed under CONNECT_KEY. Only the account it was made for can use it,
        and only until the browser is closed by its keep-alive anyway.
      - Every action reconnects, and the request isolation that stops a page
-       reaching internal addresses is put back on BEFORE anything is done -
-       it belongs to a connection, so a reconnect without it would be the
-       pivot _webIsolate exists to prevent. Where the page lands after the
-       action is gated too, and a page that went somewhere it must not ends
-       the browser.
+       reaching internal addresses is put back on, for every open tab, BEFORE
+       anything is done - it belongs to a connection, so a reconnect without
+       it would be the pivot _webIsolate exists to prevent. Where the page
+       lands after the action is gated too, and a page that went somewhere it
+       must not ends the browser. BETWEEN two actions nobody is connected, so
+       a page left open is held back by the browser provider's own walls and
+       not by this one (measured, Dec 23): read that before switching it on.
      - What the person types reaches the page and nothing else: it is not
        logged, not kept, not shown to the model, and the audit records only
        that an action of that kind happened.
@@ -40,8 +42,68 @@ async function _webTakeOpen(env, handle, email){
   if(!h || h.t !== 'webtake' || h.e !== String(email).toLowerCase() || !h.s || !(h.x > Date.now())) return null;
   return h;
 }
+/* WHAT THE REAL BROWSER ANSWERS (Dec 23). AMV's browser could not have worked on the day it was
+   switched on, with every suite green, because the stand-ins were kinder than the real thing.
+   smoke-browser.mjs now goes through every way in against a real one, and each of these is there:
+     - the real binding answers "function" to ANY name asked of it (whatever is called on it is passed
+       on), so whether one brings its own `launch` is asked of the object itself, never of typeof;
+     - where a page is comes back at once, as plain text: nothing to wait for, and no .catch() on it;
+     - after reconnecting, the tabs are listed in no fixed order - the blank one a browser starts with
+       came last three times in twelve - so the tab in front is asked for;
+     - and each is drawn at the library's own smaller size, so a tap on the picture landed beside its
+       place: every page is put back to the size the picture is measured in. */
+const WEB_VIEW = { width: 1280, height: 900 };
+function _webOwn(o, name){ return !!o && Object.prototype.hasOwnProperty.call(o, name) && typeof o[name] === 'function'; }
+/* '' is "nobody can tell", and is allowed nothing, wherever it is asked. */
+async function _webAt(page){ try{ return String(await page.url() || ''); }catch(e){ return ''; } }
+function _webBlank(at){ return !at || at === 'about:blank'; }
+/* An answer from a page that may be too busy to give one. */
+function _webSoon(p, ms, or){ return Promise.race([Promise.resolve(p).catch(() => or), new Promise(r => setTimeout(() => r(or), ms))]); }
+async function _webTabs(browser){ const all = await _webSoon(browser.pages(), 4000, []); return all.length ? all : [await browser.newPage()]; }
+/* The tabs somebody would see: with a page in them, and in front. */
+async function _webShown(tabs){
+  const on = await Promise.all(tabs.map(async p => !_webBlank(await _webAt(p)) && await _webSoon(p.evaluate('document.visibilityState'), 1500, '') === 'visible'));
+  return tabs.filter((p, i) => on[i]);
+}
+/* The tab they are looking at. `was` is the one it was a moment ago, `had` all there were then: a link may
+   have opened another. */
+async function _webFront(tabs, was, onAsked, had){
+  const from = await _webShown(tabs);
+  if(!from.length) for(const p of tabs) if(!_webBlank(await _webAt(p))) from.push(p);
+  const page = (had && from.find(p => !had.includes(p))) || (from.includes(was) ? was : from[from.length - 1]) || was || tabs[tabs.length - 1];
+  if(page !== was){
+    if(was) _webBoxes(page, onAsked);
+    await page.setViewport(WEB_VIEW).catch(() => {});   // still the page they asked for, only drawn smaller
+  }
+  return page;
+}
+/* A PAGE TAKES LONGER TO COME THAN A PICTURE TAKES TO DRAW. After a press the old page was shown, with
+   nothing to say that another was on its way, and a task being done again looked for its next button on
+   the page before. So what a press sets off is waited for: what the page asks for before it goes on, the
+   page that was asked for, and a new tab - which is listed nowhere while its page is on the way (measured):
+   that none is in front any more is the sign of it. WEB_COME_MS at most, about a second when nothing comes.
+   Answers with the tab that is in front then. */
+const WEB_COME_MS = 8000;
+async function _webPress(browser, page, onAsked, press){
+  const had = await _webTabs(browser), until = Date.now() + WEB_COME_MS, nap = (ms) => new Promise(r => setTimeout(r, ms));
+  const quiet = (p) => p.waitForNetworkIdle({ idleTime:300, timeout:2500 }).catch(() => {});
+  let going = false;
+  const saw = (r) => { try{ if(r.isNavigationRequest() && r.frame() === page.mainFrame()) going = true; }catch(e){ /* the tab is gone */ } };
+  page.on('request', saw);
+  const came = page.waitForNavigation({ waitUntil:'domcontentloaded', timeout:WEB_COME_MS }).catch(() => {});
+  await press().catch(() => {});
+  await nap(WEB_SETTLE_MS);
+  await quiet(page);
+  if(going){ await came; await quiet(page); }
+  page.off('request', saw);
+  let tabs = await _webTabs(browser);
+  while(Date.now() < until && !(await _webShown(tabs)).length){ await nap(250); tabs = await _webTabs(browser); }
+  const front = await _webFront(tabs, page, onAsked, had);
+  if(front !== page) await quiet(front);
+  return front;
+}
 async function _webConnect(env, sessionId){
-  if(env.BROWSER && typeof env.BROWSER.connect === 'function') return env.BROWSER.connect(sessionId);
+  if(_webOwn(env.BROWSER, 'connect')) return env.BROWSER.connect(sessionId);
   const mod = await import('@cloudflare/puppeteer'); const puppeteer = mod.default || mod;
   return puppeteer.connect(env.BROWSER, sessionId);
 }
@@ -80,15 +142,16 @@ async function browserTakeover(request, env, ctx){
       audit(env, 'web_takeover', { by: user.email, kind: 'close' });
       return json({ ok:true, closed:true });
     }
-    const pages = await browser.pages().catch(() => []);
-    const page = pages[pages.length - 1] || await browser.newPage();
+    const tabs = await _webTabs(browser);
     /* BEFORE anything else on this connection - see the note at the top. */
-    const denied = [];
-    const isolated = await _webIsolate(page, (url, why, kind) => { if(denied.length < 5) denied.push({ url: String(url).slice(0, 200), why, kind }); });
+    const denied = []; let asked = '';
+    const onAsked = (q) => { asked = asked || q; };
+    const isolated = await _webIsolate(tabs, (url, why, kind) => { if(denied.length < 5) denied.push({ url: String(url).slice(0, 200), why, kind }); }, browser, onAsked);
     if(!isolated){
       await browser.close().catch(() => {});
       return json({ error:'AMV’s browser cannot be used safely on this deployment right now, so it was closed.', code:'needs_service' }, 503);
     }
+    let page = await _webFront(tabs);
     /* TEACHING (browserTeach below): what the person is about to act on, read
        off the page BEFORE the action - after a click the page may be another.
        The text typed into a password or one-time-code field is never part of
@@ -99,7 +162,7 @@ async function browserTakeover(request, env, ctx){
       if(h.k !== 'teach'){ await browser.disconnect().catch(() => {}); return json({ error:'Checks are added while teaching AMV.', code:'bad_action' }, 400); }
       let shown = false;
       try{ shown = !!(await page.evaluate(_replayShows(act.text))); }catch(e){ shown = false; }
-      let at = ''; try{ at = _webTeachWhere(await page.url()); }catch(e){}
+      let at = ''; try{ at = _webTeachWhere(await _webAt(page)); }catch(e){}
       await browser.disconnect().catch(() => {});
       return json({ ok:true, check: { kind: 'check', text: act.text, shown, at } });
     }
@@ -108,13 +171,14 @@ async function browserTakeover(request, env, ctx){
       try{ el = await page.evaluate(_webTeachDescribe(act.kind === 'click' ? 'document.elementFromPoint(' + act.x + ',' + act.y + ')' : 'document.activeElement')); }catch(e){ el = null; }
       step = _webTeachStep(act, el);
     } else if(h.k === 'teach' && act.kind === 'key') step = { kind: 'key', key: act.key };
-    if(act.kind === 'click') await page.mouse.click(act.x, act.y).catch(() => {});
-    else if(act.kind === 'type') await page.keyboard.type(act.text).catch(() => {});
-    else if(act.kind === 'key') await page.keyboard.press(act.key === 'Space' ? ' ' : act.key).catch(() => {});
-    else if(act.kind === 'scroll') await page.evaluate('window.scrollBy(0, ' + act.dy + ')').catch(() => {});
-    if(act.kind !== 'look') await new Promise(r => setTimeout(r, WEB_SETTLE_MS));
-    let here = ''; try{ here = await page.url(); }catch(e){}
-    const g = here ? _webHostAllowed(here) : { ok: true };
+    if(act.kind !== 'look') page = await _webPress(browser, page, onAsked, async () => {
+      if(act.kind === 'click') await page.mouse.click(act.x, act.y);
+      else if(act.kind === 'type') await page.keyboard.type(act.text);
+      else if(act.kind === 'key') await page.keyboard.press(act.key === 'Space' ? ' ' : act.key);
+      else await page.evaluate('window.scrollBy(0, ' + act.dy + ')');
+    });
+    const here = await _webAt(page);
+    const g = _webHostAllowed(here);
     if(!g.ok){
       await browser.close().catch(() => {});
       audit(env, 'web_agent_blocked', { by: user.email, reason: 'takeover', to: here.slice(0, 200) });
@@ -126,7 +190,7 @@ async function browserTakeover(request, env, ctx){
     /* The kind of action, never what was typed. */
     audit(env, 'web_takeover', { by: user.email, kind: act.kind });
     if(step) step.at = _webTeachWhere(here);
-    return json({ ok:true, url: here.slice(0, 500), shot: shot.length <= WEB_SHOT_MAX ? shot : '', blockedRequests: denied.length, ...(step ? { step } : {}) });
+    return json({ ok:true, url: here.slice(0, 500), shot: shot.length <= WEB_SHOT_MAX ? shot : '', blockedRequests: denied.length, ...(asked ? { asked } : {}), ...(step ? { step } : {}) });
   }catch(e){
     try{ await browser.disconnect(); }catch(_){}
     if(ctx && ctx.waitUntil) ctx.waitUntil(_workerError(env, 'browserTakeover', e));
@@ -221,14 +285,14 @@ async function browserTeach(request, env, ctx){
       return json({ error:'AMV’s browser on this deployment cannot be handed to you.', code:'needs_service' }, 503);
     }
     const page = await browser.newPage();
-    await page.setViewport({ width:1280, height:900 });
+    await page.setViewport(WEB_VIEW);
     const denied = [];
-    const isolated = await _webIsolate(page, (url, why, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why, kind }); });
+    const isolated = await _webIsolate(page, (url, why, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why, kind }); }, browser);
     if(!isolated){ await browser.close().catch(() => {}); await giveBack(); return json({ error:'AMV’s browser cannot be used safely on this deployment right now.', code:'needs_service' }, 503); }
     const jarIn = _webJarIn(body.cookies);
     if(jarIn.length && typeof page.setCookie === 'function') await page.setCookie(...jarIn).catch(() => {});
     await page.goto(gate.url, { waitUntil:'domcontentloaded', timeout:20000 }).catch(() => {});
-    const here = await page.url().catch(() => '');
+    const here = await _webAt(page);
     const g = here ? _webHostAllowed(here) : { ok:false, why:'' };
     if(!g.ok || denied.length && !String(here).startsWith('http')){
       await browser.close().catch(() => {}); await giveBack();

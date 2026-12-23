@@ -127,6 +127,14 @@ new_sqlite_classes = ["AMVRun"]
 # provider smoke tests, cost controls and human handoff are verified together.
 # A paid plan or an uncommented binding is not a production-readiness test.
 #
+# `node smoke-browser.mjs` goes through every way in - a run, taking over, being
+# shown a task, doing it again - against a real Chrome on this machine, with the
+# server and the library that are deployed. It is part of the complete check.
+# What it cannot close, and whoever switches this on should know: between two
+# presses of somebody who has taken over nobody is connected, so a page left open
+# is held back by the provider's own walls and not by AMV's; WebSockets are not
+# looked at; and what a page asks in a box of its own is always answered No.
+#
 # [browser]
 # binding = "BROWSER"
 

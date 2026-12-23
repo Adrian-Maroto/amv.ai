@@ -96,13 +96,13 @@ section('An empty answer is not evidence that an advisory was withdrawn');
     const hadData = Object.keys(vulns).length > 0;
     return Object.keys(accepted).filter(n => !vulns[n] && (hadData || !isInstalled(n)));
   };
-  const A = { 'extract-zip': 1, '@puppeteer/browsers': 1, '@cloudflare/puppeteer': 1 };
+  const A = { 'katex': 1, 'terser': 1, 'wrangler': 1 };   // three that are installed: the rule is what is asked about, not a list
 
   ok(staleOf(A, {}).length === 0,
      'an audit that came back with nothing retires nothing', staleOf(A, {}).join(', '));
-  ok(staleOf(A, { 'extract-zip': 1, 'other': 1 }).length === 2,
+  ok(staleOf(A, { 'katex': 1, 'other': 1 }).length === 2,
      'but an audit that DID find advisories retires the ones it did not name',
-     staleOf(A, { 'extract-zip': 1, 'other': 1 }).join(', '));
+     staleOf(A, { 'katex': 1, 'other': 1 }).join(', '));
   ok(staleOf(A, A).length === 0,
      'and retires nothing while every one of them is still flagged', staleOf(A, A).join(', '));
   ok(staleOf({ ...A, 'left-pad': 1 }, {}).join(',') === 'left-pad',

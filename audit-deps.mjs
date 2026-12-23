@@ -34,57 +34,12 @@ const AUDIT_REQUIRED = process.env.AMV_AUDIT_REQUIRED === '1'
  * comment-versus-code failure this project keeps finding.
  */
 const ACCEPTED = {
-  'extract-zip': {
-    advisories: ['GHSA-jmr9-qjv8-65gv', 'GHSA-7pqw-9j4j-h8q3'],
-    since: '2026-08',
-    why: 'Symlink path traversal while EXTRACTING a downloaded browser archive. '
-       + 'It is reached by @puppeteer/browsers when puppeteer downloads a browser. '
-       + 'The Worker never does: @cloudflare/puppeteer connects to the Browser Rendering '
-       + 'binding, and the deployed bundle contains no download path at all. '
-       + 'The package is present because it is a transitive dependency of the fork, not '
-       + 'because anything calls it.',
-  },
-  '@puppeteer/browsers': {
-    via: ['extract-zip', 'proxy-agent'],
-    since: '2026-08',
-    why: 'Present only as the parent of extract-zip above, and unreachable for the same '
-       + 'reason: nothing in a Worker downloads or extracts a browser.',
-  },
-  'basic-ftp': {
-    advisories: ['GHSA-c475-qrg2-pj4r', 'GHSA-5pm8-86m8-9m6r', 'GHSA-r4jh-29pc-gfqr'],
-    since: '2026-10',
-    why: 'Quadratic-time parsing of an FTP directory listing. Reached only through '
-       + 'get-uri -> pac-proxy-agent -> proxy-agent -> @puppeteer/browsers, i.e. a proxy '
-       + 'auto-config file fetched over ftp:// while puppeteer DOWNLOADS a browser. Traced, '
-       + 'not assumed: walking every import from the entry the Worker loads '
-       + '(@cloudflare/puppeteer -> lib/esm/puppeteer/puppeteer-cloudflare.js) reaches 115 '
-       + 'files and the only packages they import are debug, ws and node built-ins - '
-       + '@puppeteer/browsers is never imported, so nothing above it can run. No 5.x fix '
-       + 'exists and get-uri pins ^5, so forcing 6.x would be a major bump for dead code.',
-  },
-  'get-uri': {
-    via: ['basic-ftp'],
-    since: '2026-10',
-    why: 'Flagged only as the parent of basic-ftp above; unreachable for the same traced reason.',
-  },
-  'pac-proxy-agent': {
-    via: ['get-uri'],
-    since: '2026-10',
-    why: 'Flagged only as the parent of get-uri above; unreachable for the same traced reason.',
-  },
-  'proxy-agent': {
-    via: ['pac-proxy-agent'],
-    since: '2026-10',
-    why: 'Flagged only as the parent of pac-proxy-agent above; a dependency of '
-       + '@puppeteer/browsers, which the Worker entry never imports (see basic-ftp).',
-  },
-  '@cloudflare/puppeteer': {
-    via: ['@puppeteer/browsers'],
-    since: '2026-08',
-    why: 'Flagged solely because it depends on the two above. The only version npm offers '
-       + 'as a "fix" is 0.0.11, which is OLDER than what is installed and loses real fixes - '
-       + 'downgrading to make an audit quiet is worse than the advisory.',
-  },
+  /* None today. The last seven went on Dec 23 with what they were about: the
+     hosted browser's library no longer brings anything that could download a
+     browser. An entry looks like this:
+
+       'a-package': { advisories: ['GHSA-…'], since: '2026-12', why: '…' },
+       'its-parent': { via: ['a-package'], since: '2026-12', why: '…' },      */
 };
 
 /* UNREACHABLE INCLUDES "NEVER ANSWERS".

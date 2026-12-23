@@ -17754,3 +17754,17 @@ the delivery, because it takes one at a time. Breaking it on purpose found what 
 stopped, and whose engine then broke, was written down as failed, and five of those switch a job off.
 **Rule:** what is only true for a moment lives where moments are kept, and ends by itself. And when somebody has been
 told that something happened, every way it can still go wrong afterwards has to agree with what they were told.
+
+## 794 (Dec 23) - a stand-in is as kind as whoever wrote it
+
+AMV can use a website: a run, taking over at a captcha, being shown a task and doing it again. Six suites covered it and
+all were green, and none of it could have started once. Each suite had drawn a browser of its own: one that has a `launch`
+(the real one answers "function" to every name and then says there is no such thing), whose address is waited for (the
+real one answers at once, and `.catch()` on a text ends the run), with one tab (the real one lists its tabs in any order,
+the blank one last one time in four) at the size it was given (the real one goes back to its own, and a tap lands beside
+its place). And a link to a new tab walked past the wall that keeps a page out of the network inside. It came out while a
+library was being updated, because the question was "does the new one still work with a real browser", and the answer was
+that the old one never had.
+**Rule:** every stand-in for somebody else's program is measured once against the program, and what it leaves out is
+written into one shared stand-in, not into six. A feature nobody has run yet is a claim, whatever its suites say; before
+it is switched on, or sold, it is run (`smoke-browser.mjs`).

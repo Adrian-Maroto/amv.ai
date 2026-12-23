@@ -620,6 +620,9 @@ async function _agentReadSites(env, email, agent, detail){
   try{
     browser = await _webLaunch(env);
     const page = await browser.newPage();
+    /* A page of theirs may send the browser on, or ask for something, somewhere it must not go - and
+       here it carries their sign-in and nobody is watching. The same walls as a run they watch. */
+    if(!(await _webIsolate(page, () => {}, browser))) return failAll('AMV’s browser cannot be used safely on this deployment right now, so this page was not opened');
     let applied = typeof page.setCookie === 'function';
     if(applied){ try{ await page.setCookie(...cookies); }catch(e){ applied = false; } }
     if(!applied){

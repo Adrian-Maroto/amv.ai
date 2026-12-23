@@ -18143,29 +18143,66 @@ function _webRedact(text, secrets){
    nothing, and a control that breaks the product is one somebody turns off. */
 const _WEB_LOCAL_SCHEME = /^(data|blob|about|javascript):/i;
 
-async function _webIsolate(page, onBlocked) {
+/* EVERY TAB, NOT ONLY THE ONE BEING LOOKED AT (Dec 23). What was here belonged
+   to one tab, and a link that opens a new one walked past it: against a real
+   browser an internal address was reached twice (smoke-browser.mjs). So the
+   same verdict is asked for in two places. On the browser itself, where every
+   tab, frame and worker opened from now on comes by; and on each tab that is
+   open already, because after a reconnect the browser's own gate does not see
+   what an open page asks for. `pages` is the tab, or all of them. */
+async function _webIsolate(pages, onBlocked, browser, onAsked) {
   /* Feature-detected, and the caller REFUSES if this is false. Isolation that
      silently is not there is worse than none, because the run reports the same
      success either way. */
-  if (!page || typeof page.setRequestInterception !== 'function' || typeof page.on !== 'function')
+  const tabs = [].concat(pages || []);
+  if (!tabs.length || tabs.some((p) => !p || typeof p.setRequestInterception !== 'function' || typeof p.on !== 'function'))
     return false;
-  await page.setRequestInterception(true);
   /* Every one of these is wrapped. A throw or an unhandled rejection inside a
      request handler takes down the run - and an isolation layer that ends the
      session on a malformed URL is a denial of service any page can trigger. */
   const _q = (v) => { try { if (v && typeof v.catch === 'function') v.catch(() => {}); } catch (e) {} };
   const _try = (fn, fallback) => { try { return fn(); } catch (e) { return fallback; } };
-  page.on('request', (req) => {
-    const url = _try(() => String(req.url()), '');
-    if (_WEB_LOCAL_SCHEME.test(url)) { _q(_try(() => req.continue())); return; }
+  const refused = (url, kind) => {
+    if (_WEB_LOCAL_SCHEME.test(url)) return false;
     const g = _webHostAllowed(url);
-    if (g.ok) { _q(_try(() => req.continue())); return; }
-    _try(() => onBlocked(url, g.why, _try(() => req.resourceType(), '')));
-    /* Aborted, not continued and reported afterwards. This is the whole
-       finding: the connection is never made. */
-    _q(_try(() => req.abort()));
-  });
+    if (!g.ok) _try(() => onBlocked(url, g.why, kind));
+    return !g.ok;
+  };
+  try {
+    const net = await browser.target().createCDPSession();
+    net.on('Fetch.requestPaused', (e) => {
+      const requestId = e.requestId;
+      _q(_try(() => refused(_try(() => String(e.request.url), ''), String(e.resourceType || '').toLowerCase())
+        ? net.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }) : net.send('Fetch.continueRequest', { requestId })));
+    });
+    await net.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  } catch (e) { return false; }
+  for (const page of tabs) {
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      /* Aborted, not continued and reported afterwards. This is the whole
+         finding: the connection is never made. */
+      _q(_try(() => refused(_try(() => String(req.url()), ''), _try(() => req.resourceType(), '')) ? req.abort() : req.continue()));
+    });
+    _webBoxes(page, onAsked);
+  }
   return true;
+}
+
+/* A box a page puts up - "Welcome!", "Really delete it?" - stops everything
+   until it is answered, and a picture of the page does not show it. A run
+   waited twenty seconds and gave up; somebody who had taken over got no answer
+   at all. So it is answered at once and the careful way: the only button there
+   is, or No - and what was asked is said (onAsked). "Leave this page?" is
+   answered yes: leaving is what was asked for. */
+function _webBoxes(page, onAsked) {
+  page.on('dialog', (d) => {
+    try {
+      const kind = d.type(), leaving = kind === 'beforeunload';
+      if (onAsked && (kind === 'confirm' || kind === 'prompt')) onAsked(String(d.message() || '').slice(0, 300));
+      Promise.resolve(leaving ? d.accept() : d.dismiss()).catch(() => {});   // the page went away first: nothing is waiting any more
+    } catch (e) { /* the box is gone already */ }
+  });
 }
 
 /* ============================================================
@@ -18319,12 +18356,13 @@ function _webTypePlan(el, opts) {
    removed - a filled field reports its own value back through `label` and
    through the page text, so without this a secret typed on step 2 is in the
    prompt on step 3, in the provider's logs, and in any error that quotes it. */
-function _webForModel(obs, secrets) {
+function _webForModel(obs, secrets, asked) {
   const red = (s) => _webRedact(s, secrets);
   return {
     url: red(obs && obs.url),
     title: red(obs && obs.title),
     text: red(obs && obs.text),
+    ...(asked && asked.length ? { asked: asked.map(red) } : {}),   // in a box of its own, answered No
     elements: ((obs && obs.elements) || []).map(el => ({
       ref: el.ref, tag: el.tag, type: el.type, label: red(el.label),
     })),
@@ -19697,7 +19735,8 @@ async function browserRun(request, env, ctx, emit, out){
       return json({ error:'The browser driver is not installed in this deployment. Run npm install and redeploy to enable web automation.', code:'needs_service' }, 503);
     }
     meter.browserFrom = Date.now();
-    const page = resumeH ? ((await browser.pages().catch(() => [])).slice(-1)[0] || await browser.newPage()) : await browser.newPage();
+    const tabs = resumeH ? await _webTabs(browser) : [await browser.newPage()];
+    let page = null;   // the one in front, once nothing can be reached that must not be
     /* HANDING OVER, in a run somebody is watching: the browser is let go of,
        not closed, and kept for WEB_HOLD_MS so they can do the step only they
        can - and that holding time is charged here, once. Returns the handle,
@@ -19720,23 +19759,27 @@ async function browserRun(request, env, ctx, emit, out){
        text), and scrubbed of saved details like everything else that leaves. */
     const shot = async (step, verb, why) => {
       if(!emit) return;
-      let img = '', here = '';
+      let img = '';
       try{ img = await page.screenshot({ type:'jpeg', quality:45, encoding:'base64' }); }catch(e){ img = ''; }
-      try{ here = await page.url(); }catch(e){ here = ''; }
+      const here = await _webAt(page);
       await emit({ type:'step', step, verb, why:_webRedact(String(why || ''), secrets).slice(0, 300),
                    url:_webRedact(String(here || ''), secrets).slice(0, 500), shot: img.length <= WEB_SHOT_MAX ? img : '' });
     };
-    if(!resumeH) await page.setViewport({ width:1280, height:900 });
-
     /* AMV-002: BEFORE the first goto, because the first goto is one of the
        requests it guards. A 302 to an internal address used to be caught by
        reading page.url() afterwards, which is after the request was sent and
        after the answer came back. */
     const denied = [];
     let seenDenied = 0;
-    const isolated = await _webIsolate(page, (url, why, kind) => {
+    /* "Are you over 18?" is answered No (_webBoxes), and a page then shows what it shows somebody who said
+       No. The engine is told that in AMV's words - the page's own stay inside <PAGE>, like all of its text -
+       and the answer says it whatever the engine makes of it. A tab a page opens by itself is not followed:
+       a run presses nothing, so it can only be an advertisement. */
+    const boxes = [], answeredNo = [];
+    const onAsked = (q) => { if(boxes.length + answeredNo.length < 5) boxes.push(q); };
+    const isolated = await _webIsolate(tabs, (url, why, kind) => {
       if(denied.length < 20) denied.push({ url:String(url).slice(0,200), why, kind });
-    });
+    }, browser, onAsked);
     if(!isolated){
       /* Honest degradation, not a quiet downgrade. Without interception the
          only isolation available is the after-the-fact kind this finding is
@@ -19752,8 +19795,9 @@ async function browserRun(request, env, ctx, emit, out){
         + 'Update the browser driver and it works again.', code:'needs_service' }, 503);
     }
 
+    page = await _webFront(tabs);
     const visited = new Set([gate.url]);
-    if(out) out.collect = async () => { const here = await page.url().catch(() => ''); if(here) visited.add(here); out.cookies = await _webJarOut(page, visited);
+    if(out) out.collect = async () => { const here = await _webAt(page); if(here) visited.add(here); out.cookies = await _webJarOut(page, visited);
       if(runAgent) { try{ out.agentKept = await _agentJarSave(env, user.email, runAgent, out.cookies); }catch(e){ audit(env, 'agent_signins_not_kept', { email: user.email, agent: runAgent.id }); } } };
     if(jarIn.length && !resumeH && typeof page.setCookie === 'function') await page.setCookie(...jarIn).catch(() => {});
     if(!resumeH) await page.goto(gate.url, { waitUntil:'domcontentloaded', timeout:20000 })
@@ -19764,7 +19808,7 @@ async function browserRun(request, env, ctx, emit, out){
            load". Re-thrown as itself when nothing was blocked. */
         if(!denied.length) throw e;
       });
-    if(denied.length && !(await page.url().catch(() => '')).startsWith('http')){
+    if(denied.length && !(await _webAt(page)).startsWith('http')){
       await browser.close();
       audit(env, 'web_agent_blocked', { by:user.email, reason:'request', to:denied[0].url });
       return json({ ok:false, code:'blocked_url',
@@ -19827,6 +19871,11 @@ async function browserRun(request, env, ctx, emit, out){
       }
 
       const obs = await page.evaluate(_WEB_OBSERVE);
+      const asked = boxes.splice(0);
+      if(asked.length){
+        answeredNo.push(...asked.map(q => _webRedact(q, secrets)));
+        trace.push({ step, verb:'answered', why:'the page put up a question and AMV answered No' });
+      }
 
       if(obs.captcha){
         trace.push({ step, verb:'blocked', why:'captcha' });
@@ -19858,7 +19907,7 @@ async function browserRun(request, env, ctx, emit, out){
               + 'choose them. Put the cursor in the right field with "type" and AMV fills it if one belongs '
               + 'there; your "text" is ignored for those fields.'
             : '\n\nSAVED DETAILS: none. If a field needs one, answer "blocked" and say which.')
-        + '\n\n<PAGE untrusted="true">\n' + JSON.stringify(_webForModel(obs, secrets))
+        + '\n\n<PAGE untrusted="true">\n' + JSON.stringify(_webForModel(obs, secrets, asked))
         + '\n</PAGE>\n\nHistory: ' + trace.map(t => t.verb + (t.why ? '(' + t.why + ')' : '')).join(' -> ');
 
       const decision = await _webAskModel(env, sys, prompt, meter);
@@ -19907,7 +19956,8 @@ async function browserRun(request, env, ctx, emit, out){
       if(v.verb === 'done'){
         await browser.close();
         audit(env, 'web_agent_done', { by:user.email, steps:step + 1 });
-        return json({ ok:true, result:_webRedact(a.why || 'Completed.', secrets), url:obs.url, trace });
+        answeredNo.push(...boxes.splice(0).map(q => _webRedact(q, secrets)));
+        return json({ ok:true, result:_webRedact(a.why || 'Completed.', secrets), url:obs.url, trace, ...(answeredNo.length ? { answeredNo } : {}) });
       }
       if(v.verb === 'blocked'){
         /* Usually a sign-in AMV has nothing for. The person can do it
@@ -20032,9 +20082,10 @@ async function browserRun(request, env, ctx, emit, out){
 
 /* The one place a browser is started. A deployment's BROWSER binding is a
    Cloudflare service binding, which has no `launch` of its own; a suite hands
-   in an object that does, and that is the only way one gets one. */
+   in an object that does, and that is the only way one gets one. Asked of the
+   object itself: see "what the real browser answers", 72-web-takeover.js. */
 async function _webLaunch(env, opts){
-  if(env.BROWSER && typeof env.BROWSER.launch === 'function') return env.BROWSER.launch(opts);
+  if(_webOwn(env.BROWSER, 'launch')) return env.BROWSER.launch(opts);
   let puppeteer;
   try{ const mod = await import('@cloudflare/puppeteer'); puppeteer = mod.default || mod; }
   catch(e){ const err = new Error('driver missing'); err.code = 'driver_missing'; throw err; }
@@ -53367,11 +53418,13 @@ async function scimRoute(request, env, path){
        sealed under CONNECT_KEY. Only the account it was made for can use it,
        and only until the browser is closed by its keep-alive anyway.
      - Every action reconnects, and the request isolation that stops a page
-       reaching internal addresses is put back on BEFORE anything is done -
-       it belongs to a connection, so a reconnect without it would be the
-       pivot _webIsolate exists to prevent. Where the page lands after the
-       action is gated too, and a page that went somewhere it must not ends
-       the browser.
+       reaching internal addresses is put back on, for every open tab, BEFORE
+       anything is done - it belongs to a connection, so a reconnect without
+       it would be the pivot _webIsolate exists to prevent. Where the page
+       lands after the action is gated too, and a page that went somewhere it
+       must not ends the browser. BETWEEN two actions nobody is connected, so
+       a page left open is held back by the browser provider's own walls and
+       not by this one (measured, Dec 23): read that before switching it on.
      - What the person types reaches the page and nothing else: it is not
        logged, not kept, not shown to the model, and the audit records only
        that an action of that kind happened.
@@ -53390,8 +53443,68 @@ async function _webTakeOpen(env, handle, email){
   if(!h || h.t !== 'webtake' || h.e !== String(email).toLowerCase() || !h.s || !(h.x > Date.now())) return null;
   return h;
 }
+/* WHAT THE REAL BROWSER ANSWERS (Dec 23). AMV's browser could not have worked on the day it was
+   switched on, with every suite green, because the stand-ins were kinder than the real thing.
+   smoke-browser.mjs now goes through every way in against a real one, and each of these is there:
+     - the real binding answers "function" to ANY name asked of it (whatever is called on it is passed
+       on), so whether one brings its own `launch` is asked of the object itself, never of typeof;
+     - where a page is comes back at once, as plain text: nothing to wait for, and no .catch() on it;
+     - after reconnecting, the tabs are listed in no fixed order - the blank one a browser starts with
+       came last three times in twelve - so the tab in front is asked for;
+     - and each is drawn at the library's own smaller size, so a tap on the picture landed beside its
+       place: every page is put back to the size the picture is measured in. */
+const WEB_VIEW = { width: 1280, height: 900 };
+function _webOwn(o, name){ return !!o && Object.prototype.hasOwnProperty.call(o, name) && typeof o[name] === 'function'; }
+/* '' is "nobody can tell", and is allowed nothing, wherever it is asked. */
+async function _webAt(page){ try{ return String(await page.url() || ''); }catch(e){ return ''; } }
+function _webBlank(at){ return !at || at === 'about:blank'; }
+/* An answer from a page that may be too busy to give one. */
+function _webSoon(p, ms, or){ return Promise.race([Promise.resolve(p).catch(() => or), new Promise(r => setTimeout(() => r(or), ms))]); }
+async function _webTabs(browser){ const all = await _webSoon(browser.pages(), 4000, []); return all.length ? all : [await browser.newPage()]; }
+/* The tabs somebody would see: with a page in them, and in front. */
+async function _webShown(tabs){
+  const on = await Promise.all(tabs.map(async p => !_webBlank(await _webAt(p)) && await _webSoon(p.evaluate('document.visibilityState'), 1500, '') === 'visible'));
+  return tabs.filter((p, i) => on[i]);
+}
+/* The tab they are looking at. `was` is the one it was a moment ago, `had` all there were then: a link may
+   have opened another. */
+async function _webFront(tabs, was, onAsked, had){
+  const from = await _webShown(tabs);
+  if(!from.length) for(const p of tabs) if(!_webBlank(await _webAt(p))) from.push(p);
+  const page = (had && from.find(p => !had.includes(p))) || (from.includes(was) ? was : from[from.length - 1]) || was || tabs[tabs.length - 1];
+  if(page !== was){
+    if(was) _webBoxes(page, onAsked);
+    await page.setViewport(WEB_VIEW).catch(() => {});   // still the page they asked for, only drawn smaller
+  }
+  return page;
+}
+/* A PAGE TAKES LONGER TO COME THAN A PICTURE TAKES TO DRAW. After a press the old page was shown, with
+   nothing to say that another was on its way, and a task being done again looked for its next button on
+   the page before. So what a press sets off is waited for: what the page asks for before it goes on, the
+   page that was asked for, and a new tab - which is listed nowhere while its page is on the way (measured):
+   that none is in front any more is the sign of it. WEB_COME_MS at most, about a second when nothing comes.
+   Answers with the tab that is in front then. */
+const WEB_COME_MS = 8000;
+async function _webPress(browser, page, onAsked, press){
+  const had = await _webTabs(browser), until = Date.now() + WEB_COME_MS, nap = (ms) => new Promise(r => setTimeout(r, ms));
+  const quiet = (p) => p.waitForNetworkIdle({ idleTime:300, timeout:2500 }).catch(() => {});
+  let going = false;
+  const saw = (r) => { try{ if(r.isNavigationRequest() && r.frame() === page.mainFrame()) going = true; }catch(e){ /* the tab is gone */ } };
+  page.on('request', saw);
+  const came = page.waitForNavigation({ waitUntil:'domcontentloaded', timeout:WEB_COME_MS }).catch(() => {});
+  await press().catch(() => {});
+  await nap(WEB_SETTLE_MS);
+  await quiet(page);
+  if(going){ await came; await quiet(page); }
+  page.off('request', saw);
+  let tabs = await _webTabs(browser);
+  while(Date.now() < until && !(await _webShown(tabs)).length){ await nap(250); tabs = await _webTabs(browser); }
+  const front = await _webFront(tabs, page, onAsked, had);
+  if(front !== page) await quiet(front);
+  return front;
+}
 async function _webConnect(env, sessionId){
-  if(env.BROWSER && typeof env.BROWSER.connect === 'function') return env.BROWSER.connect(sessionId);
+  if(_webOwn(env.BROWSER, 'connect')) return env.BROWSER.connect(sessionId);
   const mod = await import('@cloudflare/puppeteer'); const puppeteer = mod.default || mod;
   return puppeteer.connect(env.BROWSER, sessionId);
 }
@@ -53430,15 +53543,16 @@ async function browserTakeover(request, env, ctx){
       audit(env, 'web_takeover', { by: user.email, kind: 'close' });
       return json({ ok:true, closed:true });
     }
-    const pages = await browser.pages().catch(() => []);
-    const page = pages[pages.length - 1] || await browser.newPage();
+    const tabs = await _webTabs(browser);
     /* BEFORE anything else on this connection - see the note at the top. */
-    const denied = [];
-    const isolated = await _webIsolate(page, (url, why, kind) => { if(denied.length < 5) denied.push({ url: String(url).slice(0, 200), why, kind }); });
+    const denied = []; let asked = '';
+    const onAsked = (q) => { asked = asked || q; };
+    const isolated = await _webIsolate(tabs, (url, why, kind) => { if(denied.length < 5) denied.push({ url: String(url).slice(0, 200), why, kind }); }, browser, onAsked);
     if(!isolated){
       await browser.close().catch(() => {});
       return json({ error:'AMV’s browser cannot be used safely on this deployment right now, so it was closed.', code:'needs_service' }, 503);
     }
+    let page = await _webFront(tabs);
     /* TEACHING (browserTeach below): what the person is about to act on, read
        off the page BEFORE the action - after a click the page may be another.
        The text typed into a password or one-time-code field is never part of
@@ -53449,7 +53563,7 @@ async function browserTakeover(request, env, ctx){
       if(h.k !== 'teach'){ await browser.disconnect().catch(() => {}); return json({ error:'Checks are added while teaching AMV.', code:'bad_action' }, 400); }
       let shown = false;
       try{ shown = !!(await page.evaluate(_replayShows(act.text))); }catch(e){ shown = false; }
-      let at = ''; try{ at = _webTeachWhere(await page.url()); }catch(e){}
+      let at = ''; try{ at = _webTeachWhere(await _webAt(page)); }catch(e){}
       await browser.disconnect().catch(() => {});
       return json({ ok:true, check: { kind: 'check', text: act.text, shown, at } });
     }
@@ -53458,13 +53572,14 @@ async function browserTakeover(request, env, ctx){
       try{ el = await page.evaluate(_webTeachDescribe(act.kind === 'click' ? 'document.elementFromPoint(' + act.x + ',' + act.y + ')' : 'document.activeElement')); }catch(e){ el = null; }
       step = _webTeachStep(act, el);
     } else if(h.k === 'teach' && act.kind === 'key') step = { kind: 'key', key: act.key };
-    if(act.kind === 'click') await page.mouse.click(act.x, act.y).catch(() => {});
-    else if(act.kind === 'type') await page.keyboard.type(act.text).catch(() => {});
-    else if(act.kind === 'key') await page.keyboard.press(act.key === 'Space' ? ' ' : act.key).catch(() => {});
-    else if(act.kind === 'scroll') await page.evaluate('window.scrollBy(0, ' + act.dy + ')').catch(() => {});
-    if(act.kind !== 'look') await new Promise(r => setTimeout(r, WEB_SETTLE_MS));
-    let here = ''; try{ here = await page.url(); }catch(e){}
-    const g = here ? _webHostAllowed(here) : { ok: true };
+    if(act.kind !== 'look') page = await _webPress(browser, page, onAsked, async () => {
+      if(act.kind === 'click') await page.mouse.click(act.x, act.y);
+      else if(act.kind === 'type') await page.keyboard.type(act.text);
+      else if(act.kind === 'key') await page.keyboard.press(act.key === 'Space' ? ' ' : act.key);
+      else await page.evaluate('window.scrollBy(0, ' + act.dy + ')');
+    });
+    const here = await _webAt(page);
+    const g = _webHostAllowed(here);
     if(!g.ok){
       await browser.close().catch(() => {});
       audit(env, 'web_agent_blocked', { by: user.email, reason: 'takeover', to: here.slice(0, 200) });
@@ -53476,7 +53591,7 @@ async function browserTakeover(request, env, ctx){
     /* The kind of action, never what was typed. */
     audit(env, 'web_takeover', { by: user.email, kind: act.kind });
     if(step) step.at = _webTeachWhere(here);
-    return json({ ok:true, url: here.slice(0, 500), shot: shot.length <= WEB_SHOT_MAX ? shot : '', blockedRequests: denied.length, ...(step ? { step } : {}) });
+    return json({ ok:true, url: here.slice(0, 500), shot: shot.length <= WEB_SHOT_MAX ? shot : '', blockedRequests: denied.length, ...(asked ? { asked } : {}), ...(step ? { step } : {}) });
   }catch(e){
     try{ await browser.disconnect(); }catch(_){}
     if(ctx && ctx.waitUntil) ctx.waitUntil(_workerError(env, 'browserTakeover', e));
@@ -53571,14 +53686,14 @@ async function browserTeach(request, env, ctx){
       return json({ error:'AMV’s browser on this deployment cannot be handed to you.', code:'needs_service' }, 503);
     }
     const page = await browser.newPage();
-    await page.setViewport({ width:1280, height:900 });
+    await page.setViewport(WEB_VIEW);
     const denied = [];
-    const isolated = await _webIsolate(page, (url, why, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why, kind }); });
+    const isolated = await _webIsolate(page, (url, why, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why, kind }); }, browser);
     if(!isolated){ await browser.close().catch(() => {}); await giveBack(); return json({ error:'AMV’s browser cannot be used safely on this deployment right now.', code:'needs_service' }, 503); }
     const jarIn = _webJarIn(body.cookies);
     if(jarIn.length && typeof page.setCookie === 'function') await page.setCookie(...jarIn).catch(() => {});
     await page.goto(gate.url, { waitUntil:'domcontentloaded', timeout:20000 }).catch(() => {});
-    const here = await page.url().catch(() => '');
+    const here = await _webAt(page);
     const g = here ? _webHostAllowed(here) : { ok:false, why:'' };
     if(!g.ok || denied.length && !String(here).startsWith('http')){
       await browser.close().catch(() => {}); await giveBack();
@@ -58384,6 +58499,9 @@ async function _agentReadSites(env, email, agent, detail){
   try{
     browser = await _webLaunch(env);
     const page = await browser.newPage();
+    /* A page of theirs may send the browser on, or ask for something, somewhere it must not go - and
+       here it carries their sign-in and nobody is watching. The same walls as a run they watch. */
+    if(!(await _webIsolate(page, () => {}, browser))) return failAll('AMV’s browser cannot be used safely on this deployment right now, so this page was not opened');
     let applied = typeof page.setCookie === 'function';
     if(applied){ try{ await page.setCookie(...cookies); }catch(e){ applied = false; } }
     if(!applied){
@@ -58512,18 +58630,22 @@ async function browserReplay(request, env, ctx){
   try{
     try{ browser = await _webLaunch(env, {}); }
     catch(e){ await _recordSpend(env, subject, 0, 'webreplay', book.period, book).catch(() => {}); return json({ error:'AMV’s browser could not be started. Try again in a moment.', code:'needs_service' }, 503); }
-    const page = await browser.newPage();
-    await page.setViewport({ width:1280, height:900 });
+    let page = await browser.newPage();
+    await page.setViewport(WEB_VIEW);
     const denied = [];
-    const isolated = await _webIsolate(page, (url, w, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why: w, kind }); });
+    /* What the page asked during a step and was answered No to, as when it was taught: said under that step. */
+    let asked = '';
+    const onAsked = (q) => { asked = asked || q; };
+    const did = (i, kind, more) => { results.push({ i, kind, ok: true, ...more, ...(asked ? { asked } : {}) }); asked = ''; };
+    const isolated = await _webIsolate(page, (url, w, kind) => { if(denied.length < 5) denied.push({ url:String(url).slice(0, 200), why: w, kind }); }, browser, onAsked);
     if(!isolated) throw Object.assign(new Error('isolation'), { amv: 'AMV’s browser cannot be used safely on this deployment right now.' });
     const jarIn = _webJarIn(body.cookies);
     if(jarIn.length && typeof page.setCookie === 'function') await page.setCookie(...jarIn).catch(() => {});
     await page.goto(gate.url, { waitUntil:'domcontentloaded', timeout:20000 }).catch(() => {});
     for(let i = 0; i < steps.length; i++){
       const s = steps[i];
-      const stop = (w, n) => { failedAt = i; why = w; if(n) need = n; results.push({ i, kind: s.kind, ok: false, why: w }); };
-      const here = await page.url().catch(() => '');
+      const stop = (w, n) => { failedAt = i; why = w; if(n) need = n; did(i, s.kind, { ok: false, why: w }); };
+      const here = await _webAt(page);
       const g = here ? _webHostAllowed(here) : { ok: false, why: 'The page could not be read.' };
       if(!g.ok){ stop('The page went somewhere AMV is not allowed to go. ' + (g.why || '')); break; }
       if(s.kind === 'check'){
@@ -58534,34 +58656,31 @@ async function browserReplay(request, env, ctx){
           if(!shown) await new Promise(r => setTimeout(r, 400));
         }
         if(!shown){ stop('The page does not show “' + s.text + '”.'); break; }
-        results.push({ i, kind: 'check', ok: true });
+        did(i, 'check');
         continue;
       }
       if(s.kind === 'key'){
-        await page.keyboard.press(s.key === 'Space' ? ' ' : s.key).catch(() => {});
-        await new Promise(r => setTimeout(r, WEB_SETTLE_MS));
-        results.push({ i, kind: 'key', ok: true });
+        page = await _webPress(browser, page, onAsked, () => page.keyboard.press(s.key === 'Space' ? ' ' : s.key));
+        did(i, 'key');
         continue;
       }
+      /* Whoever showed it waited until the thing was there before pressing it. */
       let at = null;
-      try{ at = await page.evaluate(_replayLocate(s.find)); }catch(e){ at = null; }
-      if(!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)){ stop('Could not find ' + (s.label ? '“' + s.label + '”' : 'what this step uses') + ' on the page.'); break; }
-      if(s.kind === 'type' && s.secret){
-        const v = secrets[String(i)];
-        if(typeof v !== 'string' || !v || v.length > WEB_TAKE_TYPE_MAX){ stop('This step types a secret, and none was given for this run.', 'secret'); break; }
-        await page.mouse.click(at.x, at.y).catch(() => {});
-        await page.keyboard.type(v).catch(() => {});
-      } else if(s.kind === 'type'){
-        await page.mouse.click(at.x, at.y).catch(() => {});
-        await page.keyboard.type(s.text).catch(() => {});
-      } else {
-        await page.mouse.click(at.x, at.y).catch(() => {});
+      for(const until = Date.now() + REPLAY_CHECK_MS; !at;){
+        try{ at = await page.evaluate(_replayLocate(s.find)); }catch(e){ at = null; }
+        if(at || Date.now() > until) break;
+        await new Promise(r => setTimeout(r, 400));
       }
-      await new Promise(r => setTimeout(r, WEB_SETTLE_MS));
-      results.push({ i, kind: s.kind, ok: true });
+      if(!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)){ stop('Could not find ' + (s.label ? '“' + s.label + '”' : 'what this step uses') + ' on the page.'); break; }
+      const text = s.kind !== 'type' ? '' : s.secret ? secrets[String(i)] : s.text;
+      if(s.secret && s.kind === 'type' && (typeof text !== 'string' || !text || text.length > WEB_TAKE_TYPE_MAX)){ stop('This step types a secret, and none was given for this run.', 'secret'); break; }
+      page = await _webPress(browser, page, onAsked, async () => {
+        await page.mouse.click(at.x, at.y);
+        if(s.kind === 'type') await page.keyboard.type(text);   // only into what was pressed: a press that failed types nothing
+      });
+      did(i, s.kind);
     }
-    let shot = '', url = '';
-    try{ url = await page.url(); }catch(e){}
+    let shot = ''; const url = await _webAt(page);
     try{ shot = await page.screenshot({ type:'jpeg', quality:45, encoding:'base64' }); }catch(e){}
     await browser.close().catch(() => {}); browser = null;
     /* What it actually held the browser for, not the reservation. */

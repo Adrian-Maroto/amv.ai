@@ -225,6 +225,8 @@ section('A value that was typed does not come back through the page');
   ok(!seen.includes(VAULT.cardNumber), 'nor is the card', seen.slice(0, 120));
   ok(seen.includes('[redacted]'), 'they are marked rather than silently dropped');
   ok(seen.includes('Welcome.'), 'and the rest of the page still reaches the model, so it can work');
+  const boxed = JSON.stringify(W._webForModel(obs, Object.values(VAULT), ['Is ' + VAULT.password + ' right?']));
+  ok(boxed.includes('Is [redacted] right?') && !boxed.includes(VAULT.password), 'nor does a box on the page say it aloud', boxed.slice(-160));
 
   /* The page's own attribute names are stripped too. They are needed on the
      server to decide where a value belongs, and every page-controlled string
@@ -261,7 +263,7 @@ section('The run loop uses the decision rather than making its own');
      all - and it is not told which, because it does not choose. */
   ok(!/FIELDS AVAILABLE/.test(run), 'the names are not listed in the prompt', true);
   ok(!/Object\.keys\(body\.data \|\| \{\}\)\.join/.test(run), 'by any spelling', true);
-  ok(/_webForModel\(obs, secrets\)/.test(run), 'and the page it reads is the redacted one', true);
+  ok(/_webForModel\(obs, secrets, asked\)/.test(run), 'and the page it reads is the redacted one, with what it asked in a box', true);
 }
 
 if (report('a-page-cannot-ask-for-a-password') > 0) process.exitCode = 1;

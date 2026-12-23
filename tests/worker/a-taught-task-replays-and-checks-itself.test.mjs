@@ -21,6 +21,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { tabs } from '../lib/hosted-browser.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -57,8 +58,8 @@ function fakeService() {
     elements: [{ id: 'won', label: 'Mark as won', x: 400, y: 220 }, { testid: 'note', label: 'Note', x: 300, y: 500 }, { name: 'pw', label: 'Password', x: 300, y: 600 }],
     text: 'Deals · Acme renewal', under: null, afterClick: {} };
   const page = { u: 'about:blank',
-    async setViewport(){}, async setRequestInterception(){}, on(){}, async setCookie(){},
-    async goto(u){ s.gotos.push(u); this.u = u; }, async url(){ return this.u; },
+    async setViewport(){}, async setRequestInterception(){}, on(what, f){ if (what === 'dialog') s.box = f; }, async setCookie(){},
+    async goto(u){ s.gotos.push(u); this.u = u; }, url(){ return this.u; },
     async evaluate(x){
       if (typeof x !== 'string') return null;
       if (/elementFromPoint|document\.activeElement/.test(x)) return s.under;
@@ -75,7 +76,7 @@ function fakeService() {
     mouse: { async click(x, y){ s.clicks.push([x, y]); const after = s.afterClick[x + ',' + y]; if (after) after(); } },
     keyboard: { async type(t){ s.typed.push(t); }, async press(k){ s.keys.push(k); } },
     async screenshot(){ return Buffer.from('jpeg').toString('base64'); } };
-  const browser = { sessionId(){ return 'sess-1'; }, async newPage(){ return page; }, async pages(){ return [page]; },
+  const browser = { ...tabs(page), sessionId(){ return 'sess-1'; }, async newPage(){ return page; },
     async close(){ s.closed++; }, async disconnect(){ s.disconnects++; } };
   S = s;
   return { async launch(){ s.launches++; return browser; }, async connect(){ return browser; } };
@@ -174,6 +175,24 @@ section('A secret step without its value stops and asks');
   const r = await req('/v1/browser/replay', { url: URL0, steps: STEPS });
   ok(r.d.ok === false && r.d.failedAt === 3 && r.d.need === 'secret', 'it stops at the secret step and says it needs the value', r.d);
   ok(S.keys.length === 0, 'and does not press Enter on a form it did not fill', S.keys);
+}
+
+section('A press that fails types nothing');
+{
+  /* What had the cursor before would get it: a note, or somebody's password, in the wrong place. */
+  env.BROWSER = fakeService();
+  S.afterClick['300,500'] = () => { throw new Error('the page went away'); };
+  await req('/v1/browser/replay', { url: URL0, steps: [STEPS[1]] });
+  ok(S.clicks.length === 1 && S.typed.length === 0, 'what was to go into that field goes nowhere', [S.clicks, S.typed]);
+}
+
+section('A step the page asks about is answered No, and that is said under that step');
+{
+  env.BROWSER = fakeService();
+  S.afterClick['400,220'] = () => { S.text = 'Deal won'; S.box({ type: () => 'confirm', message: () => 'Tell the customer?', accept: async () => { S.saidYes = true; }, dismiss: async () => {} }); };
+  const r = await req('/v1/browser/replay', { url: URL0, steps: STEPS.slice(0, 3) });
+  ok(r.d.ok === true && !S.saidYes && r.d.results[0].asked === 'Tell the customer?', 'the question is with the step that raised it', r.d.results);
+  ok(!('asked' in r.d.results[1]) && !('asked' in r.d.results[2]), 'and with no other', r.d.results);
 }
 
 console.log = origLog;
