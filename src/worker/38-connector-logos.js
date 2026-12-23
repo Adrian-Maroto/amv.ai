@@ -393,37 +393,13 @@ async function shareRevoke(request, env){
   else if(rec) audit(env, 'share_revoke_refused', { by: user.email, id, why: 'not_owner' });
   return json({ ok:true, at: Date.now(), settles: 60 });
 }
-/* ONE PAGE FOR "THIS IS NOT HERE" (Build 24 audit A52, A53). The game and
-   share pages had no viewport line, so a phone drew them at desktop width,
-   and a missing site answered two words. Now one small page: readable on a
-   phone, in either theme, with a way back to AMV on its own address. It
-   names nothing private - not the title, not the owner - and stays a 404. */
-function _gonePage(env, heading, line, status, go){
-  let home = '';
-  try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) { /* no app address set: the page shows no link rather than a wrong one */ }
-  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">' +
-    '<title>' + _shareEsc(heading) + ' - AMV.AI</title><style>:root{color-scheme:light dark}' +
-    'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}p{color:#55555e}}' +
-    'main{max-width:520px;padding:32px 24px;text-align:center}h1{font-size:22px;line-height:1.3;margin:0 0 10px}p{color:#9a9aa3;margin:0 0 24px}' +
-    'a{display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-weight:600}' +
-    'a:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}</style></head><body><main>' +
-    '<h1>' + _shareEsc(heading) + '</h1><p>' + _shareEsc(line) + '</p>' +
-    /* `go` points the one button somewhere more useful than home, on AMV's own
-       address only (a path, never a host): the expired reset page sends it
-       straight to "Forgot password" (Build 26 audit A198). */
-    (home ? '<a href="' + _shareEsc(home + (go && /^\?[a-z=0-9&]+$/.test(go.path || '') ? go.path : '')) + '">' + _shareEsc((go && go.label) || 'Go to AMV') + '</a>' : '') + '</main></body></html>',
-    { status: status || 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
-}
-
 /* A SHARED ANSWER READS AS IT DID IN CHAT (Build 24 audit A51): the public
    copy showed #, ** and list dashes as typed. The same safe subset chat
    draws - headings, lists, bold and italic, code, tables, quotes, and links
    to http(s) addresses only - built from escaped text, so nothing written
    in a conversation becomes markup of its own. A chart becomes its numbers
    as a table; any other interactive piece says to open it in AMV. */
-function _shareMd(src){
+function _shareMd(src, reader){
   const esc = _shareEsc;
   const inline = (t) => {
     const codes = [];
@@ -445,8 +421,8 @@ function _shareMd(src){
       if (lang === 'chart') {
         let rows = null; try { const c = JSON.parse(body.join('\n')); if (Array.isArray(c.data)) rows = c.data.filter(x => x && typeof x === 'object').slice(0, 200); out.push(c.title ? '<p><strong>' + esc(c.title) + '</strong></p>' : ''); } catch (e) { /* a chart that is not JSON: the line below says to open it in AMV */ }
         out.push(rows && rows.length ? '<table><tbody>' + rows.map(r => '<tr><td>' + esc(r.label != null ? r.label : r.x) + '</td><td>' + esc(r.value != null ? r.value : r.y) + '</td></tr>').join('') + '</tbody></table>'
-          : '<p class="pc">A chart - open this answer in AMV to see it.</p>');
-      } else if (/^(stats|compare|steps|cards|calc|choices|form|quiz|map|graph|flow|mindmap|timeline|gantt|sequence|piece)$/.test(lang)) out.push('<p class="pc">An interactive part of this answer - open it in AMV to use it.</p>');
+          : '<p class="pc">' + esc(_vw(reader, 's.chart')) + '</p>');
+      } else if (/^(stats|compare|steps|cards|calc|choices|form|quiz|map|graph|flow|mindmap|timeline|gantt|sequence|piece)$/.test(lang)) out.push('<p class="pc">' + esc(_vw(reader, 's.piece')) + '</p>');
       else out.push('<pre><code>' + esc(body.join('\n')) + '</code></pre>');
       continue;
     }
@@ -470,15 +446,22 @@ function _shareMd(src){
   return out.join('');
 }
 
-/* The public page. No auth, no JavaScript, everything escaped. */
+/* The public page. No auth, no JavaScript, everything escaped. Its words are in 36a. */
+const SHARE_CSS = '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}.brand{font-weight:500}' +
+  '.m{margin:0 0 14px;padding:13px 16px;border:1px solid var(--bdl);border-radius:12px;background:var(--s1)}.m.u{background:none;border-style:dashed}.who{font-size:13px;color:var(--mu);margin-bottom:6px}' +
+  '.t{white-space:pre-wrap;overflow-wrap:anywhere}.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
+  '.md h2,.md h3,.md h4{line-height:1.35;font-weight:500;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:16px}.md ul,.md ol{padding-inline-start:22px}.md li{margin:3px 0}.md strong{font-weight:600}' +
+  '.md code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}.md pre{direction:ltr;text-align:start;overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
+  '.md blockquote{border-inline-start:3px solid var(--bdl);padding-inline-start:12px;margin-inline:0}.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid var(--bdl);padding:6px 10px;text-align:start}.md th{font-weight:500}.md .pc{color:var(--mu)}' +
+  '.foot{margin-top:34px;padding-top:20px;border-top:1px solid var(--bdl);font-size:14px;color:var(--mu)}.rep{margin-top:14px}.rep summary{cursor:pointer;color:var(--link);min-height:44px;display:flex;align-items:center}' +
+  '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bdl);background:var(--s1);color:inherit;min-height:44px;width:100%}.rep .go{justify-self:start}';
 async function sharePage(request, env, id){
-  const notFound = (msg) => _gonePage(env, msg, 'This link may have been revoked by its owner, or it may be mistyped.');
-
-  if(!SHARE_ID_RE.test(String(id||''))) return notFound('That link is not valid');
+  const lang = _emailLang(request), w = (k) => _shareEsc(_vw(lang, 's.' + k));
+  if(!SHARE_ID_RE.test(String(id||''))) return _gonePage(env, request, 'link.bad', 'share.gone.p');
   const rec = await DB.get(env, 'share', id);
-  if(!rec) return notFound('This conversation is no longer shared');
+  if(!rec) return _gonePage(env, request, 'share.gone');
   /* Hidden after reports (55-listing-reports.js), until the operator decides. */
-  if(rec.hidden) return notFound('This conversation is being reviewed after reports');
+  if(rec.hidden) return _gonePage(env, request, 'share.review');
   /* Anything created before this choice existed was created under a promise of
      "not indexed". It keeps that promise: only an explicit true opts in. */
   const listed = rec.listed === true;
@@ -496,95 +479,42 @@ async function sharePage(request, env, id){
   // Only offered when an address is actually configured - a Report link that
   // goes nowhere is worse than none.
   const reportTo = String(env.SUPPORT_EMAIL || '').trim();
-  const title = _shareEsc(rec.title || 'Shared conversation');
+  const title = rec.title || _vw(lang, 's.title');
   // The preview description is the opening question, which is what makes a
   // shared link worth clicking.
   const first = (rec.msgs.find(m => m.r === 'u') || rec.msgs[0] || {}).c || '';
   const desc = _shareEsc(String(first).replace(/\s+/g, ' ').slice(0, 180));
   const turns = rec.msgs.map(m =>
     '<div class="m ' + (m.r === 'u' ? 'u' : 'a') + '">' +
-      '<div class="who">' + (m.r === 'u' ? 'Asked' : 'AMV') + '</div>' +
-      (m.r === 'u' ? '<div class="t"' + _rtlAttr(m.c) + '>' + _shareEsc(m.c) + '</div>' : '<div class="t md"' + _rtlAttr(m.c) + '>' + _shareMd(m.c) + '</div>') + '</div>').join('');
+      '<div class="who">' + (m.r === 'u' ? w('asked') : 'AMV') + '</div>' +
+      (m.r === 'u' ? '<div class="t"' + _rtlAttr(m.c) + '>' + _shareEsc(m.c) + '</div>' : '<div class="t md"' + _rtlAttr(m.c) + '>' + _shareMd(m.c, lang) + '</div>') + '</div>').join('');
 
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>' + title + ' - AMV.AI</title>' +
-    '<meta name="description" content="' + desc + '">' +
-    (listed ? '' : '<meta name="robots" content="noindex,nofollow">') +
-    // The tags that make a pasted link render as a card instead of a bare URL.
-    '<meta property="og:type" content="article">' +
-    '<meta property="og:site_name" content="AMV.AI">' +
-    '<meta property="og:title" content="' + title + '">' +
-    '<meta property="og:description" content="' + desc + '">' +
-    '<meta property="og:url" content="' + _shareEsc(_publicOrigin(request) + '/c/' + id) + '">' +
-    '<meta name="twitter:card" content="summary_large_image">' +
-    '<meta name="twitter:title" content="' + title + '">' +
-    '<meta name="twitter:description" content="' + desc + '">' +
-    '<style>' +
-    ':root{color-scheme:light dark}' +
-    'body{font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}body .foot{color:#5c5c66;border-top-color:#e2e2e7}body .foot a,body .rep summary{color:#2f5fd0}body .m{border-color:#d9d9df}body .m.a{border-color:#e6e6ea}}'   /* after the base rules in strength, so light mode wins (AMV21-137) */ +
-    '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}' +
-    '.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}' +
-    '.brand{font-weight:700;letter-spacing:-.02em}' +
-    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-size:14px;font-weight:500}.cta:hover,.rep button:hover{background:#2a55bb}.cta:focus-visible,.rep button:focus-visible,.foot a:focus-visible,.rep summary:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}' +
-    'h1{font-size:23px;line-height:1.3;margin:0 0 22px}' +
-    '.m{margin:0 0 14px;padding:13px 16px;border:1px solid #26262b;border-radius:12px;background:#141418}' +
-    '.m.u{background:none;border-style:dashed}' +
-    '.who{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a92;margin-bottom:6px}' +
-    '.t{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}' +
-    '.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
-    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-inline-start:22px}.md li{margin:3px 0}' +
-    '.md a{color:#5784da}.md code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}' +
-    '.md pre{direction:ltr;text-align:left;overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
-    '.md blockquote{border-inline-start:3px solid rgba(127,127,140,.4);padding-inline-start:12px;color:inherit;opacity:.85}' +
-    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:start}.md .pc{font-style:italic;opacity:.8}' +
-    '.foot{margin-top:34px;padding-top:20px;border-top:1px solid #26262b;font-size:13.5px;color:#8a8a92}' +
-    '.foot a{color:#5784da}' +
-    '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
-    '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3a40;background:transparent;color:inherit;min-height:44px}' +
-    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#2f5fd0;color:#fff;font:inherit;cursor:pointer}' +
-    '</style></head><body><div class="wrap">' +
-    '<div class="top"><span class="brand">AMV.AI</span>' +
-    '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
-    '<h1' + _rtlAttr(rec.title || first) + '>' + title + '</h1>' + turns +
-    /* Two things this footer has to do. Sell AMV - and be straight about what
-       the page is. The transcript was uploaded by whoever made the link; AMV
-       cannot verify that it is unedited, so the page must not present it as
-       AMV vouching for the content, and there must be a way to report it. That
-       reporting route is what makes a takedown possible at all. */
-    '<div class="foot">Shared by an AMV user. AMV.AI hosts this page but does not verify or endorse its contents. ' +
-    '<a href="' + _shareEsc(base) + '">Try AMV free</a>' +
-    (reportTo ? ' &middot; <a href="mailto:' + _shareEsc(reportTo) +
-      '?subject=' + encodeURIComponent('Report shared page ' + id) + '">Email AMV</a>' : '') +
-    /* A report needs neither an account nor a script: a plain form that posts
-       to /c/<id>/report (shareReport). */
-    '<details class="rep"><summary>Report this page</summary>' +
-      '<form method="post" action="/c/' + _shareEsc(id) + '/report">' +
-        '<label for="rr">What is wrong with it?</label>' +
-        '<select id="rr" name="reason" required><option value="">Choose one</option>' +
-          '<option value="illegal">Illegal content</option><option value="sexual">Sexual content</option>' +
-          '<option value="harassment">Harassment or hate</option><option value="private">Someone\u2019s private information</option>' +
-          '<option value="scam">A scam or fraud</option><option value="other">Something else</option></select>' +
-        '<label for="rn">Anything else AMV should know (optional)</label>' +
-        '<textarea id="rn" name="note" maxlength="1000" rows="3"></textarea>' +
-        '<button type="submit">Send report</button>' +
-      '</form></details>' +
-    '</div>' +
-    '</div></body></html>';
-
-  return new Response(html, { status: 200, headers: {
-    'Content-Type': 'text/html; charset=utf-8',
+  return _visitorPage(lang, { title, listed, form: true, css: SHARE_CSS,
     /* Short, and revalidated. A shared page is revoked from the privacy screen
        the moment someone changes their mind, and a five-minute public cache
        meant the link kept working after the app had told them it was dead.
        Sixty seconds still absorbs the burst a link gets when it is posted. */
-    'Cache-Control': 'public, max-age=60, must-revalidate',
-    ...(listed ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }),
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
-    // No scripts at all: this page renders text AMV produced, to strangers.
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  }});
+    cache: 'public, max-age=60, must-revalidate',
+    // The tags that make a pasted link render as a card instead of a bare URL.
+    head: '<meta name="description" content="' + desc + '"><meta property="og:type" content="article"><meta property="og:site_name" content="AMV.AI">' +
+      '<meta property="og:title" content="' + _shareEsc(title) + '"><meta property="og:description" content="' + desc + '">' +
+      '<meta property="og:url" content="' + _shareEsc(_publicOrigin(request) + '/c/' + id) + '"><meta name="twitter:card" content="summary_large_image">' +
+      '<meta name="twitter:title" content="' + _shareEsc(title) + '"><meta name="twitter:description" content="' + desc + '">',
+    body: '<main class="wrap"><div class="top"><span class="brand">AMV</span><a class="go" href="' + _shareEsc(base) + '">' + w('try') + '</a></div>' +
+      '<h1' + _rtlAttr(rec.title || first) + '>' + _shareEsc(title) + '</h1>' + turns +
+      /* Two things this footer has to do. Sell AMV - and be straight about what
+         the page is. The transcript was uploaded by whoever made the link; AMV
+         cannot verify that it is unedited, so the page must not present it as
+         AMV vouching for the content, and there must be a way to report it. That
+         reporting route is what makes a takedown possible at all. */
+      '<div class="foot">' + w('foot') + (reportTo ? ' <a href="mailto:' + _shareEsc(reportTo) + '?subject=' + encodeURIComponent('Report shared page ' + id) + '">' + w('email') + '</a>' : '') +
+      /* A report needs neither an account nor a script: a plain form that posts to
+         <id>/report (shareReport) - beside this page, wherever it is served. It
+         named /c/..., which on AMV's own address is not the server, and the page's
+         policy forbade sending any form at all: no report ever arrived (Dec 23). */
+      '<details class="rep"><summary>' + w('report') + '</summary><form method="post" action="' + _shareEsc(id) + '/report">' +
+        '<label for="rr">' + w('wrong') + '</label><select id="rr" name="reason" required><option value="">' + w('choose') + '</option>' +
+        [...SHARE_REPORT_REASONS].map(r => '<option value="' + r + '">' + w(r) + '</option>').join('') + '</select>' +
+        '<label for="rn">' + w('more') + '</label><textarea id="rn" name="note" maxlength="1000" rows="3" dir="auto"></textarea><button class="go">' + w('send') + '</button></form></details></div></main>' });
 }
 

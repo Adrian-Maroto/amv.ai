@@ -4599,6 +4599,25 @@
    "ko": "84be1daf798e",
    "ta": "720af78d6a68"
   },
+  "That code has already been used. If you just changed your password, sign in with the new one.": {
+   "es": "73624f23e225",
+   "zh": "876b8fa88223",
+   "hi": "542aad3177d0",
+   "ar": "19912a2a2a95",
+   "pt": "d098da348f61",
+   "fr": "bc490d6d113d",
+   "de": "35713b701182",
+   "ja": "40fd8287aab2",
+   "ru": "de0e4e012ddc",
+   "id": "0cbc58e3b51e",
+   "bn": "39e83ef99268",
+   "ur": "df17209d4794",
+   "tr": "2b159796bd6e",
+   "vi": "e056ecc5de9c",
+   "it": "019e8e21910e",
+   "ko": "6cceb58d0678",
+   "ta": "36ef43c900f4"
+  },
   "That email and password do not match an account.": {
    "es": "274fcbf03344",
    "zh": "96ad01aac825",

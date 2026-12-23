@@ -48,6 +48,7 @@ section('A shared link is a real page a preview crawler can read');
   const page = await W.sharePage(new Request(d.url), env, d.id);
   const html = await page.text();
   ok(page.status === 200, 'the page loads with no login', page.status);
+  ok(/\bAccept-Language\b/.test(page.headers.get('Vary') || ''), 'and a cache keeps one copy for each language, not the first reader’s for everybody', page.headers.get('Vary'));
   ok(html.includes('<meta property="og:title" content="How to price a SaaS">'),
      'carrying a real title, so a pasted link renders as a card');
   ok(/og:description" content="How should I price my SaaS product\?"/.test(html),
@@ -67,8 +68,8 @@ section('A stranger who signs up from a shared answer is credited to whoever sha
   ok(/^[0-9A-Z]{6,12}$/.test(code || '') && env._kv.get('refcode:' + code) === 'sharer@x.com', 'sharing gives the sharer a referral code if they had none', code);
   const writesBefore = env._kv.size;
   const html = await (await W.sharePage(new Request(d.url), env, d.id)).text();
-  ok(html.includes('href="https://amv.test/?ref=' + code + '&amp;from=share"'), 'both invitations on the page carry it', (html.match(/href="https:\/\/amv\.test[^"]*"/g) || []));
-  ok((html.match(/\?ref=/g) || []).length === 2, 'the call to action and the footer link both');
+  ok(html.includes('href="https://amv.test/?ref=' + code + '&amp;from=share"'), 'the invitation on the page carries it', (html.match(/href="https:\/\/amv\.test[^"]*"/g) || []));
+  ok((html.match(/\?ref=/g) || []).length === (html.match(/href="https:\/\/amv\.test/g) || []).length, 'and so does every link to AMV there is', html.match(/href="https:\/\/amv\.test[^"]*"/g));
   ok(env._kv.size === writesBefore, 'and opening the page wrote nothing');
   env._kv.delete('refmine:sharer@x.com');
   const plain = await (await W.sharePage(new Request(d.url), env, d.id)).text();

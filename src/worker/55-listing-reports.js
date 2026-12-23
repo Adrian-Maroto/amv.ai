@@ -537,19 +537,13 @@ async function marketThreads(request, env) {
    what the browser shows next. */
 const SHARE_REPORT_REASONS = new Set(['illegal', 'sexual', 'harassment', 'private', 'scam', 'other']);
 const SHARE_REPORT_HIDE = 3;
-function _shareReportPage(status, heading, line) {
-  return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<meta name="robots" content="noindex,nofollow"><title>' + _shareEsc(heading) + ' - AMV.AI</title>'
-    + '<div style="font:15px/1.6 system-ui;padding:60px 24px;max-width:600px;margin:auto;text-align:center">'
-    + '<h1 style="font-size:20px">' + _shareEsc(heading) + '</h1><p style="color:#666">' + _shareEsc(line) + '</p></div>',
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } });
-}
 async function shareReport(request, env, id) {
-  if (!SHARE_ID_RE.test(String(id || ''))) return _shareReportPage(404, 'That link is not valid', 'There is nothing at this address to report.');
+  const said = (status, key, line) => _gonePage(env, request, key, line, { status });
+  if (!SHARE_ID_RE.test(String(id || ''))) return said(404, 'link.bad', 'r.nothing.p');
   const ip = request.headers.get('CF-Connecting-IP') || 'anon';
   const lim = await limitAction(env, 'sharereport:' + ip, 5, 30);
-  if (!lim.ok && lim.unavailable) return _shareReportPage(503, 'The report could not be sent', 'AMV could not take reports just now. Please try again in a few minutes.');
-  if (!lim.ok) return _shareReportPage(429, 'Too many reports from here', 'Please wait a little before sending another.');
+  if (!lim.ok && lim.unavailable) return said(503, 'r.fail');
+  if (!lim.ok) return said(429, 'r.many');
   let form = {};
   const type = String(request.headers.get('Content-Type') || '');
   try {
@@ -558,9 +552,9 @@ async function shareReport(request, env, id) {
   } catch (e) { form = {}; }
   const reason = String(form.reason || '');
   const note = String(form.note || '').slice(0, 1000);
-  if (!SHARE_REPORT_REASONS.has(reason)) return _shareReportPage(400, 'Choose a reason', 'Go back and choose what is wrong with the page, then send it again.');
+  if (!SHARE_REPORT_REASONS.has(reason)) return said(400, 'r.reason');
   const share = await DB.get(env, 'share', id);
-  if (!share) return _shareReportPage(404, 'This conversation is no longer shared', 'It has already been taken down.');
+  if (!share) return said(404, 'share.gone', 'r.down.p');
   const by = await _errHash('sharerep:' + ip);
   let rec;
   try {
@@ -578,7 +572,7 @@ async function shareReport(request, env, id) {
       return r;
     }, { shareId: id, reports: [], status: 'open' });
   } catch (e) {
-    if (_isBusy(e)) return _shareReportPage(503, 'The report could not be sent', 'Others are reporting this page at the same moment. Please try again in a few seconds.');
+    if (_isBusy(e)) return said(503, 'r.fail');
     throw e;
   }
   audit(env, 'share_reported', { shareId: id, reason, count: rec.count });
@@ -592,8 +586,7 @@ async function shareReport(request, env, id) {
   }
   try { await notify(env, `Shared page reported (${rec.count}x): /c/${id} "${rec.title}" - reason: ${reason}.` + (hidden ? ' Hidden automatically pending review.' : '')); }
   catch (e) { /* the report is stored and audited; the alert is a courtesy on top */ }
-  return _shareReportPage(200, 'Thank you - your report was sent',
-    hidden ? 'Enough people have reported this page that it is now hidden while AMV reviews it.' : 'AMV will review this page.');
+  return said(200, 'r.ok', hidden ? 'r.hidden.p' : 'r.ok.p');
 }
 
 /* POST /v1/admin/share-review {id, action: 'restore' | 'remove'} - the

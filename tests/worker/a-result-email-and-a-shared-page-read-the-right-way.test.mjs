@@ -62,8 +62,10 @@ section('The page a shared game opens on');
   const w = await world('host@test.com');
   const s = await w.post('/v1/game/create', { title: 'ليلة الألعاب', prompts: [{ text: 'ما هو فيلمك المفضل؟' }, { text: 'Which day suits you?', options: ['Friday', 'Saturday'] }] });
   const r = await W.default.fetch(new Request('https://api.amv.test/g/' + s.d.id), w.env, { waitUntil() {}, passThroughOnException() {} }), h = await r.text();
-  ok(/<h1 dir="rtl">/.test(h) && /<div class="q" data-q="q0" dir="rtl">/.test(h) && /<div class="q" data-q="q1">/.test(h), 'its name and each question read their own way', h.match(/<(?:h1|div class="q")[^>]*>/g));
-  ok((h.match(/<input[^>]*>/g) || []).every(x => / dir="auto"/.test(x)) && /class="qt" dir="auto"/.test(h), 'so does an answer, as it is typed and when all are shown', h.match(/<input[^>]*>/g));
+  const q = (n) => (h.match(new RegExp('<div class="q"[^>]*data-q="' + n + '"[^>]*>')) || [''])[0];
+  ok(/<h1 dir="rtl">/.test(h) && / dir="rtl"/.test(q('q0')) && q('q1') && !/ dir=/.test(q('q1')), 'its name and each question read their own way', h.match(/<(?:h1|div class="q")[^>]*>/g));
+  const typed = h.match(/<input[^>]*>/g) || [];
+  ok(typed.length === 2 && typed.every(x => / dir="auto"/.test(x)) && /<button[^>]*class="opt"[^>]* dir="auto"/.test(h) && /e\.dir='auto';e\.textContent=s/.test(h), 'so does an answer, as it is typed, as it is chosen and when all are shown', typed);
 }
 
 if (report('a-result-email-and-a-shared-page-read-the-right-way') > 0) process.exitCode = 1;

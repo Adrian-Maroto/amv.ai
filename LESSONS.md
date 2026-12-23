@@ -17661,3 +17661,23 @@ never again: after a reload nothing asked the server, so Connections listed neit
 mail asked for a mailbox it already had. The suites connected and looked, in one visit.
 **Rule:** a suite about something that is kept looks again after a reload. "Not connected" is said only when
 somebody asked and was told so.
+
+## 784 (Dec 23) - a page the server draws is opened by a browser, at the address people get
+
+A shared game asked the server at `/v1/game/...`. On a host of its own that is where the server is; on
+AMV's own address it is under `/api`, so on the real site every Join went to a page that does not exist
+and everybody was told they could not join. The report form on a shared chat posted to the same kind of
+path, and the page's own policy forbade sending any form at all: no report ever arrived. Both had suites,
+and all of them called the server's functions directly, where the paths were right and no policy applies.
+**Rule:** a page the server draws finds the server from its own address, never from a path written in it.
+And its suite opens it in a browser at `/api` (`bootLive({ sameSite: true })`), presses what is on it, and
+reads the console: a policy that refuses something says so nowhere else.
+
+## 785 (Dec 23) - a guess is not drawn while the answer is on its way
+
+Crew showed the jobs of the country the browser seemed to be in - the United States for most of the world,
+whose browsers say en-US - then nothing, then the country the server had known for half a second. A suite
+that read the list between two of those draws failed once, on GitHub, and that failure was the only sign of
+what everybody saw.
+**Rule:** when the real answer is being asked for, wait for it, with an end to the waiting (a second and a
+half), and draw once. A suite that fails now and then is read for what it caught before it is made patient.

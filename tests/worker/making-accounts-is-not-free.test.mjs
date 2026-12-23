@@ -168,8 +168,8 @@ section('Every auth route now has a ceiling');
     const nexts = [src.indexOf('\nasync function ', open), src.indexOf('\nfunction ', open)].filter(i => i > 0);
     return src.slice(open, Math.min(...nexts));
   };
-  const BOUNDED = /guardAction\(|limitAction\(|op:\s*'rateCheck'|_noteAuthFail/;
-  const routes = ['authSignup', 'authLogin', 'authReset', 'authResetConfirm'];
+  const BOUNDED = /guardAction\(|limitAction\(|op:\s*'(rateCheck|reserve)'|_noteAuthFail/;
+  const routes = ['authSignup', 'authLogin', 'authResetCode', 'authResetConfirm'];
   /* Sign-up's ceiling lives in _signupGate (Nov 29: shared by the password
      and passkey sign-ups, and raised only when the verification is on), so
      the route is bounded when it calls the gate AND the gate holds a limit. */

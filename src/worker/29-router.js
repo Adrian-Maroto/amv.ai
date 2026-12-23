@@ -763,10 +763,9 @@ async function _route(request, env, ctx) {
     return remoteBack(request, env, path.slice('/v1/remote/back/'.length));
   }
 
-  // The password-reset page must be public too - the whole point is that the
-  // user cannot log in. This is what the reset email links to.
+  /* Where a link from an old reset email lands: the way to a code instead. */
   if (request.method === 'GET' && path === '/reset') {
-    return await resetPage(request, env);
+    return _gonePage(env, request, 'reset.gone', '', { status: 410, path: '?forgot=1', label: 'reset.go' });
   }
 
   if (request.method === 'OPTIONS') {
@@ -877,7 +876,6 @@ async function _route(request, env, ctx) {
        still on the default sender - and nothing about any account. A GET so the
        owner can open it in a browser to check their email setup; as POST-only
        a browser visit answered "error", which reads like a broken key. */
-    '/auth/reset/status',       // can email reach people (no account data)
     '/v1/public-config',        // which features this deployment has
     '/v1/entitlement',          // what plan this account is on
     '/v1/market/list',          // the public marketplace
@@ -973,6 +971,9 @@ async function _route(request, env, ctx) {
        is refused with the list, because a 405 that does not say what IS allowed
        sends people guessing. */
     if (!(request.method === 'HEAD' && GET_SAFE.has(path))) {
+      /* Typed into a browser it is a page that is not there, and gets one - the
+         friendly page under `default` was never reached by a GET (Dec 23). */
+      if (request.method === 'GET' && /text\/html/.test(request.headers.get('Accept') || '')) return _gonePage(env, request, 'page.gone');
       const allow = GET_SAFE.has(path) ? 'GET, HEAD, POST, OPTIONS' : 'POST, OPTIONS';
       return json({ error: 'That endpoint does not accept ' + request.method + ' requests.',
                     code: 'method_not_allowed', allow }, 405, { 'Allow': allow });
@@ -1011,9 +1012,7 @@ async function _route(request, env, ctx) {
     case '/auth/refresh':    return authRefresh(request, env);
     case '/auth/logout':     return authLogout(request, env);
     case '/auth/delete':     return authDeleteAccount(request, env);
-    case '/auth/reset':      return authReset(request, env);
     case '/auth/reset/confirm': return authResetConfirm(request, env);
-    case '/auth/reset/status':  return authResetStatus(request, env);
     case '/auth/reset/code':    return authResetCode(request, env);
     case '/auth/reset/verify':  return authResetVerify(request, env);
     case '/auth/admin-reset':   return authAdminReset(request, env);
@@ -1321,15 +1320,6 @@ async function _route(request, env, ctx) {
     case '/v1/widget/chat':     return widgetChat(request, env, ctx);   // public: end-visitor chat (site-key gated)
     case '/widget.js':          return widgetLoader(request, env);      // public: the <script> embed loader
     default: {
-      // A browser hitting an unknown URL should get a friendly HTML page;
-      // an API client gets JSON. We tell them apart by the Accept header.
-      const accept = request.headers.get('Accept') || '';
-      if (accept.includes('text/html')) {
-        return new Response(
-          `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 - Not found</title><style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#e6e6e6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.b{text-align:center;padding:24px}.c{font-size:72px;font-weight:800;color:#4c7dff;line-height:1}.t{font-size:22px;margin:12px 0 6px}.s{color:#9aa4b2;margin-bottom:20px}a{display:inline-block;padding:10px 20px;background:#4c7dff;color:#fff;text-decoration:none;border-radius:9px;font-weight:600}</style></head><body><div class="b"><div class="c">404</div><div class="t">Page not found</div><div class="s">This page doesn't exist or may have moved.</div><a href="/">Go home</a></div></body></html>`,
-          { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-        );
-      }
       return json({ error: 'not found' }, 404);
     }
   }

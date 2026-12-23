@@ -77,7 +77,7 @@ section('Build 26 A212: a revoke is read back before it is reported, and says ho
 section('A52: an invalid or finished game');
 for (const id of ['bad!', 'g' + 'a'.repeat(15)]) {
   const res = await W.gamePage(new Request('https://w/g/' + id), env, id), t = await res.text();
-  ok(res.status === 404 && /name="viewport"/.test(t) && /Go to AMV/.test(t) && /This game may have finished/.test(t), id + ': a 404 page that fits a phone, says why and leads back', res.status);
+  ok(res.status === 404 && /name="viewport"/.test(t) && /Go to AMV/.test(t) && /It may have finished/.test(t), id + ': a 404 page that fits a phone, says why and leads back', res.status);
 }
 
 section('A53: a missing site, and a real one left as its author made it');

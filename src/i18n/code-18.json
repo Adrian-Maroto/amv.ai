@@ -73433,5 +73433,24 @@
   "it": "Disconnessione completata: {0} elementi cancellati da questo dispositivo.",
   "ko": "로그아웃했으며 이 기기에서 항목 {0}개를 지웠습니다.",
   "ta": "வெளியேறிவிட்டீர்கள், இந்தச் சாதனத்திலிருந்து {0} உருப்படிகள் அழிக்கப்பட்டன."
+ },
+ "That code has already been used. If you just changed your password, sign in with the new one.": {
+  "es": "Ese código ya se usó. Si acabas de cambiar tu contraseña, inicia sesión con la nueva.",
+  "zh": "该验证码已被使用。如果你刚刚更改了密码，请使用新密码登录。",
+  "hi": "यह कोड पहले ही इस्तेमाल हो चुका है। अगर आपने अभी-अभी पासवर्ड बदला है, तो नए पासवर्ड से साइन इन करें।",
+  "ar": "سبق استخدام هذا الرمز. إذا غيّرت كلمة مرورك للتو، فسجّل الدخول بكلمة المرور الجديدة.",
+  "pt": "Esse código já foi usado. Se você acabou de trocar a senha, entre com a nova.",
+  "fr": "Ce code a déjà été utilisé. Si vous venez de changer votre mot de passe, connectez-vous avec le nouveau.",
+  "de": "Dieser Code wurde bereits verwendet. Wenn Sie Ihr Passwort gerade geändert haben, melden Sie sich mit dem neuen an.",
+  "ja": "そのコードはすでに使用されています。パスワードを変更したばかりの場合は、新しいパスワードでサインインしてください。",
+  "ru": "Этот код уже использован. Если вы только что сменили пароль, войдите с новым.",
+  "id": "Kode itu sudah digunakan. Jika Anda baru saja mengganti kata sandi, masuklah dengan yang baru.",
+  "bn": "ওই কোডটি আগেই ব্যবহার করা হয়েছে। আপনি যদি এইমাত্র পাসওয়ার্ড বদলে থাকেন, তাহলে নতুনটি দিয়ে সাইন ইন করুন।",
+  "ur": "یہ کوڈ پہلے ہی استعمال ہو چکا ہے۔ اگر آپ نے ابھی اپنا پاس ورڈ بدلا ہے تو نئے پاس ورڈ سے سائن ان کریں۔",
+  "tr": "Bu kod zaten kullanıldı. Şifrenizi az önce değiştirdiyseniz yenisiyle giriş yapın.",
+  "vi": "Mã đó đã được sử dụng. Nếu bạn vừa đổi mật khẩu, hãy đăng nhập bằng mật khẩu mới.",
+  "it": "Quel codice è già stato usato. Se hai appena cambiato la password, accedi con quella nuova.",
+  "ko": "그 코드는 이미 사용되었습니다. 방금 비밀번호를 변경했다면 새 비밀번호로 로그인하세요.",
+  "ta": "அந்தக் குறியீடு ஏற்கனவே பயன்படுத்தப்பட்டது. நீங்கள் இப்போதுதான் கடவுச்சொல்லை மாற்றியிருந்தால், புதியதைக் கொண்டு உள்நுழையுங்கள்."
  }
 }

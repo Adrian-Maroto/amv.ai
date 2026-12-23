@@ -51,7 +51,10 @@ const send = async (ip, fields) => {
 section('The page carries a report form that needs no account');
 {
   const p = await page();
-  ok(p.status === 200 && /<form method="post" action="\/c\/abcdefghij0123456789xy\/report">/.test(p.html), 'a plain form, posting to this page’s report address', p.status);
+  ok(p.status === 200 && /<form method="post" action="abcdefghij0123456789xy\/report">/.test(p.html), 'a plain form, posting to this page’s report address', p.status);
+  /* On the real AMV the server is under /api. Said from the page's own address, it is right at both. */
+  const to = (page) => new URL((p.html.match(/<form method="post" action="([^"]+)"/) || [])[1], page).href;
+  ok(to('https://api.amv.test/c/' + ID) === 'https://api.amv.test/c/' + ID + '/report' && to('https://amv.test/api/c/' + ID) === 'https://amv.test/api/c/' + ID + '/report', 'and right wherever the server stands', to('https://amv.test/api/c/' + ID));
   ok(/<select id="rr" name="reason" required>/.test(p.html) && /Report this page/.test(p.html), 'with the reasons to choose from', true);
 }
 
@@ -71,7 +74,7 @@ section('Three different reporters hide it until the operator decides');
 {
   await send('203.0.113.2', { reason: 'harassment' });
   const third = await send('203.0.113.3', { reason: 'illegal' });
-  ok(/now hidden/.test(third.html), 'the third is told the page is now hidden', third.html.slice(0, 200));
+  ok(/it is hidden while AMV looks at it/.test(third.html), 'the third is told the page is now hidden', third.html.slice(0, 200));
   const p = await page();
   ok(p.status === 404 && /being reviewed after reports/.test(p.html), 'and the page says it is under review', p.status);
   const adm = { 'X-Admin-Token': env.ADMIN_TOKEN, Authorization: 'Bearer ' + env.ADMIN_TOKEN, 'Content-Type': 'application/json' };

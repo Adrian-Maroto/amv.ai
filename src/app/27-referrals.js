@@ -34,8 +34,8 @@ function _refCapture(){
   }catch(e){ /* a malformed URL must never stop the app booting */ }
 }
 try{ _refCapture(); }catch(e){}
-/* ?forgot=1 is where the expired reset page sends somebody (Build 26 audit
-   A198): straight to "Forgot password", and out of the address bar. */
+/* ?forgot=1 is where the page behind an old reset link sends somebody (Build 26
+   audit A198): straight to "Forgot password", and out of the address bar. */
 try{
   const q = new URLSearchParams(location.search || '');
   if(q.get('forgot') === '1'){

@@ -12452,10 +12452,10 @@ function renderChatView() {
 function _homeLegalHTML(){
   if(S.user && S.user.email) return '';
   return '<p class="chome-legal">'+
-    '<button type="button" data-dact="openTerms">'+escH(T('Terms of Service'))+'</button>'+
-    '<button type="button" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button>'+
-    '<button type="button" data-dact="openUsage">'+escH(T('Usage Policy'))+'</button>'+
-    '<button type="button" data-dact="openAccessibility">'+escH(T('Accessibility'))+'</button>'+
+    '<a href="terms.html" data-dact="openTerms">'+escH(T('Terms of Service'))+'</a>'+
+    '<a href="privacy.html" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</a>'+
+    '<a href="usage-policy.html" data-dact="openUsage">'+escH(T('Usage Policy'))+'</a>'+
+    '<a href="accessibility.html" data-dact="openAccessibility">'+escH(T('Accessibility'))+'</a>'+
   '</p>';
 }
 
@@ -32407,6 +32407,9 @@ function setupApp(){
     const gs=e.target.closest('[data-gs]');
     if(gs) { e.stopPropagation(); goSettings(gs.dataset.gs); return; }
     const da=e.target.closest('[data-dact]');
+    /* A link with an address of its own opens here on a plain press; in a new tab or window it is
+       the browser's, as any link is. */
+    if(da && da.matches('a[href]')){ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return; e.preventDefault(); }
     if(da) { e.stopPropagation(); const fn=da.dataset.dact,arg=da.dataset.darg; if(fn==='askAmv')askAmv(); else if(fn==='toastInfo')toastInfo(arg); else if(window[fn])window[fn](arg); return; }
     const st=e.target.closest('[data-stab]');
     if(st) { e.stopPropagation(); setTab(st.dataset.stab); return; }
@@ -43791,8 +43794,8 @@ function _refCapture(){
   }catch(e){ /* a malformed URL must never stop the app booting */ }
 }
 try{ _refCapture(); }catch(e){}
-/* ?forgot=1 is where the expired reset page sends somebody (Build 26 audit
-   A198): straight to "Forgot password", and out of the address bar. */
+/* ?forgot=1 is where the page behind an old reset link sends somebody (Build 26
+   audit A198): straight to "Forgot password", and out of the address bar. */
 try{
   const q = new URLSearchParams(location.search || '');
   if(q.get('forgot') === '1'){
@@ -44174,8 +44177,7 @@ try{ window._renderActivityBlock = _renderActivityBlock; window._actSignOutEvery
    kept on this device (`amv_signout_pending`, for that address) and shown as
    a notice with a working Sign out everywhere until that succeeds - it
    survives navigation and reloads, because a toast is gone before somebody
-   securing their account has read it. The hosted reset page hands it over
-   with #signout-pending. */
+   securing their account has read it. */
 const _SOP_KEY = 'amv_signout_pending';
 function _signoutPendingSet(email){
   try{ localStorage.setItem(_SOP_KEY, JSON.stringify({ email: String(email||'').toLowerCase(), at: Date.now() })); }catch(e){}
@@ -44190,9 +44192,6 @@ function _signoutPendingFor(){
   if(!rec) return null;
   const me = (typeof S!=='undefined' && S && S.user && String(S.user.email||'').toLowerCase()) || '';
   if(!me) return null;
-  /* Handed over from the hosted page, the address is not known: it belongs
-     to whoever signs in next on this device. */
-  if(!rec.email){ rec.email = me; try{ localStorage.setItem(_SOP_KEY, JSON.stringify(rec)); }catch(e){} }
   return rec.email === me ? rec : null;
 }
 function _signoutPendingShow(){
@@ -44213,7 +44212,6 @@ function _signoutPendingShow(){
     _actSignOutEverywhere('amv-sop-say');
   });
 }
-try{ if(/^#signout-pending$/.test(location.hash||'')){ _signoutPendingSet(''); history.replaceState(null, '', location.pathname + location.search); } }catch(e){}
 try{ setTimeout(_signoutPendingShow, 0); }catch(e){}
 try{ window._signoutPendingSet = _signoutPendingSet; window._signoutPendingShow = _signoutPendingShow; }catch(e){}
 /* ============================================================
