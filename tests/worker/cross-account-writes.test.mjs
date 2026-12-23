@@ -83,7 +83,6 @@ const CLASSIFIED = {
   tasksCancel:       'a batch is keyed by its own id; the handler refuses unless rec.owner is the caller (not-theirs reads as not-found), and a job is under _autoKey(caller)',
   autoCreate:        'key is _autoKey(caller)',
   autoUpdate:        'key is _autoKey(caller)',
-  autoClearResults:  'key is _autoKey(caller)',
   autoPause:         'key is _autoKey(caller)',
   deploySite:        'a site is keyed by its slug, and the record carries the owner',
   familyRemove:      'requires the account to be in the caller\'s family, from either side',
