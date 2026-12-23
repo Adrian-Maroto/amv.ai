@@ -7,8 +7,7 @@
        "AMV isn't connected yet";
      · Enter in Studio's new-design box only added a line, where Chat and
        Coding send;
-     · searching Connections for a service that is not offered said only
-       "No connection matches", with no reason;
+     · Connections with nothing to offer was an empty page, with no reason;
      · lists that come from AMV's server said "check your connection" when
        there is no server at all. */
 import { bootApp } from '../lib/harness.mjs';
@@ -47,13 +46,15 @@ section('Enter starts a design in Studio, as it sends in Chat and Coding');
   ok(r.asked.length === 1 && r.asked[0] === 'A poster for a jazz night', 'Enter starts the design with what was typed', r.asked);
 }
 
-section('An empty search says why a service may be missing');
+section('A search that finds nothing says so, and offers the way back');
 {
   await page.evaluate(() => setTab('integrations'));
   await page.waitForSelector('#int-q', { timeout: 15000 });
   await page.fill('#int-q', 'gmail'); await page.waitForTimeout(500);
-  const t = await page.evaluate(() => (document.querySelector('.int-none') || {}).textContent || '');
-  ok(/No connection matches “gmail”\. AMV lists a service only after its sign-in has been tested on this deployment\./.test(t), 'it names the search and the reason', t);
+  const t = await page.evaluate(() => (document.querySelector('.cnl-none') || {}).textContent || '');
+  ok(/^Nothing called “gmail” can be connected yet\.Clear search$/.test(t), 'it names the search', t);
+  await page.click('.cnl-none button'); const b = await page.evaluate(() => ({ v: document.getElementById('int-q').value, t: document.getElementById('int-catalog').textContent }));
+  ok(b.v === '' && /not switched on here yet/.test(b.t), 'and with no server the page says that connecting is not switched on, rather than showing nothing', b);
 }
 
 section('No server is said as no server, not as a bad connection');

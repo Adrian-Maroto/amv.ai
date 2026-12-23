@@ -69,6 +69,8 @@ const ALLOWED = [
   { name: 'the marketplace block list, which names them in order to refuse them',
     test: (c) => /banned\s*=\s*\[/.test(c) || /\[\s*["']claude["']\s*,/.test(c)
               || /Listings must be AMV-only/.test(c) },
+  /* An address is what its owner made it; the server has to ask at it. No page shows it. */
+  { name: 'the address one company gave its own connector', test: (c) => /https:\/\/api\.harmony\.io\/copilot\/mcp/.test(c) },
 ];
 
 /* One entry per MATCH with the text around it, not per line.

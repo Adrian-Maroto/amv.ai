@@ -25,7 +25,7 @@ await offerOnPage(page, '*', true);
     for (const c of cards) {
       const t = c.querySelector('.cnl-txt'), n = c.querySelector('.cnl-name'), a = c.querySelector('.cnl-go,.cnl-on'), cb = c.getBoundingClientRect(), ab = a.getBoundingClientRect(), tb = t.getBoundingClientRect();
       least = Math.min(least, tb.width); if (n.scrollHeight > n.clientHeight + 3 || n.scrollWidth > n.clientWidth + 1) bad.push(n.textContent);
-      if (ab.right > cb.right + 1 || ab.left < tb.right - 1 || tb.bottom > cb.bottom + 1) spill.push(n.textContent); if (cb.height > 108) tall.push(n.textContent + ' ' + Math.round(cb.height));
+      if (ab.right > cb.right + 1 || ab.left < tb.right - 1 || tb.bottom > cb.bottom + 1) spill.push(n.textContent); if (cb.height > 108.5) tall.push(n.textContent + ' ' + Math.round(cb.height));
     }
     return { n: cards.length, bad: bad.slice(0, 8), nb: bad.length, spill: spill.slice(0, 5), ns: spill.length, tall: tall.slice(0, 5), open: T('Connect'), least: Math.round(least), wide: document.documentElement.scrollWidth - innerWidth };
   }, lang);

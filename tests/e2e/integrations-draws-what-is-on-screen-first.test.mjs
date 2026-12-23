@@ -11,7 +11,7 @@ import { offerOnPage } from '../lib/offer.mjs';
 const app = await bootApp({ viewport: { width: 1280, height: 860 }, user: { name: 'Ana', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
 /* What a deployment with every connection tested offers (Build 26 audit A009). */
-await offerOnPage(page, '*');
+await offerOnPage(page, '*', true);
 await page.waitForTimeout(400);
 await page.evaluate(() => { document.querySelectorAll('.cc-banner').forEach(b => b.remove()); setTab('integrations'); });
 await page.waitForFunction(() => document.querySelectorAll('#int-catalog .cnl-row').length > 100, null, { timeout: 15000 });

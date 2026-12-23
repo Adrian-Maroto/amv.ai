@@ -5093,6 +5093,25 @@
    "ko": "3b47ac28bd60",
    "ta": "a55d0d96d5de"
   },
+  "The mailbox is disconnected and its password is deleted here. You can delete the app password at your mail provider too.": {
+   "es": "c8a5c487e68b",
+   "zh": "3cf5977a7b4e",
+   "hi": "5d32fddc7419",
+   "ar": "04a165c09982",
+   "pt": "4e9aa5286837",
+   "fr": "ad8ef8816c2b",
+   "de": "713e9ab51a47",
+   "ja": "b35e28d93f04",
+   "ru": "82fd960503ae",
+   "id": "c5f3569d149a",
+   "bn": "528f7973599d",
+   "ur": "ffa9e949571c",
+   "tr": "95192a8cb3d8",
+   "vi": "29c6b8377d6b",
+   "it": "fdb0d4a41d68",
+   "ko": "6f2d2ae80902",
+   "ta": "bd3f7a256c4d"
+  },
   "The number of seats could not be changed just now. Nothing was charged.": {
    "es": "2103c2b58603",
    "zh": "0bc9e0a87c74",
@@ -5187,6 +5206,25 @@
    "it": "4b06fafe52fe",
    "ko": "1177c89773c2",
    "ta": "96f01f8ef12b"
+  },
+  "The password is encrypted on AMV’s server and never sent back to this browser. You can disconnect at any time.": {
+   "es": "3628ae80761b",
+   "zh": "464fa98ea68f",
+   "hi": "5f22dc992803",
+   "ar": "ee01b21893f2",
+   "pt": "6e8598d1d15a",
+   "fr": "77522f100c28",
+   "de": "a5b05ff34d0d",
+   "ja": "f2e8ec5bba91",
+   "ru": "f75ebf080c7e",
+   "id": "2057f5d56146",
+   "bn": "c3c959efd3b6",
+   "ur": "718d75a08a2a",
+   "tr": "2d69ddf62f62",
+   "vi": "505e6e88e35a",
+   "it": "3fb2a94c369d",
+   "ko": "018262dd9c24",
+   "ta": "a34b2974dc7d"
   },
   "The payment page could not be opened.": {
    "es": "097b6322774c",
@@ -5776,6 +5814,25 @@
    "it": "695f4a7ae821",
    "ko": "222af4ff6de4",
    "ta": "0e67deecec60"
+  },
+  "With an app password": {
+   "es": "80bde17d00ec",
+   "zh": "3f5dde7b103c",
+   "hi": "b7e73900d049",
+   "ar": "565ae0e13905",
+   "pt": "daf018342317",
+   "fr": "99eb2016c2e5",
+   "de": "14cbedebc512",
+   "ja": "7058e70983ee",
+   "ru": "3084a7733ac8",
+   "id": "91fa0e1ce91f",
+   "bn": "69d51f45593f",
+   "ur": "f0cae95baf77",
+   "tr": "380c3d1abd95",
+   "vi": "16f187fc3f4a",
+   "it": "67d3ea4a8e0f",
+   "ko": "befbff45e4eb",
+   "ta": "7e8e641dc1c3"
   },
   "With an app password from your account settings": {
    "es": "c880a685fc55",

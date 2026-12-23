@@ -33,7 +33,7 @@ const r = await page.evaluate(async () => {
     const near = work.find(t => t.lead && t.tpl === 'Find jobs near me');
     out[cc] = {
       work: work.map(t => ({ title: t.title, kind: t.kind })).slice(0, 14),
-      sites: ccServices(d).filter(x => x.kind === 'jobsite').slice(0, 8).map(x => x.e.n),
+      sites: (d.kinds.jobsite || []).slice(0, 8).map(e => e.n),
       near: near ? near.prompt : '',
       firstScreens: Object.fromEntries(Object.entries(by).map(([c, l]) => [c, l.slice(0, 20).map(t => t.title)])),
       crewWork: (jb['Work & career'] || []).slice(0, 10).map(j => ({ title: j.title, kind: j.kind })),
@@ -49,7 +49,7 @@ for (const [cc, x] of Object.entries(r)) {
   /* Nov 28: tasks name no company (the owner: "improve my CV says
      adidas.com"). Finding jobs is about the country and its job sites, and
      names none of them. */
-  ok(x.work.some(t => t.title === 'Find jobs near me') && x.near && !x.sites.some(n => x.near.indexOf(n) >= 0),
+  ok(x.sites.length > 2 && x.work.some(t => t.title === 'Find jobs near me') && x.near && !x.sites.some(n => x.near.indexOf(n) >= 0),
      '"Find jobs near me" is there, naming no job site', x.near.slice(0, 160));
   const low = Object.entries(x.firstScreens).flatMap(([c, l]) => l.filter(t => LOW.test(t)).map(t => c + ': ' + t));
   ok(low.length === 0, 'no section’s first screen has a complaint, a contact page or a company brief', low.slice(0, 5));

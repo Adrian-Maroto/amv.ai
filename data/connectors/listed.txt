@@ -35,7 +35,7 @@ pdf.dk|files|DK|PDF.dk
 r2docuo.com|files|ES|R2 Docuo
 
 # email
-privateemail.com|email|-|Namecheap Private Email
+privateemail.com|email|-|Private Email
 spacemail.com|email|-|Spacemail
 hey.com|email|-|HEY
 

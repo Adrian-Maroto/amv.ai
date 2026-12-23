@@ -66,7 +66,7 @@
 
 | What | Built in | Reads these settings | Proved by |
 |---|---|---|---|
-| Tasks, Crew jobs and services for each country, named from real organisations on Wikidata - checked by the script and again by the page, and counted truly | `src/country/country-catalog.js`, `scripts/country-data.mjs` | - | `e2e/the-country-catalogue-names-real-services.test.mjs` |
+| Tasks and Crew jobs for each country, and services recognised by name, from real organisations on Wikidata - checked by the script and again by the page, and counted truly | `src/country/country-catalog.js`, `scripts/country-data.mjs` | - | `e2e/the-country-catalogue-names-real-services.test.mjs` |
 
 ## Data
 

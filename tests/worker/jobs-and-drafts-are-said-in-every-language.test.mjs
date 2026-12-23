@@ -68,7 +68,7 @@ section('And what the screens say');
   const NAME = 'a name';
   const SCREENS = [
     ['chat/consent.js', '', {}],
-    ['crew/mission-control.js', '', { Home: 'the key', End: 'the key', Stripe: NAME, Slack: NAME, Gmail: NAME, 'mailto:\u0001?\u0001': 'a link', 'cal_\u0001_\u0001_\u0001': 'an id', 'cal_\u0001_holidays': 'an id',
+    ['crew/mission-control.js', '', { Home: 'the key', End: 'the key', Stripe: NAME, Slack: NAME, 'mailto:\u0001?\u0001': 'a link', 'cal_\u0001_\u0001_\u0001': 'an id', 'cal_\u0001_holidays': 'an id',
       'Calendar, Web research': 'what a job uses, by the names it is kept under; each is looked up where it is drawn', 'every morning at 8': 'read by the engine', 'opacity .2s': 'a style', 'button, input, select, textarea': 'a selector',
       'Open the sign-in page of this site and hand it to me to sign in myself. Do not type a password, buy, send or change anything. Stop once I am signed in.': 'read by the engine' }],
     ['handoff/handoff-view.js', '', { '[\u0001\u0001 not handed over]': 'in the text handed to an agent', '[Handoff manifest] \u0001\n[Resume point] Continue from message #\u0001: \u0001\n\n\u0001': 'in the text handed to an agent', 'What was asked for:\n\u0001': 'in the text handed to an agent',

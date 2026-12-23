@@ -56,12 +56,12 @@ section('Connections offers none of them (Build 26 audit A002, A003, A024, A041)
   await page.evaluate(() => _paintIntegrations());
   await page.waitForTimeout(600);
   const r = await page.evaluate(async () => {
-    for (const b of [...document.querySelectorAll('#int-catalog [data-app-more][aria-expanded="false"]')]) { b.click(); await new Promise(r => setTimeout(r, 20)); }
-    const acts = [...document.querySelectorAll('#int-catalog .int-card .int-act')].map(a => a.textContent.trim());
+    for (const b of [...document.querySelectorAll('#int-catalog .cnl-more button')]) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+    const acts = [...document.querySelectorAll('#int-catalog .cnl-row')].map(c => c.querySelector('.cnl-go').textContent.trim());
     return { n: acts.length, other: acts.filter(a => a !== 'Connect'), web: document.querySelectorAll('#int-catalog [data-int-use^="web:"], #int-catalog a[href^="http"]').length,
              notify: document.querySelectorAll('#int-catalog [data-app-notify]').length, svc: document.querySelectorAll('#int-catalog .cc-svc').length };
   });
-  ok(r.n >= 60 && r.other.length === 0, 'every card on Connections says exactly Connect - ' + r.n + ' cards', r.other.slice(0, 5));
+  ok(r.n >= 60 && r.other.length === 0, 'every box on Connections says exactly Connect - ' + r.n + ' boxes', r.other.slice(0, 5));
   ok(r.web === 0 && r.notify === 0 && r.svc === 0, 'and none offers a website, a waiting list or a country service', r);
 }
 

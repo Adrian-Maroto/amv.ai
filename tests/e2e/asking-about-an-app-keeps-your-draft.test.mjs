@@ -7,6 +7,7 @@
    stays with its chat and the question starts in a new one. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
@@ -20,11 +21,12 @@ section('Connections does not offer it at all (Build 26 audit A002)');
 {
   /* Microsoft Bookings has no sign-in AMV holds: Connections lists no row for
      it, so nothing there can start a chat or fill the box. */
-  const r = await page.evaluate(() => {
-    const box = document.createElement('div'); box.innerHTML = _integrationsCatalogHTML({});
-    return [...box.querySelectorAll('.int-card')].some(c => (c.querySelector('.int-name') || {}).textContent === 'Microsoft Bookings');
+  await offerOnPage(page, '*', true);
+  const r = await page.evaluate(async () => {
+    setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(x => setTimeout(x, 50));
+    const out = { n: _clRows().length, there: _clRows().some(x => x.name === 'Microsoft Bookings') }; setTab('chat'); return out;
   });
-  ok(r === false, 'Microsoft Bookings is not on Connections', r);
+  ok(r.n > 600 && !r.there, 'Microsoft Bookings is not on Connections', r);
 }
 
 section('A draft in the box stays with its chat');

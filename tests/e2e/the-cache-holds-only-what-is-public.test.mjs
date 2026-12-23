@@ -80,10 +80,9 @@ try {
   const allowed = new Set(['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/amv-bridge.mjs',
     ...pageScriptFiles().map(f => '/' + f.published)]);
   keys.filter(k => /^\/i18n\/[a-z]{2,3}\.json$/.test(k)).forEach(k => allowed.add(k));
-  /* How much each app is used, per country (app-reach.json, published by the
-     build) - public data, fetched with the Connections screen, which the
-     idle prefetch above brings in. */
-  allowed.add('/app-reach.json');
+  /* What Connections lists (connections.json, published by the build) - public
+     data, fetched with that screen, which the idle prefetch above brings in. */
+  allowed.add('/connections.json');
   /* And the services used worldwide per Connections topic (global-services.json,
      built from data/global) - public data the idle prefetch reads (Nov 23). */
   allowed.add('/global-services.json');

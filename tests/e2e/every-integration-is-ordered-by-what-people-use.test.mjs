@@ -1,9 +1,10 @@
 /* EVERY INTEGRATION IS ORDERED BY WHAT PEOPLE USE (Nov 16, the owner: "all
    backed up by research - every section, every country, every integration").
 
-   Inside each topic on Connections, after what is connected and what can
-   connect, the apps go in the order people in the visitor's country load
-   them (Chrome UX Report, data/app-reach.json, scripts/app-reach.mjs). Held:
+   What Connections lists stands in the order the world loads it (Chrome UX
+   Report: data/app-reach.json for AMV's own, scripts/app-reach.mjs;
+   data/connectors.json for the rest; made into one order by
+   scripts/connections.mjs). Held:
 
      · the data is in step with the catalogue - every app on the screen is in
        it, and nothing in it is an app the screen no longer has;
@@ -11,9 +12,10 @@
        measure is of the app's own site and nothing is left to a guess;
      · it measures what it says: facts anybody can check - Naver is Korea's
        mail, Mercado Libre and iFood are Brazil's, Swiggy is India's;
-     · the screen follows it, per country, for what is offered (Build 26
-       audit A046): in Brazil Monday.com comes before Asana, in Japan after;
-     · without the data, the screen still draws, in the written order. */
+     · the screen follows it, the same for everybody (owner, Dec 22: "the
+       most popular ones worldwide first"), and a country's own come after;
+     · while the order is on its way the screen is there at once, and what
+       is AMV's own does not wait for the long list. */
 import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -54,55 +56,38 @@ section('It measures what it says - facts anybody can check');
   ok(b('Amazon', 'DE') === 1 && b('Indeed', 'GB') === 1, 'a brand with a site per country counts there (amazon.de, uk.indeed.com)', [b('Amazon', 'DE'), b('Indeed', 'GB')]);
 }
 
-const order = async (page, cc, topic) => { await offerOnPage(page, '*'); return page.evaluate(async ([cc, topic]) => {
-  _cwSetCountry(cc); setTab('integrations');
-  for (let i = 0; i < 80 && !document.querySelector('.ss2[data-topic="' + topic + '"] .int-name'); i++) await new Promise(r => setTimeout(r, 50));
-  const b = document.querySelector('.ss2[data-topic="' + topic + '"] [data-app-more]');
-  if (b && b.getAttribute('aria-expanded') === 'false') { b.click(); await new Promise(r => setTimeout(r, 300)); }
-  return [...document.querySelectorAll('.ss2[data-topic="' + topic + '"] .int-name')].map(e => e.textContent.trim());
-}, [cc, topic]); };
-
-section('The screen follows it, country by country');
+section('The screen follows it: the most used in the world first, in every category');
 {
   const app = await bootApp({ tab: 'chat', user: { name: 'U', email: 'u@x.com', ini: 'U' } });
   const { page, errors } = app;
-  /* Where the written order and the measured one disagree: the catalogue
-     lists Asana before Monday.com; people in Brazil use Monday.com more. */
-  const br = await order(page, 'BR', 'work'), jp = await order(page, 'JP', 'work');
-  ok(br.indexOf('Monday.com') >= 0 && br.indexOf('Monday.com') < br.indexOf('Asana'), 'in Brazil, Monday.com before Asana', br.slice(0, 8));
-  ok(jp.indexOf('Asana') >= 0 && jp.indexOf('Asana') < jp.indexOf('Monday.com'), 'in Japan, Asana before Monday.com', jp.slice(0, 8));
-  const us = await order(page, 'US', 'email'), kr = await order(page, 'KR', 'email');
-  ok(us[0] === 'Gmail' && kr[0] === 'Gmail', 'and Gmail first in Email in both', [kr[0], us[0]]);
-  const loaded = await page.evaluate(() => typeof window._appReachKey === 'function' && window._appReachKey({ name: 'Gmail', how: 'g' }, 'US') === 1);
-  ok(loaded, 'the order came from the data (Gmail: top thousand in the United States)', loaded);
+  await offerOnPage(page, '*', true);
+  const r = await page.evaluate(async () => {
+    setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(r => setTimeout(r, 50));
+    const drawn = {}; document.querySelectorAll('#int-catalog .cnl-sec').forEach(s => { drawn[s.dataset.topic] = [...s.querySelectorAll('.cnl-row')].map(c => c.dataset.conn); });
+    const by = new Map(_clRows().map(x => [x.id, x])), wrong = [], first = {};
+    for (const [t, ids] of Object.entries(drawn)) { const p = ids.map(i => by.get(i)).filter(x => !x.g && x.id !== 'bank').map(x => x.p); if (p.some((x, i) => i && x < p[i - 1])) wrong.push(t); first[t] = by.get(ids[0]).name; }
+    return { wrong, first, n: Object.keys(drawn).length, own: _clRows().filter(x => !x.g && !x.listed).sort((a, b) => a.p - b.p).map(x => [x.name].concat(x.also)) };
+  });
+  ok(r.n > 20 && !r.wrong.length, 'each of ' + r.n + ' categories is drawn in the order of the list', r.wrong);
+  ok(r.first.email === 'Gmail' && r.first.files === 'Google Drive' && r.first.dev === 'GitHub', 'and opens on what anybody would expect first', r.first);
+  /* The list against the measure itself: AMV's own, by their band worldwide. */
+  /* One sign-in may be several apps of the report (Jira and Confluence): the most used of them counts. */
+  const band = (names) => Math.min(...names.map(n => +D.g[D.apps.indexOf(n)] || 9)), own = r.own.filter(n => band(n) < 9), up = own.filter((n, i) => i && band(n) < band(own[i - 1])).map(n => n[0]);
+  ok(own.length > 40 && !up.length, 'the list keeps the measure’s own order: nothing of a lower band before one of a higher (' + own.length + ' of AMV’s own)', up);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }
 
-section('Without the data, the screen still draws, in the written order');
+section('While the list is on its way, the button still answers at once');
 {
-  const app = await bootApp({ tab: 'chat', user: { name: 'U', email: 'u@x.com', ini: 'U' },
-    blockServiceWorkers: true, beforeLoad: async (page) => { await page.route('**/app-reach.json', r => r.fulfill({ status: 404, body: '' })); } });
-  const { page, errors } = app;
-  const us = await order(page, 'US', 'email');
-  ok(us[0] === 'Gmail' && us.length >= 2, 'Email is there, Gmail first', us.slice(0, 4));
-  const none = await page.evaluate(() => window._appReachKey({ name: 'Gmail', how: 'g' }, 'US'));
-  ok(none === null, 'and nothing claims an order it does not have', none);
-  ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
-  await app.close();
-}
-
-
-section('While the order is on its way, the button still answers at once');
-{
-  /* In a slower engine (WebKit, nightly) the visit data arrived after the
-     press, and the screen somebody had left stayed up while it waited - a
-     dead button to anybody looking. Held back here on purpose, 4s - longer than boot, and than the 1.2s the screen waits for it. */
-  /* No service worker: it answers app-reach.json itself, past the route. */
+  /* In a slower engine (WebKit, nightly) the data arrived after the press, and the screen somebody had
+     left stayed up while it waited - a dead button to anybody looking. Held back here on purpose, 4s -
+     longer than boot, and than the 1.2s the screen waits for it. No service worker: it answers the file
+     itself, past the route. */
   const app = await bootApp({ tab: 'chat', blockServiceWorkers: true, user: { name: 'O', email: 'o@x.com', ini: 'O' },
-    beforeLoad: async (page) => { await page.route('**/app-reach.json', async (r) => { await new Promise(x => setTimeout(x, 4000)); await r.continue(); }); } });
+    beforeLoad: async (page) => { await page.route('**/connections.json', async (r) => { await new Promise(x => setTimeout(x, 6000)); await r.continue(); }); } });
   const { page, errors } = app;
-  await offerOnPage(page, '*');
+  await offerOnPage(page, '*', true);
   const now = await page.evaluate(() => {
     const vc = document.getElementById('vc'); vc.innerHTML = '<span id="__left"></span>';
     setTab('integrations');
@@ -110,9 +95,12 @@ section('While the order is on its way, the button still answers at once');
   });
   ok(!now.left && /Connections/.test(now.h), 'the press changes the screen at once, to Connections', now);
   ok(now.wait && now.busy, 'with the list shown as on its way, not as empty', now);
-  await page.waitForSelector('#vc .int-list', { timeout: 5000 });
-  const later = await page.evaluate(() => ({ wait: !!document.querySelector('#vc .int-wait'), rows: document.querySelectorAll('#vc .int-card').length }));
-  ok(!later.wait && later.rows > 10, 'and the list arrives, in its order, in place of it', later);
+  await page.waitForSelector('#int-catalog .cnl-row', { timeout: 5000 });
+  const soon = await page.evaluate(() => ({ wait: !!document.querySelector('#vc .int-wait'), own: _clRows().length, listed: _clRows().filter(r => r.listed).length, gmail: !!document.querySelector('#int-catalog [data-conn="gmail"]') }));
+  ok(!soon.wait && soon.gmail && soon.listed === 0, 'AMV’s own connections are there without waiting for the long list', soon);
+  await page.waitForFunction(() => _clRows().some(r => r.listed) && document.querySelector('#int-catalog [data-conn^="x-"]'), null, { timeout: 15000 });
+  const later = await page.evaluate(() => ({ listed: _clRows().filter(r => r.listed).length, first: document.querySelector('#int-catalog [data-topic="email"] .cnl-name').textContent }));
+  ok(later.listed > 500 && later.first === 'Gmail', 'and the long list joins them when it arrives', later);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

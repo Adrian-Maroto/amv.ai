@@ -10,7 +10,9 @@
        back to;
      - what cannot be started is not offered, and is refused if asked for;
      - the owner's switch takes one card, one provider, one service or the whole
-       long list off the screen and stops it being started, without a deploy. */
+       long list off the screen and stops it being started, without a deploy;
+     - AMV's own two ways in, a mailbox with an app password and a bank, are
+       offered where this deployment can keep the key to them safe, and only there. */
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -99,6 +101,20 @@ section('The owner’s switch takes it off the screen, and stops it being starte
   const any = [...r.W._listedApps().keys()][0];
   ok(r.c.connectListed === undefined && ids(r.c).includes('r:notion'), 'the whole long list goes, the services read by hand stay', r.c.connectListed);
   if (any) { s = await service(r.W, r.env, any); ok(s.d.code === 'paused', 'and none of it is started', s); }
+}
+
+section('A mailbox and a bank: where their key can be kept safe, and only there');
+{
+  const STRONG = 'suite-only-7Qm2xV9cRt4LpZ8w', BANK = { FINANCE_CLIENT_ID: 'fid', FINANCE_SECRET: 'fsec' };
+  const own = async (extra, off) => { const W = await server(), env = mkEnv(extra, off), c = await cfg(W, env); return { W, env, own: c.connectOwn || [] }; };
+  const mail = async (r) => (await call(r.W, r.env, 'POST', '/v1/mail/connect', { provider: 'yahoo', email: 'sam@yahoo.com', password: 'abcd efgh ijkl mnop' }, await tok(r.W, r.env))).d;
+  const bank = async (r) => (await call(r.W, r.env, 'POST', '/v1/finance/link/start', { country: 'US' }, await tok(r.W, r.env))).d;
+  let r = await own({}); ok(!r.own.length, 'neither, on a deployment that has set neither up', r.own);
+  ok((await mail(r)).code === 'needs_service' && (await bank(r)).code === 'needs_service', 'and both are refused there when asked for');
+  r = await own({ MAIL_CRED_KEY: 'password' }); ok(!r.own.length, 'a guessable key is no key: no mailbox boxes', r.own);
+  r = await own({ MAIL_CRED_KEY: STRONG, ...BANK }); ok(r.own.join() === 'mail,bank', 'both, with their keys set', r.own);
+  r = await own({ MAIL_CRED_KEY: STRONG, ...BANK }, ['connector:mail']); let d = await mail(r); ok(r.own.join() === 'bank' && d.code === 'paused', 'the switch for mailboxes takes them off and stops one being connected', { own: r.own, d });
+  r = await own({ MAIL_CRED_KEY: STRONG, ...BANK }, ['connector:bank']); d = await bank(r); ok(r.own.join() === 'mail' && d.code === 'paused', 'and the switch for the bank does the same', { own: r.own, d });
 }
 
 if (report('what-is-set-up-is-offered') > 0) process.exitCode = 1;

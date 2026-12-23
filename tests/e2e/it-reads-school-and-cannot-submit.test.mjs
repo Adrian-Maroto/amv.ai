@@ -15,6 +15,7 @@
    So these cases are mostly about what AMV asked for, what it does with what
    comes back, and what it refuses to invent when the answer is empty. */
 import { bootLive, makeEnv, makeOutbound } from '../lib/live-backend.mjs';
+import { offered } from '../lib/offer.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -292,7 +293,7 @@ section('A student can actually get in, which is the part that was missing');
      "canvas" in the source of connectIntegration, and a sabotage that renamed
      the branch to 'canvasXX' sailed straight past it - the word was still
      there. What matters is where the button goes, so the button is used. */
-  const wired = await L.page.evaluate(async () => {
+  const wired = await L.page.evaluate(async (offers) => {
     const out = { opened: false, toasts: [] };
     const realOpen = window.schoolConnectOpen;
     const realToast = window.toast;
@@ -303,9 +304,11 @@ section('A student can actually get in, which is the part that was missing');
     window.toast = realToast;
     out.connectOpenExists = typeof realOpen === 'function';
     out.openExists = typeof window.schoolOpen === 'function';
-    out.catalog = _integrationsCatalogHTML();
+    _CONN_OFFER = offers.l; _CONN_LISTED = true; _CONN_OWN = ['mail', 'bank'];
+    setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(r => setTimeout(r, 50));
+    out.catalog = _clRows().map(x => x.name + ' ' + x.sub).join('\n');
     return out;
-  });
+  }, { l: await offered('*') });
   ok(wired.connectOpenExists && wired.openExists,
      'both school screens exist', { connect: wired.connectOpenExists, work: wired.openExists });
   ok(wired.opened === true,
@@ -330,22 +333,22 @@ section('A student can actually get in, which is the part that was missing');
 
   /* Withdrawn from Connections until a school offers browser consent (Build 26
      audit A008): a token copied by hand is not a sign-in at the provider. */
-  ok(!/data-int-conn="canvas"/.test(wired.catalog),
-     'before connecting, Connections offers no Canvas card', /data-int-conn="canvas"/.test(wired.catalog));
+  ok(wired.catalog.length > 9000 && !/^Canvas /m.test(wired.catalog),
+     'before connecting, Connections offers no Canvas box', /^Canvas .*/m.exec(wired.catalog));
 
   /* And once connected it offers the way IN. This is the half that could never
      happen: the marker the row reads was written by nothing, so the run
      control was unreachable no matter what a student did. */
   const after = await L.page.evaluate(() => {
     saveStr('amv_canvas', 'school.instructure.com');
-    const html = _integrationsCatalogHTML();
-    const names = (html.match(/data-int-run="([^"]+)"/g) || []).map(s => s.replace(/.*="|"$/g, ''));
+    const d = document.createElement('div'); d.innerHTML = _connBodyHTML();
+    const row = [...d.querySelectorAll('.conn-row')].find(r => /Canvas/.test(r.textContent)), names = row ? [...row.querySelectorAll('[data-dact]')].map(b => b.dataset.dact) : [], says = row ? row.textContent : '';
     localStorage.removeItem(_scopeKey('amv_canvas'));
-    return { names, dead: names.filter(n => typeof window[n] !== 'function'), connectedShown: /Connected/.test(html) };
+    return { names, dead: names.filter(n => typeof window[n] !== 'function'), says };
   });
   ok(after.names.length > 0, 'once connected, the row offers something to run', after);
   ok(after.dead.length === 0, 'and every name it dispatches is a function this page has', after.dead);
-  ok(after.connectedShown, 'and it says Connected, from a marker the connect flow really writes', after.connectedShown);
+  ok(after.names.includes('schoolOpen') && after.names.includes('disconnectIntegration'), 'it stands with what is connected, with the way in and Disconnect, from a marker the connect flow really writes', after);
 }
 
 section('What the catalog promises is what the feature does');
@@ -356,7 +359,7 @@ section('What the catalog promises is what the feature does');
      old Canvas modal told, moved one screen back. */
   /* Build 26 audit A008: Connections has no Canvas row to make promises -
      a school whose only door is a token copied by hand returns no card. */
-  const html = await L.page.evaluate(() => _integrationsCatalogHTML());
+  const html = await L.page.evaluate(() => _clRows().map(r => r.name + ' ' + r.sub).join('\n') + _connListHTML());
   ok(!/Canvas LMS/.test(html), 'Connections has no Canvas row', /Canvas LMS/.test(html));
   ok(!/overnight/i.test(html) && !/drafts answers/i.test(html), 'and nothing there promises overnight work or drafted answers', '');
 }

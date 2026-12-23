@@ -48,9 +48,10 @@ export const APP_SITES = {
   'Pipedrive': 'pipedrive.com', 'Google Analytics': 'analytics.google.com', 'Looker Studio': 'lookerstudio.google.com',
   'Sprout Social': 'sproutsocial.com', 'Segment': 'segment.com',
   // Email
-  'Gmail': 'mail.google.com', 'Outlook and Hotmail': 'outlook.live.com', 'Mail worldwide': null,
+  'Gmail': 'mail.google.com', 'Outlook and Hotmail': 'outlook.live.com', 'Another mailbox': null,
   'Yahoo Mail': 'mail.yahoo.com', 'iCloud Mail': 'icloud.com', 'AOL Mail': 'mail.aol.com', 'Zoho Mail': 'mail.zoho.com',
   'Fastmail': 'fastmail.com', 'GMX': 'gmx.net', 'mail.com': 'mail.com', 'QQ Mail (QQ邮箱)': 'mail.qq.com',
+  'NetEase 163 Mail (网易163邮箱)': 'mail.163.com', 'NetEase 126 Mail (网易126邮箱)': 'mail.126.com', 'Movistar / Telefónica': null,
   'Sina Mail (新浪邮箱)': 'mail.sina.com.cn', 'Alibaba Mail (阿里邮箱)': 'qiye.aliyun.com', 'Naver Mail (네이버 메일)': 'mail.naver.com',
   'Daum / Hanmail (다음 한메일)': 'mail.daum.net', 'Yahoo! Japan Mail (ヤフーメール)': 'mail.yahoo.co.jp',
   'Yandex Mail (Яндекс Почта)': 'mail.yandex.ru', 'Yandex Mail (Yandex Posta)': 'mail.yandex.com.tr', 'Mail.ru (Почта Mail.ru)': 'e.mail.ru',

@@ -76,15 +76,14 @@ section('Every mailbox the directory names opens on that mailbox');
   ok(missing.length === 0, 'each mail:<id> is a MAIL_PROVIDERS entry, not the generic picker', missing.map(x => x.name + ' mail:' + x.id));
 }
 
-section('The number the directory states is the number the server has');
+section('Every mailbox the server opens has a row of its own');
 {
-  /* "Any provider that speaks IMAP, in N countries" said 22 while the server
-     had 25 - and then 23, when three dead mailboxes were removed. A number
-     beside a Connect button is a claim, and it has one source. */
-  const row = rows.find(r => r.how === 'mail');
-  const said = Number(((row && CATS.flatMap(c => c.apps).find(a => a.startsWith(row.name + '|mail|'))) || '').match(/in (\d+) countries/)?.[1]);
-  const real = new Set(Object.values(MAIL).map(p => p.country).filter(Boolean)).size;
-  ok(said === real, 'the mailbox row says ' + said + ' countries and the server has ' + real, { said, real });
+  /* "Any provider that speaks IMAP, in 22 countries" was one row that stood for
+     them all, and somebody in Seoul had no reason to press it. Since Dec 22 a
+     mailbox is a box under its own name, in Email; only one that is paused on
+     the server has none that can be pressed. */
+  const has = new Set(coded('mail').map(x => x.id)), without = Object.keys(MAIL).filter(k => !MAIL[k].paused && !has.has(k));
+  ok(Object.keys(MAIL).length > 40 && without.length === 0, 'each of ' + Object.keys(MAIL).length + ' mailboxes is in the directory by name', without);
 }
 
 section('Nothing the server can connect is left out of the directory');

@@ -3,8 +3,8 @@
 Researched Dec 20, 2026 from each provider's developer documentation, and where
 that was not reachable, from integration vendors that document the same process.
 Every figure below is one to confirm on the provider's own page while registering:
-a row here is a plan, not a promise, and nothing is offered on Connections until
-it has been tested live (CONNECT_VERIFIED, docs/CONNECTIONS.md).
+a row here is a plan, not a promise, and nothing stands on Connections until its
+Connect really starts a sign-in there (docs/CONNECTIONS.md).
 
 | Service | How a person would sign in | What the provider requires of AMV first | Who must act | Recommended order |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ it has been tested live (CONNECT_VERIFIED, docs/CONNECTIONS.md).
 | Shopify | Authorization-code grant per store, from the store owner's admin | A public app passes Shopify's app review (install must go through the OAuth grant screen; protected customer data needs its own approval) | Owner: create the app, submit for review | 3 |
 | QuickBooks Online | OAuth 2.0, `com.intuit.quickbooks.accounting` | Production keys only after Intuit's app assessment questionnaire, then an annual security assessment - private apps included | Owner: complete the assessment | 4 |
 | Xero | OAuth 2.0 | Uncertified apps are capped at 25 connected organisations; certification lifts the cap after onboarding real customers (sources differ on how many) | Owner: register, then apply for certification | 5 |
-| Yahoo Mail | OAuth 2.0 to IMAP (OAUTHBEARER), scope `mail-r` | No public Mail API; OAuth to IMAP needs a signed Yahoo Mail Products Commercial Access Agreement, granted by request | Owner: apply and sign | 6 - meanwhile Yahoo already connects for Crew by app password, which the server verifies by reading the inbox |
+| Yahoo Mail | OAuth 2.0 to IMAP (OAUTHBEARER), scope `mail-r` | No public Mail API; OAuth to IMAP needs a signed Yahoo Mail Products Commercial Access Agreement, granted by request | Owner: apply and sign | 6 - meanwhile Yahoo connects by app password, from its box in Email, which the server verifies by reading the inbox |
 
 **Take off the table:** building any of these as a password form or a scraped
 web session. The owner's rule (A001-A009) is that Connections lists a service only
