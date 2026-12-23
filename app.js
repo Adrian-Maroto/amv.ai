@@ -31424,7 +31424,7 @@ function renderSettingsView(){
         '</div>'+
         '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">'+escH(_tf('No settings match \u201c{0}\u201d',q))+'</div>':'')+'</div>'+
       '</div>'+
-      '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
+      '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="scr-ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
     '</div>';
   vc.querySelectorAll('.sn-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{

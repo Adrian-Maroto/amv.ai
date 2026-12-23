@@ -1957,7 +1957,7 @@ body.ws-on #nav-title{display:none}
    (a second line lay over the messages, which took Preview's clicks), the
    way back to the Library becomes its arrow when the column is narrow, and
    the box keeps its one-line height. */
-@media (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-tx-open:not(.dev-split-own) > .dev-chat-pane{flex:1 1 0!important;min-width:min(380px,50%)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-tx-open:not(.dev-split-own) > .dev-preview{flex-shrink:1!important;min-width:min(300px,45%)!important}}
+@media (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-tx-open:not(.dev-split-own) > .dev-chat-pane{flex:1 1 0!important;min-width:min(380px,max(50%,100% - 340px))!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-tx-open:not(.dev-split-own) > .dev-preview{flex-shrink:1!important;min-width:min(300px,45%)!important}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar{container-type:inline-size;flex-wrap:nowrap!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar > *,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar-r{flex-wrap:nowrap!important;min-width:0}
 @container (max-width:440px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar .bld-home{font-size:0!important;gap:0!important;padding:0 var(--sp-2)!important}}

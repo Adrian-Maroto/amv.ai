@@ -17716,3 +17716,22 @@ The greeting and two titles were written `calc(var(--t-xl) * var(--fs-s))`, and 
 the factor is one - the default. It showed the hour another size became the default.
 **Rule:** a token is used as it is. What a setting changes is measured at every value it can have, not at the one
 it starts with; the starting value is the one that hides the fault.
+
+## 790 (Dec 23) - a class name belongs to whoever had it first
+
+The ghost of a screen was given the class `ghost`: laid over everything, the height of the window. Two dozen
+small buttons had carried `ghost` since the summer, meaning "without a box". Crew came up as one word, "Remove",
+as big as the page. It was seen in a photo of Crew taken for something else; fourteen suites said it too, each
+in its own words, none of them "the name was taken".
+**Rule:** before a class is given a name, look for that name in the sheet and in the code. When many checks fail
+at once in places that share nothing, look for the one thing that was given to all of them.
+
+## 791 (Dec 23) - when a size changes, a check that names a number is asked what it meant
+
+The normal text size grew by a seventh and eleven checks failed on numbers: "at most 13 pixels", "17", "108 high".
+Five of them were right about the page: Coding's chat column fell under its 380, an engine's line wrapped, a name
+was cut, a field stood a pixel taller than its button, a page on its own had its way back under the ghost. The
+other six had written down the size of the day in place of what they were for - small beside the answer, no taller
+than its four lines - and now say that.
+**Rule:** neither the number nor the page is changed until it is known which of the two is wrong. A check says
+what it means ("a tenth smaller than the text above it"), and then a new size does not have to argue with it.

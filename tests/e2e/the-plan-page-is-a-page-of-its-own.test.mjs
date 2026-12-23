@@ -18,19 +18,21 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const me = { name: 'Ada', email: 'ada@example.com', ini: 'A' };
 const errors = [];
 
-/* Everything of the app that can be seen and is not the page itself. */
+/* Everything of the app that can be seen and is not the page itself. The ghost of a screen on its way
+   is the page's own; what is asked of it is that it never stands over the way back (`ghost`). */
 const frame = () => {
   const vc = document.getElementById('vc'), out = [];
   const seen = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e);
     return r.width > 2 && r.height > 2 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.01 && r.right > 1 && r.left < innerWidth - 1 && r.bottom > 1 && r.top < innerHeight - 1; };
-  const walk = (n) => { for (const k of n.children) { if (k === vc) continue; if (k.contains(vc)) walk(k); else if (seen(k)) out.push(k.id || String(k.className)); } };
+  const walk = (n) => { for (const k of n.children) { if (k === vc || k.id === 'vc-load') continue; if (k.contains(vc)) walk(k); else if (seen(k)) out.push(k.id || String(k.className)); } };
   walk(document.getElementById('app'));
   return out;
 };
 const look = (page) => page.evaluate(`(() => { const around = (${frame})();
   const top = document.querySelector('#vc > .pay-top'), b = top && top.querySelector('.upg-back'), q = b ? b.getBoundingClientRect() : { top: 9e9, left: 9e9, width: 0, height: 0 };
   const m = top && top.querySelector('.pay-mark'), h = document.querySelector('#vc h1, #vc h2'), sv = document.querySelector('#vc > .sv');
-  return { around, back: b ? b.textContent.trim() : '', top: Math.round(q.top), start: Math.round(getComputedStyle(document.body).direction === 'rtl' ? innerWidth - q.right : q.left), w: Math.round(q.width), h: Math.round(q.height),
+  const g = document.getElementById('vc-load'), gr = g && getComputedStyle(g).display !== 'none' ? g.getBoundingClientRect() : null;
+  return { around, ghost: !gr || !b || gr.top >= q.bottom, back: b ? b.textContent.trim() : '', top: Math.round(q.top), start: Math.round(getComputedStyle(document.body).direction === 'rtl' ? innerWidth - q.right : q.left), w: Math.round(q.width), h: Math.round(q.height),
     mark: m ? m.getAttribute('aria-label') : '', markAt: m ? [Math.round(m.getBoundingClientRect().left), Math.round(m.getBoundingClientRect().right), Math.round(m.getBoundingClientRect().height), m.tagName] : null,
     title: h ? Math.round(h.getBoundingClientRect().top) : -1, wide: document.documentElement.scrollWidth - innerWidth, svWide: sv ? sv.scrollWidth - sv.clientWidth : 0, bottom: sv ? Math.round(innerHeight - sv.getBoundingClientRect().bottom) : -1 }; })()`);
 
@@ -64,7 +66,7 @@ for (const [w, h, touch] of [[1440, 900], [1024, 768], [768, 1024, true], [390, 
     await go(page); await page.waitForTimeout(250);
     const r = await look(page);
     ok(r.around.length === 0, name + ': no side menu, no bar, no tabs', r.around);
-    ok(r.back === back && r.top >= 0 && r.top + r.h <= 64 && r.start >= 0 && r.start <= 170 && r.w >= 44 && r.h >= 44, name + ': the way back is at the top, big enough to press, and says where it goes', r);
+    ok(r.ghost && r.back === back && r.top >= 0 && r.top + r.h <= 64 && r.start >= 0 && r.start <= 170 && r.w >= 44 && r.h >= 44, name + ': the way back is at the top, big enough to press, and says where it goes', r);
     ok(/^AMV\.AI/.test(r.mark) && r.markAt && r.markAt[0] >= 0 && r.markAt[0] <= 24 && r.markAt[1] <= r.start && r.markAt[2] >= 44 && r.markAt[3] === 'BUTTON', name + ': AMV.AI stands at the top left, before it, and can be pressed', { mark: r.mark, at: r.markAt, back: r.start });
     ok(r.title > 0 && r.title < 130, name + ': the page starts near the top', r.title);
     if (name === 'one plan') {
@@ -132,7 +134,7 @@ section('The way back does not wait for the page, or need it to arrive');
   for (const [tab, id, says, to] of [['plans', '#pl2-back', 'Back to chat', 'chat'], ['upgrade', '#upg-back', 'Back to plans', 'plans']]) {
     await page.evaluate((t) => t === 'upgrade' ? openUpgrade('pro') : setTab(t), tab);
     const at = await look(page);
-    ok(at.around.length === 0 && at.back === says, tab + ': the way back is there at once', at);
+    ok(at.ghost && at.around.length === 0 && at.back === says, tab + ': the way back is there at once, with no ghost over it', at);
     await page.waitForSelector('[data-lazy-retry]');
     const r = await look(page);
     ok(r.around.length === 0 && r.back === says, tab + ': and when the file does not come, beside Try again', r);
