@@ -1,3 +1,5 @@
+/* @exclusive - this suite times the page on a slowed CPU. Beside three other
+   browsers it would time the machine instead. */
 /* THINGS OPEN AT ONCE (owner, Dec 15, queue 38 and 46: "when I open a code,
    a new one, share, the three lines, the usage - it shouldn't take so many
    seconds; half a second, with a loader like the leading assistants, and

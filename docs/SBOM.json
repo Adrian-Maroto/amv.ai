@@ -53,8 +53,8 @@
   {
    "type": "library",
    "name": "@cloudflare/puppeteer",
-   "version": "2.0.1",
-   "purl": "pkg:npm/%40cloudflare/puppeteer@2.0.1",
+   "version": "3.0.0",
+   "purl": "pkg:npm/%40cloudflare/puppeteer@3.0.0",
    "scope": "required",
    "licenses": [
     {
@@ -2031,8 +2031,8 @@
   {
    "type": "library",
    "name": "devtools-protocol",
-   "version": "0.0.1666840",
-   "purl": "pkg:npm/devtools-protocol@0.0.1666840",
+   "version": "0.0.1734725",
+   "purl": "pkg:npm/devtools-protocol@0.0.1734725",
    "scope": "required",
    "licenses": [
     {
@@ -2611,8 +2611,8 @@
   {
    "type": "library",
    "name": "parsel-js",
-   "version": "1.2.2",
-   "purl": "pkg:npm/parsel-js@1.2.2",
+   "version": "1.2.3",
+   "purl": "pkg:npm/parsel-js@1.2.3",
    "scope": "required",
    "licenses": [
     {

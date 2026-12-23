@@ -1,3 +1,5 @@
+/* @exclusive - this suite times the page on a slowed CPU. Beside three other
+   browsers it would time the machine instead. */
 /* OPENING CREW DOES NOT FREEZE THE PAGE.
 
    Asked for: "make sure there is no lag, one more sweep - like bad lag".

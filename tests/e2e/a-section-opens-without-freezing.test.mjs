@@ -1,3 +1,5 @@
+/* @exclusive - this suite times the page on a slowed CPU. Beside three other
+   browsers it would time the machine instead. */
 /* A SECTION OPENS WITHOUT FREEZING, AND NOTHING KEEPS THE PAGE BUSY.
 
    The owner reported lag "in all sections", Crew worst, and chat when it

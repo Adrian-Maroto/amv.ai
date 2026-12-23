@@ -1,3 +1,6 @@
+/* @exclusive - this suite times a keystroke on a slowed CPU. Beside three other
+   browsers it times the machine instead: the same page read 0 to 147 ms for
+   weeks, and 205 to 267 once a heavy suite was its neighbour (LESSONS 795). */
 /* TYPING IN CREW'S SEARCH NEVER FREEZES THE PAGE (Nov 28, Build 19 audit
    B19-P-01, NEW-15).
 

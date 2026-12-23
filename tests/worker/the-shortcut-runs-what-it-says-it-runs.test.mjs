@@ -256,6 +256,16 @@ section('The suites that must not share the machine are recognised');
        'while not matching a file that does not', true);
   }
 
+  /* A suite that slows the processor down is there to TIME something, and
+     beside three other browsers it would time them (LESSONS 795). One that
+     times only when asked to (AMV_THROTTLE) is not one of them. */
+  const timed = readdirSync(join(ROOT, 'tests', 'e2e')).filter(f => f.endsWith('.test.mjs'))
+    .map(f => ({ f, src: readFileSync(join(ROOT, 'tests', 'e2e', f), 'utf8') }))
+    .filter(x => /setCPUThrottlingRate',\s*\{\s*rate:\s*[2-9]/.test(x.src));
+  const beside = timed.filter(x => !/@exclusive\b/.test(x.src.slice(0, 4000))).map(x => x.f);
+  ok(timed.length >= 6, 'the suites that time the page on a slowed processor are found', timed.map(x => x.f));
+  ok(beside.length === 0, 'and each has the machine to itself', beside);
+
   /* And nothing that mutates the tree is left unmarked. The test is the write
      itself: a suite writing outside its own .build directory is one that can
      be seen by every other suite. */

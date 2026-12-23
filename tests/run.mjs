@@ -128,6 +128,42 @@ if (!suites.length) {
   process.exit(1);
 }
 
+/* ── SUITES THAT CANNOT SHARE THE MACHINE ──────────────────────────────────
+
+   Two suites mutate the repository they live in: check.test.mjs writes a
+   syntax error into app.js and a bad export into amv-backend.js to prove the
+   gate catches them, and preflight.test.mjs rewrites wrangler.toml. Both
+   restore afterwards, and both are correct on their own.
+
+   Run alongside anything else they are a hazard, and it is not subtle: four
+   suites failed with "Export '__definitelyNotDefined__' is not defined"
+   because they happened to read amv-backend.js during the fraction of a second
+   check.test.mjs had it corrupted. The failures name a symbol from another
+   test, which is a confusing enough report to be worth never producing again.
+
+   The honest description of these two is that they need the tree to
+   themselves, so that is what the marker says. They run first, one at a time
+   and with nothing else in flight, and the pool starts once they are done.
+   Printing is by index either way, so the transcript is unchanged.
+
+   A suite that MEASURES TIME is the other kind. Beside three other browsers it
+   times the machine: typing in Crew's search read 0 to 147 ms for weeks, then a
+   share-out put it next to a suite that lays out every size of the plan page,
+   and the same page read 205, 231 and 267 against a limit of 250 (Dec 23,
+   LESSONS 795). the-shortcut-runs-what-it-says-it-runs refuses one unmarked.
+
+   The marker is read from the file rather than kept in a list here, because a
+   list in this file is a thing somebody adding a third such suite would not
+   know to update. */
+const EXCLUSIVE = /@exclusive\b/;
+for (const s of suites) {
+  try { s.exclusive = EXCLUSIVE.test(readFileSync(s.path, 'utf8').slice(0, 4000)); }
+  /* Not swallowed silently. A file that cannot be read here is a suite whose
+     isolation nobody decided, and treating that as "shares the machine" without
+     saying so is how the tree gets corrupted by a test again. */
+  catch (e) { s.exclusive = false; sayErr(`could not read ${s.name} to check isolation: ${e.message}`); }
+}
+
 /* ── ONE MACHINE'S SHARE (Dec 22) ───────────────────────────────────────────
 
    The whole set took half an hour on one runner, and an hour on a small
@@ -138,11 +174,13 @@ if (!suites.length) {
 
    Every suite is in exactly one part, decided by nothing but the list of suites
    and tests/suite-times.json: longest first, each to the part with the least to
-   do so far. A suite with no time on record counts as an ordinary one - the times
-   only decide who runs it, never whether. */
-function shareOut(names, of, times) {
+   do so far. A suite with no time on record counts as an ordinary one, and one
+   that runs alone counts as the four that wait for it - the times only decide who
+   runs it, never whether. */
+function shareOut(list, of, times) {
   const load = Array.from({ length: of }, () => 0), parts = Array.from({ length: of }, () => []);
-  const secs = (n) => +times[n] || 8;
+  const alone = new Set(list.filter(s => s.exclusive).map(s => s.name)), names = list.map(s => s.name);
+  const secs = (n) => (+times[n] || 8) * (alone.has(n) ? 4 : 1);
   for (const n of [...names].sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1))) {
     const i = load.indexOf(Math.min(...load)); load[i] += secs(n); parts[i].push(n);
   }
@@ -155,7 +193,7 @@ if (partFlag) {
   if (!m || part < 1 || part > parts || parts > 64) { sayErr(`--part wants 1/10 to 10/10, not "${partFlag}"`); process.exit(1); }
   let times = {};
   try { times = JSON.parse(readFileSync(join(__dir, 'suite-times.json'), 'utf8')); } catch (e) { sayErr('no times on record, sharing out evenly: ' + e.message); }
-  const mine = new Set(shareOut(suites.map(s => s.name), parts, times)[part - 1]);
+  const mine = new Set(shareOut(suites, parts, times)[part - 1]);
   for (let i = suites.length - 1; i >= 0; i--) if (!mine.has(suites[i].name)) suites.splice(i, 1);
 }
 
@@ -328,36 +366,6 @@ function proved(dir) {
   }
   for (let i = 1; i <= (of || 1); i++) if (!seen.has(i)) bad.push(`part ${i} never reported`);
   return { bad, results: suites.map(s => { const r = got.get(s.name); return r ? { name: s.name, code: r.code, out: Buffer.from(String(r.out || '')), secs: r.secs } : { name: s.name, code: 1, out: Buffer.from('no part reported this suite\n') }; }) };
-}
-
-/* ── SUITES THAT CANNOT SHARE THE MACHINE ──────────────────────────────────
-
-   Two suites mutate the repository they live in: check.test.mjs writes a
-   syntax error into app.js and a bad export into amv-backend.js to prove the
-   gate catches them, and preflight.test.mjs rewrites wrangler.toml. Both
-   restore afterwards, and both are correct on their own.
-
-   Run alongside anything else they are a hazard, and it is not subtle: four
-   suites failed with "Export '__definitelyNotDefined__' is not defined"
-   because they happened to read amv-backend.js during the fraction of a second
-   check.test.mjs had it corrupted. The failures name a symbol from another
-   test, which is a confusing enough report to be worth never producing again.
-
-   The honest description of these two is that they need the tree to
-   themselves, so that is what the marker says. They run first, one at a time
-   and with nothing else in flight, and the pool starts once they are done.
-   Printing is by index either way, so the transcript is unchanged.
-
-   The marker is read from the file rather than kept in a list here, because a
-   list in this file is a thing somebody adding a third such suite would not
-   know to update. */
-const EXCLUSIVE = /@exclusive\b/;
-for (const s of suites) {
-  try { s.exclusive = EXCLUSIVE.test(readFileSync(s.path, 'utf8').slice(0, 4000)); }
-  /* Not swallowed silently. A file that cannot be read here is a suite whose
-     isolation nobody decided, and treating that as "shares the machine" without
-     saying so is how the tree gets corrupted by a test again. */
-  catch (e) { s.exclusive = false; sayErr(`could not read ${s.name} to check isolation: ${e.message}`); }
 }
 
 let results = new Array(suites.length);

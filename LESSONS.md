@@ -17768,3 +17768,15 @@ that the old one never had.
 **Rule:** every stand-in for somebody else's program is measured once against the program, and what it leaves out is
 written into one shared stand-in, not into six. A feature nobody has run yet is a claim, whatever its suites say; before
 it is switched on, or sold, it is run (`smoke-browser.mjs`).
+
+## 795 (Dec 23) - a stopwatch beside three others measures the others
+
+`main` went red on one check: typing in Crew's search took 418, 123, 98, 267 and 142 ms a letter, and 250 is the limit. The
+same commit had passed an hour before on its branch, and the page had not changed all afternoon. What had changed was the
+company. That morning the suites were shared out again by how long each takes, and this one now ran beside a suite that lays
+out the plan page at every size, and five more. On two cores, with those beside it, the page here reads 383, 143, 138, 166
+and 121; alone on the same two cores, 0 to 78 after the first letter, as it always did. The next change would have been made
+to the page, to cure something it did not have - or to the limit, which is worse.
+**Rule:** a suite that measures time says `@exclusive` and has the machine to itself, and `the-shortcut-runs-what-it-says-it-runs`
+refuses one that slows the processor and does not. And before a measurement is believed, or its limit touched, look at what
+stood beside it.

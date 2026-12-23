@@ -24,7 +24,7 @@ const env = makeEnv({
     return r({ allowed: true, value: cur });
   } }) }),
 });
-const L = await bootLive({ env, outbound: makeOutbound(), port: 9261 });
+const L = await bootLive({ env, outbound: makeOutbound(), port: 9261, keepServiceWorker: true });   /* a notice arrives through it */
 const { page } = L;
 await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
 await page.evaluate(async () => {

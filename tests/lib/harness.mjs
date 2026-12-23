@@ -281,7 +281,17 @@ export async function armConfirm(pageOrContext) {
 
 /* What the page threw. Safari's engine reports a request that was refused, or that nobody answered, as an error of the
    page as well ("... due to access control checks."): that is the server a suite left out, not something AMV did. */
-export const threw = (errors) => (e) => { if (ENGINE !== 'webkit' || !/due to access control checks\.?$/.test(e.message)) errors.push(e.message); };
+export const threw = (errors) => (e) => {
+  if (ENGINE === 'webkit' && /due to access control checks\.?$/.test(e.message)) return;
+  errors.push(e.message);
+  /* "Unexpected identifier 'the'" says nothing without the place it was read from. */
+  if (ENGINE !== 'chromium') console.log('  [' + ENGINE + ' console] thrown: ' + e.message + ' at ' + String(e.stack || '').replace(e.message, '').trim().split('\n').slice(0, 3).join(' < ').slice(0, 220));
+};
+/* A page that AMV's own service worker looks after asks for its files through it, and neither Safari's nor Firefox's
+   engine then shows those requests to a suite's page.route or 'request': "exactly one request - got: []". So the worker
+   stays out there, as it already did in live-backend.mjs, except for a suite that is about it. */
+const ABOUT_THE_WORKER = (() => { try { return /(^|[^k])serviceWorker|\bsw\.js\b/i.test(readFileSync(process.argv[1], 'utf8')); } catch (e) { return false; } })();
+export const noWorker = (opts) => ENGINE !== 'chromium' && !opts.keepServiceWorker && !ABOUT_THE_WORKER ? { serviceWorkers: 'block' } : {};
 /* SAFARI HAS NO IDLE CALLBACK, so what Chromium has fetched ahead by the time a suite starts (_idleFetch,
    _crewPrefetch) is asked for a second and a half after the page there. Seven suites were reported as Safari
    failing, every night for a week, for asking about a screen in that second and a half (Dec 23). Both harnesses
@@ -369,7 +379,7 @@ export async function bootApp(opts = {}) {
     /* A suite that has to intercept the page's own files asks for this: a
        request the service worker answers from its cache never reaches
        page.route, so a "the fetch failed" case would silently be served. */
-    ...(opts.blockServiceWorkers ? { serviceWorkers: 'block' } : {}),
+    ...(opts.blockServiceWorkers ? { serviceWorkers: 'block' } : noWorker(opts)),
     /* Browser zoom is a higher pixel ratio on a narrower layout. */
     ...(opts.deviceScaleFactor ? { deviceScaleFactor: opts.deviceScaleFactor } : {}),
   });
