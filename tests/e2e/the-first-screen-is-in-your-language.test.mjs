@@ -80,14 +80,14 @@ section('Not while a reply is being written, and not over a box being typed in')
   const r = await page.evaluate(async () => {
     const out = {}, cm = document.getElementById('cm');
     cm.dataset.same = '1'; const k = _turnKey(S.cur); _TURNS.set(k, { conv: k });
-    await _setLanguage('fr'); out.lang = _lang(); out.kept = (document.getElementById('cm') || {}).dataset.same === '1'; out.label = document.querySelector('.snb[data-tab="crew"]')?.textContent.trim() || '';
+    await _setLanguage('fr'); out.lang = _lang(); out.kept = (document.getElementById('cm') || {}).dataset.same === '1'; out.label = document.querySelector('.snb[data-tab="handoff"]')?.textContent.trim() || '';
     _TURNS.delete(k); _langRedraw(); out.after = (document.getElementById('cm') || {}).dataset.same === '1';
     const other = document.createElement('input'); other.id = 'typing-here'; other.value = 'half a word'; document.getElementById('vc').appendChild(other); other.focus();
     _langRedraw(); out.other = (document.getElementById('typing-here') || {}).value || '';
     return out;
   });
   ok(r.lang === 'fr' && r.kept, 'a reply on its way is left where it is', r);
-  ok(r.label && !/^Crew$/.test(r.label), 'while the words around it change at once', r.label);
+  ok(r.label && !/^Handoff$/.test(r.label), 'while the words around it change at once', r.label);
   ok(r.after === false, 'and with no reply running the screen is made again', r);
   ok(r.other === 'half a word', 'a box somebody is typing in is not taken away', r);
 }
