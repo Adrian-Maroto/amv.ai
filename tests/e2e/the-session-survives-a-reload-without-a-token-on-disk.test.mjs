@@ -286,6 +286,8 @@ section('Signing out clears what is in memory, not just what is on disk');
 {
   const gone = await page.evaluate(async () => {
     await AMV_API.logout(false);
+    /* Held back: the new page that signing out starts, so what is left in this one can be read. */
+    window._freshPage = () => true;
     signOut();
     await new Promise(r => setTimeout(r, 300));
     return { token: !!AMV_API.token, mem: !!AMV_API._atMem,

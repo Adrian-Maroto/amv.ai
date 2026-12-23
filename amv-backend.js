@@ -29602,6 +29602,10 @@ async function syncPush(request, env){
   const body = await request.json().catch(()=>({}));
   const incoming = body.data || {};
   if(typeof incoming !== 'object' || Array.isArray(incoming)) return json({ error:'invalid data' }, 400);
+  /* Whose data it is, said by the page that holds it (Dec 23): a tab still showing one person, given
+     another person's session by the cookie the tabs share, wrote the first one's chats into the second
+     one's account. The page does not do that any more; a page that would is refused here. */
+  if(body.of && String(body.of).trim().toLowerCase() !== String(user.email).toLowerCase()) return json({ error:'This page belongs to another account. Open AMV again.', code:'other_account' }, 409);
   // Only persist known keys - a client can't bloat its own server record with
   // arbitrary fields (auditor #3: validate + bound what we store).
   const filtered = {};

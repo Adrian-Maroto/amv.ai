@@ -855,6 +855,8 @@ const AMV_API = {
   get live(){ return !!this.base; },
 
   async _fetch(path, opts, _retried){
+    /* This page is over (_freshPage, 03-sessions.js): nothing more goes out in the name of whoever it was. */
+    if(this._over) throw _abortError();
     /* NO SERVER IS NOT A SUCCESS (customer test 79, Dec 20): with no server
        address the request went to the page's own host, which answers with a
        page - so a caller reading r.ok said "Telegram connected" for a token
@@ -1097,6 +1099,20 @@ const AMV_API = {
      Cheaper than cancelling the request and correct even if it is already
      past the point of cancelling. */
   _authGen: 0,
+  /* WHOSE SESSION IT IS (Dec 23). The cookie that renews one belongs to the browser, not to this tab.
+     With two tabs open, one signed out and somebody else signed in there; this one, still showing the
+     first person, renewed and was given the second person's session - and its next save put the first
+     person's chats into the second person's account. A renewal is for the person on the screen or it
+     is not taken, and the page starts again as whoever the browser is signed in as. */
+  _anothers(d){
+    const on = S.user && S.user.email, who = d.email || this._emailIn(d.token);
+    if(!on || !who || _sameAccount(on, who)) return false;
+    _pageIsAnothers({ email:who, name:d.name });
+    return true;
+  },
+  _emailIn(token){
+    try{ return String(JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email || ''); }catch(e){ return ''; }
+  },
   async _doRefresh(){
     if(this._refreshInFlight) return this._refreshInFlight;
     const _gen = this._authGen || 0;
@@ -1154,7 +1170,7 @@ const AMV_API = {
         /* Signed out while this was in flight: the answer is real, and it is
            for a session that no longer exists. Dropped rather than applied. */
         if((this._authGen || 0) !== _gen) return false;
-        if(d.token){ this._setTokens(d); return true; }
+        if(d.token){ if(this._anothers(d)) return false; this._setTokens(d); return true; }
         return false;
       }catch(e){ return false; }
       finally{ clearTimeout(to); }
@@ -1201,7 +1217,7 @@ const AMV_API = {
       const now = await post(this.base.replace(/\/$/,'') + '/auth/refresh', carried, _authCreds());
       if(!now.ok) return false;
       const d2 = await now.json().catch(()=>({}));
-      if(!d2.token || (this._authGen || 0) !== gen) return false;
+      if(!d2.token || (this._authGen || 0) !== gen || this._anothers(d2)) return false;
       this._setTokens(d2);
       return true;
     }catch(e){ return false; }
@@ -1263,7 +1279,8 @@ const AMV_API = {
   },
   async syncPush(data, _retried){
     if(!this.live || !this.hasSession) return false;
-    try{ const r = await this._fetch('/sync/push', {method:'POST', body:JSON.stringify({data, baseRev:this.syncRev})}); const d = await r.json();
+    try{ const r = await this._fetch('/sync/push', {method:'POST', body:JSON.stringify({data, baseRev:this.syncRev, of:_pageOf})}); const d = await r.json();
+      if(d && d.code === 'other_account'){ _pageIsAnothers(null); return false; }
       if(d && d.ok){
         this.syncRev = d.rev || 0;
         if(d.retention !== undefined) this.retention = d.retention || null;
@@ -3839,7 +3856,7 @@ function _retentionTrimLocal(r){
 }
 const AMVSync = {
   _timer: null,
-  enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession); }catch(e){ return false; } },
+  enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession && !AMV_API._over); }catch(e){ return false; } },
   /* WHAT THE SCREEN COULD SHOW FROM THE SYNCED DATA, IN A FEW HUNDRED BYTES.
 
      A pull ended by repainting whatever screen was open, from scratch, every
@@ -4009,7 +4026,7 @@ const AMVSync = {
     this._pending = false;
     try{
       const data = this.collect();
-      const body = JSON.stringify({ data, baseRev: AMV_API.syncRev });
+      const body = JSON.stringify({ data, baseRev: AMV_API.syncRev, of: _pageOf });
       /* Under the keepalive ceiling, with room to spare for anything else the
          page is sending as it goes. */
       if(body.length < 56 * 1024 && typeof AMV_API._fetch === 'function'){
@@ -5688,6 +5705,7 @@ function logFail(email) { const k=email.toLowerCase(); _fails[k]=_fails[k]||{n:0
 function clearFails(email) { delete _fails[email.toLowerCase()]; }
 
 function loginUser(acct) {
+  if(_pageTaken(acct)) return;
   S.user = { name:acct.name, email:acct.email, ini:acct.ini, provider:acct.provider||'email' };
   store('amv_user', S.user);
   /* Before anything reads a profile key. These used to be device-wide, so on a
@@ -7838,8 +7856,7 @@ function signOutAndErase(){
   const who = (S.user && S.user.email) || '';
   const go = () => {
     const n = eraseDeviceData(who);
-    try{ toast('Signed out and erased ' + n + ' items from this device.','success',5000); }catch(e){}
-    signOut({ forgetDevice: true });
+    signOut({ forgetDevice: true, say:[_tf('Signed out, and {0} items were erased from this device.', n.toLocaleString(_loc())),'success',5000] });
   };
   /* THE RETURN VALUE IS CHECKED, NOT JUST THE TYPE.
 
@@ -7925,6 +7942,86 @@ const _DEVICE_GLOBAL_KEYS = [
   'amv_cookie_consent','amv_analytics_id','amv_ref_code','amv_links',
 ];
 try{ window._SIGNOUT_CLEAR_GLOBAL=_SIGNOUT_CLEAR_GLOBAL; window._DEVICE_GLOBAL_KEYS=_DEVICE_GLOBAL_KEYS; }catch(e){}
+/* The address too. goApp lets an address beat S.tab, so signing out on #/integrations went straight
+   back to Integrations - a screen that needs an account - and its gate opened "Create your account"
+   over the sign-out. */
+function _addressHome(){
+  try{
+    if(_pathRouting && _slugFromPath()) history.replaceState(null,'','/'+location.search);
+    else if(/^#\/[a-z]+$/.test(location.hash||'')) history.replaceState(null,'',location.pathname+location.search);
+  }catch(e){}
+}
+/* A PAGE BELONGS TO ONE ACCOUNT (Dec 23).
+
+   Measured on the real server with two tabs of one browser: one signed out and somebody else signed in
+   there, and the other, still showing the first person, saved the first person's chats into the second
+   person's account (_anothers, 01-core.js). And in one tab, whatever the list in _wipeAccountState did
+   not name stayed in the page for whoever signed in next: the address of a mailbox, what the jobs had
+   found, a limit that had been reached. A list kept by hand is never finished.
+
+   So a page is never handed from one account to another; it ends, and a new one starts with nothing in
+   it. Signing out ends it. So does a sign-out or another person's sign-in in any other tab, a renewal
+   that answers for somebody else, and signing in as somebody else where a sign-in had run out. */
+let _pageOf = String((S.user && S.user.email) || '');
+const _sameAccount = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+/* True when a new page is on its way. `say` is told there; `after` is waited for, four seconds at most,
+   and what it hands back is told instead. Offline and never installed, no new page would come: this one
+   stays, emptied, and ends before anybody else signs in on it. */
+function _freshPage(say, after){
+  if(AMV_API._over) return true;
+  if(navigator.onLine === false && !(navigator.serviceWorker && navigator.serviceWorker.controller)) return false;
+  AMV_API._over = true;
+  /* The mark, as on any opening of AMV, over everything until then. */
+  try{
+    const m = document.getElementById('vc-load').cloneNode(true); m.id = 'page-over';
+    for(const el of document.body.children) el.inert = true;
+    document.body.appendChild(m);
+  }catch(e){}
+  Promise.race([Promise.resolve(after).catch(() => null), new Promise(r => setTimeout(r, after ? 4000 : 0))]).then(s => {
+    try{ if(s || say) sessionStorage.setItem('amv_say', JSON.stringify(s || say)); }catch(e){}
+    _addressHome(); location.reload();
+  });
+  return true;
+}
+/* What the page before this one had to say. */
+function _pageSays(){
+  let s = null; try{ s = JSON.parse(sessionStorage.getItem('amv_say') || 'null'); sessionStorage.removeItem('amv_say'); }catch(e){}
+  if(Array.isArray(s) && s[0]) toast(String(s[0]), s[1], s[2]);
+}
+/* The browser is signed in as somebody else, or as nobody. What was unsaved here is kept on the device
+   under the name of whoever it belongs to, and nothing of it is sent. */
+function _pageIsAnothers(now){
+  if(AMV_API._over) return;
+  try{ AMV_API.abortAll(); }catch(e){}
+  try{ _sessFlushAll(); _streamSaveFlush(); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
+  if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom(now));
+  if(_freshPage()) return;
+  _raw.user = null; _wipeAccountState(); S.tab = 'chat'; _ensureConv(); _addressHome(); goApp();
+}
+const _whoFrom = (a) => { const name = a.name || String(a.email).split('@')[0];
+  return { name, email:a.email, ini:a.ini || name.split(' ').filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0,2) || '??', provider:a.provider || 'email' }; };
+/* Signing in on a page that was somebody else's: theirs is kept under their name, and the new account
+   gets a page of its own. */
+function _pageTaken(acct){
+  if(_pageOf && !_sameAccount(_pageOf, acct.email)){
+    if(S.user) try{ _sessFlushAll(); _streamSaveFlush(); }catch(e){ console.warn('[AMV] could not keep what was open', e); }
+    _raw.user = null; _wipeAccountState();
+    store('amv_user', _whoFrom(acct));
+    if(_freshPage()) return true;
+  }
+  _pageOf = String(acct.email || '');
+  return false;
+}
+/* Another tab signed out, or signed somebody else in. Told by the browser as it happens; asked again
+   when this page comes back to the front, for one that was asleep. */
+function _pageStillMine(){
+  if(!(S.user && S.user.email) || AMV_API._over) return;
+  let now; try{ now = JSON.parse(localStorage.getItem('amv_user') || 'null'); }catch(e){ return; }
+  if(!now || !_sameAccount(now.email, S.user.email)) _pageIsAnothers(null);
+}
+window.addEventListener('storage', (e) => { if(e.key === 'amv_user' || e.key === null) _pageStillMine(); });
+window.addEventListener('pageshow', (e) => { if(e.persisted) _pageStillMine(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') _pageStillMine(); });
 function signOut(opts){
   /* The "somebody is signed in here" marker goes first and here, not when the
      server answers: until then a reload, or the next screen, would find the
@@ -7940,7 +8037,10 @@ function signOut(opts){
      signs in, and so the logout below is not itself among what is cancelled.
      (AMV-AUD-014) */
   try{ if(window.AMV_API && typeof AMV_API.abortAll === 'function') AMV_API.abortAll(); }catch(e){}
-  try{ if(window.AMV_API && AMV_API.live) Promise.resolve(AMV_API.logout(false, { forgetDevice: !!(opts && opts.forgetDevice) })).then(r=>{ if(r === 'pending'){ try{ toast(T('Signed out on this device. AMV could not yet confirm the server ended this sign-in - it will refuse it once it can check.'),'info',9000); }catch(e){} } }).catch(()=>{}); }catch(e){}   // even with no access token: the cookie is the session
+  /* Even with no access token: the cookie is the session. */
+  let told = Promise.resolve(null);
+  try{ if(window.AMV_API && AMV_API.live) told = Promise.resolve(AMV_API.logout(false, { forgetDevice: !!(opts && opts.forgetDevice) })).then(r => r === 'pending'
+    ? [T('Signed out on this device. AMV could not yet confirm the server ended this sign-in - it will refuse it once it can check.'),'info',9000] : null).catch(() => null); }catch(e){}
   /* Disk AND memory. The removeItem calls clear the non-cookie path; in cookie
      mode both halves are held in module variables, and a sign-out that emptied
      storage while leaving a usable token in memory would be a sign-out that
@@ -7967,17 +8067,14 @@ function signOut(opts){
   _syncBooted = false;   // the next account gets its own pull
   S.user=null; localStorage.removeItem('amv_user');
   _wipeAccountState();                 // clear Recents, Dev project, Lab code, memory - nothing crosses accounts
+  const say = (opts && opts.say) || null;
+  if(_freshPage(say, told)) return;
+  told.then(s => { if(s || say) toast(...(s || say)); });
   // Go straight to a usable no-account chat (no intro wall). Using any AMV feature
   // will prompt sign-up/login via the auth gate.
   if(!S.convs||!S.convs.length){ S.convs=[newConvObj()]; S.cur=S.convs[0].id; }
   document.getElementById('land')?.classList.add('hidden');
-  /* The address too. goApp lets an address beat S.tab, so signing out on
-     #/integrations went straight back to Integrations - a screen that needs an
-     account - and its gate opened "Create your account" over the sign-out. */
-  try{
-    if(_pathRouting && _slugFromPath()) history.replaceState(null,'','/'+location.search);
-    else if(/^#\/[a-z]+$/.test(location.hash||'')) history.replaceState(null,'',location.pathname+location.search);
-  }catch(e){}
+  _addressHome();
   S.tab='chat'; goApp();
 }
 
@@ -32698,8 +32795,7 @@ function _sessionEndedSettle(){
   if(window.AMV_API && AMV_API.token && AMV_API.tokenValid()) return;
   if(!(S.user && S.user.email)) return;
   _askToSignInAgain.then = null;
-  signOut();
-  if(typeof toast === 'function') toast(T('Your sign-in had ended, so this device is now signed out. Sign in whenever you are ready.'), 'info', 6000);
+  signOut({ say:[T('Your sign-in had ended, so this device is now signed out. Sign in whenever you are ready.'), 'info', 6000] });
 }
 /* Set the moment the server confirms this account was deleted. Every request
    the page makes after that is told there is no session - and the question
@@ -32748,7 +32844,7 @@ try{ window._askToSignInAgain=_askToSignInAgain; window._afterSignInAgain=_after
    it. Deleting this block wholesale would have taken sign-up with it. */
 
 function _completeIntroLogin(acct){
-  if(!acct) return;
+  if(!acct || _pageTaken(acct)) return;
   // Nothing from any previous account may survive into this one.
   try{ _wipeAccountState(); }catch(e){}
   S.user={name:acct.name,email:acct.email,ini:acct.ini,provider:acct.provider||'email'};
@@ -33088,7 +33184,10 @@ if(typeof _checkSharedView==='function' && _checkSharedView()){
 if(typeof _checkSharedArtifact==='function' && _checkSharedArtifact()){
   // shared artifact rendered; skip normal app boot
 } else if(S.user&&S.user.email){
-  const acct=findAccount(S.user.email);
+  /* With a server, who has an account is the server's to say (Dec 23). Only a password or Google sign-in
+     left the copy this looks for, so somebody who signs in with a passkey or through their company was
+     nobody on every opening, until the cookie signed them in again a moment later. */
+  const acct=findAccount(S.user.email) || (window.AMV_API && AMV_API.live ? S.user : null);
   if(acct){
     const uc=loadUserConvs(S.user.email);
     if(uc&&uc.length){S.convs=uc;S.cur=_openingChatId(S.convs);}
@@ -33113,6 +33212,7 @@ if(typeof _checkSharedArtifact==='function' && _checkSharedArtifact()){
   S.tab='chat';
   goApp();
 }
+_pageSays();
 
 function toastInfo(msg){ toast(msg||'Done','info'); }
 
@@ -44030,8 +44130,7 @@ function _actSignOutEverywhere(sayId){
     if(ok === 'pending'){
       /* This browser is out; the others are not confirmed out. Said as that,
          and this device signs out - the person asked for it to. */
-      try{ toast(T('Signed out here. AMV could not yet confirm your other devices are signed out - sign in and try again in a minute.'),'error',9000); }catch(e){}
-      signOut();
+      signOut({ say:[T('Signed out here. AMV could not yet confirm your other devices are signed out - sign in and try again in a minute.'),'error',9000] });
       return;
     }
     if(!ok){
@@ -44039,9 +44138,8 @@ function _actSignOutEverywhere(sayId){
       try{ toast('Sign out everywhere failed - nothing was changed','error',5000); }catch(e){}
       return;
     }
-    try{ toast('Signed out of all devices','success',3000); }catch(e){}
     _signoutPendingClear();
-    signOut();
+    signOut({ say:[T('Signed out of all devices'),'success',4000] });
   };
   /* Same correction as the other two: the return value decides, and the
      fallback ASKS rather than doing it. Signing every device out without a

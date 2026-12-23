@@ -168,9 +168,11 @@ section('Signing out and erasing also forgets that this device entered a sign-in
     window.fetch = async (u, o) => { if (String(u).includes('/auth/logout')) sent.push(JSON.parse((o && o.body) || '{}'));
       return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ ok: true }) }; };
     eraseDeviceData(email);
+    /* Held back: the new page that signing out starts, so what is left in this one can be read. */
+    const fresh = window._freshPage; window._freshPage = () => true;
     signOut({ forgetDevice: true });
     await new Promise(r => setTimeout(r, 300));
-    window.fetch = realFetch;
+    window.fetch = realFetch; window._freshPage = fresh;
     return { mine: localStorage.getItem('amv_devtok:' + email), theirs: localStorage.getItem('amv_devtok:someone@else.dev'), sent };
   });
   ok(r.mine === null, 'this account\u2019s device proof is erased', r.mine);

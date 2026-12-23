@@ -46,7 +46,7 @@
    shown is the thing the fix adds - that the request is SENT when the tab is
    backgrounded or hidden, instead of waiting for a timer that will not run. */
 import { createServer } from 'node:http';
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, toNewPage } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 /* ---- a backend that records what it is actually sent -------------------- */
@@ -301,7 +301,7 @@ section('Signing out and back in on the same tab pulls again');
   await E.page.waitForTimeout(600);
   const before = state.pulls;
 
-  await E.page.evaluate(() => { signOut(); });
+  await toNewPage(E.page, () => { signOut(); });
   await E.page.waitForTimeout(300);
   const afterOut = await E.page.evaluate(() => ({
     signedOut: !(S.user && S.user.email),

@@ -8,6 +8,7 @@
    Telegram tells you a job finished; it is not an account AMV signs in to, so it is set up
    in Settings, Notifications (Build 26 audit A007). Text messages left AMV on Dec 23. */
 import { bootLive, makeEnv, makeOutbound, liveDB } from '../lib/live-backend.mjs';
+import { toNewPage } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const env = makeEnv({ MAIL_CRED_KEY: 'suite-only-7Qm2xV9cRt4LpZ8w' });
@@ -69,7 +70,7 @@ section('A server that does not answer is not “nothing is connected”');
 section('Signed out, and somebody else signs in on the same page');
 {
   await p.evaluate(() => { MCP.remote['app-notion'] = { slug: 'notion', name: 'Notion', tools: [], at: Date.now() }; _RMCP.apps.notion = { slug: 'notion', name: 'Notion', connected: true }; });
-  const gone = await p.evaluate(() => { signOut(); return { others: _connOthers().map(o => o.name + ' ' + (o.account || '')), tools: Object.keys(MCP.remote), items: _connState.data }; });
+  const gone = await toNewPage(p, () => { signOut(); return { others: _connOthers().map(o => o.name + ' ' + (o.account || '')), tools: Object.keys(MCP.remote), items: _connState.data }; });
   ok(!gone.others.length && !gone.tools.length && !gone.items, 'at once nothing of what was connected is left', gone);
   await signUp('m@example.com');
   await p.evaluate(() => setTab('integrations')); await p.waitForTimeout(1200);

@@ -13,7 +13,7 @@ import { createServer, request as httpRequest } from 'http';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LAUNCH } from '../lib/harness.mjs';
+import { LAUNCH, toNewPage } from '../lib/harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -90,8 +90,7 @@ section('After a run of wrong passwords, the sign-in asks for the emailed code, 
      has just had six wrong passwords; entering it is what makes the browser
      known. The guesses go into the Worker directly: this file's outbound
      stand-in answers every fetch made from here. */
-  await page.evaluate(() => signOut());
-  await until(() => !(S.user && S.user.email));
+  await toNewPage(page, () => signOut()); await boot();
   for (let i = 0; i < 6; i++) await worker.fetch(new Request(SITE + '/api/auth/login', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '66.7.7.' + (i + 1) },
     body: JSON.stringify({ email: 'mount@example.com', password: 'Not-the-Passw0rd!' }) }), env, { waitUntil() {}, passThroughOnException() {} });
@@ -125,8 +124,7 @@ section('A reload keeps you signed in, by the cookie alone');
 
 section('Sign out and back in: this browser is known, so no code');
 {
-  await page.evaluate(() => signOut());
-  await until(() => !(S.user && S.user.email));
+  await toNewPage(page, () => signOut()); await boot();
   const before = mails.length;
   await page.evaluate(() => openAuth('login'));
   await until(() => !!document.getElementById('a-email'));
@@ -152,8 +150,7 @@ section('Safari wiped the page\u2019s storage after a week away: still signed in
 
 section('Signed out, then the storage wiped: stays signed out');
 {
-  await page.evaluate(() => signOut());
-  await until(() => !(S.user && S.user.email));
+  await toNewPage(page, () => signOut()); await boot();
   ok(!(await context.cookies(SITE + '/')).some(c => c.name === 'amv_si'), 'signing out removes the marker');
   await page.evaluate(() => { localStorage.clear(); });
   await page.reload({ waitUntil: 'load' }); await boot();

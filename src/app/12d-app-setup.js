@@ -447,8 +447,7 @@ function _sessionEndedSettle(){
   if(window.AMV_API && AMV_API.token && AMV_API.tokenValid()) return;
   if(!(S.user && S.user.email)) return;
   _askToSignInAgain.then = null;
-  signOut();
-  if(typeof toast === 'function') toast(T('Your sign-in had ended, so this device is now signed out. Sign in whenever you are ready.'), 'info', 6000);
+  signOut({ say:[T('Your sign-in had ended, so this device is now signed out. Sign in whenever you are ready.'), 'info', 6000] });
 }
 /* Set the moment the server confirms this account was deleted. Every request
    the page makes after that is told there is no session - and the question
@@ -497,7 +496,7 @@ try{ window._askToSignInAgain=_askToSignInAgain; window._afterSignInAgain=_after
    it. Deleting this block wholesale would have taken sign-up with it. */
 
 function _completeIntroLogin(acct){
-  if(!acct) return;
+  if(!acct || _pageTaken(acct)) return;
   // Nothing from any previous account may survive into this one.
   try{ _wipeAccountState(); }catch(e){}
   S.user={name:acct.name,email:acct.email,ini:acct.ini,provider:acct.provider||'email'};
@@ -837,7 +836,10 @@ if(typeof _checkSharedView==='function' && _checkSharedView()){
 if(typeof _checkSharedArtifact==='function' && _checkSharedArtifact()){
   // shared artifact rendered; skip normal app boot
 } else if(S.user&&S.user.email){
-  const acct=findAccount(S.user.email);
+  /* With a server, who has an account is the server's to say (Dec 23). Only a password or Google sign-in
+     left the copy this looks for, so somebody who signs in with a passkey or through their company was
+     nobody on every opening, until the cookie signed them in again a moment later. */
+  const acct=findAccount(S.user.email) || (window.AMV_API && AMV_API.live ? S.user : null);
   if(acct){
     const uc=loadUserConvs(S.user.email);
     if(uc&&uc.length){S.convs=uc;S.cur=_openingChatId(S.convs);}
@@ -862,6 +864,7 @@ if(typeof _checkSharedArtifact==='function' && _checkSharedArtifact()){
   S.tab='chat';
   goApp();
 }
+_pageSays();
 
 function toastInfo(msg){ toast(msg||'Done','info'); }
 

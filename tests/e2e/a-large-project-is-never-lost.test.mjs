@@ -17,7 +17,7 @@
        the sender was told it had arrived; the data export left it out.
 
    Each is walked here the way it happens. */
-import { bootApp } from '../lib/harness.mjs';
+import { bootApp, toNewPage } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ viewport: { width: 1280, height: 800 } });
@@ -66,7 +66,7 @@ let alice;
 
 section('A shared computer: the next person to use Coding does not touch them');
 {
-  await page.evaluate(() => signOut()); await page.reload(); await as('bob@example.com');
+  await toNewPage(page, () => signOut()); await as('bob@example.com');
   const r = await page.evaluate(async () => {
     const id = await small('bob'); window._wsNew('script'); await wait(200); await reopen(id);
     await _lazyLoad('big-project.js', () => !!window._bpOut);
@@ -91,7 +91,7 @@ section('A shared computer: the next person to use Coding does not touch them');
   ok(s.now && s.noted, 'something no session names is noted, not deleted on sight', s);
   ok(s.unread, 'and not deleted while somebody’s list cannot be read', s.unread);
   ok(!s.later && s.keys.includes(alice), 'a day later it goes, and Alice’s does not', s.keys);
-  await page.evaluate(() => signOut()); await page.reload(); await as('alice@example.com');
+  await toNewPage(page, () => signOut()); await as('alice@example.com');
   const back = await page.evaluate((id) => reopen(id), alice);
   ok(back.files === 30 && back.note === '', 'Alice signs back in and it opens, all 30 files', { files: back.files, note: back.note });
 }

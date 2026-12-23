@@ -190,7 +190,10 @@ section('Signing out cancels what the account still had in the air, and not its 
     AMV_API.logout = async (e) => { order.push('logout'); return false; };
     const realHas = Object.getOwnPropertyDescriptor(AMV_API, 'hasSession');
     Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true });
+    /* The new page that signing out starts is held here, so what this one did can be read. */
+    const realFresh = window._freshPage; window._freshPage = () => { order.push('new page'); return true; };
     try { signOut(); } catch (e) {}
+    window._freshPage = realFresh;
     AMV_API.abortAll = realAbort; AMV_API.logout = realLogout;
     if (realHas) Object.defineProperty(AMV_API, 'hasSession', realHas); else delete AMV_API.hasSession;
     await inAir;
@@ -204,8 +207,8 @@ section('Signing out cancels what the account still had in the air, and not its 
   });
   ok(r.name === 'AbortError', 'the request from before sign-out is cancelled', r);
   ok(r.ms < 5000, 'at sign-out, not when its own deadline ran out', r.ms);
-  ok(r.order[0] === 'abortAll' && r.order.includes('logout'),
-     'the cancel happens BEFORE the logout is sent, so the logout is not what gets cancelled', r.order);
+  ok(r.order.join() === 'abortAll,logout,new page',
+     'the cancel happens BEFORE the logout is sent, so the logout is not what gets cancelled; then a new page', r.order);
   ok(r.freshAborted === false, 'and the next request after sign-out goes out normally', r);
 }
 
