@@ -2338,7 +2338,7 @@ function setTab(t){
     }
   }catch(e){}
   renderView();
-  if(t !== 'settings') _secBar();
+  if(t !== 'settings') _ghost(t);
   try{ _mountMobilePaneToggle(t); }catch(e){}
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
@@ -2788,7 +2788,7 @@ function _freshPage(say, after){
   if(AMV_API._over) return true;
   if(navigator.onLine === false && !(navigator.serviceWorker && navigator.serviceWorker.controller)) return false;
   AMV_API._over = true;
-  /* The mark, as on any opening of AMV, over everything until then. */
+  /* The ghost of a screen, as on any opening of AMV, over everything until then. */
   try{
     const m = document.getElementById('vc-load').cloneNode(true); m.id = 'page-over';
     for(const el of document.body.children) el.inert = true;

@@ -40,7 +40,7 @@ function openJobHunt(focus){
      its mailbox choices. */
   let forJob=null; try{ const id=typeof _cwResumeJob==='function'?_cwResumeJob():''; forJob=id&&typeof _cwFindJob==='function'?_cwFindJob(id):null; }catch(e){}
   r.innerHTML='<div class="ov cwc-ov" id="jh-bg"><div class="cwc cwk jh-page" role="dialog" aria-modal="true" aria-labelledby="jh-h">'+
-    '<button class="cwp-x" data-dact="closeOvr" aria-label="'+escH(T('Close'))+'">\u2715</button>'+
+    '<button class="cwp-x" data-dact="_dismissOvr" aria-label="'+escH(T('Close'))+'">\u2715</button>'+
     '<div class="cwc-inner">'+
     '<h1 class="cwc-t" id="jh-h">'+escH(T('Job hunt profile'))+'</h1>'+
     '<p class="cwc-lead">'+escH(forJob?T('For “{0}”.').replace('{0}', forJob.title)+' ':'')+escH(T('AMV finds roles that match it and prepares each application for you to review and send. Nothing goes to an employer without you.'))+'</p>'+
@@ -77,7 +77,7 @@ function openJobHunt(focus){
   /* Opened from one of the job's rows: straight to that field. */
   try{ const f={resume:'jh-resume',cover:'jh-cover',roles:'jh-roles',where:'jh-loc',sites:'jh-sites'}[focus]; const el=f&&$(f); if(el){ el.scrollIntoView({block:'center'}); (el.matches('fieldset')?el.querySelector('input'):el).focus(); } }catch(e){}
   on($('jh-cancel'),'click',()=>{ if(forJob){ try{ cwPeek(forJob.id); return; }catch(e){} } closeOvr(); });
-  onBackdrop($('jh-bg'),closeOvr);
+  onBackdrop($('jh-bg'),_dismissOvr);
   on($('jh-save'),'click',()=>{
     const g=id=>{ const el=$(id); return el?el.value.trim():''; };
     const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);

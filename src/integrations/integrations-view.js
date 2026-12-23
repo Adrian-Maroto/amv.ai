@@ -860,7 +860,7 @@ function _bgAddTask(task){
 }
 function renderAutomationView(){
   const vc=$('vc'); if(!vc) return;
-  const sc=s=>s==='done'?'#5bb37f':s==='running'?'#5784da':s==='failed'?'#e06464':'#cfa851';
+  const sc=s=>s==='done'?'#5bb37f':s==='running'?'#5784da':s==='failed'?'#e06464':'var(--mu)';
   const si=s=>s==='done'?'✓':s==='running'?'⟳':s==='failed'?'✕':'⏳';
   const cards=['<button type="button" class="bgq-card" data-dact="_bgAddGmailCheck"><span class="bgq-t">Check Gmail</span><span class="bgq-s">Analyze unread emails</span></button>',
   '<button type="button" class="bgq-card" data-dact="_bgAddCalendarCheck"><span class="bgq-t">Plan my week</span><span class="bgq-s">Calendar optimization</span></button>',

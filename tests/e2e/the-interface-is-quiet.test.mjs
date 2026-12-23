@@ -28,6 +28,9 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
   const live = await bootLive({ env, outbound, viewport: { width: w, height: h }, hasTouch: w === 390 }), { page } = live;
   const look = () => page.evaluate((notes) => {
     const NOTE = new RegExp(notes), out = [];
+    /* How much bigger than the sheet's own numbers everything is drawn here: a computer's normal text
+       size is a seventh over them (owner, Dec 23), and a title grows with the words it stands over. */
+    const probe = document.createElement('i'); probe.style.fontSize = 'var(--t-md)'; document.body.appendChild(probe); const K = parseFloat(getComputedStyle(probe).fontSize) / 14; probe.remove();
     const lum = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0] * .3 + m[1] * .59 + m[2] * .11) * (m.length > 3 ? m[3] : 1); };
     const vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== 'hidden' && +c.opacity > .1; };
     const next = e => { let n = e.nextElementSibling; while (n && !vis(n)) n = n.nextElementSibling; return n; };
@@ -38,11 +41,11 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
       const c = getComputedStyle(e), px = parseFloat(c.fontSize), weight = +c.fontWeight, answer = !!e.closest('.mb');
       const who = (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : e.tagName.toLowerCase()) + ' "' + own.slice(0, 28) + '"';
       if (weight > (answer ? 600 : 500)) out.push(['thick', who, weight]);
-      if (!answer && px > (e.closest('.pl2') ? 26.1 : 20.1)) out.push(['large', who, px]);
+      if (!answer && px > (e.closest('.pl2') ? 26.1 : 20.1) * K) out.push(['large', who, px]);
       if (px < 10.9) out.push(['tiny', who, px]);
       if (!answer && !/^"?Inter"?/.test(c.fontFamily) && !/^var|JetBrains/.test(c.fontFamily)) out.push(['typeface', who, c.fontFamily.split(',')[0]]);
       /* A heading in disguise: a few small grey words, no full stop, with the thing they head right under them. An address is not one. */
-      if (answer || px > 12.6 || lum(c.color) > 205 || own.length > 44 || own.split(' ').length > 6 || own.includes('@') || /[.!?…:]$/.test(own) || !/\p{L}{3}/u.test(own)) continue;
+      if (answer || px > 12.6 * K || lum(c.color) > 205 || own.length > 44 || own.split(' ').length > 6 || own.includes('@') || /[.!?…:]$/.test(own) || !/\p{L}{3}/u.test(own)) continue;
       if (e.closest('button,a,label,summary,td,th,option,select,input,textarea,[role=button],[role=menuitem],time') || c.display === 'inline' || NOTE.test(String(e.className))) continue;
       let n = next(e); if (!n && e.parentElement && e.parentElement.children.length === 1) n = next(e.parentElement);
       if (!n) continue; const a = e.getBoundingClientRect(), b = n.getBoundingClientRect();
@@ -82,7 +85,7 @@ for (const [w, h] of [[1280, 900], [390, 844]]) {
     const all = [...found.values()], of = (k) => all.filter(x => x[1] === k).map(x => x[0] + ': ' + x.slice(2).join(' '));
     ok(seen.length >= 36 && seen.every(x => x[1] > 60), 'every screen was opened and had words on it', seen.filter(x => x[1] <= 60));
     ok(!of('thick').length, 'nothing is thicker than medium', of('thick'));
-    ok(!of('large').length, 'no title is larger than 20px, or 26 where a plan is chosen', of('large'));
+    ok(!of('large').length, 'no title is larger than 20 of the sheet’s pixels, or 26 where a plan is chosen', of('large'));
     ok(!of('tiny').length, 'nothing is smaller than 11px', of('tiny'));
     ok(!of('typeface').length, 'every word is in AMV’s own typeface', of('typeface'));
     ok(!of('grey label').length, 'no small grey words stand over a group as its heading', of('grey label'));

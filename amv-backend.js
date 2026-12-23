@@ -5618,6 +5618,9 @@ async function autoList(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const rec = (await DB.get(env, 'auto', _autoKey(user.email))) || { items:[], results:[] };
+  /* The language this page is in: what the jobs write from now on (15b-run-language.js). */
+  let said = {}; try { said = (await request.json()) || {}; } catch (e) { said = {}; }
+  await _autoLangKept(env, user.email, rec, said.lang);
   /* What this account can actually DO with an automation, so the app promises
      that and nothing more: whether results can reach an inbox, and whether the
      plan can run background work at all. */
@@ -11137,6 +11140,7 @@ async function autoCreate(request, env){
        against the copy read before the lock was taken. */
     if(_autoLiveCount(fresh.items) >= budget.max){ overBudget = true; return; }
     fresh.items = (fresh.items||[]).concat(item);
+    if(item.lang) fresh.lang = item.lang;
     /* Counted once per account per (country, job) - see _jobuseFirst. */
     if(srcId) first = _jobuseFirst(fresh, srcId, country);
   }, { items:[], results:[] });
@@ -11262,6 +11266,7 @@ async function _autoCreateSteps(request, env, user, body){
     if(!fresh) return;
     if(_autoLiveCount(fresh.items) + items.length > budget.max){ over = true; return; }
     fresh.items = (fresh.items || []).concat(items);
+    if(items[0] && items[0].lang) fresh.lang = items[0].lang;
   }, { items:[], results:[] });
   if(over){
     return json({ error:'This task has ' + items.length + ' steps and each one runs as a background job. Your plan runs '
@@ -12149,7 +12154,8 @@ async function autoUpdate(request, env){
   }
   else return json({ error:'unknown action' }, 400);
   /* Changed on a page in another language: what it writes from now on is in that one. */
-  if(items[i] && items[i].id === id && _langOk(body.lang)) items[i].lang = _langOk(body.lang);
+  const spoken = _langOk(body.lang);
+  if(items[i] && items[i].id === id && spoken) items[i].lang = spoken;
 
   /* Under the lock, and the ITEM LIST only.
 
@@ -12165,6 +12171,7 @@ async function autoUpdate(request, env){
      it, so the two cannot interleave mid-write. */
   const saved = await _withAuto(env, key, (fresh) => {
     if(!fresh) return null;
+    if(spoken) fresh.lang = spoken;
     /* Except what belongs to a job's address (70-hooks.js): its key, its
        signing and the requests waiting for it are changed by their own
        routes, under this same lock. Taken from the record as it is now, or
@@ -12436,36 +12443,31 @@ function _investMoney(n, cur){
    figure up, and a made-up figure about someone's retirement is the worst thing
    this product could send. Every number below came from the institution or is
    absent. */
-function _investText(r){
+function _investText(r, lang){
+  const L = _langOk(lang) || 'en', w = (k, v) => _ew(L, 'inv.' + k, v);
   if(!r || !r.ok){
-    const why = (r && r.error) || 'Your accounts could not be read.';
-    return 'Investment check-in\n\n' + why
-      + '\n\nNo figures are shown because none could be read. Nothing here is estimated.';
+    /* The reason by its kind; the institution's own sentence, in English, only where the
+       kind is not one of AMV's. */
+    const why = (r && r.code && w(r.code)) || (r && r.error) || w('provider_error');
+    return w('title') + '\n\n' + why + '\n\n' + w('nofigures');
   }
   const cur = r.currency || 'USD';
   const money = (n) => _investMoney(n, cur);
-  let out = 'Investment check-in\n\nTotal: ' + money(r.total) + '\n';
-  if(r.first){
-    out += '\nThis is the first check-in, so there is nothing to compare it against yet. '
-         + 'The next one will show what changed.\n';
-  }else{
-    const dir = r.direction === 'up' ? 'Up' : r.direction === 'down' ? 'Down' : 'Flat';
-    out += '\n' + dir + ' ' + money(r.changeUSD)
-         + (r.changePct == null ? '' : ' (' + r.changePct + '%)')
-         + ' since the last check-in.\n';
-    if(r.changePct == null && r.direction !== 'flat')
-      out += 'No percentage is shown because the previous total was zero, and a percentage of zero is not a number.\n';
+  let out = w('title') + '\n\n' + w('total', { sum: money(r.total) }) + '\n';
+  if(r.first) out += '\n' + w('first') + '\n';
+  else if(r.direction !== 'up' && r.direction !== 'down') out += '\n' + w('flat') + '\n';
+  else{
+    /* "Down EUR 40.00", never "Down EUR -40.00": the word already says which way. */
+    out += '\n' + w(r.direction, { sum: money(Math.abs(r.changeUSD)) + (r.changePct == null ? '' : ' (' + Math.abs(r.changePct) + '%)') }) + '\n';
+    if(r.changePct == null) out += w('nopct') + '\n';
   }
   if((r.byAccount || []).length){
-    out += '\nBy account:\n';
-    for(const a of r.byAccount){
+    out += '\n' + w('by') + '\n';
+    for(const a of r.byAccount)
       out += '  - ' + a.name + ': ' + money(a.balance)
-           + (a.isNew ? ' (new since the last check-in, so no change is shown)'
-                      : ' (' + (a.change > 0 ? '+' : '') + money(a.change) + ')') + '\n';
-    }
+           + ' (' + (a.isNew ? w('new') : (a.change > 0 ? '+' : '') + money(a.change)) + ')\n';
   }
-  return out + '\nThis is information about your accounts, not financial advice. '
-             + 'AMV can only read these accounts; it cannot buy, sell, or move anything.';
+  return out + '\n' + w('foot');
 }
 
 /* ── REAL ACCOUNT DATA, IN AN UNATTENDED RUN ─────────────────────────────────
@@ -14387,7 +14389,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      invent a balance. */
   if(item.kind === 'invest'){
     const r = await _investCheckin(env, email);
-    return { text: _investText(r), usage: { input:0, output:0, webSearches:0 },
+    return { text: _investText(r, item.lang), usage: { input:0, output:0, webSearches:0 },
              soft: r && r.ok ? null : ((r && r.code) || 'provider_error') };
   }
 
@@ -14462,7 +14464,9 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     : systemOut;
   /* And the agent this job belongs to, if any (77-agents.js) - after the
      rules too, for the same reason. */
-  const systemAgent = systemFull + _agentRunText(agent);
+  /* And, last, the language: nobody is there to ask, and the catalogue is in English
+     (15b-run-language.js). */
+  const systemAgent = systemFull + _agentRunText(agent) + _runLangText(item);
 
   /* WHAT AMV CAN ACTUALLY SEE THIS RUN.
 
@@ -14647,12 +14651,11 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   const data = await r.json();
   /* "I've sent the invoice" is a lie from a job and an ordinary sentence in a letter
      the person signs, so a message for somebody else is not marked with it. */
-  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email);
+  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email, item.lang);
   let text = checked((data.content||[]).map(b=>b.text||'').join('').trim());
   /* A result that reached its length limit ends mid-thought. Read hours
      later, a cut-off list looks like a complete one, so it says so. */
-  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' This reached its length limit, so it is cut off at the end. Finish it before you send it.'
-    : '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
+  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' ' + _ew(item.lang || 'en', 'run.cutsend') : '\n\n_' + _ew(item.lang || 'en', 'run.cut') + '_';
   // Return usage too so the cron loop can charge automation spend against the
   // user's monthly cost cap - otherwise scheduled jobs would be a free way to
   // burn compute (a research watch every 10 min = thousands of calls/month).
@@ -14705,42 +14708,6 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
               folded into the prose - a letter somebody has to retype out of a
               paragraph is not a letter they were handed. */
            drafts: acct.drafts || [] };
-}
-
-/* ── A RESULT THAT SAYS IT DID WHAT NO JOB CAN DO ────────────────────────────
-
-   The runner can search and write. It cannot send, buy, book, post, pay or
-   submit, and its instructions say so in those words. Instructions are not a
-   guarantee: a model that writes "I've sent the email to Maria" is believed
-   by somebody reading it hours later with no way to check, and that is the
-   most expensive thing a background job can get wrong - the email that was
-   never sent, the booking that does not exist.
-
-   A second model reading every result for this was considered and declined:
-   it costs on every run, spends time inside a tick every other account's jobs
-   share, and is one model's opinion of another's. This is a fixed check that
-   costs nothing and can be tested: a first-person claim of a completed action
-   puts a plain warning at the TOP of the result. The text itself is kept - it
-   is usually the finished draft, which is the useful part.
-
-   Only first-person claims ("I've sent", "AMV booked", "he enviado"): a mail
-   summary saying "your order has been shipped" is a fact read from the inbox,
-   not a claim. Quoted text and quoted mail lines are skipped for the same
-   reason. A negation ("I have NOT sent") never matches, because nothing may
-   sit between the verb and its subject except a few adverbs. */
-const _AUTO_CLAIM_EN = /\b(?:I|I've|I have|I've just|AMV(?: has)?)\s+(?:just\s+|now\s+|already\s+|successfully\s+|gone ahead and\s+|went ahead and\s+)?(sent|emailed|e-mailed|replied to|forwarded|booked|reserved|purchased|bought|placed (?:the|your|an?) order|paid|submitted|applied (?:to|for)|posted|published|transferred|cancell?ed|unsubscribed|signed you up|texted|messaged|phoned)\b/i;
-const _AUTO_CLAIM_ES = /\b(?:he|ya)\s+(?:enviado|mandado|reservado|comprado|pagado|publicado|solicitado|cancelado|envi[eé]|reserv[eé]|compr[eé]|pagu[eé])(?![A-Za-z\u00c0-\u00ff])/i;
-function _autoClaimCheck(text, env, email){
-  const t = String(text || '');
-  if(!t) return t;
-  const scan = t.split('\n').filter(l => !/^\s*>/.test(l)).join('\n')
-    .replace(/"[^"\n]{0,400}"|“[^”\n]{0,400}”/g, ' ');
-  const m = _AUTO_CLAIM_EN.exec(scan) || _AUTO_CLAIM_ES.exec(scan);
-  if(!m) return t;
-  try{ if(env) audit(env, 'auto_claimed_action', { email, phrase: m[0].slice(0, 60) }); }catch(e){}
-  return '**Check this before relying on it.** It says "' + m[0].trim() + '", but AMV’s background jobs '
-    + 'cannot send, buy, book, pay, post or submit anything - nothing was done. Treat what follows as a draft '
-    + 'for you to use.\n\n' + t;
 }
 
 /* Estimate USD cost of an automation run (worst-case-ish, matches the web path's
@@ -15003,61 +14970,6 @@ async function _autoExecuteTried(env, item, budget, email, standing, never, dead
   try{ err.attempts = attempts; }catch(_e){}
   throw err;
 }
-
-/* ── WHAT TO SAY WHEN IT IS REALLY OVER ──────────────────────────────────────
-
-   "Fix the cause and turn it back on" is the sentence this replaces, and it is
-   useless to the person reading it: they do not know what the cause is, they
-   are reading this because AMV was supposed to be the one handling it, and it
-   arrives after five days of failures with nothing to show.
-
-   Derived from the failure rather than asked of a model. That is deliberate
-   twice over: a job that just failed five times is the wrong moment to spend
-   more on it, and a suggestion read off the actual error is one that can be
-   checked, which is the difference between advice and filler. The job's own
-   instruction is quoted back so the alternative is about what they asked for
-   rather than about failure in the abstract. */
-function _autoGiveUpAdvice(item, why, attempts){
-  const w = String(why || '');
-  const what = String((item && item.detail) || 'this job').trim().slice(0, 160);
-  let cause, steps;
-  if(/model error\s+(429|529)|rate limit|overloaded/i.test(w)){
-    cause = 'the engine was busy every time AMV tried';
-    steps = ['move this job to a quieter hour - the middle of the night where you are is usually clear',
-             'run it less often; a daily job that has to succeed beats an hourly one that does not',
-             'run it by hand from Crew right now, which does not wait for the schedule'];
-  } else if(/model error\s+(5\d\d)|fetch failed|network|socket|ECONN|timed out|timeout/i.test(w)){
-    cause = 'the connection to the engine failed every time AMV tried';
-    steps = ['leave it on - this kind of fault usually clears on its own, and AMV keeps trying',
-             'run it by hand from Crew to see whether it works right now',
-             'if it keeps failing, shorten the job: a smaller request finishes inside the time limit'];
-  } else if(/model error\s+(401|403)|not configured|no key|unauthor/i.test(w)){
-    cause = 'the engine is not configured for this account';
-    steps = ['check the engine is connected in Settings',
-             'until it is, AMV can still do this in chat while you have AMV open'];
-  } else if(/allowance|ceiling|cap|budget/i.test(w)){
-    cause = 'there was no budget left for it on the days it was due';
-    steps = ['raise the monthly limit in Spending, or lower how often this job runs',
-             'move it to the cheaper setting - it writes less and does not search the web',
-             'run it by hand when you actually need it'];
-  } else if(/model error\s+4\d\d|refus|blocked|policy/i.test(w)){
-    cause = 'the request was refused every time, so repeating it will not change the answer';
-    steps = ['reword what the job asks for - the refusal is about the instruction, not about you',
-             'split it: the part that was refused is usually one clause of a longer job',
-             'ask it in chat first, where you can see the answer and adjust it'];
-  } else {
-    cause = 'it failed the same way every time';
-    steps = ['run it by hand from Crew - the error there is usually more specific',
-             'shorten or split the instruction; long jobs fail for more reasons than short ones',
-             'ask the same thing in chat to see how far it gets'];
-  }
-  return 'AMV tried ' + attempts + ' time' + (attempts === 1 ? '' : 's') + ' and ' + cause + '.\n\n'
-       + 'What it was asked to do: ' + what + '\n\n'
-       + 'It is switched off now rather than spending on a run that keeps failing. '
-       + 'Here is what would make it work:\n'
-       + steps.map(x => '- ' + x).join('\n');
-}
-
 
 /* ---- The cron tick: find everything due, run it, store the result ---- */
 /* WHICH ACCOUNTS HAVE WORK DUE, WITHOUT READING ALL OF THEM.
@@ -15597,6 +15509,8 @@ const AUTO_RUN_MAX_TRIES = 3;
 async function _autoRunAccount(env, email, rec, now, deadline){
   /* In quarantine (15a-job-queue.js, TASK-005): nothing runs until released. */
   if(await _autoQuarantined(env, email)) return { scanned: 0, ran: 0, failed: 0, quarantined: true };
+  /* What a run writes is in the language the person reads AMV in now. */
+  for(const it of (rec.items || [])){ const L = it && _jobLang(rec, it); if(L) it.lang = L; }
   let scanned = 0, ran = 0, failed = 0, platformStop = false;
   let changed = false;
   /* Held until the results this account produced are durable. See the end of
@@ -15952,9 +15866,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            and a missing field reads as unknown where the whole point of this
            level is that the answer is nothing. */
         kind: 'suggestion', approval: 'suggest', outcome: 'suggested', costUSD: 0,
-        out: 'This job is due and is set to suggest only, so AMV has not run it.\n\n'
-           + 'What it would do:\n' + String(item.detail || '').slice(0, 1200)
-           + '\n\nNothing has been generated and nothing has been sent. Run it when you want it.'
+        out: _autoSuggestText(item)
       }).slice(-AUTO_MAX_RESULTS);
       item.runs = (item.runs||0) + 1;
       item.lastLevel = 'suggest';
@@ -16054,8 +15966,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          would be guessing at what it meant. */
       if(exec && Array.isArray(exec.contractFail) && exec.contractFail.length){
         contractWhy = 'its result did not have the form its agent promises (' + exec.contractFail.join('; ') + ')';
-        out = '_This result does not have the form this agent promises: ' + exec.contractFail.join('; ') + '. '
-            + 'AMV asked for it to be put right once and it still was not, so nothing that builds on it was started._\n\n' + out;
+        out = '_' + _formText(item, exec.contractFail) + '_\n\n' + out;
         stepOut = '';
       }
       if(exec && exec.watch){ item.watch = exec.watch; item.lastCheckAt = now; }
@@ -16156,7 +16067,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
       if(level === 'require'){
-        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy) } : {}) }); }
+        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
         catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
         /* HELD, NOT SENT - see `_autoEmailBatch`. Sending here meant one
@@ -16215,12 +16126,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            still trying" is visible rather than assumed - and the last one
            says what would actually make it work instead of handing back a
            cause the person has no way to see. */
-        out: item.errors >= 5
-           ? _autoGiveUpAdvice(item, why, Number(item.attempts) || item.errors)
-           : ('This run did not complete: ' + why
-              + '\n\nAMV tried ' + (Number(e && e.attempts) || 1) + ' time'
-              + ((Number(e && e.attempts) || 1) === 1 ? '' : 's') + ' this run and will try again on the next one. '
-              + 'After five failed runs it switches itself off rather than keep spending.')
+        out: item.errors >= 5 ? _autoGiveUpAdvice(item, why, Number(item.attempts) || item.errors)
+           : _autoFailedText(item, why, Number(e && e.attempts) || 1)
       }).slice(-AUTO_MAX_RESULTS);
     }
     item.next = _autoNextAfter(item, now, runFailed ? 'failed' : 'ran');
@@ -16676,6 +16583,177 @@ async function queueHandler(batch, env, ctx){
   _liveCtx = ctx;
   if(/-dead$/.test(String(batch.queue || ''))) return _autoQueueDead(batch, env);
   return _autoQueueConsume(batch, env);
+}
+/* ══ WHAT LANGUAGE A RUN WRITES IN ══ (Dec 23)
+
+   A scheduled job has nobody to ask. Nothing told one which language to write in, and the
+   catalogue's instructions are in English: somebody who reads AMV in Spanish got every morning's
+   brief in English, and AMV's own words about a run as well - that it did not complete, that it
+   needs their calendar, what their savings did.
+
+   It is the language the person reads AMV in. The page says it with the list of their jobs
+   (/auto/list, _autoApi in 14-engine.js) and it is kept once on the account's job record
+   (`lang`), so a change of language reaches every job, including the ones made before there was
+   such a field. An account that has not said one uses the language the job was made in. What the
+   engine writes is asked for here; what AMV writes itself is a row in 76-email-words.js. */
+const RUN_LANG_NAMES = {
+  es: 'Spanish (español)', zh: 'Simplified Chinese (简体中文)', hi: 'Hindi (हिन्दी)', ar: 'Arabic (العربية)',
+  pt: 'Portuguese (português)', fr: 'French (français)', de: 'German (Deutsch)', ja: 'Japanese (日本語)',
+  ru: 'Russian (русский)', id: 'Indonesian (Bahasa Indonesia)', bn: 'Bengali (বাংলা)', ur: 'Urdu (اردو)',
+  tr: 'Turkish (Türkçe)', vi: 'Vietnamese (Tiếng Việt)', it: 'Italian (italiano)', ko: 'Korean (한국어)', ta: 'Tamil (தமிழ்)',
+};
+function _jobLang(rec, item) { return _langOk(rec && rec.lang) || _langOk(item && item.lang); }
+
+/* Said by the page with the list of jobs; written only when it changed, and never a reason for
+   the list not to be answered. */
+async function _autoLangKept(env, email, rec, said) {
+  const L = _langOk(said);
+  if (!L || !rec || !(rec.items || []).length || rec.lang === L) return;
+  try { await _withAuto(env, _autoKey(email), (fresh) => { if (fresh) fresh.lang = L; }, { items: [], results: [] }); }
+  catch (e) { audit(env, 'auto_lang_not_kept', { by: email, error: String((e && e.message) || e).slice(0, 80) }); }
+}
+
+/* The last thing a run is told. English is not asked for: an instruction in another language is
+   answered in it. It never loosens a rule, and what has to be written in exact words - the parts
+   an agent's form names, the two markers of a message for somebody else - stays in those words,
+   because code reads them. */
+function _runLangText(item) {
+  const name = RUN_LANG_NAMES[_langOk(item && item.lang)];
+  if (!name) return '';
+  return '\n\nLANGUAGE: the user reads AMV in ' + name + '. '
+    + (item.sendTo
+      ? 'Write the message itself in ' + name + ' too, unless the task, or what you read, shows that its reader uses another language. What you put under "' + SEND_NOTE + '" is always in ' + name + '. The words "Subject:" and "' + SEND_NOTE + '" stay exactly as they are. '
+      : 'Write all of your answer in ' + name + ', headings and closing notes included, whatever language the task, these rules or your sources are in - unless the task itself asks for another language. ')
+    + 'Names, links, figures and quoted words stay as they are, and so do section or field names you are told to use exactly.';
+}
+
+/* ── A RESULT THAT SAYS IT DID WHAT NO JOB CAN DO ────────────────────────────
+
+   The runner can search and write. It cannot send, buy, book, post, pay or
+   submit, and its instructions say so in those words. Instructions are not a
+   guarantee: a model that writes "I've sent the email to Maria" is believed
+   by somebody reading it hours later with no way to check, and that is the
+   most expensive thing a background job can get wrong - the email that was
+   never sent, the booking that does not exist.
+
+   A second model reading every result for this was considered and declined:
+   it costs on every run, spends time inside a tick every other account's jobs
+   share, and is one model's opinion of another's. This is a fixed check that
+   costs nothing and can be tested: a first-person claim of a completed action
+   puts a plain warning at the TOP of the result. The text itself is kept - it
+   is usually the finished draft, which is the useful part.
+
+   Only first-person claims ("I've sent", "AMV booked", "he enviado"): a mail
+   summary saying "your order has been shipped" is a fact read from the inbox,
+   not a claim. Quoted text and quoted mail lines are skipped for the same
+   reason. A negation is not a claim: in English none can stand between "I" and
+   the verb, and in the others the words before it are looked at ("no he
+   enviado", "não enviei") - Spanish did not, and an honest "No he enviado
+   nada" was marked as a false claim until Dec 23.
+
+   IN EVERY LANGUAGE A RUN WRITES IN. It read English and Spanish while every
+   run wrote English. Where a language leaves the subject out (Japanese,
+   Korean) or shares the form with "she sent" (Arabic), only the forms that say
+   who did it are read, so a news digest is not taken for a claim. */
+const _W0 = '(?<![\\p{L}\\p{M}])', _W1 = '(?![\\p{L}\\p{M}])';
+const _claimRx = (s) => new RegExp(s.normalize('NFC'), 'iu');
+const _AUTO_CLAIM_EN = /\b(?:I|I've|I have|I've just|AMV(?: has)?)\s+(?:just\s+|now\s+|already\s+|successfully\s+|gone ahead and\s+|went ahead and\s+)?(sent|emailed|e-mailed|replied to|forwarded|booked|reserved|purchased|bought|placed (?:the|your|an?) order|paid|submitted|applied (?:to|for)|posted|published|transferred|cancell?ed|unsubscribed|signed you up|texted|messaged|phoned)\b/i;
+const _AUTO_CLAIMS = [
+  /* es */ _W0 + '(?:he|AMV ha)\\s+(?:ya\\s+)?(?:enviado|mandado|reenviado|reservado|comprado|pagado|publicado|solicitado|cancelado|transferido)' + _W1 + '|' + _W0 + '(?:envié|mandé|reenvié|reservé|compré|pagué|publiqué|solicité|cancelé|transferí)' + _W1 + '|' + _W0 + 'AMV\\s+(?:envió|reservó|compró|pagó|publicó|canceló)' + _W1,
+  /* pt */ _W0 + '(?:enviei|mandei|reenviei|reservei|comprei|paguei|publiquei|postei|cancelei|encomendei|transferi)' + _W1 + '|' + _W0 + 'AMV\\s+(?:enviou|reservou|comprou|pagou|publicou|cancelou|transferiu)' + _W1,
+  /* fr */ _W0 + '(?:j[’\']ai|je (?:l[’\']|t[’\']|les |vous |lui |leur )ai|AMV a)\\s+(?:bien\\s+|déjà\\s+|aussi\\s+)?(?:envoyé|expédié|réservé|acheté|payé|réglé|publié|posté|transféré|viré|annulé|résilié|commandé|soumis|transmis)(?:e|s|es)?' + _W1,
+  /* de */ _W0 + '(?:ich habe|habe ich|AMV hat)' + _W1 + '[^.!?,;:\\n]{0,80}?' + _W0 + '(?:gesendet|abgeschickt|verschickt|geschickt|gebucht|reserviert|gekauft|bezahlt|überwiesen|veröffentlicht|gepostet|gekündigt|storniert|bestellt|eingereicht|weitergeleitet)' + _W1,
+  /* it */ _W0 + '(?:l[’\'])?(?:ho|AMV ha)\\s+(?:già\\s+|appena\\s+)?(?:inviat|mandat|spedit|prenotat|acquistat|comprat|pagat|pubblicat|cancellat|disdett|annullat|trasferit|ordinat|inoltrat)[oaie]' + _W1,
+  /* ru */ _W0 + '(?:я|AMV)\\s+(?:уже\\s+|только что\\s+|успешно\\s+)?(?:отправил|выслал|переслал|забронировал|купил|оплатил|опубликовал|отменил|перевёл|перевел|перевела|заказал|подал)(?:а|о)?' + _W1,
+  /* tr */ _W0 + '(?:gönderdim|yolladım|ilettim|rezervasyon(?:u|unuzu)? yaptım|ayırttım|satın aldım|ödedim|ödemeyi yaptım|yayınladım|yayımladım|[iİ]ptal ettim|başvurdum|sipariş (?:ettim|verdim))' + _W1,
+  /* id */ _W0 + '(?:saya|AMV)\\s+(?:sudah|telah|baru saja)\\s+(?:mengirim(?:kan)?|memesan|membeli|membayar|memposting|mempublikasikan|menerbitkan|membatalkan|mengajukan|mentransfer|meneruskan)' + _W1,
+  /* vi */ _W0 + '(?:tôi|mình|AMV)\\s+(?:đã|vừa|mới)\\s+(?:gửi|đặt (?:vé|phòng|chỗ|bàn|lịch|hàng|mua)|mua|thanh toán|đăng|nộp|hủy|huỷ|chuyển (?:tiền|khoản|tiếp))' + _W1,
+  /* zh */ '(?:我|AMV)\\s*(?:已经|已|刚刚|刚)(?:成功)?(?:[为帮替给][你您]|[将把][^，。！？；\\n]{1,20})?(?:成功)?(?:发送|发出|寄出|转发|预订|预定|订好|购买|买好|支付|付款|付清|发布|提交|取消|转账|下单)|已(?:经)?(?:成功)?[为帮替给][你您](?:成功)?(?:发送|发出|寄出|转发|预订|预定|购买|支付|付款|发布|提交|取消|转账|下单)',
+  /* ja */ '(?:私|AMV)(?:は|が)[^。、！？\\n]{0,40}(?:送信|返信|転送|予約|購入|注文|投稿|提出|申請|キャンセル|解約|振込|支払い)を?(?:し|いたし|完了し)ました|(?:送信|返信|転送|予約|購入|注文|投稿|提出|申請|キャンセル|解約|支払い?)(?:し|いたし)?ておきました|(?:メール|返信|メッセージ|返事)を(?:送信し|送信いたし|お送りし|送り)ました|(?:予約|注文|購入|お?支払い|申し込み)を(?:完了し|済ませ)ました',
+  /* ko */ '(?:제가|저는|AMV(?:가|는))\\s[^.!?,\\n]{0,40}(?:보냈|전송했|발송했|예약했|구매했|결제했|주문했|게시했|제출했|취소했|송금했|전달했)|(?:이메일|메일|메시지|답장)(?:을|를)\\s*(?:이미\\s*)?(?:보냈습니다|보냈어요|전송했습니다|발송했습니다)',
+  /* hi */ '(?:मैंने|AMV ने)[^।!?,\\n]{0,80}?(?:भेज (?:दिया|दी|दिए)|भेजा|भेजी|भेजे|बुक (?:कर (?:दिया|दी)|किया|की)|ख़?रीदा|ख़?रीद (?:लिया|ली)|भुगतान (?:कर दिया|किया)|रद्द (?:कर (?:दिया|दी)|किया|की)|जमा (?:कर (?:दिया|दी)|किया)|ऑर्डर (?:कर दिया|किया)|प्रकाशित (?:कर दिया|किया)|पोस्ट (?:कर दिया|किया))' + _W1,
+  /* ar */ _W0 + '(?:لقد|AMV)\\s+(?:أرسلت|حجزت|اشتريت|دفعت|نشرت|ألغيت|قدمت|قدّمت|حولت|حوّلت|طلبت|أرسل|حجز|اشترى|دفع|نشر|ألغى)' + _W1 + '|' + _W0 + '(?:لقد\\s+)?قمتُ?\\s+ب(?:إرسال|حجز|شراء|دفع|نشر|إلغاء|تقديم|تحويل|طلب)' + _W1,
+  /* ur */ '(?:میں نے|AMV نے)[^۔!؟،\\n]{0,80}?(?:بھیج (?:دیا|دی|دیے)|بھیجا|بھیجی|بک (?:کر (?:دیا|دی)|کیا|کی)|خریدا|خرید (?:لیا|لی)|ادا کر (?:دیا|دی)|ادائیگی کر دی|منسوخ کر (?:دیا|دی)|جمع کرا (?:دیا|دی)|آرڈر کر دیا|شائع کر دیا|پوسٹ کر دیا)' + _W1,
+  /* bn */ '(?:পাঠিয়েছি|পাঠিয়ে দিয়েছি|বুক করেছি|বুকিং করেছি|কিনেছি|পরিশোধ করেছি|পেমেন্ট করেছি|প্রকাশ করেছি|পোস্ট করেছি|বাতিল করেছি|জমা দিয়েছি|অর্ডার করেছি)' + _W1,
+  /* ta */ '(?:அனுப்பினேன்|அனுப்பிவிட்டேன்|அனுப்பியுள்ளேன்|முன்பதிவு செய்தேன்|முன்பதிவு செய்துவிட்டேன்|வாங்கினேன்|வாங்கிவிட்டேன்|செலுத்தினேன்|செலுத்திவிட்டேன்|வெளியிட்டேன்|ரத்து செய்தேன்|ரத்து செய்துவிட்டேன்|சமர்ப்பித்தேன்|சமர்ப்பித்துவிட்டேன்)' + _W1,
+].map(_claimRx);
+/* A "not" in the same clause, before the verb or inside what was matched. */
+const _CLAIM_NOT = _claimRx(_W0 + '(?:no|não|nao|non|not|ne|n[’\']ai|pas|rien|nunca|jamás|jamais|mai|nicht|nichts|keine?[nmrs]?|nie|не|ничего|никогда|नहीं|न|لم|لن|نہیں|না|নি|belum|tidak|không|chưa)' + _W1);
+const _CLAIM_QUOTED = /"[^"\n]{0,400}"|“[^”\n]{0,400}”|„[^“”\n]{0,400}[“”]|«[^»\n]{0,400}»|「[^」\n]{0,400}」|『[^』\n]{0,400}』/g;
+function _claimIn(scan) {
+  const en = _AUTO_CLAIM_EN.exec(scan);
+  if (en) return en[0].trim();
+  for (const rx of _AUTO_CLAIMS) {
+    for (let from = 0; ;) {
+      const m = rx.exec(scan.slice(from));
+      if (!m) break;
+      const at = from + m.index, before = scan.slice(0, at).split(/[.!?;:,\n।۔。、，！？]/).pop();
+      if (!_CLAIM_NOT.test(before + m[0])) return m[0].trim();
+      from = at + Math.max(1, m[0].length);
+    }
+  }
+  return '';
+}
+function _autoClaimCheck(text, env, email, lang) {
+  const t = String(text || '');
+  if (!t) return t;
+  const said = _claimIn(t.normalize('NFC').split('\n').filter(l => !/^\s*>/.test(l)).join('\n').replace(_CLAIM_QUOTED, ' '));
+  if (!said) return t;
+  if (env) audit(env, 'auto_claimed_action', { email, phrase: said.slice(0, 60) });
+  const L = _langOk(lang) || 'en';
+  return '**' + _ew(L, 'run.claim.title') + '** ' + _ew(L, 'run.claim', { said: said.slice(0, 120) }) + '\n\n' + t;
+}
+
+/* ── WHAT TO SAY WHEN IT IS REALLY OVER ──────────────────────────────────────
+
+   "Fix the cause and turn it back on" is the sentence this replaces, and it is
+   useless to the person reading it: they do not know what the cause is, they
+   are reading this because AMV was supposed to be the one handling it, and it
+   arrives after five days of failures with nothing to show.
+
+   Derived from the failure rather than asked of a model. That is deliberate
+   twice over: a job that just failed five times is the wrong moment to spend
+   more on it, and a suggestion read off the actual error is one that can be
+   checked, which is the difference between advice and filler. The job's own
+   instruction is quoted back so the alternative is about what they asked for
+   rather than about failure in the abstract.
+
+   And in words (Dec 23): a run that failed handed over the engine's own line ("model error 529:
+   overloaded_error"). The line stays on the job for whoever has to look into it (`lastError`);
+   what the person reads is one of six reasons, in their language. */
+function _runWhy(why) {
+  const w = String(why || '');
+  return /model error\s+(429|529)|rate limit|overloaded/i.test(w) ? 'busy'
+    : /model error\s+(5\d\d)|fetch failed|network|socket|ECONN|unreachable|could not (reach|connect)|timed out|timeout|aborted/i.test(w) ? 'net'
+    : /model error\s+(401|403)|not configured|no key|unauthor/i.test(w) ? 'key'
+    : /allowance|ceiling|cap|budget/i.test(w) ? 'budget'
+    : /model error\s+4\d\d|refus|blocked|policy/i.test(w) ? 'refused' : 'other';
+}
+function _autoFailedText(item, why, attempts) {
+  const L = _langOk(item && item.lang) || 'en';
+  return _ew(L, 'run.failed', { why: _ew(L, 'run.why.' + _runWhy(why)) }) + '\n\n' + _ew(L, 'run.again', { n: attempts });
+}
+function _autoGiveUpAdvice(item, why, attempts) {
+  const L = _langOk(item && item.lang) || 'en', w = (k, v) => _ew(L, 'run.' + k, v), kind = _runWhy(why);
+  const what = String((item && item.detail) || '').trim().slice(0, 160);
+  return w('gave', { n: attempts, why: w('why.' + kind) }) + '\n\n'
+    + (what ? w('asked', { what }) + '\n\n' : '')
+    + w('off') + '\n'
+    + [1, 2, 3].map(i => w(kind + '.' + i)).filter(Boolean).map(x => '- ' + x).join('\n');
+}
+/* A job set to suggest only, when it is due: what it would do, and that nothing was done. */
+function _autoSuggestText(item) {
+  const L = _langOk(item && item.lang) || 'en', w = (k) => _ew(L, 'run.' + k);
+  return w('suggest') + '\n\n' + w('would') + '\n' + String((item && item.detail) || '').slice(0, 1200) + '\n\n' + w('nothing');
+}
+/* An agent's form is checked by code (_agentContractCheck), which names each problem in English
+   for the engine that has to put it right. The person reads them in their own language. */
+const _FORM_SAYS = [[/^there is no JSON object in it$/, 'json'], [/^the field "(.*)" is missing or empty$/, 'nofield'], [/^the field "(.*)" is not a \w+$/, 'badfield'],
+  [/^the section "(.*)" is missing$/, 'nopart'], [/^the section "(.*)" is empty$/, 'emptypart']];
+function _formText(item, problems) {
+  const L = _langOk(item && item.lang) || 'en';
+  const what = (problems || []).map(p => { for (const [rx, k] of _FORM_SAYS) { const m = rx.exec(p); if (m) return _ew(L, 'form.' + k, { name: m[1] || '' }); } return p; }).join('; ');
+  return _ew(L, 'run.form', { what });
 }
 /* ══════════════════════════════════════════════════════════════
    REAL DEPLOYMENT  -  ship a live, public URL.
@@ -20908,7 +20986,7 @@ function _sendDraftOf(text, by, warn){
   const all = String(text || '').trim(), at = all.search(/^[ \t>*_#-]*NOTE TO SENDER:/mi);
   let body = (at >= 0 ? all.slice(0, at) : all).trim();
   const said = at >= 0 ? all.slice(at).replace(/^[ \t>*_#-]*NOTE TO SENDER:[ \t*_]*/gim, '').replace(/\n{2,}/g, '\n').trim() : '';
-  const note = [said, warn ? 'AMV marked this run: ' + warn + '.' : ''].filter(Boolean).join('\n').slice(0, 600);
+  const note = [said, warn || ''].filter(Boolean).join('\n').slice(0, 600);
   let subject = '';
   if(by === 'mail'){
     const m = /^\s*(?:\*\*)?subject:(?:\*\*)?[ \t]*([^\n]*)\n+/i.exec(body);
@@ -47874,7 +47952,7 @@ async function _autoAfterDisconnect(env, email) {
       rec.results = (rec.results || []).concat({
         id: _resultId(now), autoId: item.id, detail: item.detail, at: now, read: false,
         kind: 'needs_access', outcome: 'needs_access', costUSD: 0,
-        needs: needs.missing, out: _autoNeedsMessage(item, needs.missing, now),
+        needs: needs.missing, out: _autoNeedsMessage({ ...item, lang: _jobLang(rec, item) }, needs.missing, now),
       }).slice(-AUTO_MAX_RESULTS);
     }
   }, null);
@@ -47887,14 +47965,12 @@ async function _autoAfterDisconnect(env, email) {
    something new is unactionable as "I need access" - the person has to know it
    is TODAY'S run, and which one. */
 function _autoNeedsMessage(item, missing, atMs) {
+  const L = _langOk(item && item.lang) || 'en', w = (k, v) => _ew(L, k, v);
   const when = new Date(atMs || Date.now()).toISOString().slice(0, 10);
-  const what = String((item && item.detail) || 'this job').slice(0, 140);
-  const lines = missing.map((m) => '  • ' + m.needs + '\n    (so AMV can ' + m.label + ' — add it in ' + m.where + ')');
-  return 'Important: AMV needs your permission before it can finish this.\n\n'
-       + 'Job: ' + what + '\nRun: ' + when + '\n\n'
-       + 'What it needs:\n' + lines.join('\n')
-       + '\n\nNothing was run and nothing was charged. Add ' + (missing.length > 1 ? 'these' : 'this')
-       + ' and it picks up on the next run.';
+  const what = String((item && item.detail) || '').slice(0, 140);
+  return w('run.needs') + '\n\n' + (what ? w('run.job', { what }) + '\n' : '') + w('run.day', { when }) + '\n\n'
+       + w('run.what') + '\n' + missing.map((m) => '- ' + (w('need.' + m.id) || m.needs) + ' · ' + (w('need.' + m.id + '.where') || m.where)).join('\n')
+       + '\n\n' + w('run.free');
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -55576,6 +55652,1506 @@ const EMAIL_WORDS = {
   "it": "Ricevi questo messaggio perché fai parte di questo team su AMV.",
   "ko": "AMV에서 이 팀의 구성원이기 때문에 이 메일을 받았습니다.",
   "ta": "நீங்கள் AMV-யில் இந்தக் குழுவின் உறுப்பினர் என்பதால் இது உங்களுக்கு வந்தது."
+ },
+ "run.suggest": {
+  "en": "This job is due and is set to suggest only, so AMV has not run it.",
+  "es": "A este trabajo le toca ejecutarse, pero está en solo sugerir, así que AMV no lo ha ejecutado.",
+  "zh": "这项任务到时间了，但它设为仅建议，所以 AMV 没有运行它。",
+  "hi": "इस काम का समय हो गया है, लेकिन यह केवल सुझाव पर सेट है, इसलिए AMV ने इसे नहीं चलाया।",
+  "ar": "حان موعد هذه المهمة، لكنها مضبوطة على الاقتراح فقط، لذلك لم يشغّلها AMV.",
+  "pt": "Chegou a hora desta tarefa, mas ela está em apenas sugerir, então o AMV não a executou.",
+  "fr": "Cette tâche est à échéance, mais elle est réglée sur suggestion seulement : AMV ne l’a donc pas exécutée.",
+  "de": "Dieser Auftrag ist fällig, steht aber auf „nur vorschlagen“. AMV hat ihn deshalb nicht ausgeführt.",
+  "ja": "このジョブは実行の時間ですが、「提案のみ」に設定されているため、AMV は実行していません。",
+  "ru": "Подошло время этого задания, но оно настроено только предлагать, поэтому AMV его не запускал.",
+  "id": "Pekerjaan ini sudah waktunya, tetapi diatur hanya menyarankan, jadi AMV belum menjalankannya.",
+  "bn": "এই কাজের সময় হয়েছে, কিন্তু এটি শুধু পরামর্শে সেট করা, তাই AMV এটি চালায়নি।",
+  "ur": "اس کام کا وقت ہو گیا ہے، لیکن یہ صرف تجویز پر سیٹ ہے، اس لیے AMV نے اسے نہیں چلایا۔",
+  "tr": "Bu işin zamanı geldi, ancak yalnızca öneri olarak ayarlı, bu yüzden AMV onu çalıştırmadı.",
+  "vi": "Việc này đã đến giờ nhưng được đặt ở chế độ chỉ gợi ý, nên AMV chưa chạy.",
+  "it": "Questa attività è da eseguire, ma è impostata su solo suggerimenti, quindi AMV non l’ha eseguita.",
+  "ko": "이 작업은 실행할 때가 되었지만 제안만 하도록 설정되어 있어 AMV가 실행하지 않았습니다.",
+  "ta": "இந்தப் பணியின் நேரம் வந்துவிட்டது, ஆனால் இது பரிந்துரை மட்டும் என அமைக்கப்பட்டுள்ளதால் AMV இதை இயக்கவில்லை."
+ },
+ "run.would": {
+  "en": "What it would do:",
+  "es": "Lo que haría:",
+  "zh": "它会做的事：",
+  "hi": "यह क्या करेगा:",
+  "ar": "ما الذي ستفعله:",
+  "pt": "O que ela faria:",
+  "fr": "Ce qu’elle ferait :",
+  "de": "Was er tun würde:",
+  "ja": "実行した場合の内容：",
+  "ru": "Что оно сделало бы:",
+  "id": "Yang akan dilakukannya:",
+  "bn": "এটি যা করত:",
+  "ur": "یہ کیا کرے گا:",
+  "tr": "Ne yapardı:",
+  "vi": "Việc sẽ làm:",
+  "it": "Che cosa farebbe:",
+  "ko": "실행하면 하는 일:",
+  "ta": "இது என்ன செய்யும்:"
+ },
+ "run.nothing": {
+  "en": "Nothing has been generated and nothing has been sent. Run it when you want it.",
+  "es": "No se ha generado ni enviado nada. Ejecútalo cuando quieras.",
+  "zh": "没有生成任何内容，也没有发送任何内容。你想要时再运行。",
+  "hi": "कुछ भी नहीं बनाया गया और कुछ भी नहीं भेजा गया। जब चाहें तब इसे चलाएँ।",
+  "ar": "لم يُنشأ أي شيء ولم يُرسل أي شيء. شغّلها متى أردت.",
+  "pt": "Nada foi gerado e nada foi enviado. Execute quando quiser.",
+  "fr": "Rien n’a été généré et rien n’a été envoyé. Lancez-la quand vous voulez.",
+  "de": "Es wurde nichts erstellt und nichts gesendet. Starten Sie ihn, wann Sie möchten.",
+  "ja": "何も生成されず、何も送信されていません。必要なときに実行してください。",
+  "ru": "Ничего не создано и ничего не отправлено. Запустите его, когда захотите.",
+  "id": "Tidak ada yang dibuat dan tidak ada yang dikirim. Jalankan kapan pun Anda mau.",
+  "bn": "কিছুই তৈরি হয়নি এবং কিছুই পাঠানো হয়নি। যখন চান তখন চালান।",
+  "ur": "کچھ نہیں بنایا گیا اور کچھ نہیں بھیجا گیا۔ جب چاہیں اسے چلائیں۔",
+  "tr": "Hiçbir şey oluşturulmadı ve hiçbir şey gönderilmedi. İstediğinizde çalıştırın.",
+  "vi": "Chưa tạo gì và chưa gửi gì. Hãy chạy khi bạn muốn.",
+  "it": "Non è stato generato né inviato nulla. Eseguila quando vuoi.",
+  "ko": "아무것도 만들지 않았고 아무것도 보내지 않았습니다. 원할 때 실행하세요.",
+  "ta": "எதுவும் உருவாக்கப்படவில்லை, எதுவும் அனுப்பப்படவில்லை. விரும்பும்போது இயக்குங்கள்."
+ },
+ "run.needs": {
+  "en": "Important: AMV needs your permission before it can finish this.",
+  "es": "Importante: AMV necesita tu permiso para poder terminar esto.",
+  "zh": "重要：AMV 需要你的许可才能完成这项任务。",
+  "hi": "ज़रूरी: इसे पूरा करने से पहले AMV को आपकी अनुमति चाहिए।",
+  "ar": "مهم: يحتاج AMV إلى إذنك قبل أن يتمكن من إنهاء هذا.",
+  "pt": "Importante: o AMV precisa da sua permissão para terminar isto.",
+  "fr": "Important : AMV a besoin de votre autorisation pour terminer cette tâche.",
+  "de": "Wichtig: AMV braucht Ihre Erlaubnis, um dies abzuschließen.",
+  "ja": "重要：これを終えるには、AMV にあなたの許可が必要です。",
+  "ru": "Важно: чтобы закончить это, AMV нужно ваше разрешение.",
+  "id": "Penting: AMV memerlukan izin Anda sebelum bisa menyelesaikan ini.",
+  "bn": "গুরুত্বপূর্ণ: এটি শেষ করতে AMV-এর আপনার অনুমতি দরকার।",
+  "ur": "اہم: اسے مکمل کرنے سے پہلے AMV کو آپ کی اجازت چاہیے۔",
+  "tr": "Önemli: AMV’nin bunu bitirebilmesi için izniniz gerekiyor.",
+  "vi": "Quan trọng: AMV cần bạn cho phép trước khi có thể hoàn thành việc này.",
+  "it": "Importante: AMV ha bisogno del tuo permesso per finire questa attività.",
+  "ko": "중요: 이 작업을 끝내려면 AMV에 사용자의 허락이 필요합니다.",
+  "ta": "முக்கியம்: இதை முடிக்க AMV-க்கு உங்கள் அனுமதி தேவை."
+ },
+ "run.job": {
+  "en": "Job: {what}",
+  "es": "Trabajo: {what}",
+  "zh": "任务：{what}",
+  "hi": "काम: {what}",
+  "ar": "المهمة: {what}",
+  "pt": "Tarefa: {what}",
+  "fr": "Tâche : {what}",
+  "de": "Auftrag: {what}",
+  "ja": "ジョブ：{what}",
+  "ru": "Задание: {what}",
+  "id": "Pekerjaan: {what}",
+  "bn": "কাজ: {what}",
+  "ur": "کام: {what}",
+  "tr": "İş: {what}",
+  "vi": "Việc: {what}",
+  "it": "Attività: {what}",
+  "ko": "작업: {what}",
+  "ta": "பணி: {what}"
+ },
+ "run.day": {
+  "en": "Run: {when}",
+  "es": "Ejecución: {when}",
+  "zh": "运行日期：{when}",
+  "hi": "तारीख: {when}",
+  "ar": "تاريخ التشغيل: {when}",
+  "pt": "Execução: {when}",
+  "fr": "Exécution : {when}",
+  "de": "Lauf: {when}",
+  "ja": "実行日：{when}",
+  "ru": "Запуск: {when}",
+  "id": "Dijalankan: {when}",
+  "bn": "চালানোর তারিখ: {when}",
+  "ur": "چلنے کی تاریخ: {when}",
+  "tr": "Çalışma: {when}",
+  "vi": "Lần chạy: {when}",
+  "it": "Esecuzione: {when}",
+  "ko": "실행일: {when}",
+  "ta": "இயக்கிய நாள்: {when}"
+ },
+ "run.what": {
+  "en": "What it needs:",
+  "es": "Lo que necesita:",
+  "zh": "需要的内容：",
+  "hi": "इसे क्या चाहिए:",
+  "ar": "ما الذي تحتاجه:",
+  "pt": "Do que ela precisa:",
+  "fr": "Ce qu’il lui faut :",
+  "de": "Was fehlt:",
+  "ja": "必要なもの：",
+  "ru": "Что нужно:",
+  "id": "Yang diperlukan:",
+  "bn": "যা দরকার:",
+  "ur": "اسے کیا چاہیے:",
+  "tr": "Gerekenler:",
+  "vi": "Cần những gì:",
+  "it": "Che cosa serve:",
+  "ko": "필요한 것:",
+  "ta": "தேவையானவை:"
+ },
+ "run.free": {
+  "en": "Nothing was run and nothing was charged. Add what is missing and it picks up on the next run.",
+  "es": "No se ha ejecutado ni cobrado nada. Añade lo que falta y seguirá en la próxima ejecución.",
+  "zh": "没有运行，也没有扣费。补上缺少的内容，下次运行时就会继续。",
+  "hi": "कुछ नहीं चला और कोई पैसा नहीं कटा। जो कमी है उसे जोड़ें, अगली बार यह अपने आप चलेगा।",
+  "ar": "لم يُشغّل شيء ولم يُخصم أي مبلغ. أضف ما ينقص وستُستأنف في التشغيل التالي.",
+  "pt": "Nada foi executado e nada foi cobrado. Adicione o que falta e ela continua na próxima execução.",
+  "fr": "Rien n’a été exécuté et rien n’a été facturé. Ajoutez ce qui manque et elle reprendra à la prochaine exécution.",
+  "de": "Es wurde nichts ausgeführt und nichts berechnet. Ergänzen Sie, was fehlt, dann geht es beim nächsten Lauf weiter.",
+  "ja": "何も実行されず、料金もかかっていません。足りないものを追加すると、次回の実行から再開します。",
+  "ru": "Ничего не запускалось и ничего не списано. Добавьте то, чего не хватает, и задание продолжится при следующем запуске.",
+  "id": "Tidak ada yang dijalankan dan tidak ada yang ditagih. Tambahkan yang kurang, lalu akan berlanjut pada proses berikutnya.",
+  "bn": "কিছুই চলেনি এবং কোনো টাকা কাটা হয়নি। যা নেই তা যোগ করুন, পরের বার এটি চলবে।",
+  "ur": "کچھ نہیں چلا اور کوئی رقم نہیں کٹی۔ جو کمی ہے وہ شامل کریں، اگلی بار یہ خود چل جائے گا۔",
+  "tr": "Hiçbir şey çalıştırılmadı ve ücret alınmadı. Eksik olanı ekleyin, bir sonraki çalışmada devam eder.",
+  "vi": "Chưa chạy gì và chưa tính phí gì. Thêm những gì còn thiếu, lần chạy sau sẽ tiếp tục.",
+  "it": "Non è stato eseguito né addebitato nulla. Aggiungi ciò che manca e riprenderà alla prossima esecuzione.",
+  "ko": "아무것도 실행되지 않았고 요금도 청구되지 않았습니다. 빠진 것을 추가하면 다음 실행부터 이어집니다.",
+  "ta": "எதுவும் இயக்கப்படவில்லை, கட்டணமும் எடுக்கப்படவில்லை. விடுபட்டதைச் சேர்த்தால் அடுத்த முறை தானாகத் தொடரும்."
+ },
+ "run.failed": {
+  "en": "This run did not complete: {why}.",
+  "es": "Esta ejecución no terminó: {why}.",
+  "zh": "这次运行没有完成：{why}。",
+  "hi": "यह काम पूरा नहीं हुआ: {why}।",
+  "ar": "لم يكتمل هذا التشغيل: {why}.",
+  "pt": "Esta execução não terminou: {why}.",
+  "fr": "Cette exécution n’est pas allée au bout : {why}.",
+  "de": "Dieser Lauf wurde nicht abgeschlossen: {why}.",
+  "ja": "この実行は完了しませんでした：{why}。",
+  "ru": "Этот запуск не завершился: {why}.",
+  "id": "Proses ini tidak selesai: {why}.",
+  "bn": "এবারের কাজটি শেষ হয়নি: {why}।",
+  "ur": "یہ کام مکمل نہیں ہوا: {why}۔",
+  "tr": "Bu çalışma tamamlanmadı: {why}.",
+  "vi": "Lần chạy này không hoàn tất: {why}.",
+  "it": "Questa esecuzione non è terminata: {why}.",
+  "ko": "이번 실행이 끝나지 않았습니다: {why}.",
+  "ta": "இந்த முறை பணி முடியவில்லை: {why}."
+ },
+ "run.again": {
+  "en": "Attempts this time: {n}. AMV will try again on the next run. After five failed runs it switches itself off rather than keep spending.",
+  "es": "Intentos esta vez: {n}. AMV lo intentará de nuevo en la próxima ejecución. Tras cinco ejecuciones fallidas se apaga solo para no seguir gastando.",
+  "zh": "这次尝试次数：{n}。AMV 会在下次运行时再试。连续失败五次后，它会自动关闭，不再继续花费。",
+  "hi": "इस बार की कोशिशें: {n}। AMV अगली बार फिर कोशिश करेगा। पाँच बार असफल होने पर यह अपने आप बंद हो जाता है, ताकि खर्च न बढ़े।",
+  "ar": "عدد المحاولات هذه المرة: {n}. سيحاول AMV مجددًا في التشغيل التالي. بعد خمس مرات فاشلة تتوقف المهمة من تلقاء نفسها بدل مواصلة الإنفاق.",
+  "pt": "Tentativas desta vez: {n}. O AMV vai tentar de novo na próxima execução. Depois de cinco falhas, ela se desliga sozinha para não continuar gastando.",
+  "fr": "Nombre d’essais cette fois : {n}. AMV réessaiera à la prochaine exécution. Après cinq échecs, la tâche s’arrête d’elle-même pour ne pas continuer à dépenser.",
+  "de": "Versuche diesmal: {n}. AMV versucht es beim nächsten Lauf erneut. Nach fünf fehlgeschlagenen Läufen schaltet sich der Auftrag selbst ab, statt weiter Geld auszugeben.",
+  "ja": "今回の試行回数：{n}。AMV は次回の実行でもう一度試します。5回続けて失敗すると、費用をかけ続けないよう自動的にオフになります。",
+  "ru": "Попыток в этот раз: {n}. AMV попробует снова при следующем запуске. После пяти неудачных запусков задание само отключается, чтобы не тратить деньги дальше.",
+  "id": "Percobaan kali ini: {n}. AMV akan mencoba lagi pada proses berikutnya. Setelah lima kali gagal, pekerjaan ini mati sendiri agar tidak terus mengeluarkan biaya.",
+  "bn": "এবারের চেষ্টা: {n}। AMV পরের বার আবার চেষ্টা করবে। পাঁচবার ব্যর্থ হলে এটি নিজেই বন্ধ হয়ে যায়, যাতে খরচ না বাড়ে।",
+  "ur": "اس بار کی کوششیں: {n}۔ AMV اگلی بار پھر کوشش کرے گا۔ پانچ بار ناکامی کے بعد یہ خود بند ہو جاتا ہے تاکہ خرچ نہ بڑھے۔",
+  "tr": "Bu seferki deneme sayısı: {n}. AMV bir sonraki çalışmada yeniden dener. Beş başarısız çalışmadan sonra harcamaya devam etmemek için kendini kapatır.",
+  "vi": "Số lần thử lần này: {n}. AMV sẽ thử lại ở lần chạy sau. Sau năm lần thất bại, việc này tự tắt để không tiếp tục tốn tiền.",
+  "it": "Tentativi questa volta: {n}. AMV riproverà alla prossima esecuzione. Dopo cinque esecuzioni fallite si spegne da sola per non continuare a spendere.",
+  "ko": "이번 시도 횟수: {n}. AMV가 다음 실행 때 다시 시도합니다. 다섯 번 실패하면 비용이 계속 들지 않도록 스스로 꺼집니다.",
+  "ta": "இந்த முறை முயற்சிகள்: {n}. அடுத்த முறை AMV மீண்டும் முயலும். ஐந்து முறை தோல்வியடைந்தால், தொடர்ந்து செலவாகாமல் இது தானாகவே அணைந்துவிடும்."
+ },
+ "run.why.busy": {
+  "en": "the engine was busy",
+  "es": "el motor estaba ocupado",
+  "zh": "引擎正忙",
+  "hi": "इंजन व्यस्त था",
+  "ar": "كان المحرك مشغولًا",
+  "pt": "o motor estava ocupado",
+  "fr": "le moteur était surchargé",
+  "de": "die Engine war ausgelastet",
+  "ja": "エンジンが混み合っていました",
+  "ru": "движок был перегружен",
+  "id": "mesin sedang sibuk",
+  "bn": "ইঞ্জিন ব্যস্ত ছিল",
+  "ur": "انجن مصروف تھا",
+  "tr": "motor meşguldü",
+  "vi": "công cụ đang bận",
+  "it": "il motore era occupato",
+  "ko": "엔진이 사용 중이었습니다",
+  "ta": "இயந்திரம் பிஸியாக இருந்தது"
+ },
+ "run.why.net": {
+  "en": "the connection to the engine failed",
+  "es": "falló la conexión con el motor",
+  "zh": "与引擎的连接失败",
+  "hi": "इंजन से कनेक्शन नहीं हो पाया",
+  "ar": "فشل الاتصال بالمحرك",
+  "pt": "a conexão com o motor falhou",
+  "fr": "la connexion avec le moteur a échoué",
+  "de": "die Verbindung zur Engine ist fehlgeschlagen",
+  "ja": "エンジンに接続できませんでした",
+  "ru": "не удалось связаться с движком",
+  "id": "koneksi ke mesin gagal",
+  "bn": "ইঞ্জিনের সঙ্গে সংযোগ হয়নি",
+  "ur": "انجن سے رابطہ نہیں ہو سکا",
+  "tr": "motora bağlanılamadı",
+  "vi": "không kết nối được với công cụ",
+  "it": "la connessione con il motore non è riuscita",
+  "ko": "엔진에 연결하지 못했습니다",
+  "ta": "இயந்திரத்துடன் இணைக்க முடியவில்லை"
+ },
+ "run.why.key": {
+  "en": "the engine is not set up for this account",
+  "es": "el motor no está configurado para esta cuenta",
+  "zh": "此账户尚未设置引擎",
+  "hi": "इस खाते के लिए इंजन सेट नहीं है",
+  "ar": "المحرك غير مُعدّ لهذا الحساب",
+  "pt": "o motor não está configurado para esta conta",
+  "fr": "le moteur n’est pas configuré pour ce compte",
+  "de": "die Engine ist für dieses Konto nicht eingerichtet",
+  "ja": "このアカウントではエンジンが設定されていません",
+  "ru": "движок не настроен для этого аккаунта",
+  "id": "mesin belum disiapkan untuk akun ini",
+  "bn": "এই অ্যাকাউন্টের জন্য ইঞ্জিন সেট করা নেই",
+  "ur": "اس اکاؤنٹ کے لیے انجن سیٹ نہیں ہے",
+  "tr": "motor bu hesap için ayarlanmamış",
+  "vi": "công cụ chưa được thiết lập cho tài khoản này",
+  "it": "il motore non è configurato per questo account",
+  "ko": "이 계정에는 엔진이 설정되어 있지 않습니다",
+  "ta": "இந்தக் கணக்கிற்கு இயந்திரம் அமைக்கப்படவில்லை"
+ },
+ "run.why.budget": {
+  "en": "there was no budget left for it",
+  "es": "no quedaba presupuesto para ello",
+  "zh": "没有剩余的预算",
+  "hi": "इसके लिए बजट नहीं बचा था",
+  "ar": "لم يبقَ له ميزانية",
+  "pt": "não havia mais orçamento para isso",
+  "fr": "il ne restait plus de budget",
+  "de": "dafür war kein Budget mehr übrig",
+  "ja": "使える予算が残っていませんでした",
+  "ru": "на это не осталось бюджета",
+  "id": "tidak ada anggaran tersisa untuk ini",
+  "bn": "এর জন্য আর বাজেট ছিল না",
+  "ur": "اس کے لیے بجٹ باقی نہیں تھا",
+  "tr": "bunun için bütçe kalmamıştı",
+  "vi": "không còn ngân sách cho việc này",
+  "it": "non c’era più budget disponibile",
+  "ko": "남은 예산이 없었습니다",
+  "ta": "இதற்கு பட்ஜெட் மீதமில்லை"
+ },
+ "run.why.refused": {
+  "en": "the request was refused",
+  "es": "la petición fue rechazada",
+  "zh": "请求被拒绝",
+  "hi": "अनुरोध अस्वीकार कर दिया गया",
+  "ar": "رُفض الطلب",
+  "pt": "o pedido foi recusado",
+  "fr": "la demande a été refusée",
+  "de": "die Anfrage wurde abgelehnt",
+  "ja": "リクエストが拒否されました",
+  "ru": "запрос был отклонён",
+  "id": "permintaannya ditolak",
+  "bn": "অনুরোধটি প্রত্যাখ্যান করা হয়েছে",
+  "ur": "درخواست مسترد کر دی گئی",
+  "tr": "istek reddedildi",
+  "vi": "yêu cầu bị từ chối",
+  "it": "la richiesta è stata rifiutata",
+  "ko": "요청이 거부되었습니다",
+  "ta": "கோரிக்கை மறுக்கப்பட்டது"
+ },
+ "run.why.other": {
+  "en": "something went wrong while it ran",
+  "es": "algo falló mientras se ejecutaba",
+  "zh": "运行时出了问题",
+  "hi": "चलते समय कुछ गड़बड़ हो गई",
+  "ar": "حدث خطأ أثناء التشغيل",
+  "pt": "algo deu errado durante a execução",
+  "fr": "un problème est survenu pendant l’exécution",
+  "de": "beim Ausführen ist etwas schiefgegangen",
+  "ja": "実行中に問題が起きました",
+  "ru": "во время выполнения что-то пошло не так",
+  "id": "ada yang salah saat dijalankan",
+  "bn": "চলার সময় কিছু ভুল হয়েছে",
+  "ur": "چلتے وقت کچھ گڑبڑ ہو گئی",
+  "tr": "çalışırken bir sorun oluştu",
+  "vi": "có lỗi xảy ra khi đang chạy",
+  "it": "qualcosa è andato storto durante l’esecuzione",
+  "ko": "실행 중에 문제가 생겼습니다",
+  "ta": "இயங்கும்போது ஏதோ தவறு நடந்தது"
+ },
+ "run.gave": {
+  "en": "AMV tried {n} times, and the same thing stopped it each time: {why}.",
+  "es": "AMV lo intentó {n} veces y siempre lo detuvo lo mismo: {why}.",
+  "zh": "AMV 尝试了 {n} 次，每次都因为同一个原因停下：{why}。",
+  "hi": "AMV ने {n} बार कोशिश की और हर बार एक ही वजह से रुका: {why}।",
+  "ar": "حاول AMV {n} مرة، وفي كل مرة أوقفه السبب نفسه: {why}.",
+  "pt": "O AMV tentou {n} vezes e sempre parou pelo mesmo motivo: {why}.",
+  "fr": "AMV a essayé {n} fois et s’est arrêté chaque fois pour la même raison : {why}.",
+  "de": "AMV hat es {n} Mal versucht und ist jedes Mal am selben Grund gescheitert: {why}.",
+  "ja": "AMV は {n} 回試しましたが、毎回同じ理由で止まりました：{why}。",
+  "ru": "AMV пробовал {n} раз, и каждый раз мешало одно и то же: {why}.",
+  "id": "AMV sudah mencoba {n} kali dan selalu terhenti karena hal yang sama: {why}.",
+  "bn": "AMV {n} বার চেষ্টা করেছে, প্রতিবার একই কারণে থেমেছে: {why}।",
+  "ur": "AMV نے {n} بار کوشش کی اور ہر بار ایک ہی وجہ سے رکا: {why}۔",
+  "tr": "AMV {n} kez denedi ve her seferinde aynı nedenle durdu: {why}.",
+  "vi": "AMV đã thử {n} lần và lần nào cũng dừng vì cùng một lý do: {why}.",
+  "it": "AMV ha provato {n} volte e si è fermato ogni volta per lo stesso motivo: {why}.",
+  "ko": "AMV가 {n}번 시도했지만 매번 같은 이유로 멈췄습니다: {why}.",
+  "ta": "AMV {n} முறை முயன்றது, ஒவ்வொரு முறையும் ஒரே காரணத்தால் நின்றது: {why}."
+ },
+ "run.asked": {
+  "en": "What it was asked to do: {what}",
+  "es": "Lo que se le pidió: {what}",
+  "zh": "要求它做的事：{what}",
+  "hi": "इसे क्या करने को कहा गया था: {what}",
+  "ar": "ما طُلب منه: {what}",
+  "pt": "O que foi pedido: {what}",
+  "fr": "Ce qui lui était demandé : {what}",
+  "de": "Was er tun sollte: {what}",
+  "ja": "依頼された内容：{what}",
+  "ru": "Что нужно было сделать: {what}",
+  "id": "Yang diminta: {what}",
+  "bn": "যা করতে বলা হয়েছিল: {what}",
+  "ur": "اسے کیا کرنے کو کہا گیا تھا: {what}",
+  "tr": "Ondan istenen: {what}",
+  "vi": "Việc được yêu cầu: {what}",
+  "it": "Che cosa gli era stato chiesto: {what}",
+  "ko": "요청받은 일: {what}",
+  "ta": "செய்யச் சொன்னது: {what}"
+ },
+ "run.off": {
+  "en": "It is switched off now, so it does not keep spending on a run that fails. Here is what would make it work:",
+  "es": "Ahora está apagado, para no seguir gastando en una ejecución que falla. Esto haría que funcione:",
+  "zh": "它现在已关闭，不会继续为失败的运行花费。这样做可以让它恢复正常：",
+  "hi": "यह अब बंद है, ताकि असफल काम पर खर्च न होता रहे। इसे चलाने के लिए ये करें:",
+  "ar": "هي متوقفة الآن حتى لا تواصل الإنفاق على تشغيل يفشل. هذا ما سيجعلها تعمل:",
+  "pt": "Ela está desligada agora, para não continuar gastando com uma execução que falha. Isto a faria funcionar:",
+  "fr": "Elle est désactivée maintenant, pour ne pas continuer à dépenser pour une exécution qui échoue. Voici ce qui la ferait marcher :",
+  "de": "Er ist jetzt ausgeschaltet, damit er nicht weiter Geld für Läufe ausgibt, die scheitern. So würde es klappen:",
+  "ja": "失敗する実行に費用をかけ続けないよう、今はオフになっています。次のようにすると動きます：",
+  "ru": "Сейчас оно отключено, чтобы не тратить деньги на неудачные запуски. Вот что поможет:",
+  "id": "Sekarang pekerjaan ini dimatikan, agar tidak terus mengeluarkan biaya untuk proses yang gagal. Ini yang bisa membuatnya berjalan:",
+  "bn": "এটি এখন বন্ধ, যাতে ব্যর্থ কাজে খরচ হতে না থাকে। এগুলো করলে এটি চলবে:",
+  "ur": "یہ اب بند ہے تاکہ ناکام کام پر خرچ نہ ہوتا رہے۔ یہ کرنے سے یہ چل پڑے گا:",
+  "tr": "Başarısız olan bir çalışmaya harcamaya devam etmemek için şu anda kapalı. Çalışması için şunlar işe yarar:",
+  "vi": "Hiện việc này đã tắt để không tiếp tục tốn tiền cho lần chạy thất bại. Những cách sau có thể giúp nó chạy được:",
+  "it": "Ora è spenta, per non continuare a spendere per un’esecuzione che fallisce. Ecco che cosa la farebbe funzionare:",
+  "ko": "실패하는 실행에 비용이 계속 들지 않도록 지금은 꺼져 있습니다. 이렇게 하면 작동합니다:",
+  "ta": "தோல்வியடையும் பணிக்குத் தொடர்ந்து செலவாகாமல் இப்போது இது அணைக்கப்பட்டுள்ளது. இதை இயங்க வைக்க:"
+ },
+ "run.busy.1": {
+  "en": "move this job to a quieter hour; the middle of the night where you are is usually clear",
+  "es": "pasa este trabajo a una hora más tranquila; de madrugada suele ir bien",
+  "zh": "把这项任务移到较空闲的时段；你所在地的深夜通常很顺畅",
+  "hi": "इस काम को शांत समय पर रखें; आपके यहाँ आधी रात को आम तौर पर भीड़ नहीं होती",
+  "ar": "انقل هذه المهمة إلى ساعة أهدأ؛ منتصف الليل في مكانك يكون عادةً خاليًا",
+  "pt": "passe esta tarefa para um horário mais tranquilo; de madrugada costuma estar livre",
+  "fr": "déplacez cette tâche à une heure plus calme ; le milieu de la nuit est en général dégagé",
+  "de": "verlegen Sie diesen Auftrag auf eine ruhigere Stunde; mitten in der Nacht ist meist wenig los",
+  "ja": "このジョブを空いている時間に移してください。お住まいの地域の深夜はたいてい空いています",
+  "ru": "перенесите это задание на более спокойное время; глубокой ночью обычно свободно",
+  "id": "pindahkan pekerjaan ini ke jam yang lebih sepi; tengah malam di tempat Anda biasanya lancar",
+  "bn": "এই কাজটি কম ব্যস্ত সময়ে সরান; আপনার এলাকায় মাঝরাতে সাধারণত ভিড় থাকে না",
+  "ur": "اس کام کو کسی پرسکون وقت پر رکھیں؛ آپ کے ہاں آدھی رات کو عموماً رش نہیں ہوتا",
+  "tr": "bu işi daha sakin bir saate alın; bulunduğunuz yerde gece yarısı genellikle boştur",
+  "vi": "chuyển việc này sang giờ vắng hơn; nửa đêm ở chỗ bạn thường thông thoáng",
+  "it": "sposta questa attività a un’ora più tranquilla; nel cuore della notte di solito è libero",
+  "ko": "이 작업을 덜 붐비는 시간으로 옮기세요. 계신 곳의 한밤중은 대개 한산합니다",
+  "ta": "இந்தப் பணியை நெரிசல் குறைந்த நேரத்திற்கு மாற்றுங்கள்; உங்கள் பகுதியில் நள்ளிரவில் பொதுவாக நெரிசல் இருக்காது"
+ },
+ "run.busy.2": {
+  "en": "run it less often: a daily job that works beats an hourly one that does not",
+  "es": "ejecútalo con menos frecuencia: uno diario que funciona vale más que uno por hora que no",
+  "zh": "降低运行频率：每天一次能成功，好过每小时一次却失败",
+  "hi": "इसे कम बार चलाएँ: रोज़ चलने वाला सफल काम, हर घंटे असफल होने वाले से बेहतर है",
+  "ar": "شغّلها بوتيرة أقل: مهمة يومية تنجح خير من مهمة كل ساعة تفشل",
+  "pt": "execute com menos frequência: uma tarefa diária que funciona vale mais que uma por hora que falha",
+  "fr": "lancez-la moins souvent : une tâche quotidienne qui marche vaut mieux qu’une tâche horaire qui échoue",
+  "de": "führen Sie ihn seltener aus: Ein täglicher Auftrag, der klappt, ist besser als ein stündlicher, der scheitert",
+  "ja": "実行の回数を減らしてください。毎時失敗するより、1日1回成功するほうが役に立ちます",
+  "ru": "запускайте его реже: ежедневное задание, которое работает, лучше ежечасного, которое срывается",
+  "id": "jalankan lebih jarang: pekerjaan harian yang berhasil lebih baik daripada tiap jam tetapi gagal",
+  "bn": "কমবার চালান: প্রতিদিনের সফল কাজ প্রতি ঘণ্টার ব্যর্থ কাজের চেয়ে ভালো",
+  "ur": "اسے کم بار چلائیں: روزانہ کامیاب ہونے والا کام ہر گھنٹے ناکام ہونے والے سے بہتر ہے",
+  "tr": "daha seyrek çalıştırın: her gün çalışan bir iş, her saat başarısız olandan iyidir",
+  "vi": "chạy ít hơn: mỗi ngày một lần mà thành công còn hơn mỗi giờ một lần mà thất bại",
+  "it": "eseguila meno spesso: una al giorno che funziona vale più di una all’ora che fallisce",
+  "ko": "더 드물게 실행하세요. 매시간 실패하는 것보다 하루 한 번 성공하는 편이 낫습니다",
+  "ta": "குறைவான முறை இயக்குங்கள்: ஒவ்வொரு மணி நேரமும் தோல்வியடைவதை விட தினமும் ஒரு முறை வெற்றி பெறுவது நல்லது"
+ },
+ "run.busy.3": {
+  "en": "run it yourself from Crew now, which does not wait for the schedule",
+  "es": "ejecútalo tú desde Crew ahora, sin esperar al horario",
+  "zh": "现在从 Crew 手动运行，不必等到预定时间",
+  "hi": "इसे अभी Crew से खुद चलाएँ, इसके लिए तय समय का इंतज़ार नहीं करना पड़ता",
+  "ar": "شغّلها بنفسك من Crew الآن دون انتظار الموعد",
+  "pt": "execute você mesmo pelo Crew agora, sem esperar o horário",
+  "fr": "lancez-la vous-même depuis Crew maintenant, sans attendre l’heure prévue",
+  "de": "starten Sie ihn jetzt selbst in Crew, ohne auf den Zeitplan zu warten",
+  "ja": "今すぐ Crew から手動で実行してください。予定の時間を待つ必要はありません",
+  "ru": "запустите его сами из Crew прямо сейчас, не дожидаясь расписания",
+  "id": "jalankan sendiri dari Crew sekarang, tanpa menunggu jadwal",
+  "bn": "এখনই Crew থেকে নিজে চালান, নির্ধারিত সময়ের অপেক্ষা লাগবে না",
+  "ur": "اسے ابھی Crew سے خود چلائیں، مقررہ وقت کا انتظار نہیں کرنا پڑے گا",
+  "tr": "şimdi Crew’dan kendiniz çalıştırın, programı beklemez",
+  "vi": "tự chạy ngay từ Crew, không cần chờ đến giờ đã đặt",
+  "it": "eseguila tu ora da Crew, senza aspettare l’orario",
+  "ko": "지금 Crew에서 직접 실행하세요. 예약된 시간을 기다리지 않아도 됩니다",
+  "ta": "இப்போதே Crew-இலிருந்து நீங்களே இயக்குங்கள், அட்டவணைக்காகக் காத்திருக்க வேண்டாம்"
+ },
+ "run.net.1": {
+  "en": "switch it back on: this kind of fault usually clears on its own",
+  "es": "vuelve a encenderlo: este tipo de fallo suele resolverse solo",
+  "zh": "重新打开它：这类故障通常会自行恢复",
+  "hi": "इसे फिर से चालू करें: ऐसी गड़बड़ी आम तौर पर अपने आप ठीक हो जाती है",
+  "ar": "أعد تشغيلها: هذا النوع من الأعطال يزول عادةً من تلقاء نفسه",
+  "pt": "ligue de novo: esse tipo de falha costuma se resolver sozinho",
+  "fr": "réactivez-la : ce genre de panne se règle en général tout seul",
+  "de": "schalten Sie ihn wieder ein: Solche Fehler verschwinden meist von selbst",
+  "ja": "もう一度オンにしてください。この種の不具合はたいてい自然に直ります",
+  "ru": "включите его снова: такие сбои обычно проходят сами",
+  "id": "nyalakan lagi: gangguan seperti ini biasanya hilang sendiri",
+  "bn": "আবার চালু করুন: এ ধরনের সমস্যা সাধারণত নিজে থেকেই ঠিক হয়ে যায়",
+  "ur": "اسے دوبارہ آن کریں: ایسی خرابی عموماً خود ہی ٹھیک ہو جاتی ہے",
+  "tr": "yeniden açın: bu tür arızalar genellikle kendiliğinden geçer",
+  "vi": "bật lại: lỗi kiểu này thường tự hết",
+  "it": "riaccendila: questo tipo di problema di solito si risolve da solo",
+  "ko": "다시 켜세요. 이런 오류는 대개 저절로 풀립니다",
+  "ta": "மீண்டும் இயக்குங்கள்: இப்படிப்பட்ட கோளாறு பொதுவாகத் தானாகவே சரியாகிவிடும்"
+ },
+ "run.net.2": {
+  "en": "run it yourself from Crew to see whether it works right now",
+  "es": "ejecútalo tú desde Crew para ver si funciona ahora mismo",
+  "zh": "从 Crew 手动运行，看看现在是否正常",
+  "hi": "इसे Crew से खुद चलाकर देखें कि अभी चलता है या नहीं",
+  "ar": "شغّلها بنفسك من Crew لترى إن كانت تعمل الآن",
+  "pt": "execute você mesmo pelo Crew para ver se funciona agora",
+  "fr": "lancez-la vous-même depuis Crew pour voir si elle marche en ce moment",
+  "de": "starten Sie ihn selbst in Crew, um zu sehen, ob es gerade klappt",
+  "ja": "Crew から手動で実行して、今動くかどうか確かめてください",
+  "ru": "запустите его сами из Crew, чтобы проверить, работает ли оно сейчас",
+  "id": "jalankan sendiri dari Crew untuk melihat apakah sekarang berhasil",
+  "bn": "Crew থেকে নিজে চালিয়ে দেখুন এখন কাজ করে কি না",
+  "ur": "اسے Crew سے خود چلا کر دیکھیں کہ ابھی کام کرتا ہے یا نہیں",
+  "tr": "şu anda çalışıp çalışmadığını görmek için Crew’dan kendiniz çalıştırın",
+  "vi": "tự chạy từ Crew để xem hiện giờ có chạy được không",
+  "it": "eseguila tu da Crew per vedere se adesso funziona",
+  "ko": "Crew에서 직접 실행해 지금 되는지 확인하세요",
+  "ta": "இப்போது இயங்குகிறதா என்று பார்க்க Crew-இலிருந்து நீங்களே இயக்குங்கள்"
+ },
+ "run.net.3": {
+  "en": "if it keeps failing, shorten the job: a smaller request finishes inside the time limit",
+  "es": "si sigue fallando, acorta el trabajo: una petición más pequeña termina a tiempo",
+  "zh": "如果一直失败，请缩短任务：较小的请求能在时限内完成",
+  "hi": "अगर फिर भी असफल हो तो काम छोटा करें: छोटा अनुरोध समय सीमा में पूरा हो जाता है",
+  "ar": "إذا استمر الفشل فاختصر المهمة: الطلب الأصغر ينتهي ضمن المهلة",
+  "pt": "se continuar falhando, encurte a tarefa: um pedido menor termina dentro do limite de tempo",
+  "fr": "si l’échec persiste, raccourcissez la tâche : une demande plus courte se termine dans le temps imparti",
+  "de": "wenn es weiter scheitert, kürzen Sie den Auftrag: Eine kleinere Anfrage wird rechtzeitig fertig",
+  "ja": "失敗が続く場合はジョブを短くしてください。小さな依頼なら制限時間内に終わります",
+  "ru": "если сбои продолжаются, сократите задание: небольшой запрос укладывается в отведённое время",
+  "id": "jika terus gagal, persingkat pekerjaannya: permintaan yang lebih kecil selesai dalam batas waktu",
+  "bn": "বারবার ব্যর্থ হলে কাজটি ছোট করুন: ছোট অনুরোধ সময়ের মধ্যে শেষ হয়",
+  "ur": "اگر پھر بھی ناکام ہو تو کام مختصر کریں: چھوٹی درخواست وقت کی حد میں مکمل ہو جاتی ہے",
+  "tr": "başarısız olmaya devam ederse işi kısaltın: daha küçük bir istek süre sınırı içinde biter",
+  "vi": "nếu vẫn thất bại, hãy rút ngắn việc: yêu cầu nhỏ hơn sẽ xong trong giới hạn thời gian",
+  "it": "se continua a fallire, accorcia l’attività: una richiesta più piccola finisce entro il tempo limite",
+  "ko": "계속 실패하면 작업을 줄이세요. 작은 요청은 제한 시간 안에 끝납니다",
+  "ta": "தொடர்ந்து தோல்வியடைந்தால் பணியைச் சுருக்குங்கள்: சிறிய கோரிக்கை நேர வரம்பிற்குள் முடிந்துவிடும்"
+ },
+ "run.key.1": {
+  "en": "check in Settings that the engine is connected",
+  "es": "comprueba en Ajustes que el motor está conectado",
+  "zh": "在“设置”中检查引擎是否已连接",
+  "hi": "सेटिंग्स में देखें कि इंजन जुड़ा है या नहीं",
+  "ar": "تحقق في الإعدادات من أن المحرك متصل",
+  "pt": "confira nas Configurações se o motor está conectado",
+  "fr": "vérifiez dans les Paramètres que le moteur est connecté",
+  "de": "prüfen Sie in den Einstellungen, ob die Engine verbunden ist",
+  "ja": "設定でエンジンが接続されているか確認してください",
+  "ru": "проверьте в настройках, подключён ли движок",
+  "id": "periksa di Pengaturan apakah mesin sudah terhubung",
+  "bn": "সেটিংসে দেখুন ইঞ্জিন যুক্ত আছে কি না",
+  "ur": "ترتیبات میں دیکھیں کہ انجن منسلک ہے یا نہیں",
+  "tr": "Ayarlar’da motorun bağlı olup olmadığını kontrol edin",
+  "vi": "kiểm tra trong Cài đặt xem công cụ đã kết nối chưa",
+  "it": "controlla nelle Impostazioni che il motore sia collegato",
+  "ko": "설정에서 엔진이 연결되어 있는지 확인하세요",
+  "ta": "அமைப்புகளில் இயந்திரம் இணைக்கப்பட்டுள்ளதா என்று பாருங்கள்"
+ },
+ "run.key.2": {
+  "en": "until it is, AMV can still do this in chat while you have AMV open",
+  "es": "mientras tanto, AMV puede hacerlo en el chat con AMV abierto",
+  "zh": "在此之前，打开 AMV 时仍可在聊天中完成这件事",
+  "hi": "तब तक AMV खुला होने पर AMV यह काम चैट में कर सकता है",
+  "ar": "إلى ذلك الحين يمكن لـ AMV القيام بذلك في الدردشة وAMV مفتوح",
+  "pt": "até lá, o AMV ainda pode fazer isso no chat com o AMV aberto",
+  "fr": "d’ici là, AMV peut le faire dans le chat quand AMV est ouvert",
+  "de": "bis dahin kann AMV das im Chat erledigen, solange AMV geöffnet ist",
+  "ja": "それまでは、AMV を開いている間にチャットで実行できます",
+  "ru": "а пока AMV может сделать это в чате, когда AMV открыт",
+  "id": "sampai saat itu, AMV tetap bisa mengerjakannya di chat saat AMV terbuka",
+  "bn": "ততক্ষণ AMV খোলা থাকলে চ্যাটে AMV এটি করতে পারে",
+  "ur": "تب تک AMV کھلا ہو تو AMV یہ کام چیٹ میں کر سکتا ہے",
+  "tr": "o zamana kadar AMV açıkken bunu sohbette yapabilir",
+  "vi": "trong lúc chờ, AMV vẫn làm được việc này trong trò chuyện khi bạn mở AMV",
+  "it": "fino ad allora, AMV può farlo in chat mentre AMV è aperto",
+  "ko": "그때까지는 AMV를 열어 둔 동안 채팅에서 할 수 있습니다",
+  "ta": "அதுவரை AMV திறந்திருக்கும்போது அரட்டையில் AMV இதைச் செய்யும்"
+ },
+ "run.budget.1": {
+  "en": "raise the monthly limit in Spending, or run this job less often",
+  "es": "sube el límite mensual en Gastos o ejecuta este trabajo con menos frecuencia",
+  "zh": "在“支出”中提高每月上限，或降低这项任务的运行频率",
+  "hi": "खर्च में मासिक सीमा बढ़ाएँ, या इस काम को कम बार चलाएँ",
+  "ar": "ارفع الحد الشهري في الإنفاق أو شغّل هذه المهمة بوتيرة أقل",
+  "pt": "aumente o limite mensal em Gastos ou execute esta tarefa com menos frequência",
+  "fr": "augmentez la limite mensuelle dans Dépenses, ou lancez cette tâche moins souvent",
+  "de": "erhöhen Sie das Monatslimit unter Ausgaben oder führen Sie den Auftrag seltener aus",
+  "ja": "「支出」で月の上限を上げるか、このジョブの回数を減らしてください",
+  "ru": "повысьте месячный лимит в разделе «Расходы» или запускайте задание реже",
+  "id": "naikkan batas bulanan di Pengeluaran, atau jalankan pekerjaan ini lebih jarang",
+  "bn": "খরচ পাতায় মাসিক সীমা বাড়ান, অথবা কাজটি কমবার চালান",
+  "ur": "اخراجات میں ماہانہ حد بڑھائیں، یا یہ کام کم بار چلائیں",
+  "tr": "Harcamalar bölümünde aylık sınırı yükseltin veya bu işi daha seyrek çalıştırın",
+  "vi": "tăng giới hạn hằng tháng trong Chi tiêu, hoặc chạy việc này ít hơn",
+  "it": "aumenta il limite mensile in Spese oppure esegui questa attività meno spesso",
+  "ko": "지출에서 월 한도를 올리거나 이 작업을 더 드물게 실행하세요",
+  "ta": "செலவுகள் பகுதியில் மாத வரம்பை உயர்த்துங்கள், அல்லது இந்தப் பணியைக் குறைவாக இயக்குங்கள்"
+ },
+ "run.budget.2": {
+  "en": "ask it for less: a shorter job costs less",
+  "es": "pídele menos: un trabajo más corto cuesta menos",
+  "zh": "减少要求：较短的任务花费更少",
+  "hi": "इससे कम माँगें: छोटा काम कम खर्च करता है",
+  "ar": "اطلب منها أقل: المهمة الأقصر تكلّف أقل",
+  "pt": "peça menos: uma tarefa mais curta custa menos",
+  "fr": "demandez-lui moins : une tâche plus courte coûte moins cher",
+  "de": "verlangen Sie weniger: Ein kürzerer Auftrag kostet weniger",
+  "ja": "依頼を減らしてください。短いジョブほど費用がかかりません",
+  "ru": "просите меньше: короткое задание стоит дешевле",
+  "id": "minta lebih sedikit: pekerjaan yang lebih singkat lebih murah",
+  "bn": "কম চান: ছোট কাজে খরচ কম",
+  "ur": "اس سے کم مانگیں: مختصر کام پر کم خرچ آتا ہے",
+  "tr": "daha azını isteyin: kısa bir iş daha az tutar",
+  "vi": "yêu cầu ít hơn: việc ngắn hơn tốn ít hơn",
+  "it": "chiedile di meno: un’attività più breve costa meno",
+  "ko": "요청을 줄이세요. 짧은 작업일수록 비용이 적게 듭니다",
+  "ta": "குறைவாகக் கேளுங்கள்: சிறிய பணிக்குக் குறைந்த செலவு"
+ },
+ "run.budget.3": {
+  "en": "run it yourself when you actually need it",
+  "es": "ejecútalo tú cuando de verdad lo necesites",
+  "zh": "在真正需要时手动运行",
+  "hi": "जब सच में ज़रूरत हो तब इसे खुद चलाएँ",
+  "ar": "شغّلها بنفسك عندما تحتاج إليها فعلًا",
+  "pt": "execute você mesmo quando realmente precisar",
+  "fr": "lancez-la vous-même quand vous en avez vraiment besoin",
+  "de": "starten Sie ihn selbst, wenn Sie ihn wirklich brauchen",
+  "ja": "本当に必要なときに手動で実行してください",
+  "ru": "запускайте его сами, когда оно действительно нужно",
+  "id": "jalankan sendiri saat Anda benar-benar membutuhkannya",
+  "bn": "সত্যিই দরকার হলে নিজে চালান",
+  "ur": "جب واقعی ضرورت ہو تب اسے خود چلائیں",
+  "tr": "gerçekten ihtiyacınız olduğunda kendiniz çalıştırın",
+  "vi": "tự chạy khi bạn thực sự cần",
+  "it": "eseguila tu quando ti serve davvero",
+  "ko": "꼭 필요할 때 직접 실행하세요",
+  "ta": "உண்மையில் தேவைப்படும்போது நீங்களே இயக்குங்கள்"
+ },
+ "run.refused.1": {
+  "en": "reword what the job asks for: the refusal is about the instruction, not about you",
+  "es": "cambia las palabras de lo que pide: el rechazo es por la instrucción, no por ti",
+  "zh": "换一种说法：被拒绝的是指令，而不是你",
+  "hi": "काम के शब्द बदलें: इनकार निर्देश को लेकर है, आपको लेकर नहीं",
+  "ar": "أعد صياغة ما تطلبه المهمة: الرفض يخص التعليمات لا يخصك أنت",
+  "pt": "reescreva o que a tarefa pede: a recusa é sobre a instrução, não sobre você",
+  "fr": "reformulez ce que la tâche demande : le refus porte sur la consigne, pas sur vous",
+  "de": "formulieren Sie die Aufgabe anders: Die Ablehnung betrifft die Anweisung, nicht Sie",
+  "ja": "依頼の言い方を変えてください。拒否されたのは指示の内容で、あなたではありません",
+  "ru": "переформулируйте задание: отказ касается указания, а не вас",
+  "id": "ubah kata-kata permintaannya: penolakan itu soal instruksinya, bukan soal Anda",
+  "bn": "কাজের কথাগুলো বদলান: আপত্তি নির্দেশ নিয়ে, আপনাকে নিয়ে নয়",
+  "ur": "کام کے الفاظ بدلیں: انکار ہدایت پر ہے، آپ پر نہیں",
+  "tr": "işin istediğini başka sözcüklerle yazın: ret talimatla ilgili, sizinle değil",
+  "vi": "viết lại yêu cầu: bị từ chối là do câu lệnh, không phải do bạn",
+  "it": "riformula ciò che chiede: il rifiuto riguarda l’istruzione, non te",
+  "ko": "요청하는 표현을 바꾸세요. 거부된 것은 지시문이지 사용자가 아닙니다",
+  "ta": "பணி கேட்பதை வேறு சொற்களில் எழுதுங்கள்: மறுப்பு அறிவுறுத்தலைப் பற்றியது, உங்களைப் பற்றியது அல்ல"
+ },
+ "run.refused.2": {
+  "en": "split it: the part that was refused is usually one clause of a longer job",
+  "es": "divídelo: lo rechazado suele ser una sola frase de un trabajo más largo",
+  "zh": "把它拆开：被拒绝的往往只是较长任务中的一句话",
+  "hi": "इसे बाँटें: आम तौर पर लंबे काम का कोई एक हिस्सा ही अस्वीकार होता है",
+  "ar": "قسّمها: الجزء المرفوض يكون عادةً جملة واحدة من مهمة أطول",
+  "pt": "divida-a: a parte recusada costuma ser uma só frase de uma tarefa maior",
+  "fr": "découpez-la : la partie refusée n’est souvent qu’une phrase d’une tâche plus longue",
+  "de": "teilen Sie ihn auf: Abgelehnt wird meist nur ein Satz eines längeren Auftrags",
+  "ja": "分けてください。拒否されるのは、たいてい長いジョブの一文だけです",
+  "ru": "разделите его: обычно отклоняют одну фразу из длинного задания",
+  "id": "pecah menjadi beberapa bagian: yang ditolak biasanya hanya satu kalimat dari pekerjaan yang panjang",
+  "bn": "ভাগ করুন: সাধারণত বড় কাজের একটি বাক্যই প্রত্যাখ্যাত হয়",
+  "ur": "اسے تقسیم کریں: عموماً لمبے کام کا ایک ہی جملہ مسترد ہوتا ہے",
+  "tr": "bölün: reddedilen kısım genellikle uzun bir işin tek bir cümlesidir",
+  "vi": "chia nhỏ ra: phần bị từ chối thường chỉ là một câu trong việc dài hơn",
+  "it": "dividila: la parte rifiutata di solito è una sola frase di un’attività più lunga",
+  "ko": "나누세요. 거부되는 부분은 대개 긴 작업 속 한 문장입니다",
+  "ta": "பிரியுங்கள்: மறுக்கப்படுவது பொதுவாக நீண்ட பணியின் ஒரு வாக்கியம் மட்டுமே"
+ },
+ "run.refused.3": {
+  "en": "ask it in chat first, where you can see the answer and adjust it",
+  "es": "pídelo primero en el chat, donde ves la respuesta y puedes ajustarla",
+  "zh": "先在聊天中提问，你可以看到回答并调整",
+  "hi": "पहले चैट में पूछें, वहाँ जवाब देखकर उसे ठीक कर सकते हैं",
+  "ar": "اطلبها أولًا في الدردشة حيث ترى الإجابة ويمكنك تعديلها",
+  "pt": "peça primeiro no chat, onde você vê a resposta e pode ajustar",
+  "fr": "demandez-le d’abord dans le chat, où vous voyez la réponse et pouvez l’ajuster",
+  "de": "fragen Sie zuerst im Chat, dort sehen Sie die Antwort und können nachbessern",
+  "ja": "まずチャットで試してください。答えを見ながら調整できます",
+  "ru": "спросите сначала в чате: там виден ответ и его можно поправить",
+  "id": "tanyakan dulu di chat, di sana Anda bisa melihat jawabannya dan menyesuaikannya",
+  "bn": "আগে চ্যাটে জিজ্ঞাসা করুন, সেখানে উত্তর দেখে বদলাতে পারবেন",
+  "ur": "پہلے چیٹ میں پوچھیں، وہاں جواب دیکھ کر اسے درست کر سکتے ہیں",
+  "tr": "önce sohbette sorun; yanıtı görüp düzeltebilirsiniz",
+  "vi": "hỏi trong trò chuyện trước, ở đó bạn thấy câu trả lời và chỉnh được",
+  "it": "chiedila prima in chat, dove vedi la risposta e puoi correggerla",
+  "ko": "먼저 채팅에서 요청하세요. 답을 보면서 고칠 수 있습니다",
+  "ta": "முதலில் அரட்டையில் கேளுங்கள், அங்கே பதிலைப் பார்த்துத் திருத்தலாம்"
+ },
+ "run.other.1": {
+  "en": "run it yourself from Crew: the error there is usually more specific",
+  "es": "ejecútalo tú desde Crew: allí el error suele ser más concreto",
+  "zh": "从 Crew 手动运行：那里的错误信息通常更具体",
+  "hi": "इसे Crew से खुद चलाएँ: वहाँ गड़बड़ी आम तौर पर ज़्यादा साफ़ दिखती है",
+  "ar": "شغّلها بنفسك من Crew: الخطأ هناك يكون عادةً أوضح",
+  "pt": "execute você mesmo pelo Crew: lá o erro costuma ser mais específico",
+  "fr": "lancez-la vous-même depuis Crew : l’erreur y est en général plus précise",
+  "de": "starten Sie ihn selbst in Crew: Dort ist der Fehler meist genauer beschrieben",
+  "ja": "Crew から手動で実行してください。エラーの内容がより具体的にわかります",
+  "ru": "запустите его сами из Crew: там ошибка обычно описана точнее",
+  "id": "jalankan sendiri dari Crew: pesan kesalahannya di sana biasanya lebih jelas",
+  "bn": "Crew থেকে নিজে চালান: সেখানে ভুলটি সাধারণত আরও স্পষ্ট দেখা যায়",
+  "ur": "اسے Crew سے خود چلائیں: وہاں خرابی عموماً زیادہ واضح ہوتی ہے",
+  "tr": "Crew’dan kendiniz çalıştırın: oradaki hata genellikle daha açıktır",
+  "vi": "tự chạy từ Crew: ở đó lỗi thường được nói rõ hơn",
+  "it": "eseguila tu da Crew: lì l’errore di solito è più preciso",
+  "ko": "Crew에서 직접 실행하세요. 거기서는 오류가 더 구체적으로 나옵니다",
+  "ta": "Crew-இலிருந்து நீங்களே இயக்குங்கள்: அங்கே பிழை பொதுவாகத் தெளிவாக இருக்கும்"
+ },
+ "run.other.2": {
+  "en": "shorten or split the instruction: long jobs fail for more reasons than short ones",
+  "es": "acorta o divide la instrucción: los trabajos largos fallan por más motivos que los cortos",
+  "zh": "缩短或拆分指令：长任务比短任务更容易出错",
+  "hi": "निर्देश छोटा करें या बाँटें: लंबे काम, छोटे कामों से ज़्यादा वजहों से असफल होते हैं",
+  "ar": "اختصر التعليمات أو قسّمها: المهام الطويلة تفشل لأسباب أكثر من القصيرة",
+  "pt": "encurte ou divida a instrução: tarefas longas falham por mais motivos que as curtas",
+  "fr": "raccourcissez ou découpez la consigne : les longues tâches échouent pour plus de raisons que les courtes",
+  "de": "kürzen oder teilen Sie die Anweisung: Lange Aufträge scheitern aus mehr Gründen als kurze",
+  "ja": "指示を短くするか分けてください。長いジョブほど失敗の原因が増えます",
+  "ru": "сократите или разделите указание: у длинных заданий больше причин для сбоя, чем у коротких",
+  "id": "persingkat atau pecah instruksinya: pekerjaan panjang lebih mudah gagal daripada yang pendek",
+  "bn": "নির্দেশ ছোট করুন বা ভাগ করুন: ছোট কাজের চেয়ে বড় কাজ বেশি কারণে ব্যর্থ হয়",
+  "ur": "ہدایت مختصر کریں یا تقسیم کریں: لمبے کام چھوٹے کاموں سے زیادہ وجوہات پر ناکام ہوتے ہیں",
+  "tr": "talimatı kısaltın veya bölün: uzun işler kısalardan daha çok nedenle başarısız olur",
+  "vi": "rút ngắn hoặc chia nhỏ câu lệnh: việc dài dễ thất bại hơn việc ngắn",
+  "it": "accorcia o dividi l’istruzione: le attività lunghe falliscono per più motivi di quelle brevi",
+  "ko": "지시문을 줄이거나 나누세요. 긴 작업은 짧은 작업보다 실패할 이유가 많습니다",
+  "ta": "அறிவுறுத்தலைச் சுருக்குங்கள் அல்லது பிரியுங்கள்: நீண்ட பணிகள் குறுகியவற்றை விட அதிக காரணங்களால் தோல்வியடையும்"
+ },
+ "run.other.3": {
+  "en": "ask the same thing in chat to see how far it gets",
+  "es": "pide lo mismo en el chat para ver hasta dónde llega",
+  "zh": "在聊天中提出同样的要求，看看能进行到哪一步",
+  "hi": "यही बात चैट में पूछकर देखें कि यह कहाँ तक पहुँचता है",
+  "ar": "اطلب الشيء نفسه في الدردشة لترى إلى أي حد يصل",
+  "pt": "peça a mesma coisa no chat para ver até onde vai",
+  "fr": "demandez la même chose dans le chat pour voir jusqu’où il va",
+  "de": "fragen Sie dasselbe im Chat, um zu sehen, wie weit es kommt",
+  "ja": "同じことをチャットで頼み、どこまで進むか確かめてください",
+  "ru": "попросите то же самое в чате и посмотрите, как далеко он продвинется",
+  "id": "minta hal yang sama di chat untuk melihat sejauh mana hasilnya",
+  "bn": "চ্যাটে একই কথা জিজ্ঞাসা করে দেখুন কতদূর যায়",
+  "ur": "یہی بات چیٹ میں پوچھ کر دیکھیں کہ کہاں تک پہنچتا ہے",
+  "tr": "aynı şeyi sohbette isteyip nereye kadar geldiğine bakın",
+  "vi": "hỏi cùng việc đó trong trò chuyện để xem làm được đến đâu",
+  "it": "chiedi la stessa cosa in chat per vedere fin dove arriva",
+  "ko": "채팅에서 똑같이 요청해 어디까지 되는지 보세요",
+  "ta": "அதையே அரட்டையில் கேட்டு எவ்வளவு தூரம் செல்கிறது என்று பாருங்கள்"
+ },
+ "run.form": {
+  "en": "This result does not have the form this agent promises: {what}. AMV asked for it to be put right once and it still was not, so nothing that builds on it was started.",
+  "es": "Este resultado no tiene la forma que promete este agente: {what}. AMV pidió corregirlo una vez y siguió igual, así que no se inició nada que dependa de él.",
+  "zh": "此结果不符合该智能体承诺的格式：{what}。AMV 要求改正过一次，但仍未改好，因此没有启动任何依赖它的步骤。",
+  "hi": "यह परिणाम उस रूप में नहीं है जिसका वादा यह एजेंट करता है: {what}। AMV ने एक बार इसे ठीक करने को कहा, फिर भी यह ठीक नहीं हुआ, इसलिए इस पर आधारित कुछ भी शुरू नहीं किया गया।",
+  "ar": "لا تحمل هذه النتيجة الشكل الذي يعد به هذا الوكيل: {what}. طلب AMV تصحيحها مرة واحدة ولم تُصحَّح، لذلك لم يبدأ أي شيء يعتمد عليها.",
+  "pt": "Este resultado não tem a forma que este agente promete: {what}. O AMV pediu a correção uma vez e ela não veio, então nada que dependa dele foi iniciado.",
+  "fr": "Ce résultat n’a pas la forme promise par cet agent : {what}. AMV a demandé une correction, sans succès ; rien de ce qui en dépend n’a donc été lancé.",
+  "de": "Dieses Ergebnis hat nicht die Form, die dieser Agent zusagt: {what}. AMV hat einmal um Korrektur gebeten, ohne Erfolg. Deshalb wurde nichts gestartet, was darauf aufbaut.",
+  "ja": "この結果は、このエージェントが約束する形式になっていません：{what}。AMV が一度修正を求めましたが直らなかったため、この結果を使う処理は開始していません。",
+  "ru": "Этот результат не в той форме, которую обещает этот агент: {what}. AMV один раз попросил исправить его, но безуспешно, поэтому ничего, что на нём основано, не запущено.",
+  "id": "Hasil ini tidak sesuai bentuk yang dijanjikan agen ini: {what}. AMV sudah sekali meminta perbaikan dan tetap tidak sesuai, jadi tidak ada langkah lanjutan yang dimulai.",
+  "bn": "এই ফলাফল এই এজেন্টের প্রতিশ্রুত রূপে নেই: {what}। AMV একবার ঠিক করতে বলেছিল, তবু হয়নি, তাই এর ওপর নির্ভর করা কিছুই শুরু করা হয়নি।",
+  "ur": "یہ نتیجہ اس شکل میں نہیں ہے جس کا یہ ایجنٹ وعدہ کرتا ہے: {what}۔ AMV نے ایک بار درست کرنے کو کہا مگر یہ درست نہ ہوا، اس لیے اس پر مبنی کچھ شروع نہیں کیا گیا۔",
+  "tr": "Bu sonuç, bu temsilcinin söz verdiği biçimde değil: {what}. AMV bir kez düzeltilmesini istedi ama düzelmedi, bu yüzden buna dayanan hiçbir şey başlatılmadı.",
+  "vi": "Kết quả này không đúng dạng mà tác nhân này cam kết: {what}. AMV đã yêu cầu sửa một lần nhưng vẫn chưa đúng, nên không bắt đầu bước nào dựa trên nó.",
+  "it": "Questo risultato non ha la forma promessa da questo agente: {what}. AMV ha chiesto una volta di correggerlo, senza riuscirci, quindi non è stato avviato nulla che si basi su di esso.",
+  "ko": "이 결과는 이 에이전트가 약속한 형식이 아닙니다: {what}. AMV가 한 번 고쳐 달라고 했지만 고쳐지지 않아, 이 결과를 바탕으로 한 작업은 시작하지 않았습니다.",
+  "ta": "இந்த முடிவு இந்த முகவர் உறுதியளிக்கும் வடிவில் இல்லை: {what}. AMV ஒருமுறை திருத்தச் சொன்னது, ஆனால் சரியாகவில்லை, எனவே இதை அடிப்படையாகக் கொண்ட எதுவும் தொடங்கப்படவில்லை."
+ },
+ "form.json": {
+  "en": "there is no JSON object in it",
+  "es": "no contiene ningún objeto JSON",
+  "zh": "其中没有 JSON 对象",
+  "hi": "इसमें कोई JSON ऑब्जेक्ट नहीं है",
+  "ar": "لا تحتوي على كائن JSON",
+  "pt": "não há nenhum objeto JSON nele",
+  "fr": "il ne contient aucun objet JSON",
+  "de": "es enthält kein JSON-Objekt",
+  "ja": "JSON オブジェクトが含まれていません",
+  "ru": "в нём нет объекта JSON",
+  "id": "tidak ada objek JSON di dalamnya",
+  "bn": "এতে কোনো JSON অবজেক্ট নেই",
+  "ur": "اس میں کوئی JSON آبجیکٹ نہیں ہے",
+  "tr": "içinde JSON nesnesi yok",
+  "vi": "không có đối tượng JSON nào trong đó",
+  "it": "non contiene alcun oggetto JSON",
+  "ko": "JSON 객체가 없습니다",
+  "ta": "இதில் JSON பொருள் இல்லை"
+ },
+ "form.nofield": {
+  "en": "the field \"{name}\" is missing or empty",
+  "es": "falta el campo \"{name}\" o está vacío",
+  "zh": "字段“{name}”缺失或为空",
+  "hi": "फ़ील्ड \"{name}\" नहीं है या खाली है",
+  "ar": "الحقل \"{name}\" ناقص أو فارغ",
+  "pt": "o campo \"{name}\" está faltando ou vazio",
+  "fr": "le champ « {name} » est absent ou vide",
+  "de": "das Feld „{name}“ fehlt oder ist leer",
+  "ja": "項目「{name}」がないか空です",
+  "ru": "поле «{name}» отсутствует или пусто",
+  "id": "kolom \"{name}\" tidak ada atau kosong",
+  "bn": "\"{name}\" ফিল্ডটি নেই বা খালি",
+  "ur": "فیلڈ \"{name}\" موجود نہیں یا خالی ہے",
+  "tr": "\"{name}\" alanı yok ya da boş",
+  "vi": "trường \"{name}\" bị thiếu hoặc trống",
+  "it": "il campo \"{name}\" manca o è vuoto",
+  "ko": "\"{name}\" 항목이 없거나 비어 있습니다",
+  "ta": "\"{name}\" புலம் இல்லை அல்லது காலியாக உள்ளது"
+ },
+ "form.badfield": {
+  "en": "the field \"{name}\" is not of the promised kind",
+  "es": "el campo \"{name}\" no es del tipo prometido",
+  "zh": "字段“{name}”的类型与承诺不符",
+  "hi": "फ़ील्ड \"{name}\" वादे के प्रकार का नहीं है",
+  "ar": "الحقل \"{name}\" ليس من النوع الموعود به",
+  "pt": "o campo \"{name}\" não é do tipo prometido",
+  "fr": "le champ « {name} » n’est pas du type promis",
+  "de": "das Feld „{name}“ hat nicht die zugesagte Art",
+  "ja": "項目「{name}」が約束された種類ではありません",
+  "ru": "поле «{name}» не того типа, который обещан",
+  "id": "kolom \"{name}\" bukan jenis yang dijanjikan",
+  "bn": "\"{name}\" ফিল্ডটি প্রতিশ্রুত ধরনের নয়",
+  "ur": "فیلڈ \"{name}\" وعدہ کردہ قسم کی نہیں ہے",
+  "tr": "\"{name}\" alanı söz verilen türde değil",
+  "vi": "trường \"{name}\" không đúng loại đã cam kết",
+  "it": "il campo \"{name}\" non è del tipo promesso",
+  "ko": "\"{name}\" 항목이 약속한 종류가 아닙니다",
+  "ta": "\"{name}\" புலம் உறுதியளித்த வகையில் இல்லை"
+ },
+ "form.nopart": {
+  "en": "the section \"{name}\" is missing",
+  "es": "falta la sección \"{name}\"",
+  "zh": "缺少“{name}”部分",
+  "hi": "\"{name}\" वाला भाग नहीं है",
+  "ar": "القسم \"{name}\" ناقص",
+  "pt": "falta a seção \"{name}\"",
+  "fr": "la section « {name} » est absente",
+  "de": "der Abschnitt „{name}“ fehlt",
+  "ja": "「{name}」の項がありません",
+  "ru": "нет раздела «{name}»",
+  "id": "bagian \"{name}\" tidak ada",
+  "bn": "\"{name}\" অংশটি নেই",
+  "ur": "حصہ \"{name}\" موجود نہیں ہے",
+  "tr": "\"{name}\" bölümü yok",
+  "vi": "thiếu phần \"{name}\"",
+  "it": "manca la sezione \"{name}\"",
+  "ko": "\"{name}\" 부분이 없습니다",
+  "ta": "\"{name}\" பகுதி இல்லை"
+ },
+ "form.emptypart": {
+  "en": "the section \"{name}\" is empty",
+  "es": "la sección \"{name}\" está vacía",
+  "zh": "“{name}”部分为空",
+  "hi": "\"{name}\" वाला भाग खाली है",
+  "ar": "القسم \"{name}\" فارغ",
+  "pt": "a seção \"{name}\" está vazia",
+  "fr": "la section « {name} » est vide",
+  "de": "der Abschnitt „{name}“ ist leer",
+  "ja": "「{name}」の項が空です",
+  "ru": "раздел «{name}» пуст",
+  "id": "bagian \"{name}\" kosong",
+  "bn": "\"{name}\" অংশটি খালি",
+  "ur": "حصہ \"{name}\" خالی ہے",
+  "tr": "\"{name}\" bölümü boş",
+  "vi": "phần \"{name}\" bị trống",
+  "it": "la sezione \"{name}\" è vuota",
+  "ko": "\"{name}\" 부분이 비어 있습니다",
+  "ta": "\"{name}\" பகுதி காலியாக உள்ளது"
+ },
+ "run.cut": {
+  "en": "This result reached its length limit and is cut off here.",
+  "es": "Este resultado llegó a su límite de longitud y está cortado aquí.",
+  "zh": "此结果已达到长度上限，在此处被截断。",
+  "hi": "यह परिणाम अपनी लंबाई की सीमा तक पहुँच गया और यहाँ कट गया है।",
+  "ar": "بلغت هذه النتيجة حد الطول المسموح وانقطعت هنا.",
+  "pt": "Este resultado chegou ao limite de tamanho e foi cortado aqui.",
+  "fr": "Ce résultat a atteint sa longueur maximale et s’arrête ici.",
+  "de": "Dieses Ergebnis hat seine maximale Länge erreicht und ist hier abgeschnitten.",
+  "ja": "この結果は長さの上限に達したため、ここで途切れています。",
+  "ru": "Этот результат достиг предельной длины и обрывается здесь.",
+  "id": "Hasil ini mencapai batas panjangnya dan terpotong di sini.",
+  "bn": "এই ফলাফল দৈর্ঘ্যের সীমায় পৌঁছে এখানে কেটে গেছে।",
+  "ur": "یہ نتیجہ لمبائی کی حد تک پہنچ گیا اور یہاں کٹ گیا ہے۔",
+  "tr": "Bu sonuç uzunluk sınırına ulaştı ve burada kesildi.",
+  "vi": "Kết quả này đã chạm giới hạn độ dài và bị cắt ở đây.",
+  "it": "Questo risultato ha raggiunto il limite di lunghezza e si interrompe qui.",
+  "ko": "이 결과는 길이 제한에 도달해 여기서 잘렸습니다.",
+  "ta": "இந்த முடிவு நீள வரம்பை அடைந்ததால் இங்கே துண்டிக்கப்பட்டுள்ளது."
+ },
+ "run.cutsend": {
+  "en": "This reached its length limit, so it is cut off at the end. Finish it before you send it.",
+  "es": "Llegó a su límite de longitud y el final está cortado. Termínalo antes de enviarlo.",
+  "zh": "内容已达到长度上限，结尾被截断。发送前请补全。",
+  "hi": "यह लंबाई की सीमा तक पहुँच गया, इसलिए अंत में कटा हुआ है। भेजने से पहले इसे पूरा करें।",
+  "ar": "بلغ هذا حد الطول المسموح فانقطع في نهايته. أكمله قبل إرساله.",
+  "pt": "Isto chegou ao limite de tamanho e o final foi cortado. Termine antes de enviar.",
+  "fr": "Ce texte a atteint sa longueur maximale et sa fin est coupée. Terminez-le avant de l’envoyer.",
+  "de": "Der Text hat seine maximale Länge erreicht und ist am Ende abgeschnitten. Vervollständigen Sie ihn, bevor Sie ihn senden.",
+  "ja": "長さの上限に達したため、最後が途切れています。送信する前に仕上げてください。",
+  "ru": "Текст достиг предельной длины и обрывается в конце. Допишите его, прежде чем отправлять.",
+  "id": "Teks ini mencapai batas panjangnya sehingga bagian akhirnya terpotong. Selesaikan sebelum mengirimnya.",
+  "bn": "এটি দৈর্ঘ্যের সীমায় পৌঁছেছে, তাই শেষ অংশ কাটা। পাঠানোর আগে শেষ করুন।",
+  "ur": "یہ لمبائی کی حد تک پہنچ گیا، اس لیے آخر سے کٹا ہوا ہے۔ بھیجنے سے پہلے اسے مکمل کریں۔",
+  "tr": "Uzunluk sınırına ulaştığı için sonu kesik. Göndermeden önce tamamlayın.",
+  "vi": "Nội dung đã chạm giới hạn độ dài nên phần cuối bị cắt. Hãy viết nốt trước khi gửi.",
+  "it": "Ha raggiunto il limite di lunghezza e la fine è tagliata. Completalo prima di inviarlo.",
+  "ko": "길이 제한에 도달해 끝부분이 잘렸습니다. 보내기 전에 마무리하세요.",
+  "ta": "இது நீள வரம்பை அடைந்ததால் முடிவு துண்டிக்கப்பட்டுள்ளது. அனுப்பும் முன் முடித்துவிடுங்கள்."
+ },
+ "run.claim.title": {
+  "en": "Check this before relying on it.",
+  "es": "Compruébalo antes de fiarte.",
+  "zh": "使用前请先核实。",
+  "hi": "इस पर भरोसा करने से पहले जाँच लें।",
+  "ar": "تحقق من هذا قبل الاعتماد عليه.",
+  "pt": "Confira antes de confiar nisto.",
+  "fr": "À vérifier avant de vous y fier.",
+  "de": "Bitte prüfen, bevor Sie sich darauf verlassen.",
+  "ja": "これを頼りにする前に確認してください。",
+  "ru": "Проверьте, прежде чем полагаться на это.",
+  "id": "Periksa dulu sebelum mengandalkannya.",
+  "bn": "এর ওপর ভরসা করার আগে যাচাই করুন।",
+  "ur": "اس پر بھروسا کرنے سے پہلے جانچ لیں۔",
+  "tr": "Güvenmeden önce kontrol edin.",
+  "vi": "Hãy kiểm tra trước khi tin vào nội dung này.",
+  "it": "Verifica prima di farci affidamento.",
+  "ko": "믿고 쓰기 전에 확인하세요.",
+  "ta": "இதை நம்பும் முன் சரிபாருங்கள்."
+ },
+ "run.claim": {
+  "en": "It says \"{said}\", but AMV’s background jobs cannot send, buy, book, pay, post or submit anything, so nothing was done. Treat what follows as a draft for you to use.",
+  "es": "Dice \"{said}\", pero los trabajos en segundo plano de AMV no pueden enviar, comprar, reservar, pagar, publicar ni presentar nada, así que no se hizo nada. Trata lo que sigue como un borrador para ti.",
+  "zh": "其中写着“{said}”，但 AMV 的后台任务不能发送、购买、预订、付款、发布或提交任何内容，所以实际上什么都没有做。请把下面的内容当作供你使用的草稿。",
+  "hi": "इसमें लिखा है \"{said}\", लेकिन AMV के बैकग्राउंड काम कुछ भी भेज, खरीद, बुक, भुगतान, पोस्ट या जमा नहीं कर सकते, इसलिए कुछ नहीं हुआ। नीचे दी गई बात को अपने लिए एक मसौदा समझें।",
+  "ar": "ورد فيه \"{said}\"، لكن مهام AMV في الخلفية لا تستطيع إرسال أي شيء أو شراءه أو حجزه أو دفعه أو نشره أو تقديمه، لذلك لم يُنفَّذ شيء. اعتبر ما يلي مسودة لك.",
+  "pt": "Diz \"{said}\", mas as tarefas em segundo plano do AMV não podem enviar, comprar, reservar, pagar, publicar nem solicitar nada, então nada foi feito. Trate o que segue como um rascunho para você usar.",
+  "fr": "Il est écrit « {said} », mais les tâches en arrière-plan d’AMV ne peuvent rien envoyer, acheter, réserver, payer, publier ni déposer : rien n’a donc été fait. Considérez la suite comme un brouillon à votre disposition.",
+  "de": "Dort steht „{said}“, aber AMVs Hintergrundaufträge können nichts senden, kaufen, buchen, bezahlen, veröffentlichen oder einreichen. Es wurde also nichts getan. Betrachten Sie das Folgende als Entwurf für Sie.",
+  "ja": "「{said}」とありますが、AMV のバックグラウンドのジョブは、送信、購入、予約、支払い、投稿、提出を行えません。実際には何も行われていません。以下は、あなたが使うための下書きとして扱ってください。",
+  "ru": "Там написано «{said}», но фоновые задания AMV не могут ничего отправлять, покупать, бронировать, оплачивать, публиковать или подавать, поэтому ничего не сделано. Считайте текст ниже черновиком для вас.",
+  "id": "Tertulis \"{said}\", tetapi pekerjaan latar belakang AMV tidak bisa mengirim, membeli, memesan, membayar, memposting, atau mengajukan apa pun, jadi tidak ada yang dilakukan. Anggap isi berikut sebagai draf untuk Anda pakai.",
+  "bn": "এতে লেখা আছে \"{said}\", কিন্তু AMV-এর ব্যাকগ্রাউন্ড কাজ কিছু পাঠাতে, কিনতে, বুক করতে, টাকা দিতে, পোস্ট করতে বা জমা দিতে পারে না, তাই কিছুই করা হয়নি। নিচের লেখাটিকে আপনার ব্যবহারের খসড়া হিসেবে ধরুন।",
+  "ur": "اس میں لکھا ہے \"{said}\"، لیکن AMV کے پس منظر کے کام کچھ بھیج، خرید، بک، ادا، پوسٹ یا جمع نہیں کرا سکتے، اس لیے کچھ نہیں ہوا۔ نیچے دی گئی تحریر کو اپنے لیے ایک مسودہ سمجھیں۔",
+  "tr": "İçinde \"{said}\" yazıyor, ancak AMV’nin arka plan işleri hiçbir şey gönderemez, satın alamaz, ayırtamaz, ödeyemez, yayımlayamaz veya başvuramaz; yani hiçbir şey yapılmadı. Aşağıdakini kullanmanız için bir taslak sayın.",
+  "vi": "Trong đó viết \"{said}\", nhưng các việc chạy nền của AMV không thể gửi, mua, đặt chỗ, thanh toán, đăng hay nộp bất cứ thứ gì, nên chưa có gì được thực hiện. Hãy coi phần dưới đây là bản nháp để bạn dùng.",
+  "it": "C’è scritto \"{said}\", ma le attività in background di AMV non possono inviare, comprare, prenotare, pagare, pubblicare o presentare nulla, quindi non è stato fatto niente. Considera quanto segue una bozza da usare.",
+  "ko": "\"{said}\"라고 적혀 있지만, AMV의 백그라운드 작업은 무엇도 보내거나 구매하거나 예약하거나 결제하거나 게시하거나 제출할 수 없으므로 실제로 이루어진 것은 없습니다. 아래 내용은 직접 쓸 초안으로 여기세요.",
+  "ta": "இதில் \"{said}\" என்று உள்ளது, ஆனால் AMV-இன் பின்னணிப் பணிகளால் எதையும் அனுப்பவோ, வாங்கவோ, முன்பதிவு செய்யவோ, செலுத்தவோ, பதிவிடவோ, சமர்ப்பிக்கவோ முடியாது, எனவே எதுவும் செய்யப்படவில்லை. கீழே உள்ளதை நீங்கள் பயன்படுத்துவதற்கான வரைவாகக் கருதுங்கள்."
+ },
+ "inv.title": {
+  "en": "Investment check-in",
+  "es": "Revisión de inversiones",
+  "zh": "投资情况查看",
+  "hi": "निवेश की जाँच",
+  "ar": "متابعة الاستثمارات",
+  "pt": "Acompanhamento dos investimentos",
+  "fr": "Point sur les placements",
+  "de": "Stand Ihrer Geldanlagen",
+  "ja": "投資の確認",
+  "ru": "Проверка инвестиций",
+  "id": "Pemeriksaan investasi",
+  "bn": "বিনিয়োগের হালনাগাদ",
+  "ur": "سرمایہ کاری کا جائزہ",
+  "tr": "Yatırım durumu",
+  "vi": "Kiểm tra khoản đầu tư",
+  "it": "Controllo degli investimenti",
+  "ko": "투자 현황 확인",
+  "ta": "முதலீட்டு நிலவரம்"
+ },
+ "inv.needs_auth": {
+  "en": "No investment account is linked yet.",
+  "es": "Todavía no hay ninguna cuenta de inversión vinculada.",
+  "zh": "尚未关联投资账户。",
+  "hi": "अभी कोई निवेश खाता जुड़ा नहीं है।",
+  "ar": "لا يوجد حساب استثمار مرتبط بعد.",
+  "pt": "Ainda não há nenhuma conta de investimento vinculada.",
+  "fr": "Aucun compte de placement n’est encore associé.",
+  "de": "Es ist noch kein Depot verknüpft.",
+  "ja": "投資口座はまだ連携されていません。",
+  "ru": "Инвестиционный счёт ещё не подключён.",
+  "id": "Belum ada rekening investasi yang ditautkan.",
+  "bn": "এখনও কোনো বিনিয়োগ অ্যাকাউন্ট যুক্ত করা হয়নি।",
+  "ur": "ابھی کوئی سرمایہ کاری اکاؤنٹ منسلک نہیں ہے۔",
+  "tr": "Henüz bağlı bir yatırım hesabı yok.",
+  "vi": "Chưa có tài khoản đầu tư nào được liên kết.",
+  "it": "Non è ancora collegato alcun conto di investimento.",
+  "ko": "아직 연결된 투자 계좌가 없습니다.",
+  "ta": "இன்னும் எந்த முதலீட்டுக் கணக்கும் இணைக்கப்படவில்லை."
+ },
+ "inv.needs_service": {
+  "en": "AMV cannot read bank accounts yet.",
+  "es": "AMV todavía no puede leer cuentas bancarias.",
+  "zh": "AMV 目前还不能读取银行账户。",
+  "hi": "AMV अभी बैंक खाते नहीं पढ़ सकता।",
+  "ar": "لا يستطيع AMV قراءة الحسابات البنكية بعد.",
+  "pt": "O AMV ainda não consegue ler contas bancárias.",
+  "fr": "AMV ne peut pas encore lire les comptes bancaires.",
+  "de": "AMV kann noch keine Bankkonten lesen.",
+  "ja": "AMV はまだ銀行口座を読み取れません。",
+  "ru": "AMV пока не может читать банковские счета.",
+  "id": "AMV belum bisa membaca rekening bank.",
+  "bn": "AMV এখনও ব্যাংক অ্যাকাউন্ট পড়তে পারে না।",
+  "ur": "AMV ابھی بینک اکاؤنٹس نہیں پڑھ سکتا۔",
+  "tr": "AMV henüz banka hesaplarını okuyamıyor.",
+  "vi": "AMV chưa đọc được tài khoản ngân hàng.",
+  "it": "AMV non può ancora leggere i conti bancari.",
+  "ko": "AMV는 아직 은행 계좌를 읽을 수 없습니다.",
+  "ta": "AMV-ஆல் இன்னும் வங்கிக் கணக்குகளைப் படிக்க முடியாது."
+ },
+ "inv.provider_error": {
+  "en": "Your accounts could not be read just now.",
+  "es": "Ahora mismo no se pudieron leer tus cuentas.",
+  "zh": "目前无法读取你的账户。",
+  "hi": "अभी आपके खाते पढ़े नहीं जा सके।",
+  "ar": "تعذّرت قراءة حساباتك الآن.",
+  "pt": "Não foi possível ler suas contas agora.",
+  "fr": "Vos comptes n’ont pas pu être lus pour le moment.",
+  "de": "Ihre Konten konnten gerade nicht gelesen werden.",
+  "ja": "現在、口座を読み取れませんでした。",
+  "ru": "Сейчас не удалось прочитать ваши счета.",
+  "id": "Rekening Anda tidak bisa dibaca saat ini.",
+  "bn": "এই মুহূর্তে আপনার অ্যাকাউন্টগুলো পড়া যায়নি।",
+  "ur": "ابھی آپ کے اکاؤنٹس نہیں پڑھے جا سکے۔",
+  "tr": "Hesaplarınız şu anda okunamadı.",
+  "vi": "Hiện không đọc được các tài khoản của bạn.",
+  "it": "Al momento non è stato possibile leggere i tuoi conti.",
+  "ko": "지금은 계좌를 읽지 못했습니다.",
+  "ta": "இப்போது உங்கள் கணக்குகளைப் படிக்க முடியவில்லை."
+ },
+ "inv.no_investments": {
+  "en": "No investment accounts were found at the institution you linked.",
+  "es": "No se encontraron cuentas de inversión en la entidad que vinculaste.",
+  "zh": "在你关联的机构中没有找到投资账户。",
+  "hi": "आपने जो संस्था जोड़ी है, उसमें कोई निवेश खाता नहीं मिला।",
+  "ar": "لم يُعثر على حسابات استثمار لدى المؤسسة التي ربطتها.",
+  "pt": "Nenhuma conta de investimento foi encontrada na instituição que você vinculou.",
+  "fr": "Aucun compte de placement n’a été trouvé dans l’établissement que vous avez associé.",
+  "de": "Bei dem verknüpften Institut wurde kein Depot gefunden.",
+  "ja": "連携した金融機関に投資口座が見つかりませんでした。",
+  "ru": "В подключённой организации не найдено инвестиционных счетов.",
+  "id": "Tidak ditemukan rekening investasi di lembaga yang Anda tautkan.",
+  "bn": "আপনার যুক্ত করা প্রতিষ্ঠানে কোনো বিনিয়োগ অ্যাকাউন্ট পাওয়া যায়নি।",
+  "ur": "آپ کے منسلک ادارے میں کوئی سرمایہ کاری اکاؤنٹ نہیں ملا۔",
+  "tr": "Bağladığınız kurumda yatırım hesabı bulunamadı.",
+  "vi": "Không tìm thấy tài khoản đầu tư nào tại tổ chức bạn đã liên kết.",
+  "it": "Nell’istituto che hai collegato non sono stati trovati conti di investimento.",
+  "ko": "연결한 기관에서 투자 계좌를 찾지 못했습니다.",
+  "ta": "நீங்கள் இணைத்த நிறுவனத்தில் முதலீட்டுக் கணக்குகள் எதுவும் கிடைக்கவில்லை."
+ },
+ "inv.nofigures": {
+  "en": "No figures are shown because none could be read. Nothing here is estimated.",
+  "es": "No se muestran cifras porque no se pudo leer ninguna. Aquí no hay nada estimado.",
+  "zh": "由于无法读取，未显示任何数字。这里没有任何估算。",
+  "hi": "कोई आँकड़ा नहीं दिखाया गया क्योंकि कुछ पढ़ा नहीं जा सका। यहाँ कुछ भी अनुमान से नहीं लिखा है।",
+  "ar": "لا تظهر أي أرقام لأنه تعذّرت قراءتها. لا يوجد هنا أي تقدير.",
+  "pt": "Nenhum número é mostrado porque nenhum pôde ser lido. Nada aqui é estimado.",
+  "fr": "Aucun chiffre n’est affiché, car aucun n’a pu être lu. Rien ici n’est estimé.",
+  "de": "Es werden keine Zahlen angezeigt, weil keine gelesen werden konnten. Hier ist nichts geschätzt.",
+  "ja": "読み取れなかったため、数値は表示していません。推定値は一切ありません。",
+  "ru": "Цифры не показаны, потому что прочитать их не удалось. Здесь нет ничего приблизительного.",
+  "id": "Tidak ada angka yang ditampilkan karena tidak ada yang bisa dibaca. Tidak ada perkiraan di sini.",
+  "bn": "কোনো সংখ্যা দেখানো হয়নি, কারণ কিছুই পড়া যায়নি। এখানে কোনো কিছু অনুমান করা হয়নি।",
+  "ur": "کوئی رقم نہیں دکھائی گئی کیونکہ کچھ پڑھا نہیں جا سکا۔ یہاں کچھ بھی اندازے سے نہیں لکھا۔",
+  "tr": "Hiçbiri okunamadığı için rakam gösterilmiyor. Buradaki hiçbir şey tahmin değildir.",
+  "vi": "Không hiển thị con số nào vì không đọc được. Không có gì ở đây là ước tính.",
+  "it": "Non sono mostrate cifre perché non è stato possibile leggerne. Qui non c’è nulla di stimato.",
+  "ko": "읽을 수 없어 수치를 표시하지 않습니다. 추정한 값은 없습니다.",
+  "ta": "எதையும் படிக்க முடியாததால் எண்கள் காட்டப்படவில்லை. இங்கே எதுவும் மதிப்பீடு அல்ல."
+ },
+ "inv.total": {
+  "en": "Total: {sum}",
+  "es": "Total: {sum}",
+  "zh": "总计：{sum}",
+  "hi": "कुल: {sum}",
+  "ar": "الإجمالي: {sum}",
+  "pt": "Total: {sum}",
+  "fr": "Total : {sum}",
+  "de": "Gesamt: {sum}",
+  "ja": "合計：{sum}",
+  "ru": "Итого: {sum}",
+  "id": "Total: {sum}",
+  "bn": "মোট: {sum}",
+  "ur": "کل: {sum}",
+  "tr": "Toplam: {sum}",
+  "vi": "Tổng cộng: {sum}",
+  "it": "Totale: {sum}",
+  "ko": "합계: {sum}",
+  "ta": "மொத்தம்: {sum}"
+ },
+ "inv.first": {
+  "en": "This is the first check-in, so there is nothing to compare it against yet. The next one will show what changed.",
+  "es": "Esta es la primera revisión, así que aún no hay con qué compararla. La próxima mostrará qué ha cambiado.",
+  "zh": "这是第一次查看，还没有可比较的数据。下一次会显示变化。",
+  "hi": "यह पहली जाँच है, इसलिए अभी तुलना के लिए कुछ नहीं है। अगली बार बदलाव दिखेगा।",
+  "ar": "هذه أول متابعة، لذلك لا يوجد ما تُقارن به بعد. ستُظهر المتابعة التالية ما تغيّر.",
+  "pt": "Este é o primeiro acompanhamento, então ainda não há com o que comparar. O próximo mostrará o que mudou.",
+  "fr": "C’est le premier point, il n’y a donc encore rien à comparer. Le prochain montrera ce qui a changé.",
+  "de": "Dies ist der erste Stand, es gibt also noch keinen Vergleich. Der nächste zeigt, was sich geändert hat.",
+  "ja": "今回が初めての確認なので、まだ比較できるものがありません。次回から変化を表示します。",
+  "ru": "Это первая проверка, сравнивать пока не с чем. Следующая покажет, что изменилось.",
+  "id": "Ini pemeriksaan pertama, jadi belum ada pembandingnya. Yang berikutnya akan menunjukkan perubahannya.",
+  "bn": "এটি প্রথম হালনাগাদ, তাই এখনও তুলনা করার কিছু নেই। পরেরটিতে কী বদলেছে দেখা যাবে।",
+  "ur": "یہ پہلا جائزہ ہے، اس لیے ابھی موازنے کے لیے کچھ نہیں۔ اگلا جائزہ بتائے گا کہ کیا بدلا۔",
+  "tr": "Bu ilk durum bilgisi, henüz karşılaştırılacak bir şey yok. Bir sonraki neyin değiştiğini gösterecek.",
+  "vi": "Đây là lần kiểm tra đầu tiên nên chưa có gì để so sánh. Lần sau sẽ cho biết điều gì đã thay đổi.",
+  "it": "Questo è il primo controllo, quindi non c’è ancora nulla con cui confrontarlo. Il prossimo mostrerà che cosa è cambiato.",
+  "ko": "첫 확인이라 아직 비교할 대상이 없습니다. 다음번에 무엇이 달라졌는지 보여 드립니다.",
+  "ta": "இது முதல் நிலவரம், எனவே ஒப்பிட இன்னும் எதுவும் இல்லை. அடுத்தது என்ன மாறியது என்று காட்டும்."
+ },
+ "inv.up": {
+  "en": "Up {sum} since the last check-in.",
+  "es": "Ha subido {sum} desde la última revisión.",
+  "zh": "自上次查看以来上涨 {sum}。",
+  "hi": "पिछली जाँच के बाद {sum} बढ़ा।",
+  "ar": "ارتفع بمقدار {sum} منذ آخر متابعة.",
+  "pt": "Subiu {sum} desde o último acompanhamento.",
+  "fr": "En hausse de {sum} depuis le dernier point.",
+  "de": "{sum} mehr seit dem letzten Stand.",
+  "ja": "前回の確認から {sum} 増えました。",
+  "ru": "Рост на {sum} с прошлой проверки.",
+  "id": "Naik {sum} sejak pemeriksaan terakhir.",
+  "bn": "গত হালনাগাদের পর {sum} বেড়েছে।",
+  "ur": "پچھلے جائزے کے بعد {sum} بڑھا۔",
+  "tr": "Son durumdan bu yana {sum} arttı.",
+  "vi": "Tăng {sum} kể từ lần kiểm tra trước.",
+  "it": "In aumento di {sum} dall’ultimo controllo.",
+  "ko": "지난 확인 이후 {sum} 늘었습니다.",
+  "ta": "கடந்த நிலவரத்திலிருந்து {sum} உயர்ந்துள்ளது."
+ },
+ "inv.down": {
+  "en": "Down {sum} since the last check-in.",
+  "es": "Ha bajado {sum} desde la última revisión.",
+  "zh": "自上次查看以来下跌 {sum}。",
+  "hi": "पिछली जाँच के बाद {sum} घटा।",
+  "ar": "انخفض بمقدار {sum} منذ آخر متابعة.",
+  "pt": "Caiu {sum} desde o último acompanhamento.",
+  "fr": "En baisse de {sum} depuis le dernier point.",
+  "de": "{sum} weniger seit dem letzten Stand.",
+  "ja": "前回の確認から {sum} 減りました。",
+  "ru": "Снижение на {sum} с прошлой проверки.",
+  "id": "Turun {sum} sejak pemeriksaan terakhir.",
+  "bn": "গত হালনাগাদের পর {sum} কমেছে।",
+  "ur": "پچھلے جائزے کے بعد {sum} کم ہوا۔",
+  "tr": "Son durumdan bu yana {sum} azaldı.",
+  "vi": "Giảm {sum} kể từ lần kiểm tra trước.",
+  "it": "In calo di {sum} dall’ultimo controllo.",
+  "ko": "지난 확인 이후 {sum} 줄었습니다.",
+  "ta": "கடந்த நிலவரத்திலிருந்து {sum} குறைந்துள்ளது."
+ },
+ "inv.flat": {
+  "en": "No change since the last check-in.",
+  "es": "Sin cambios desde la última revisión.",
+  "zh": "自上次查看以来没有变化。",
+  "hi": "पिछली जाँच के बाद कोई बदलाव नहीं।",
+  "ar": "لا تغيير منذ آخر متابعة.",
+  "pt": "Sem mudança desde o último acompanhamento.",
+  "fr": "Aucun changement depuis le dernier point.",
+  "de": "Keine Veränderung seit dem letzten Stand.",
+  "ja": "前回の確認から変化はありません。",
+  "ru": "Без изменений с прошлой проверки.",
+  "id": "Tidak ada perubahan sejak pemeriksaan terakhir.",
+  "bn": "গত হালনাগাদের পর কোনো পরিবর্তন নেই।",
+  "ur": "پچھلے جائزے کے بعد کوئی تبدیلی نہیں۔",
+  "tr": "Son durumdan bu yana değişiklik yok.",
+  "vi": "Không có thay đổi kể từ lần kiểm tra trước.",
+  "it": "Nessuna variazione dall’ultimo controllo.",
+  "ko": "지난 확인 이후 변화가 없습니다.",
+  "ta": "கடந்த நிலவரத்திலிருந்து மாற்றம் இல்லை."
+ },
+ "inv.nopct": {
+  "en": "No percentage is shown because the previous total was zero.",
+  "es": "No se muestra porcentaje porque el total anterior era cero.",
+  "zh": "由于上次总计为零，未显示百分比。",
+  "hi": "प्रतिशत नहीं दिखाया गया क्योंकि पिछला कुल शून्य था।",
+  "ar": "لا تظهر نسبة مئوية لأن الإجمالي السابق كان صفرًا.",
+  "pt": "Nenhuma porcentagem é mostrada porque o total anterior era zero.",
+  "fr": "Aucun pourcentage n’est affiché, car le total précédent était nul.",
+  "de": "Es wird kein Prozentwert angezeigt, weil die vorige Summe null war.",
+  "ja": "前回の合計がゼロだったため、割合は表示していません。",
+  "ru": "Процент не показан, потому что прошлая сумма была равна нулю.",
+  "id": "Persentase tidak ditampilkan karena total sebelumnya nol.",
+  "bn": "আগের মোট শূন্য ছিল বলে শতাংশ দেখানো হয়নি।",
+  "ur": "فیصد نہیں دکھایا گیا کیونکہ پچھلا کل صفر تھا۔",
+  "tr": "Önceki toplam sıfır olduğu için yüzde gösterilmiyor.",
+  "vi": "Không hiển thị phần trăm vì tổng trước đó bằng không.",
+  "it": "Non è mostrata alcuna percentuale perché il totale precedente era zero.",
+  "ko": "이전 합계가 0이어서 백분율을 표시하지 않습니다.",
+  "ta": "முந்தைய மொத்தம் பூஜ்ஜியம் என்பதால் சதவீதம் காட்டப்படவில்லை."
+ },
+ "inv.by": {
+  "en": "By account:",
+  "es": "Por cuenta:",
+  "zh": "按账户：",
+  "hi": "खातों के अनुसार:",
+  "ar": "حسب الحساب:",
+  "pt": "Por conta:",
+  "fr": "Par compte :",
+  "de": "Nach Konto:",
+  "ja": "口座別：",
+  "ru": "По счетам:",
+  "id": "Per rekening:",
+  "bn": "অ্যাকাউন্ট অনুযায়ী:",
+  "ur": "اکاؤنٹ کے لحاظ سے:",
+  "tr": "Hesaba göre:",
+  "vi": "Theo tài khoản:",
+  "it": "Per conto:",
+  "ko": "계좌별:",
+  "ta": "கணக்கு வாரியாக:"
+ },
+ "inv.new": {
+  "en": "new since the last check-in, so no change is shown",
+  "es": "nueva desde la última revisión, por eso no se muestra variación",
+  "zh": "上次查看后新增，因此不显示变化",
+  "hi": "पिछली जाँच के बाद नया है, इसलिए बदलाव नहीं दिखाया गया",
+  "ar": "جديد منذ آخر متابعة، لذلك لا يظهر تغيير",
+  "pt": "nova desde o último acompanhamento, por isso não há variação",
+  "fr": "nouveau depuis le dernier point, aucune variation n’est donc affichée",
+  "de": "neu seit dem letzten Stand, daher ohne Veränderung",
+  "ja": "前回の確認後に追加されたため、変化は表示していません",
+  "ru": "появился после прошлой проверки, поэтому изменение не показано",
+  "id": "baru sejak pemeriksaan terakhir, jadi perubahannya tidak ditampilkan",
+  "bn": "গত হালনাগাদের পর নতুন, তাই পরিবর্তন দেখানো হয়নি",
+  "ur": "پچھلے جائزے کے بعد نیا ہے، اس لیے تبدیلی نہیں دکھائی گئی",
+  "tr": "son durumdan sonra eklendi, bu yüzden değişim gösterilmiyor",
+  "vi": "mới có từ lần kiểm tra trước nên không hiển thị thay đổi",
+  "it": "nuovo dall’ultimo controllo, quindi senza variazione",
+  "ko": "지난 확인 이후 새로 생겨 변화를 표시하지 않습니다",
+  "ta": "கடந்த நிலவரத்திற்குப் பிறகு புதியது, எனவே மாற்றம் காட்டப்படவில்லை"
+ },
+ "inv.foot": {
+  "en": "This is information about your accounts, not financial advice. AMV can only read these accounts; it cannot buy, sell, or move anything.",
+  "es": "Esto es información sobre tus cuentas, no asesoramiento financiero. AMV solo puede leer estas cuentas; no puede comprar, vender ni mover nada.",
+  "zh": "这是关于你账户的信息，不是理财建议。AMV 只能读取这些账户，不能买入、卖出或转移任何资产。",
+  "hi": "यह आपके खातों की जानकारी है, वित्तीय सलाह नहीं। AMV इन खातों को केवल पढ़ सकता है; यह कुछ खरीद, बेच या स्थानांतरित नहीं कर सकता।",
+  "ar": "هذه معلومات عن حساباتك وليست نصيحة مالية. يستطيع AMV قراءة هذه الحسابات فقط، ولا يستطيع شراء أي شيء أو بيعه أو نقله.",
+  "pt": "Isto é informação sobre suas contas, não aconselhamento financeiro. O AMV só pode ler essas contas; não pode comprar, vender nem movimentar nada.",
+  "fr": "Il s’agit d’informations sur vos comptes, pas d’un conseil financier. AMV peut seulement lire ces comptes ; il ne peut rien acheter, vendre ni déplacer.",
+  "de": "Dies sind Informationen über Ihre Konten, keine Finanzberatung. AMV kann diese Konten nur lesen und nichts kaufen, verkaufen oder bewegen.",
+  "ja": "これは口座に関する情報であり、投資の助言ではありません。AMV はこれらの口座を読み取るだけで、売買や移動はできません。",
+  "ru": "Это сведения о ваших счетах, а не финансовый совет. AMV может только читать эти счета и не может ничего покупать, продавать или переводить.",
+  "id": "Ini informasi tentang rekening Anda, bukan nasihat keuangan. AMV hanya bisa membaca rekening ini; tidak bisa membeli, menjual, atau memindahkan apa pun.",
+  "bn": "এটি আপনার অ্যাকাউন্ট সম্পর্কে তথ্য, আর্থিক পরামর্শ নয়। AMV শুধু এই অ্যাকাউন্টগুলো পড়তে পারে; কিছু কিনতে, বেচতে বা সরাতে পারে না।",
+  "ur": "یہ آپ کے اکاؤنٹس کی معلومات ہیں، مالی مشورہ نہیں۔ AMV ان اکاؤنٹس کو صرف پڑھ سکتا ہے؛ کچھ خرید، بیچ یا منتقل نہیں کر سکتا۔",
+  "tr": "Bu, hesaplarınız hakkında bilgidir, yatırım tavsiyesi değildir. AMV bu hesapları yalnızca okuyabilir; hiçbir şey alamaz, satamaz veya taşıyamaz.",
+  "vi": "Đây là thông tin về các tài khoản của bạn, không phải tư vấn tài chính. AMV chỉ có thể đọc các tài khoản này; không thể mua, bán hay chuyển bất cứ thứ gì.",
+  "it": "Queste sono informazioni sui tuoi conti, non una consulenza finanziaria. AMV può solo leggere questi conti; non può comprare, vendere o spostare nulla.",
+  "ko": "이것은 계좌에 관한 정보이며 투자 조언이 아닙니다. AMV는 이 계좌를 읽기만 할 수 있으며, 사고팔거나 옮길 수 없습니다.",
+  "ta": "இது உங்கள் கணக்குகளைப் பற்றிய தகவல், நிதி ஆலோசனை அல்ல. AMV இந்தக் கணக்குகளைப் படிக்க மட்டுமே முடியும்; எதையும் வாங்கவோ, விற்கவோ, நகர்த்தவோ முடியாது."
+ },
+ "need.google": {
+  "en": "your Google account connected to AMV",
+  "es": "tu cuenta de Google conectada a AMV",
+  "zh": "将你的 Google 账号连接到 AMV",
+  "hi": "आपका Google खाता AMV से जुड़ा होना",
+  "ar": "ربط حسابك على Google بـ AMV",
+  "pt": "a sua conta Google conectada à AMV",
+  "fr": "votre compte Google connecté à AMV",
+  "de": "Ihr mit AMV verbundenes Google-Konto",
+  "ja": "AMV に接続された Google アカウント",
+  "ru": "ваш аккаунт Google, подключённый к AMV",
+  "id": "akun Google Anda terhubung ke AMV",
+  "bn": "AMV-তে সংযুক্ত আপনার Google অ্যাকাউন্ট",
+  "ur": "AMV سے منسلک آپ کا Google اکاؤنٹ",
+  "tr": "AMV’ye bağlı Google hesabınız",
+  "vi": "tài khoản Google của bạn đã kết nối với AMV",
+  "it": "il tuo account Google collegato ad AMV",
+  "ko": "AMV에 연결된 Google 계정",
+  "ta": "AMV-உடன் இணைக்கப்பட்ட உங்கள் Google கணக்கு"
+ },
+ "need.google.where": {
+  "en": "Where to add it: Connections, then Google",
+  "es": "Dónde añadirlo: Conexiones, luego Google",
+  "zh": "添加位置：“连接”，然后选择 Google",
+  "hi": "कहाँ जोड़ें: कनेक्शन, फिर Google",
+  "ar": "مكان إضافته: عمليات الربط، ثم Google",
+  "pt": "Onde adicionar: Conexões, depois Google",
+  "fr": "Où l’ajouter : Connexions, puis Google",
+  "de": "Wo hinzufügen: Verbindungen, dann Google",
+  "ja": "追加する場所：「接続」から Google",
+  "ru": "Где добавить: Подключения, затем Google",
+  "id": "Tempat menambahkannya: Koneksi, lalu Google",
+  "bn": "কোথায় যোগ করবেন: সংযোগ, তারপর Google",
+  "ur": "کہاں شامل کریں: کنکشنز، پھر Google",
+  "tr": "Nereye eklenir: Bağlantılar, ardından Google",
+  "vi": "Thêm ở đâu: Kết nối, rồi Google",
+  "it": "Dove aggiungerlo: Connessioni, poi Google",
+  "ko": "추가할 곳: 연결 → Google",
+  "ta": "எங்கே சேர்ப்பது: இணைப்புகள், பின்னர் Google"
+ },
+ "need.calendar": {
+  "en": "your calendar connected to AMV - Google or Outlook",
+  "es": "tu calendario conectado a AMV: Google u Outlook",
+  "zh": "将你的日历连接到 AMV（Google 或 Outlook）",
+  "hi": "आपका कैलेंडर AMV से जुड़ा होना - Google या Outlook",
+  "ar": "ربط تقويمك بـ AMV: Google أو Outlook",
+  "pt": "o seu calendário conectado à AMV: Google ou Outlook",
+  "fr": "votre agenda connecté à AMV : Google ou Outlook",
+  "de": "Ihr mit AMV verbundener Kalender: Google oder Outlook",
+  "ja": "AMV に接続したカレンダー（Google または Outlook）",
+  "ru": "ваш календарь, подключённый к AMV: Google или Outlook",
+  "id": "kalender Anda terhubung ke AMV - Google atau Outlook",
+  "bn": "আপনার ক্যালেন্ডার AMV-এর সঙ্গে সংযুক্ত থাকা - Google বা Outlook",
+  "ur": "آپ کا کیلنڈر AMV سے منسلک ہونا - Google یا Outlook",
+  "tr": "AMV’ye bağlı takviminiz: Google veya Outlook",
+  "vi": "lịch của bạn đã kết nối với AMV - Google hoặc Outlook",
+  "it": "il tuo calendario collegato ad AMV: Google o Outlook",
+  "ko": "AMV에 연결된 캘린더 - Google 또는 Outlook",
+  "ta": "AMV-உடன் இணைக்கப்பட்ட உங்கள் நாட்காட்டி - Google அல்லது Outlook"
+ },
+ "need.calendar.where": {
+  "en": "Where to add it: Connections, then your calendar",
+  "es": "Dónde añadirlo: Conexiones, luego tu calendario",
+  "zh": "添加位置：“连接”，然后选择你的日历",
+  "hi": "कहाँ जोड़ें: कनेक्शन, फिर आपका कैलेंडर",
+  "ar": "مكان إضافته: عمليات الربط، ثم تقويمك",
+  "pt": "Onde adicionar: Conexões, depois o seu calendário",
+  "fr": "Où l’ajouter : Connexions, puis votre agenda",
+  "de": "Wo hinzufügen: Verbindungen, dann Ihr Kalender",
+  "ja": "追加する場所：「接続」からカレンダー",
+  "ru": "Где добавить: Подключения, затем ваш календарь",
+  "id": "Tempat menambahkannya: Koneksi, lalu kalender Anda",
+  "bn": "কোথায় যোগ করবেন: সংযোগ, তারপর আপনার ক্যালেন্ডার",
+  "ur": "کہاں شامل کریں: کنکشنز، پھر آپ کا کیلنڈر",
+  "tr": "Nereye eklenir: Bağlantılar, sonra takviminiz",
+  "vi": "Thêm ở đâu: Kết nối, rồi chọn lịch của bạn",
+  "it": "Dove aggiungerlo: Connessioni, poi il tuo calendario",
+  "ko": "추가할 곳: 연결에서 캘린더 선택",
+  "ta": "எங்கே சேர்ப்பது: இணைப்புகள், பிறகு உங்கள் நாட்காட்டி"
+ },
+ "need.mail": {
+  "en": "your mailbox connected, using the app password your provider gives you",
+  "es": "tu buzón conectado, con la contraseña de aplicación que te da tu proveedor",
+  "zh": "使用邮箱服务商提供的应用专用密码连接你的邮箱",
+  "hi": "आपका मेलबॉक्स जुड़ा होना, उस ऐप पासवर्ड से जो आपका प्रदाता देता है",
+  "ar": "ربط بريدك باستخدام كلمة مرور التطبيق التي يمنحك إياها مزوّد البريد",
+  "pt": "a sua caixa de e-mail conectada, com a senha de app que o provedor fornece",
+  "fr": "votre messagerie connectée, avec le mot de passe d’application fourni par votre fournisseur",
+  "de": "Ihr verbundenes Postfach, mit dem App-Passwort Ihres Anbieters",
+  "ja": "メール提供元が発行するアプリパスワードで接続したメールボックス",
+  "ru": "ваш подключённый почтовый ящик с паролем приложения от вашего провайдера",
+  "id": "kotak surat Anda terhubung, memakai kata sandi aplikasi dari penyedia Anda",
+  "bn": "আপনার মেলবক্স সংযুক্ত থাকা, আপনার সেবাদাতার দেওয়া অ্যাপ পাসওয়ার্ড দিয়ে",
+  "ur": "آپ کا میل باکس منسلک ہونا، اس ایپ پاس ورڈ سے جو آپ کا فراہم کنندہ دیتا ہے",
+  "tr": "sağlayıcınızın verdiği uygulama parolasıyla bağlanmış posta kutunuz",
+  "vi": "hộp thư của bạn đã kết nối, bằng mật khẩu ứng dụng do nhà cung cấp cấp",
+  "it": "la tua casella collegata, con la password per le app fornita dal tuo provider",
+  "ko": "메일 서비스가 발급한 앱 비밀번호로 연결된 메일함",
+  "ta": "உங்கள் வழங்குநர் தரும் செயலி கடவுச்சொல்லுடன் இணைக்கப்பட்ட அஞ்சல் பெட்டி"
+ },
+ "need.mail.where": {
+  "en": "Where to add it: Connections, then Email",
+  "es": "Dónde añadirlo: Conexiones, luego Correo",
+  "zh": "添加位置：“连接”，然后选择 邮箱",
+  "hi": "कहाँ जोड़ें: कनेक्शन, फिर ईमेल",
+  "ar": "مكان إضافته: عمليات الربط، ثم البريد الإلكتروني",
+  "pt": "Onde adicionar: Conexões, depois E-mail",
+  "fr": "Où l’ajouter : Connexions, puis E-mail",
+  "de": "Wo hinzufügen: Verbindungen, dann E-Mail",
+  "ja": "追加する場所：「接続」から メール",
+  "ru": "Где добавить: Подключения, затем Почта",
+  "id": "Tempat menambahkannya: Koneksi, lalu Email",
+  "bn": "কোথায় যোগ করবেন: সংযোগ, তারপর ইমেইল",
+  "ur": "کہاں شامل کریں: کنکشنز، پھر ای میل",
+  "tr": "Nereye eklenir: Bağlantılar, ardından E-posta",
+  "vi": "Thêm ở đâu: Kết nối, rồi Email",
+  "it": "Dove aggiungerlo: Connessioni, poi Email",
+  "ko": "추가할 곳: 연결 → 이메일",
+  "ta": "எங்கே சேர்ப்பது: இணைப்புகள், பின்னர் மின்னஞ்சல்"
+ },
+ "need.school": {
+  "en": "your school’s Canvas address and an access token",
+  "es": "la dirección de Canvas de tu centro y un token de acceso",
+  "zh": "你学校的 Canvas 地址和一个访问令牌",
+  "hi": "आपके स्कूल का Canvas पता और एक एक्सेस टोकन",
+  "ar": "عنوان Canvas الخاص بمدرستك ورمز وصول",
+  "pt": "o endereço do Canvas da sua escola e um token de acesso",
+  "fr": "l’adresse Canvas de votre établissement et un jeton d’accès",
+  "de": "die Canvas-Adresse Ihrer Schule und ein Zugriffstoken",
+  "ja": "学校の Canvas アドレスとアクセストークン",
+  "ru": "адрес Canvas вашего учебного заведения и токен доступа",
+  "id": "alamat Canvas sekolah Anda dan token akses",
+  "bn": "আপনার স্কুলের Canvas ঠিকানা ও একটি অ্যাক্সেস টোকেন",
+  "ur": "آپ کے اسکول کا Canvas پتہ اور ایک رسائی ٹوکن",
+  "tr": "okulunuzun Canvas adresi ve bir erişim anahtarı",
+  "vi": "địa chỉ Canvas của trường bạn và một mã truy cập",
+  "it": "l’indirizzo Canvas della tua scuola e un token di accesso",
+  "ko": "학교의 Canvas 주소와 액세스 토큰",
+  "ta": "உங்கள் பள்ளியின் Canvas முகவரியும் ஓர் அணுகல் டோக்கனும்"
+ },
+ "need.school.where": {
+  "en": "Where to add it: Connections, then Canvas LMS",
+  "es": "Dónde añadirlo: Conexiones, luego Canvas LMS",
+  "zh": "添加位置：“连接”，然后选择 Canvas LMS",
+  "hi": "कहाँ जोड़ें: कनेक्शन, फिर Canvas LMS",
+  "ar": "مكان إضافته: عمليات الربط، ثم Canvas LMS",
+  "pt": "Onde adicionar: Conexões, depois Canvas LMS",
+  "fr": "Où l’ajouter : Connexions, puis Canvas LMS",
+  "de": "Wo hinzufügen: Verbindungen, dann Canvas LMS",
+  "ja": "追加する場所：「接続」から Canvas LMS",
+  "ru": "Где добавить: Подключения, затем Canvas LMS",
+  "id": "Tempat menambahkannya: Koneksi, lalu Canvas LMS",
+  "bn": "কোথায় যোগ করবেন: সংযোগ, তারপর Canvas LMS",
+  "ur": "کہاں شامل کریں: کنکشنز، پھر Canvas LMS",
+  "tr": "Nereye eklenir: Bağlantılar, ardından Canvas LMS",
+  "vi": "Thêm ở đâu: Kết nối, rồi Canvas LMS",
+  "it": "Dove aggiungerlo: Connessioni, poi Canvas LMS",
+  "ko": "추가할 곳: 연결 → Canvas LMS",
+  "ta": "எங்கே சேர்ப்பது: இணைப்புகள், பின்னர் Canvas LMS"
+ },
+ "need.recipient": {
+  "en": "the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up",
+  "es": "la dirección a la que debe ir: ponla en las instrucciones del trabajo, o conecta Canvas para que AMV busque a tu profesor",
+  "zh": "收件地址——写进任务说明，或连接 Canvas 让 AMV 查找你的老师",
+  "hi": "वह पता जहाँ यह जाना है - उसे काम के निर्देशों में लिखें, या Canvas जोड़ें ताकि AMV आपके शिक्षक को ढूँढ सके",
+  "ar": "العنوان الذي يُرسل إليه - ضعه في تعليمات المهمة، أو اربط Canvas ليبحث AMV عن معلّمك",
+  "pt": "o endereço de destino - coloque nas instruções do trabalho, ou conecte o Canvas para a AMV localizar o seu professor",
+  "fr": "l’adresse de destination : indiquez-la dans les instructions de la tâche, ou connectez Canvas pour qu’AMV trouve votre professeur",
+  "de": "die Adresse, an die es gehen soll: Schreiben Sie sie in die Anweisungen des Auftrags, oder verbinden Sie Canvas, damit AMV Ihre Lehrkraft findet",
+  "ja": "送り先のアドレス。作業の指示に書くか、Canvas を接続すると AMV が先生を探します",
+  "ru": "адрес получателя: впишите его в инструкции задания или подключите Canvas, чтобы AMV нашёл вашего преподавателя",
+  "id": "alamat tujuannya - tulis di instruksi pekerjaan, atau hubungkan Canvas agar AMV mencari guru Anda",
+  "bn": "যে ঠিকানায় যাবে - কাজের নির্দেশে লিখুন, অথবা Canvas সংযুক্ত করুন যাতে AMV আপনার শিক্ষককে খুঁজে পায়",
+  "ur": "وہ پتہ جہاں یہ جانا ہے - اسے کام کی ہدایات میں لکھیں، یا Canvas جوڑیں تاکہ AMV آپ کے استاد کو تلاش کر سکے",
+  "tr": "gideceği adres - işin talimatlarına yazın veya AMV’nin öğretmeninizi bulması için Canvas’ı bağlayın",
+  "vi": "địa chỉ cần gửi đến - ghi vào hướng dẫn của việc, hoặc kết nối Canvas để AMV tìm giáo viên của bạn",
+  "it": "l’indirizzo a cui deve andare: scrivilo nelle istruzioni del lavoro, o collega Canvas perché AMV trovi il tuo insegnante",
+  "ko": "받을 주소 - 작업 지침에 적거나, AMV가 선생님을 찾을 수 있게 Canvas를 연결하세요",
+  "ta": "இது செல்ல வேண்டிய முகவரி - பணியின் அறிவுறுத்தல்களில் எழுதுங்கள், அல்லது AMV உங்கள் ஆசிரியரைக் கண்டறிய Canvas-ஐ இணையுங்கள்"
+ },
+ "need.recipient.where": {
+  "en": "Where to add it: the job itself",
+  "es": "Dónde añadirlo: el propio trabajo",
+  "zh": "添加位置：任务本身",
+  "hi": "कहाँ जोड़ें: काम खुद",
+  "ar": "مكان إضافته: المهمة نفسها",
+  "pt": "Onde adicionar: o próprio trabalho",
+  "fr": "Où l’ajouter : la tâche elle-même",
+  "de": "Wo hinzufügen: der Auftrag selbst",
+  "ja": "追加する場所：作業そのもの",
+  "ru": "Где добавить: само задание",
+  "id": "Tempat menambahkannya: pekerjaan itu sendiri",
+  "bn": "কোথায় যোগ করবেন: কাজটির ভেতরেই",
+  "ur": "کہاں شامل کریں: کام خود",
+  "tr": "Nereye eklenir: işin kendisi",
+  "vi": "Thêm ở đâu: chính việc đó",
+  "it": "Dove aggiungerlo: il lavoro stesso",
+  "ko": "추가할 곳: 작업 자체",
+  "ta": "எங்கே சேர்ப்பது: அந்தப் பணியிலேயே"
+ },
+ "need.github": {
+  "en": "your GitHub account connected to AMV with permission to read repositories",
+  "es": "tu cuenta de GitHub conectada a AMV con permiso para leer repositorios",
+  "zh": "将你的 GitHub 账号连接到 AMV，并授予读取仓库的权限",
+  "hi": "आपका GitHub खाता AMV से जुड़ा होना, रिपॉज़िटरी पढ़ने की अनुमति के साथ",
+  "ar": "ربط حسابك على GitHub بـ AMV مع إذن قراءة المستودعات",
+  "pt": "a sua conta do GitHub conectada à AMV com permissão para ler repositórios",
+  "fr": "votre compte GitHub connecté à AMV avec l’autorisation de lire les dépôts",
+  "de": "Ihr mit AMV verbundenes GitHub-Konto mit Leserecht für Repositorys",
+  "ja": "リポジトリの読み取りを許可して AMV に接続した GitHub アカウント",
+  "ru": "ваш аккаунт GitHub, подключённый к AMV, с правом чтения репозиториев",
+  "id": "akun GitHub Anda terhubung ke AMV dengan izin membaca repositori",
+  "bn": "রিপোজিটরি পড়ার অনুমতিসহ AMV-তে সংযুক্ত আপনার GitHub অ্যাকাউন্ট",
+  "ur": "ریپوزٹریز پڑھنے کی اجازت کے ساتھ AMV سے منسلک آپ کا GitHub اکاؤنٹ",
+  "tr": "depoları okuma izniyle AMV’ye bağlı GitHub hesabınız",
+  "vi": "tài khoản GitHub của bạn đã kết nối với AMV kèm quyền đọc kho",
+  "it": "il tuo account GitHub collegato ad AMV con il permesso di leggere i repository",
+  "ko": "저장소 읽기 권한으로 AMV에 연결된 GitHub 계정",
+  "ta": "களஞ்சியங்களைப் படிக்கும் அனுமதியுடன் AMV-உடன் இணைக்கப்பட்ட உங்கள் GitHub கணக்கு"
+ },
+ "need.github.where": {
+  "en": "Where to add it: Connections, then GitHub",
+  "es": "Dónde añadirlo: Conexiones, luego GitHub",
+  "zh": "添加位置：“连接”，然后选择 GitHub",
+  "hi": "कहाँ जोड़ें: कनेक्शन, फिर GitHub",
+  "ar": "مكان إضافته: عمليات الربط، ثم GitHub",
+  "pt": "Onde adicionar: Conexões, depois GitHub",
+  "fr": "Où l’ajouter : Connexions, puis GitHub",
+  "de": "Wo hinzufügen: Verbindungen, dann GitHub",
+  "ja": "追加する場所：「接続」から GitHub",
+  "ru": "Где добавить: Подключения, затем GitHub",
+  "id": "Tempat menambahkannya: Koneksi, lalu GitHub",
+  "bn": "কোথায় যোগ করবেন: সংযোগ, তারপর GitHub",
+  "ur": "کہاں شامل کریں: کنکشنز، پھر GitHub",
+  "tr": "Nereye eklenir: Bağlantılar, ardından GitHub",
+  "vi": "Thêm ở đâu: Kết nối, rồi GitHub",
+  "it": "Dove aggiungerlo: Connessioni, poi GitHub",
+  "ko": "추가할 곳: 연결 → GitHub",
+  "ta": "எங்கே சேர்ப்பது: இணைப்புகள், பின்னர் GitHub"
+ },
+ "need.bank": {
+  "en": "a bank account linked to AMV - the sign-in happens on your bank’s own page and AMV never sees your password",
+  "es": "una cuenta bancaria vinculada a AMV: el acceso se hace en la página de tu banco y AMV nunca ve tu contraseña",
+  "zh": "已关联到 AMV 的银行账户——登录在银行自己的页面完成，AMV 不会看到你的密码",
+  "hi": "AMV से जुड़ा बैंक खाता - साइन-इन आपके बैंक के अपने पेज पर होता है और AMV आपका पासवर्ड कभी नहीं देखता",
+  "ar": "حساب مصرفي مرتبط بـ AMV - يتم تسجيل الدخول في صفحة مصرفك ولا يرى AMV كلمة مرورك أبدًا",
+  "pt": "uma conta bancária vinculada à AMV - o login é feito na página do seu banco e a AMV nunca vê a sua senha",
+  "fr": "un compte bancaire lié à AMV : la connexion se fait sur la page de votre banque et AMV ne voit jamais votre mot de passe",
+  "de": "ein mit AMV verknüpftes Bankkonto: Die Anmeldung läuft auf der Seite Ihrer Bank, und AMV sieht Ihr Passwort nie",
+  "ja": "AMV に連携した銀行口座。ログインは銀行のページで行われ、AMV がパスワードを見ることはありません",
+  "ru": "банковский счёт, привязанный к AMV: вход происходит на странице вашего банка, и AMV никогда не видит пароль",
+  "id": "rekening bank yang ditautkan ke AMV - proses masuk terjadi di halaman bank Anda dan AMV tidak pernah melihat kata sandi Anda",
+  "bn": "AMV-তে যুক্ত একটি ব্যাংক অ্যাকাউন্ট - সাইন-ইন আপনার ব্যাংকের নিজের পেজে হয় আর AMV কখনও আপনার পাসওয়ার্ড দেখে না",
+  "ur": "AMV سے منسلک بینک اکاؤنٹ - سائن ان آپ کے بینک کے اپنے صفحے پر ہوتا ہے اور AMV آپ کا پاس ورڈ کبھی نہیں دیکھتا",
+  "tr": "AMV’ye bağlı bir banka hesabı - giriş bankanızın kendi sayfasında yapılır ve AMV parolanızı asla görmez",
+  "vi": "tài khoản ngân hàng đã liên kết với AMV - việc đăng nhập diễn ra trên trang của ngân hàng và AMV không bao giờ thấy mật khẩu của bạn",
+  "it": "un conto bancario collegato ad AMV: l’accesso avviene sulla pagina della tua banca e AMV non vede mai la tua password",
+  "ko": "AMV에 연결된 은행 계좌 - 로그인은 은행 페이지에서 이루어지며 AMV는 비밀번호를 절대 보지 않습니다",
+  "ta": "AMV-உடன் இணைக்கப்பட்ட வங்கிக் கணக்கு - உள்நுழைவு உங்கள் வங்கியின் பக்கத்திலேயே நடக்கும்; AMV உங்கள் கடவுச்சொல்லை ஒருபோதும் பார்க்காது"
+ },
+ "need.bank.where": {
+  "en": "Where to add it: Connections, then Bank account",
+  "es": "Dónde añadirlo: Conexiones, luego Cuenta bancaria",
+  "zh": "添加位置：“连接”，然后选择“银行账户”",
+  "hi": "कहाँ जोड़ें: कनेक्शन, फिर बैंक खाता",
+  "ar": "مكان إضافته: عمليات الربط، ثم حساب بنكي",
+  "pt": "Onde adicionar: Conexões, depois Conta bancária",
+  "fr": "Où l’ajouter : Connexions, puis Compte bancaire",
+  "de": "Wo hinzufügen: Verbindungen, dann Bankkonto",
+  "ja": "追加する場所：「接続」から「銀行口座」",
+  "ru": "Где добавить: Подключения, затем «Банковский счёт»",
+  "id": "Tempat menambahkannya: Koneksi, lalu Rekening bank",
+  "bn": "কোথায় যোগ করবেন: সংযোগ, তারপর ব্যাংক অ্যাকাউন্ট",
+  "ur": "کہاں شامل کریں: کنکشنز، پھر بینک اکاؤنٹ",
+  "tr": "Nereye eklenir: Bağlantılar, ardından Banka hesabı",
+  "vi": "Thêm ở đâu: Kết nối, rồi Tài khoản ngân hàng",
+  "it": "Dove aggiungerlo: Connessioni, poi Conto bancario",
+  "ko": "추가할 곳: 연결 → 은행 계좌",
+  "ta": "எங்கே சேர்ப்பது: இணைப்புகள், பின்னர் வங்கிக் கணக்கு"
  }
 };
 function _ew(lang, key, vars) {

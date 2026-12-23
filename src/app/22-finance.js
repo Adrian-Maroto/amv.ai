@@ -296,7 +296,7 @@ function openBankLink(jobId){
       +(j?'<div class="cwk-acts"><button class="btn bs" id="bank-back" type="button">\u2190 '+escH(T('Back to the job'))+'</button></div>':'')
     +'</div></div></div>';
   r.classList.add('on');
-  const close=()=>{ _bankForJob=''; closeOvr(); };
+  const close=()=>{ _bankForJob=''; _dismissOvr(); };
   onBackdrop($('bank-bg'), close);
   on($('bank-x'),'click',close);
   on($('bank-back'),'click',()=>{ const id=_bankForJob; _bankForJob=''; try{ cwPeek(id); }catch(e){ closeOvr(); } });

@@ -670,7 +670,8 @@ async function autoUpdate(request, env){
   }
   else return json({ error:'unknown action' }, 400);
   /* Changed on a page in another language: what it writes from now on is in that one. */
-  if(items[i] && items[i].id === id && _langOk(body.lang)) items[i].lang = _langOk(body.lang);
+  const spoken = _langOk(body.lang);
+  if(items[i] && items[i].id === id && spoken) items[i].lang = spoken;
 
   /* Under the lock, and the ITEM LIST only.
 
@@ -686,6 +687,7 @@ async function autoUpdate(request, env){
      it, so the two cannot interleave mid-write. */
   const saved = await _withAuto(env, key, (fresh) => {
     if(!fresh) return null;
+    if(spoken) fresh.lang = spoken;
     /* Except what belongs to a job's address (70-hooks.js): its key, its
        signing and the requests waiting for it are changed by their own
        routes, under this same lock. Taken from the record as it is now, or
@@ -957,36 +959,31 @@ function _investMoney(n, cur){
    figure up, and a made-up figure about someone's retirement is the worst thing
    this product could send. Every number below came from the institution or is
    absent. */
-function _investText(r){
+function _investText(r, lang){
+  const L = _langOk(lang) || 'en', w = (k, v) => _ew(L, 'inv.' + k, v);
   if(!r || !r.ok){
-    const why = (r && r.error) || 'Your accounts could not be read.';
-    return 'Investment check-in\n\n' + why
-      + '\n\nNo figures are shown because none could be read. Nothing here is estimated.';
+    /* The reason by its kind; the institution's own sentence, in English, only where the
+       kind is not one of AMV's. */
+    const why = (r && r.code && w(r.code)) || (r && r.error) || w('provider_error');
+    return w('title') + '\n\n' + why + '\n\n' + w('nofigures');
   }
   const cur = r.currency || 'USD';
   const money = (n) => _investMoney(n, cur);
-  let out = 'Investment check-in\n\nTotal: ' + money(r.total) + '\n';
-  if(r.first){
-    out += '\nThis is the first check-in, so there is nothing to compare it against yet. '
-         + 'The next one will show what changed.\n';
-  }else{
-    const dir = r.direction === 'up' ? 'Up' : r.direction === 'down' ? 'Down' : 'Flat';
-    out += '\n' + dir + ' ' + money(r.changeUSD)
-         + (r.changePct == null ? '' : ' (' + r.changePct + '%)')
-         + ' since the last check-in.\n';
-    if(r.changePct == null && r.direction !== 'flat')
-      out += 'No percentage is shown because the previous total was zero, and a percentage of zero is not a number.\n';
+  let out = w('title') + '\n\n' + w('total', { sum: money(r.total) }) + '\n';
+  if(r.first) out += '\n' + w('first') + '\n';
+  else if(r.direction !== 'up' && r.direction !== 'down') out += '\n' + w('flat') + '\n';
+  else{
+    /* "Down EUR 40.00", never "Down EUR -40.00": the word already says which way. */
+    out += '\n' + w(r.direction, { sum: money(Math.abs(r.changeUSD)) + (r.changePct == null ? '' : ' (' + Math.abs(r.changePct) + '%)') }) + '\n';
+    if(r.changePct == null) out += w('nopct') + '\n';
   }
   if((r.byAccount || []).length){
-    out += '\nBy account:\n';
-    for(const a of r.byAccount){
+    out += '\n' + w('by') + '\n';
+    for(const a of r.byAccount)
       out += '  - ' + a.name + ': ' + money(a.balance)
-           + (a.isNew ? ' (new since the last check-in, so no change is shown)'
-                      : ' (' + (a.change > 0 ? '+' : '') + money(a.change) + ')') + '\n';
-    }
+           + ' (' + (a.isNew ? w('new') : (a.change > 0 ? '+' : '') + money(a.change)) + ')\n';
   }
-  return out + '\nThis is information about your accounts, not financial advice. '
-             + 'AMV can only read these accounts; it cannot buy, sell, or move anything.';
+  return out + '\n' + w('foot');
 }
 
 /* ── REAL ACCOUNT DATA, IN AN UNATTENDED RUN ─────────────────────────────────

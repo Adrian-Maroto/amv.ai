@@ -193,8 +193,10 @@ section('Handed over: the person takes the browser, then AMV carries on in it');
   const box = await P.evaluate(() => { const r = document.getElementById('wlv-img').getBoundingClientRect(); return { w: r.width, h: r.height }; });
   await P.click('#wlv-img', { position: { x: Math.round(box.w / 2), y: Math.round(box.h / 4) } });
   for (let i = 0; i < 50 && !TK.clicks.length; i++) await new Promise(r => setTimeout(r, 100));
-  const [cx, cy] = TK.clicks[0] || [];
-  ok(Math.abs(cx - 640) <= 2 && Math.abs(cy - 225) <= 2, 'a tap on the picture clicks the same spot on the page', TK.clicks);
+  /* The spot that was pressed, on the page's own 1280 by 900: right to one pixel of the picture as it is drawn (a press is
+     reported in whole ones), and one of the page's own for the rounding. */
+  const [cx, cy] = TK.clicks[0] || [], one = 1280 / box.w, at = [Math.round(box.w / 2) * one, Math.round(box.h / 4) * (900 / box.h)];
+  ok(Math.abs(cx - at[0]) <= one + 1 && Math.abs(cy - at[1]) <= one + 1, 'a tap on the picture clicks the same spot on the page', { clicked: TK.clicks, pressed: at, one });
   await P.fill('#wlv-text', 'I-am-human-42');
   await P.click('[data-take="type"]');
   for (let i = 0; i < 50 && !TK.typed.length; i++) await new Promise(r => setTimeout(r, 100));

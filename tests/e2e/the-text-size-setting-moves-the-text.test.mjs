@@ -227,16 +227,18 @@ section('And at the DEFAULT size, a heading is still a heading');
      perfectly good size for a nested pane header and is nowhere near collapsed.
 
      What "collapsed" actually means is that a heading came out the size of the
-     text it heads. So it is measured against the text: body is --t-base 13.5 and
-     prose is --t-prose 15, and a heading has to clear the larger of those. A
-     genuine collapse lands AT body size and still fails; a deliberate 16px
-     section heading passes, because it is not a collapse. */
+     text it heads. So it is measured against the text of a screen, --t-base 13.5.
+     A genuine collapse lands AT body size and still fails; a deliberate 16px
+     section heading passes, and so does the 14px of a heading over a group
+     (Dec 22: 14 at 500, in the text colour), because neither is a collapse.
+
+     The token is a sum now (a size times what somebody chose), so it is read off
+     something drawn at that size, not off its own text. */
   const bodyPx = await page.evaluate(() => {
-    const cs = getComputedStyle(document.body);
-    const read = (v) => parseFloat(cs.getPropertyValue(v)) || 0;
-    return Math.max(read('--t-base'), read('--t-prose'), read('--t-md'));
+    const p = document.body.appendChild(document.createElement('i'));
+    p.style.fontSize = 'var(--t-base)'; const px = parseFloat(getComputedStyle(p).fontSize) || 0; p.remove(); return px;
   });
-  ok(bodyPx > 0, 'the body text size is readable from the tokens', bodyPx + 'px');
+  ok(bodyPx >= 11, 'the body text size is readable from the tokens', bodyPx + 'px');
 
   const smallest = found[0] || { px: 0, tab: '?', text: '' };
   ok(smallest.px > bodyPx, 'no visible heading has collapsed to body size',

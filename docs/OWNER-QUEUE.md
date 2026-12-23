@@ -727,7 +727,67 @@ To be done when the work above is finished, in the owner's own order.
     Measured over 24 hours: the complete check ran on the machine the work is done on, an hour each time,
     and made everything beside it two to four times slower. It runs on ten GitHub machines now, about
     eight minutes, with the same tests and the same strictness; here only what touches the change is run.
-52. **Stop before the full audit** (the owner, Dec 22): finish what is on this list, then stop and say so.
+52. **Stop before the full audit** (the owner, Dec 22, again Dec 23): finish what is on this list, then stop
+    and say so. The owner runs the audit, AMV's work on it follows, and then the owner does what only they
+    can, the free things first.
+53. **(Done Dec 23.) A job's screen has no yellow** (the owner, Dec 23): "when you click on a job and you run it, some text is
+    yellow, on the computer especially. It doesn't look minimalistic, clean, simple, aesthetic, easy to use,
+    promising. I want it to look nice, sleek, clean."
+    No screen has any now. With it: the button that sends your answer was a blank white oval; what you say and
+    what AMV says read like chat; every step of connecting an account opens in one window in the middle instead
+    of blanking the screen; an empty tick box in the dark theme was a solid white square.
+54. **LATER, not now: the phone gets a design of its own** (the owner, Dec 23): "a website on phone and a
+    website on computer are supposed to look completely different. They're not just changed because of the
+    dimensions." Until everything else is done and the owner says so, design work is for the computer only.
+    What is not design - the languages, new code, fixes - still reaches the phone.
+
+### Asked for on Dec 23, by voice (one long message, sent while the usage limit was reached)
+
+"You don't have to take my full word on it. Do some research and then change it ... research these before
+you implement it. Everything has to be precise, should be perfect." So each of these starts with a look
+at how the leading products do it, written down in `docs/RESEARCH.md`, and may end in something better
+than what was asked, said plainly. All of it holds at every text size, not only at the owner's.
+
+55. **What a background job costs is never shown.** "It should never say how much you're spending on
+    these background jobs."
+56. **Running now, always running, finished, and an inbox.** Several versions were given; this is the one
+    the owner agrees with. *Running now* is live work only, for as long as it lasts: its title, the step
+    it is on, how far or how long, and Stop. A job that repeats sits under what is always on, with when it
+    is due next, and is in Running now only while it runs; one that runs once, tomorrow at 1, is listed as
+    coming up. Under Running now, what has *finished*, each opening the job with everything it did, and an
+    X that clears it. An *inbox* in AMV holds what was made to be read in AMV: the Monday look at the bank
+    arrives there on Monday at 9, not all week. What waits for a yes is there too, where a reply can be
+    edited, accepted or declined. What goes out by email is not repeated in AMV, and a job allowed to act
+    by itself does not ring: it is seen under what is always on. A notification opens the job and shows
+    how it ran.
+57. **PDFs can be pasted**, wherever something can be typed: the chat, Crew, Coding, Studio.
+58. **(Done Dec 23.) A refresh shows the ghost of the screen**, not a mark and not the thin blue line: "the whole screen
+    ... it's like a loader ... it should show literally like loading."
+59. **(Done Dec 23.) The recent chats are much smaller**, in chat, Studio and Coding (asked three times: "they look
+    horrible"). The heading a little smaller than now, the names smaller than the heading, and a quieter
+    look for both: the way the leading assistants do it.
+60. **The silly jobs go.** Under "Browse more examples" and "Jobs for ...": anything that can only ever be
+    run once, "like Boston University deadline - how is that going to be a recurring job?" "Try not to
+    remove any of the good ones."
+61. **Connections: See more is one plain list on a page of its own.** No country as a title. The country is
+    in brackets behind the name - "(China)", "(US)" - and scrolling brings more, sixty to seventy a
+    country. The only titles are the categories: Bank and money, Developer tools, School and learning and
+    so on. "Make sure these are actually connectable: you click connect, you go to the website, you
+    connect, and then it actually works."
+62. **(Done Dec 23.) Crew opened a job by itself** when it was opened again from another page. "It happened once only,
+    but still fix it."
+63. **The window a job opens in looks professional.** "I still don't like how it looks when you click on a
+    job ... it has to look so much cleaner, so much nicer."
+64. **Messages sent while AMV cannot answer yet are kept and answered.** "I'm queuing messages for when my
+    limits reset, and I know that you're going to read these. How does AMV do that? What if I stop? How do
+    I add things to the queue?"
+65. **Crew's box is a conversation.** Typing is the main way in, more than picking a job. No set questions:
+    you say what you want, AMV answers like an AI, recognises what it is and what it will need, takes a
+    PDF, asks for what is missing, and when it all sounds right you press Run and see it.
+66. **(Done Dec 23.) The sidebar is wider**, like the leading assistants' ("they have some pretty thick sidebars").
+67. **(Done Dec 23.) Text size: today's Large becomes the normal one.** What is Normal now is called Small, what is Small
+    now is Extra small, and what is Extra large now is Large. Nobody's own choice changes size.
+68. **(Done Dec 23.) Every earlier chat is read again** for anything asked for and never done, and it is added here.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

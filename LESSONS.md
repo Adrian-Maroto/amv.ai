@@ -17698,3 +17698,40 @@ Crew was decided to be a name, the same in every language, and 59 sentences say 
 half of the dictionary, which wins. Nothing compared the two.
 **Rule:** after deciding what something is called, look at what the screen says, not at the row that was
 changed. An entry that is overridden is not an entry.
+
+## 788 (Dec 23) - a window that opens itself asks what the person is doing first
+
+A job whose Connect step had been opened and closed came back by itself 400 ms after Crew was next opened. It
+was meant for somebody returning from connecting an account; it also came to somebody who had changed their
+mind, over whatever they had begun since. The letters being typed went to its Close button, and the space after
+them pressed it, so all anybody saw was a sentence with a hole in it. The owner had seen it once. It was found by
+typing into the box thirty times right after closing a connect step, not by reading.
+**Rule:** nothing opens over a field somebody is in, or over another window. Closing a step is an answer: what it
+would have brought back is forgotten. And a fault seen once is repeated with what came BEFORE it, not alone.
+
+## 789 (Dec 23) - a size is multiplied in one place
+
+The greeting and two titles were written `calc(var(--t-xl) * var(--fs-s))`, and `--t-xl` already carries
+`--fs-s`: at Large the greeting grew by the square. Nobody saw it, because every suite measured the size at which
+the factor is one - the default. It showed the hour another size became the default.
+**Rule:** a token is used as it is. What a setting changes is measured at every value it can have, not at the one
+it starts with; the starting value is the one that hides the fault.
+
+## 790 (Dec 23) - a class name belongs to whoever had it first
+
+The ghost of a screen was given the class `ghost`: laid over everything, the height of the window. Two dozen
+small buttons had carried `ghost` since the summer, meaning "without a box". Crew came up as one word, "Remove",
+as big as the page. It was seen in a photo of Crew taken for something else; fourteen suites said it too, each
+in its own words, none of them "the name was taken".
+**Rule:** before a class is given a name, look for that name in the sheet and in the code. When many checks fail
+at once in places that share nothing, look for the one thing that was given to all of them.
+
+## 791 (Dec 23) - when a size changes, a check that names a number is asked what it meant
+
+The normal text size grew by a seventh and eleven checks failed on numbers: "at most 13 pixels", "17", "108 high".
+Five of them were right about the page: Coding's chat column fell under its 380, an engine's line wrapped, a name
+was cut, a field stood a pixel taller than its button, a page on its own had its way back under the ghost. The
+other six had written down the size of the day in place of what they were for - small beside the answer, no taller
+than its four lines - and now say that.
+**Rule:** neither the number nor the page is changed until it is known which of the two is wrong. A check says
+what it means ("a tenth smaller than the text above it"), and then a new size does not have to argue with it.

@@ -50,24 +50,37 @@ try {
     }
   }
 
-  section('What people read is 17px by default (owner, B23-16; 17 since the Dec 16 design audit, A141); the controls keep their size');
+  const measure = (page) => page.evaluate(async () => {
+    saveStr('amv_fs', ''); _applyFontSize();
+    const c = newConvObj('Read'); c.msgs = [{ r: 'u', c: 'A question' }, { r: 'a', c: 'An answer.\n\n- one item', model: S.model }];
+    S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs();
+    await new Promise(r => setTimeout(r, 200));
+    const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+    const probe = document.createElement('div'); document.body.appendChild(probe); probe.style.fontSize = 'var(--t-md)';
+    const out = { answer: px('#cm .mb.ai p'), item: px('#cm .mb.ai li'), mine: px('#cm .mb.u'), token: parseFloat(getComputedStyle(probe).fontSize), at: {} };
+    for (const v of ['13', '14', '16', '18']) { saveStr('amv_fs', v); _applyFontSize(); out.at[v] = [px('#cm .mb.ai p'), parseFloat(getComputedStyle(probe).fontSize)]; }
+    saveStr('amv_fs', ''); _applyFontSize(); out.back = px('#cm .mb.ai p'); out.backToken = parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove(); return out;
+  });
+  const near = (a, b) => Math.abs(a - b) < 0.05;
+  /* What somebody chose is the same size on every device, and the same it was before the names moved. */
+  const chosen = (r) => ['13', '14', '16', '18'].every(v => near(r.at[v][0], 16 * v / 14) && near(r.at[v][1], +v));
+
+  section('On a phone what people read is 17px by default (owner, B23-16; 17 since the Dec 16 design audit, A141); the controls keep their size');
   {
-    const r = await app.page.evaluate(async () => {
-      saveStr('amv_fs', ''); _applyFontSize();
-      const c = newConvObj('Read'); c.msgs = [{ r: 'u', c: 'A question' }, { r: 'a', c: 'An answer.\n\n- one item', model: S.model }];
-      S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs();
-      await new Promise(r => setTimeout(r, 200));
-      const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
-      const probe = document.createElement('div'); document.body.appendChild(probe); probe.style.fontSize = 'var(--t-md)';
-      const out = { answer: px('#cm .mb.ai p'), item: px('#cm .mb.ai li'), mine: px('#cm .mb.u'), token: parseFloat(getComputedStyle(probe).fontSize) };
-      saveStr('amv_fs', '16'); _applyFontSize(); out.large = px('#cm .mb.ai p');
-      saveStr('amv_fs', '14'); _applyFontSize(); out.back = px('#cm .mb.ai p'); out.backToken = parseFloat(getComputedStyle(probe).fontSize);
-      probe.remove(); saveStr('amv_fs', '');
-      return out;
-    });
-    ok(Math.abs(r.answer - 17) < 0.05 && Math.abs(r.item - 17) < 0.05 && Math.abs(r.mine - 17) < 0.05, 'an answer, its lists and your own message are 17px with nothing chosen', r);
-    ok(Math.abs(r.token - 14) < 0.05, 'while the interface’s own 14px step is unchanged', r.token);
-    ok(r.large > r.answer + 1 && Math.abs(r.back - 17) < 0.05 && Math.abs(r.backToken - 14) < 0.05, 'a larger size chosen in Appearance scales it, and going back to Default takes effect at once', r);
+    const r = await measure(app.page);
+    ok([r.answer, r.item, r.mine].every(v => near(v, 17)) && near(r.token, 14), 'an answer, its lists and your own message are 17px with nothing chosen, the controls 14', r);
+    ok(chosen(r) && near(r.back, 17) && near(r.backToken, 14), 'a size chosen in Appearance scales it, and going back takes effect at once', r);
+  }
+
+  section('On a computer it is 18px, and the controls 16 (owner, Dec 23: "large should be the normal one")');
+  {
+    const pc = await bootApp({ tab: 'chat', user: { name: 'Ada', email: 'a@x.com', ini: 'A' }, viewport: { width: 1280, height: 860 } });
+    const r = await measure(pc.page);
+    ok([r.answer, r.item, r.mine].every(v => near(v, 18.286)) && near(r.token, 16), 'an answer, its lists and your own message, and the text of the controls', r);
+    ok(near(r.answer, r.at['16'][0]) && near(r.token, r.at['16'][1]) && chosen(r), 'it is the size that was called Large; whoever had chosen another keeps exactly that one', r);
+    ok(near(r.back, 18.286) && near(r.backToken, 16) && !pc.errors.length, 'and going back to Default takes effect at once', [r.back, r.backToken, pc.errors.slice(0, 2)]);
+    await pc.close();
   }
 
   section('And the browser setting now reaches the text');

@@ -102,6 +102,9 @@ async function autoList(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const rec = (await DB.get(env, 'auto', _autoKey(user.email))) || { items:[], results:[] };
+  /* The language this page is in: what the jobs write from now on (15b-run-language.js). */
+  let said = {}; try { said = (await request.json()) || {}; } catch (e) { said = {}; }
+  await _autoLangKept(env, user.email, rec, said.lang);
   /* What this account can actually DO with an automation, so the app promises
      that and nothing more: whether results can reach an inbox, and whether the
      plan can run background work at all. */
