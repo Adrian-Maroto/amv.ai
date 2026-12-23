@@ -2904,10 +2904,10 @@ function renderChatView() {
 function _homeLegalHTML(){
   if(S.user && S.user.email) return '';
   return '<p class="chome-legal">'+
-    '<button type="button" data-dact="openTerms">'+escH(T('Terms of Service'))+'</button>'+
-    '<button type="button" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button>'+
-    '<button type="button" data-dact="openUsage">'+escH(T('Usage Policy'))+'</button>'+
-    '<button type="button" data-dact="openAccessibility">'+escH(T('Accessibility'))+'</button>'+
+    '<a href="terms.html" data-dact="openTerms">'+escH(T('Terms of Service'))+'</a>'+
+    '<a href="privacy.html" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</a>'+
+    '<a href="usage-policy.html" data-dact="openUsage">'+escH(T('Usage Policy'))+'</a>'+
+    '<a href="accessibility.html" data-dact="openAccessibility">'+escH(T('Accessibility'))+'</a>'+
   '</p>';
 }
 

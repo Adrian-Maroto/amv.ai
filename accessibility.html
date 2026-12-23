@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-LbsyDDaTBXZl4b9foji2gzvH+J69GyBAX407YbgsF8o='; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Accessibility - AMV</title>
+<meta name="description" content="Accessibility: how AMV.AI works for everyone, and where it does not yet.">
+<link rel="icon" href="icon-192.png">
+<style>@font-face{font-family:Inter;font-weight:100 900;font-style:normal;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:#faf9f6;--tx:#1b1a18;--mu:#5f5c55;--bdl:#d9d6ce;--accent-txt:#2550a0}
+@media (prefers-color-scheme:dark){:root{--bg:#121315;--tx:#f2f1ee;--mu:#a3a1a8;--bdl:#2e2e2e;--accent-txt:#84a3e0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.65 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header,main,footer{max-width:720px;margin:0 auto;padding:0 20px}
+header{padding-top:24px}
+main{padding-top:24px;padding-bottom:40px;overflow-wrap:anywhere}
+h1{font-size:26px;line-height:1.25;font-weight:500;margin:0 0 4px}
+h2{font-size:18px;line-height:1.35;font-weight:500;margin:32px 0 6px}
+ul{padding-inline-start:22px;margin:8px 0}
+li{margin:6px 0}
+b,strong{font-weight:500}
+a{color:var(--accent-txt);text-underline-offset:2px}
+.home{display:inline-flex;align-items:center;min-height:44px;font-weight:500;color:var(--tx);text-decoration:none}
+.when{color:var(--mu);margin:0 0 8px}
+footer{border-top:1px solid var(--bdl);padding-top:12px;padding-bottom:40px}
+footer ul{list-style:none;display:flex;flex-wrap:wrap;gap:0 24px;padding:0;margin:0}
+footer li{margin:0}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+</style>
+</head>
+<body>
+<header><a class="home" href="./">AMV</a></header>
+<main>
+<h1>Accessibility</h1>
+<p class="when">Updated December 23, 2026 - how AMV.AI works for everyone, and where it does not yet.</p>
+<h2>What AMV aims for</h2>AMV is built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, on phones, tablets and computers, in light and dark mode and in all 18 languages it speaks.<h2>What is checked, every time AMV changes</h2>These are tested automatically in a real browser before any change reaches you:<ul><li>everything can be reached and used with a keyboard alone, with a visible focus</li><li>every button and field has a name a screen reader can say</li><li>every screen has a title and a main heading, and changes are announced</li><li>text has enough contrast in both light and dark mode</li><li>every control is at least 44 by 44 pixels on a phone (WCAG asks for 24)</li><li>every screen fits from 320 pixels wide without scrolling sideways</li><li>no field zooms the page when you tap it</li><li>motion is reduced when your device asks for it</li></ul><h2>What is not measured yet</h2>AMV has not yet been tested by hand with every screen reader on every system (for example VoiceOver on a Mac and an iPhone, NVDA and JAWS on Windows, TalkBack on Android). Automated checks find most problems but not all of them. Answers written by AMV are formatted with headings and lists, but their content comes from the model and is not checked for accessibility before you see it. A site you ask AMV to open or a file you upload is shown as it is.<h2>Tell us when something does not work</h2>If anything in AMV is hard or impossible for you to use, tell us at <a href="./">the Help Center in the app</a>, and say what you were trying to do and what you use (for example a screen reader or switch access). We aim to answer within five working days, and to tell you how and when it will be fixed.
+</main>
+<footer><nav aria-label="Documents"><ul><li><a href="privacy.html">Privacy Policy</a></li><li><a href="terms.html">Terms of Service</a></li><li><a href="usage-policy.html">Usage Policy</a></li><li><a href="accessibility.html" aria-current="page">Accessibility</a></li></ul></nav></footer>
+</body>
+</html>

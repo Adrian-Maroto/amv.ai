@@ -554,6 +554,29 @@ key to seal what comes back, and an OAuth app per provider.
 > reads indirect lookups now, and a suite fails if a secret the Worker reads is
 > missing from this file.
 
+### Google's approval, so anybody can connect Gmail, Calendar and Drive
+
+Until Google has approved AMV, only the test people you list can connect, and everybody
+else is shown a warning. In the Google Cloud console, the project of `GOOGLE_CLIENT_ID`:
+
+1. **Google Auth Platform > Branding.** App name `AMV`, your support email, the logo, and
+   these addresses (they are pages of their own since Dec 23, written by the build from the
+   same text the app shows):
+   - Application home page: `https://amv.homes/`
+   - Application privacy policy link: `https://amv.homes/privacy.html`
+   - Application terms of service link: `https://amv.homes/terms.html`
+   - Authorised domain: `amv.homes` (prove it is yours in Google Search Console first).
+2. **Data Access:** the permissions AMV asks for are the ones the server lists for Google
+   (`CONN_PROVIDERS` in `src/worker/09-connected-accounts.js`). Say for each what a person does with it.
+3. **Audience > Publish app**, then **Verification Center** and submit. Google asks for a short
+   video of somebody connecting an account and using it. Reading mail and files is what it
+   calls restricted, and for those it also asks for a security assessment by a company it
+   names, every year, at your cost. The calendar needs the review but not the assessment;
+   signing in with Google needs neither.
+
+The Privacy Policy has the paragraph Google looks for ("Accounts you connect"). Read it: it is
+a promise made in AMV's name.
+
 ### Advanced - you will usually not need these
 | Secret | What it changes |
 |---|---|

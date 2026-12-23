@@ -627,6 +627,7 @@
 "e2e/the-design-audit-rows-hold-3.test.mjs": 13,
 "e2e/the-design-audit-rows-hold.test.mjs": 89.4,
 "e2e/the-design-dna-editor-opens-on-demand.test.mjs": 2.7,
+"e2e/the-documents-have-an-address.test.mjs": 8,
 "e2e/the-engine-choice-reads-the-words-not-the-wrapping.test.mjs": 2.1,
 "e2e/the-engine-picker-keeps-its-word.test.mjs": 3.9,
 "e2e/the-engine-refusal-reaches-four-surfaces.test.mjs": 3.6,
