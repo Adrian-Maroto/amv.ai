@@ -17698,3 +17698,21 @@ Crew was decided to be a name, the same in every language, and 59 sentences say 
 half of the dictionary, which wins. Nothing compared the two.
 **Rule:** after deciding what something is called, look at what the screen says, not at the row that was
 changed. An entry that is overridden is not an entry.
+
+## 788 (Dec 23) - a window that opens itself asks what the person is doing first
+
+A job whose Connect step had been opened and closed came back by itself 400 ms after Crew was next opened. It
+was meant for somebody returning from connecting an account; it also came to somebody who had changed their
+mind, over whatever they had begun since. The letters being typed went to its Close button, and the space after
+them pressed it, so all anybody saw was a sentence with a hole in it. The owner had seen it once. It was found by
+typing into the box thirty times right after closing a connect step, not by reading.
+**Rule:** nothing opens over a field somebody is in, or over another window. Closing a step is an answer: what it
+would have brought back is forgotten. And a fault seen once is repeated with what came BEFORE it, not alone.
+
+## 789 (Dec 23) - a size is multiplied in one place
+
+The greeting and two titles were written `calc(var(--t-xl) * var(--fs-s))`, and `--t-xl` already carries
+`--fs-s`: at Large the greeting grew by the square. Nobody saw it, because every suite measured the size at which
+the factor is one - the default. It showed the hour another size became the default.
+**Rule:** a token is used as it is. What a setting changes is measured at every value it can have, not at the one
+it starts with; the starting value is the one that hides the fault.

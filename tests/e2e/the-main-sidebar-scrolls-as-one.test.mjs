@@ -25,8 +25,8 @@ section('On a computer');
   const m = await page.evaluate(() => { const sb = document.getElementById('sb'), h = document.getElementById('hist');
     return { w: Math.round(sb.getBoundingClientRect().width), sbScrolls: sb.scrollHeight > sb.clientHeight + 100 && /auto|scroll/.test(getComputedStyle(sb).overflowY),
       histOwn: h.scrollHeight > h.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(h).overflowY) }; });
-  /* It was 276; the owner, Dec 22: "the sidebar is just a bit too long ... make it a bit smaller". */
-  ok(Math.abs(m.w - 240) <= 4, 'the sidebar is 240 pixels wide', m.w);
+  /* It was 276, then 240 for a day (owner, Dec 22: "a bit smaller"); Dec 23: "it needs to be thicker". */
+  ok(Math.abs(m.w - 288) <= 4, 'the sidebar is 288 pixels wide', m.w);
   ok(m.sbScrolls, 'the sidebar itself scrolls, entries and chats together', m);
   ok(!m.histOwn, 'not a small scrolling window of chats under a fixed block', m);
   await page.mouse.move(130, 450); await page.mouse.wheel(0, 30000); await page.waitForTimeout(400);

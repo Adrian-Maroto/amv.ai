@@ -15901,7 +15901,7 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 /* The greeting: plain, lighter type, the way the reference sets it. The sweep
    stays (the owner asked for it); its copy inherits the same type. */
 #cv.cv-home .chome-title{font-family:var(--fn)!important;font-weight:400!important;letter-spacing:-.01em!important;
-  font-size:calc(var(--t-xl) * var(--fs-s,1))!important;line-height:1.3!important}
+  font-size:calc(1.25rem * var(--fs-s) * var(--fs-base))!important;line-height:1.3!important}
 
 /* Suggestions from recent chats: full-width rows under the box, an icon and
    one line each, like the reference. */
@@ -15947,7 +15947,7 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 .pghd.build-head{justify-content:center;text-align:center;border-bottom:0!important;padding-bottom:0!important;margin-bottom:var(--sp-3)!important}
 .pghd.build-head .pghd-l{align-items:center;width:100%}
 .pghd.build-head .eyebrow{display:none!important}
-.pghd.build-head h2{font-family:var(--fn)!important;font-weight:400!important;font-size:calc(var(--t-xl) * var(--fs-s,1))!important;letter-spacing:-.01em!important;margin:0!important}
+.pghd.build-head h2{font-family:var(--fn)!important;font-weight:400!important;font-size:var(--t-xl)!important;letter-spacing:-.01em!important;margin:0!important}
 
 /* Build an app: the box comes first, what to start from under it. */
 .dev-shell.dev-blank .dev-chat-pane{display:flex!important;flex-direction:column!important}
@@ -16257,7 +16257,7 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
    three choices (changes, engine, effort) folded behind one Settings button so
    the box is not a form before anything is typed. Every control keeps its id
    and handler. */
-.pghd.build-head h2{font-family:var(--fdisplay)!important;font-weight:500!important;font-size:calc(var(--t-2xl) * var(--fs-s,1))!important;letter-spacing:-.02em!important}
+.pghd.build-head h2{font-family:var(--fdisplay)!important;font-weight:500!important;font-size:var(--t-2xl)!important;letter-spacing:-.02em!important}
 .pghd.build-head{margin-bottom:var(--sp-4)!important}
 
 /* Build an app: the box. */
@@ -16324,7 +16324,7 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
 .lab-entry-acts .lab-go-row{gap:var(--sp-2)!important}
 /* The add button beside Settings is the same 44px as Settings and send. */
 .dev-shell .dev-input-v2 .dvi-plus{width:44px!important;height:44px!important;min-height:44px!important;border-radius:var(--r-pill)!important}
-@media (max-width:560px){.pghd.build-head h2{font-size:calc(var(--t-xl) * 1.15 * var(--fs-s,1))!important}}
+@media (max-width:560px){.pghd.build-head h2{font-size:calc(var(--t-xl) * 1.15)!important}}
 
 /* ========== LAYER A393 (Nov 23): a "more" button is never the scroll anchor ==========
    When rows are added above a button the browser was keeping in place, it
@@ -16345,7 +16345,7 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
    your usage, your payment, and then all the way down See plans". Three
    cards of the same shape, close together, and one full-width button. */
 :is(#vc,#set-modal) .vi-bill{max-width:720px!important}
-:is(#vc,#set-modal) .vi-bill .bill-h{font-size:calc(var(--t-xl) * var(--fs-s,1))!important;font-weight:500!important;margin:0 0 var(--sp-4)!important;letter-spacing:-.01em}
+:is(#vc,#set-modal) .vi-bill .bill-h{font-size:var(--t-xl)!important;font-weight:500!important;margin:0 0 var(--sp-4)!important;letter-spacing:-.01em}
 /* One surface, sections divided by a hairline - not a stack of boxes, which
    is what the owner asked for before (every-fault-that-was-reported 7). */
 :is(#vc,#set-modal) .vi-bill > .ss2{border:0!important;border-top:1px solid var(--bd)!important;border-radius:0!important;background:transparent!important;
@@ -18918,24 +18918,50 @@ body.sb-rail #sb #hist-header{display:none!important}
 /* Adding to the balance is a word in its line, like the other links on the page. */
 :is(#vc,#set-modal) .vi-bill .bill-credit-add{ border:0!important; background:none!important; box-shadow:none!important; padding:0!important; margin:0!important; min-width:0!important; color:var(--accent-txt)!important; font-size:inherit!important; }
 
-/* ══ LAYER A590 - SOMETHING IS ON ITS WAY ══ (Dec 22)
-   Owner: "For all the pages there should be some sort of loader, so it's clear that it refreshed or
-   you went to a new tab." Four shapes and no more:
-   - the page itself, before its first screen: the mark, breathing in the middle of an empty page.
-     It is drawn while #vc is empty and at no other time, by this rule and by nothing else;
-   - another screen: a thin line across its top (_secBar, 01-core.js);
-   - a list or a page of rows: quiet rows where the rows will be (_waitRows);
+/* ══ LAYER A590 - SOMETHING IS ON ITS WAY ══ (Dec 22, changed Dec 23)
+   Owner, Dec 22: "For all the pages there should be some sort of loader, so it's clear that it
+   refreshed or you went to a new tab." Dec 23, of the mark and the blue line that stood here: "I mean
+   like the ghost things ... like the whole screen. None of this blue line thing." Three shapes and no
+   more:
+   - a screen, the first one of a visit and each one after it: its ghost - quiet blocks where its
+     title, its box and its rows will be. The screen is already drawn under it and can be pressed
+     (_ghost, 01-core.js). Which shape: `data-gh` on <html>;
+   - a list inside a screen: quiet rows where the rows will be (_waitRows);
    - one small thing: a ring (_waitSpin).
    The word "Loading" is there for a screen reader and is not drawn. docs/RESEARCH.md has the source. */
-#vc-load{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
-#vc:not(:empty) + #vc-load, body:has(#amv-load-failed) #vc-load{ display:none; }
-.vc-load-m{ width:44px!important; height:44px!important; font-size:var(--t-xl)!important; box-shadow:none!important; animation:vcBreath .9s var(--ease-soft) infinite alternate; }
-@keyframes vcBreath{ from{ opacity:.4; } to{ opacity:1; } }
-.vc-bar{ position:absolute; top:0; inset-inline:0; height:2px; background:var(--accent); opacity:0; transform-origin:0 50%; pointer-events:none; z-index:6; }
-.vc-bar.on{ opacity:1; }
-[dir="rtl"] .vc-bar{ transform-origin:100% 50%; }
+.ghost{ position:absolute; inset:0; z-index:6; overflow:hidden; background:var(--bg); pointer-events:none; }
+#vc:not(:empty) + #vc-load:not(.on), body:has(#amv-load-failed) #vc-load, #set-gh:not(.on){ display:none; }
+.settings-content:has(> #set-gh){ position:relative; }
+.gh{ box-sizing:border-box; height:100%; max-width:1040px; margin:0 auto; padding:var(--sp-7) var(--sp-6); display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:var(--sp-3); align-content:start; animation:ghPulse .8s ease-in-out infinite alternate; }
+.gh i{ grid-column:1/-1; height:64px; border-radius:var(--r-lg); background:var(--s2); }
+.gh i:nth-child(1){ grid-column:1/span 4; height:24px; border-radius:var(--r-sm); }
+.gh i:nth-child(2){ grid-column:1/span 7; height:12px; margin-bottom:var(--sp-4); border-radius:var(--r-xs); }
+@keyframes ghPulse{ from{ opacity:1; } to{ opacity:.5; } }
+/* A box, then cards: Crew, Connections, Coding, Studio, the plans. */
+[data-gh="cards"] #vc-load .gh i:nth-child(3){ height:52px; margin-bottom:var(--sp-4); border-radius:26px; }
+[data-gh="cards"] #vc-load .gh i:nth-child(n+4){ grid-column:span 6; height:124px; }
+[data-gh="cards"] #vc-load .gh i:nth-child(12){ display:none; }
+/* A new chat: the greeting, the box, five chips. */
+[data-gh="home"] #vc-load .gh{ max-width:816px; display:flex; flex-wrap:wrap; justify-content:center; align-content:center; }
+[data-gh="home"] #vc-load .gh i{ width:88px; height:28px; border-radius:14px; }
+[data-gh="home"] #vc-load .gh i:nth-child(1){ width:260px; height:30px; margin:0 calc(50% - 130px) var(--sp-4); border-radius:var(--r-sm); }
+[data-gh="home"] #vc-load .gh i:nth-child(2){ width:100%; height:62px; margin-bottom:var(--sp-5); border-radius:31px; }
+[data-gh="home"] #vc-load .gh i:nth-child(n+8){ display:none; }
+/* A conversation: what was said on one side, lines of an answer on the other, twice. */
+[data-gh="talk"] #vc-load .gh{ max-width:816px; }
+[data-gh="talk"] #vc-load .gh i{ height:13px; margin:0; border-radius:var(--r-xs); }
+[data-gh="talk"] #vc-load .gh i:is(:nth-child(1),:nth-child(7)){ grid-column:8/-1; height:44px; margin-bottom:var(--sp-4); border-radius:20px; }
+[data-gh="talk"] #vc-load .gh i:nth-child(7){ grid-column:6/-1; margin-top:var(--sp-6); }
+[data-gh="talk"] #vc-load .gh i:is(:nth-child(4),:nth-child(9)){ grid-column:1/span 11; }
+[data-gh="talk"] #vc-load .gh i:is(:nth-child(6),:nth-child(12)){ grid-column:1/span 6; }
+/* The recent chats, until they are here. Nobody signed in has none on the way. */
+.gh-rec{ display:none!important; }
+html.booted-in:not(.boot-guest) #sb:not(.cl) .gh-rec{ display:flex!important; flex-direction:column; gap:20px; padding:var(--sp-6) var(--sp-3) 0; animation:ghPulse .8s ease-in-out infinite alternate; }
+.gh-rec i{ width:78%; height:11px; border-radius:var(--r-xs); background:var(--s2); }
+.gh-rec i:nth-child(3n+2){ width:58%; }
+.gh-rec i:nth-child(3n){ width:88%; }
 .wait-spin{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
-@media (prefers-reduced-motion:reduce){ .vc-load-m{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ .gh,html.booted-in:not(.boot-guest) #sb:not(.cl) .gh-rec{ animation:none; } }
 
 /* ══ LAYER A591 - CONNECTIONS: ONE LIST ══ (owner, Dec 22, queue 43 and 48)
    A heading per category and boxes under it, as many to a row as fit: a mark, the name, one
@@ -19106,3 +19132,37 @@ body.light .cv-msg.you .cv-bubble{background:var(--s2)}
 }
 /* No last word alone on a line under a centred title. */
 .cwc-lead,.cwk-note{text-wrap:balance}
+
+/* ══ LAYER A597 - THE NORMAL TEXT SIZE IS THE ONE THAT WAS CALLED LARGE ══ (Dec 23)
+   The owner: "I really like large. I feel like it should automatically take you to large." On a
+   computer everything written is a seventh bigger than the sheet's own numbers, so an answer in chat
+   is 18 pixels: the size the study on reading from a screen found best, and the size up to which
+   understanding kept improving (docs/RESEARCH.md). A phone starts where it did until it has a design
+   of its own. Somebody's own choice (--fs-scale) is not touched: only the names of the sizes moved
+   (_fsSizes, 12c-settings-panes.js). */
+:root{ --fs-base:1; --fs-s:var(--fs-scale,var(--fs-base));
+  --t-3xs:calc(0.6875rem * var(--fs-s)); --t-2xs:calc(0.6875rem * var(--fs-s)); --t-xs:calc(0.75rem * var(--fs-s)); --t-sm:calc(0.75rem * var(--fs-s));
+  --t-base:calc(0.84375rem * var(--fs-s)); --t-md:calc(0.875rem * var(--fs-s)); --t-prose:calc(0.9375rem * var(--fs-s)); --t-lg:calc(1rem * var(--fs-s));
+  --t-xl:calc(1.25rem * var(--fs-s)); --t-2xl:calc(1.625rem * var(--fs-s)); --t-3xl:calc(2.125rem * var(--fs-s)); }
+@media (min-width:721px){ :root{ --fs-base:1.142857; }
+  html:not(.fs-scaled) .mb{ font-size:calc(1rem * var(--fs-s))!important; }
+  #cm .mr:not(.u) .mb :is(p,li,blockquote,h1,h2,h3,h4,h5):not(:is(table,.gui-cmp,.ov) *){ max-width:36em; }
+  html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){ font-size:calc(0.9375rem * var(--fs-s)); } }
+
+/* ══ LAYER A598 - THE SIDE BAR: ROOM, AND SMALL NAMES ══ (Dec 23)
+   The owner, three times: "the recent chats for main chat, studio, and coding look horrible. They need
+   to look much smaller", the heading "a bit smaller" but larger than the names, and the bar itself
+   wider, like the leading assistants'. The bar grows with the text, so a name keeps the letters it
+   shows at any size; the names are one step under the heading and the heading one step under the menu.
+   A computer's; the phone's drawer keeps its own. */
+@media (min-width:721px){
+  :root{ --side-w:clamp(272px,calc(252px * var(--fs-s)),324px);
+    --side-m:clamp(13px,calc(12.5px * var(--fs-s)),16px); --side-h:clamp(12.5px,calc(12px * var(--fs-s)),15.5px); --side-n:clamp(12px,calc(11.4px * var(--fs-s)),14.75px); }
+  body:not(.sb-rail) #sb,#ws-side{ width:var(--side-w)!important; min-width:var(--side-w)!important; }
+  body:not(.sb-rail) #sb .snb,#ws-side .ws-nav-i{ font-size:var(--side-m)!important; }
+  body:not(.sb-rail) #sb #hist-search,#ws-side .ws-rec-q input{ font-size:var(--side-n)!important; }
+  .rec-h{ min-height:30px; font-size:var(--side-h); letter-spacing:.005em; }
+  #sb #hist .hi,#ws-side .ws-rec-i{ min-height:32px; font-size:var(--side-n)!important; line-height:1.4; letter-spacing:.002em; }
+  #sb #hist .hi .hit{ font-size:inherit; }
+}
+@media (min-width:721px) and (pointer:coarse){ .rec-h,#sb #hist .hi,#ws-side .ws-rec-i{ min-height:44px; } }

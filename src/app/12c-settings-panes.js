@@ -379,7 +379,7 @@ function renderSetPane(){
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ const bar = $('set-bar'); if(bar && bar._seen) _secBar('set-bar'); if(bar) bar._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, 220); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).
@@ -678,7 +678,7 @@ function _applyZoom(scale){
     el.style.width='';
   });
   const root=document.documentElement;
-  if(!scale || Math.abs(scale-1) < 0.001){
+  if(!scale){
     root.style.removeProperty('--fs-scale');
     root.classList.remove('fs-scaled');
   } else {
@@ -686,13 +686,15 @@ function _applyZoom(scale){
     root.classList.add('fs-scaled');
   }
 }
-/* THE TEXT SIZE CHOSEN IN APPEARANCE, scaling the whole interface from the
-   stylesheet's own 14. Applied every time: it returned early at 14, so
-   choosing Default after a larger size left the larger scale on screen until
-   a reload. Reading text is larger by default without any of this (Build 23
-   audit B23-16, LAYER A470): what changes for everyone is what they read,
-   not the size of every control. */
-function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'14',10)||14; _applyZoom(px/14); }
+/* THE TEXT SIZE CHOSEN IN APPEARANCE. What is stored is the size of the control text, and it is
+   the same size it always was. The NAMES moved (owner, Dec 23: "I feel like large should be the
+   normal one, and then small, which is the normal right now"): a computer starts at 16, which is
+   what the sheet draws with nothing stored (--fs-base, LAYER A597), so nobody who had chosen a size
+   sees another one. A phone keeps the start it had until it has a design of its own. */
+const _FS_BIG=()=>!window.matchMedia||matchMedia('(min-width:721px)').matches;
+function _fsSizes(){ return _FS_BIG() ? [[13,'Extra small'],[14,'Small'],[16,'Default'],[18,'Large']] : [[13,'Small'],[14,'Default'],[16,'Large'],[18,'Largest']]; }
+function _fsNow(){ const px=parseInt(loadStr('amv_fs'),10); return px>=10&&px<=24 ? px : _FS_BIG() ? 16 : 14; }
+function _applyFontSize(){ const px=parseInt(loadStr('amv_fs'),10); _applyZoom(px>=10&&px<=24 ? px/14 : 0); }
 /* THERE WERE THREE LISTS OF KEYBOARD SHORTCUTS AND NO TWO AGREED.
 
    This one was hand-written and wrong in two ways that matter. It said

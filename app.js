@@ -2182,33 +2182,37 @@ function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="
 /* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
    "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
 function _waitSpin(){ return '<span class="wait-spin" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
-/* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
-   line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
-   the line is over in under half a second - unless the screen still has something on its way, and
-   then it holds near the end until that is here. While the page is empty the mark is drawn instead
-   (#vc-load), so the first screen of a visit has no line. Reduced motion: it stands still, and only
-   while something is really on its way. */
-/* Never while the app starts: it draws its first screen more than once (the address is read when
-   everything is here), and those draws are nobody's press. Set at the end of the bundle. */
-let _secBarFrom = Infinity;
-function _secBar(id){
-  const b = $(id || 'vc-bar'), host = b && b.parentElement; if(!b || !b.animate || performance.now() < _secBarFrom) return;
-  const n = b._n = (b._n || 0) + 1, t0 = performance.now(), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
-  const waits = () => [...host.querySelectorAll('[aria-busy="true"],.skel,.lz-wait,.wait')].some(e => e.getClientRects().length);
-  let run = null;
-  b.getAnimations().forEach(a => a.cancel()); b.classList.remove('on');
-  if(!still) run = b.animate([{ transform:'scaleX(0)', opacity:1 }, { transform:'scaleX(.88)', opacity:1 }], { duration:8000, easing:'cubic-bezier(.04,.86,.16,1)', fill:'forwards' });
-  const look = () => {
-    if(n !== b._n) return;
-    const age = performance.now() - t0;
-    if((age < 260 && !still) || (age < 20000 && waits())){ if(still) b.classList.add('on'); setTimeout(look, 90); return; }
-    b.classList.remove('on'); if(!run) return;
-    const at = getComputedStyle(b).transform; run.cancel();
-    b.animate([{ transform:at, opacity:1 }, { transform:'scaleX(1)', opacity:1, offset:.6 }, { transform:'scaleX(1)', opacity:0 }], { duration:340, easing:'ease-out' });
-  };
-  setTimeout(look, 90);
+/* THE GHOST OF A SCREEN (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab";
+   Dec 23, of the mark and the blue line that said so: "I mean like the ghost things ... like the
+   whole screen"). Quiet blocks where the screen's title, box and rows will be, on the first screen of
+   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed;
+   what a screen is still fetching has rows of its own (_waitRows). The shape for a refresh is chosen
+   before the app is here, by the first lines of index.html, from what is left there (`amv_gh`). */
+let _ghostFrom = Infinity;   // set at the end of the bundle: AMV draws its first screen more than once
+function _ghostShape(t){
+  if(t === 'chat') return ((getCurConv() || {}).msgs || []).length ? 'talk' : 'home';
+  return /^(crew|extensions|integrations|script|studio|build|dev|lab|plans|upgrade|market)$/.test(t) ? 'cards' : 'rows';
 }
-try{ window._secBar = _secBar; window._waitSpin = _waitSpin; }catch(e){}
+function _ghHTML(){ return '<div class="gh" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>'; }
+function _ghostRun(g, hold){
+  if(!g || !g.animate) return;
+  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on');
+  const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), all = hold + (still ? 0 : 160);
+  const run = g.animate([{ opacity:1 }, { opacity:1, offset:still ? 1 : hold / all }].concat(still ? [] : [{ opacity:0 }]), { duration:all });
+  run.onfinish = () => g.classList.remove('on');
+}
+function _ghost(t){
+  if(performance.now() < _ghostFrom) return;
+  document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), 260);
+}
+/* The first screen is here: its ghost is seen for a third of a second in all, never a flash of it. */
+function _ghostFirst(){
+  const g = $('vc-load'), land = $('app'); _ghostFrom = performance.now() + 900;
+  window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('amv_gh', _ghostShape(S.tab)); }catch(e){} });
+  if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
+  const p = performance.getEntriesByType('paint')[0]; _ghostRun(g, Math.max(0, 340 - (performance.now() - (p ? p.startTime : performance.now()))));
+}
+try{ window._ghost = _ghost; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
@@ -7547,7 +7551,7 @@ function setTab(t){
     }
   }catch(e){}
   renderView();
-  if(t !== 'settings') _secBar();
+  if(t !== 'settings') _ghost(t);
   try{ _mountMobilePaneToggle(t); }catch(e){}
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
@@ -7997,7 +8001,7 @@ function _freshPage(say, after){
   if(AMV_API._over) return true;
   if(navigator.onLine === false && !(navigator.serviceWorker && navigator.serviceWorker.controller)) return false;
   AMV_API._over = true;
-  /* The mark, as on any opening of AMV, over everything until then. */
+  /* The ghost of a screen, as on any opening of AMV, over everything until then. */
   try{
     const m = document.getElementById('vc-load').cloneNode(true); m.id = 'page-over';
     for(const el of document.body.children) el.inert = true;
@@ -31413,7 +31417,6 @@ function renderSettingsView(){
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'+
         '<span class="set-close-w">'+escH(T('Close'))+'</span>'+
       '</button>'+
-      '<div class="vc-bar" id="set-bar" aria-hidden="true"></div>'+
       '<div class="settings-nav">'+
         pickerHtml+
         '<div class="set-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
@@ -31421,7 +31424,7 @@ function renderSettingsView(){
         '</div>'+
         '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">'+escH(_tf('No settings match \u201c{0}\u201d',q))+'</div>':'')+'</div>'+
       '</div>'+
-      '<div class="settings-content"><div class="set-pane" id="set-pane"></div></div>'+
+      '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
     '</div>';
   vc.querySelectorAll('.sn-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -32052,7 +32055,7 @@ function renderSetPane(){
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ const bar = $('set-bar'); if(bar && bar._seen) _secBar('set-bar'); if(bar) bar._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, 220); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).
@@ -32351,7 +32354,7 @@ function _applyZoom(scale){
     el.style.width='';
   });
   const root=document.documentElement;
-  if(!scale || Math.abs(scale-1) < 0.001){
+  if(!scale){
     root.style.removeProperty('--fs-scale');
     root.classList.remove('fs-scaled');
   } else {
@@ -32359,13 +32362,15 @@ function _applyZoom(scale){
     root.classList.add('fs-scaled');
   }
 }
-/* THE TEXT SIZE CHOSEN IN APPEARANCE, scaling the whole interface from the
-   stylesheet's own 14. Applied every time: it returned early at 14, so
-   choosing Default after a larger size left the larger scale on screen until
-   a reload. Reading text is larger by default without any of this (Build 23
-   audit B23-16, LAYER A470): what changes for everyone is what they read,
-   not the size of every control. */
-function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'14',10)||14; _applyZoom(px/14); }
+/* THE TEXT SIZE CHOSEN IN APPEARANCE. What is stored is the size of the control text, and it is
+   the same size it always was. The NAMES moved (owner, Dec 23: "I feel like large should be the
+   normal one, and then small, which is the normal right now"): a computer starts at 16, which is
+   what the sheet draws with nothing stored (--fs-base, LAYER A597), so nobody who had chosen a size
+   sees another one. A phone keeps the start it had until it has a design of its own. */
+const _FS_BIG=()=>!window.matchMedia||matchMedia('(min-width:721px)').matches;
+function _fsSizes(){ return _FS_BIG() ? [[13,'Extra small'],[14,'Small'],[16,'Default'],[18,'Large']] : [[13,'Small'],[14,'Default'],[16,'Large'],[18,'Largest']]; }
+function _fsNow(){ const px=parseInt(loadStr('amv_fs'),10); return px>=10&&px<=24 ? px : _FS_BIG() ? 16 : 14; }
+function _applyFontSize(){ const px=parseInt(loadStr('amv_fs'),10); _applyZoom(px>=10&&px<=24 ? px/14 : 0); }
 /* THERE WERE THREE LISTS OF KEYBOARD SHORTCUTS AND NO TWO AGREED.
 
    This one was hand-written and wrong in two ways that matter. It said
@@ -50333,10 +50338,10 @@ try {
    know whether it may honour the address bar immediately or has to wait one
    turn of the event loop for it. */
 try{ window._BUNDLE_READY = true; }catch(e){}
-_secBarFrom = performance.now() + 900;   /* _secBar, 01-core.js */
 /* The bundle is whole: draw the screen the address asked for now, in the same
    task as the first render, so the one before it is never painted. */
 try{ if(typeof _applyBootTab === 'function') _applyBootTab(); }catch(e){ try{ console.error('AMV: the addressed screen could not be opened', e); }catch(_){} }
+_ghostFirst();   /* 01-core.js */
 /* ============================================================
    EMAIL ME WHEN AMV IS DONE
    ============================================================

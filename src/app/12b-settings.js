@@ -493,7 +493,6 @@ function renderSettingsView(){
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'+
         '<span class="set-close-w">'+escH(T('Close'))+'</span>'+
       '</button>'+
-      '<div class="vc-bar" id="set-bar" aria-hidden="true"></div>'+
       '<div class="settings-nav">'+
         pickerHtml+
         '<div class="set-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
@@ -501,7 +500,7 @@ function renderSettingsView(){
         '</div>'+
         '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">'+escH(_tf('No settings match \u201c{0}\u201d',q))+'</div>':'')+'</div>'+
       '</div>'+
-      '<div class="settings-content"><div class="set-pane" id="set-pane"></div></div>'+
+      '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
     '</div>';
   vc.querySelectorAll('.sn-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{

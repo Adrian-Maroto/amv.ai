@@ -281,7 +281,7 @@ section('A110, A111: the comparison is two plans at a time on a phone, and each 
   ok(phone.opened === 'upgrade', 'and the button opens that plan’s page', phone.opened);
 }
 
-section('A141: an answer reads at 17px and about 72 characters a line, and a size somebody chose is left alone');
+section('A141: an answer reads at 18px and about 70 characters a line, and a size somebody chose is left alone');
 {
   const r = await page.evaluate(async () => {
     const read = () => {
@@ -295,7 +295,7 @@ section('A141: an answer reads at 17px and about 72 characters a line, and a siz
     saveStr('amv_fs', '13'); _applyFontSize(); out.small = read().px; saveStr('amv_fs', '16'); _applyFontSize(); out.large = read().px;
     saveStr('amv_fs', ''); _applyFontSize(); [S.convs, S.cur] = keep; return out;
   });
-  ok(r.plain.px === 17 && r.plain.cpl >= 65 && r.plain.cpl <= 75, 'an account that never chose a size, new or old, reads at 17px with 65-75 characters a line', r);
+  ok(Math.abs(r.plain.px - 18.29) < 0.1 && r.plain.cpl >= 62 && r.plain.cpl <= 75, 'an account that never chose a size, new or old, reads at 18px with 62-75 characters a line (owner, Dec 23)', r);
   ok(Math.abs(r.small - 16 * 13 / 14) < 0.1 && Math.abs(r.large - 16 * 16 / 14) < 0.1, 'and Small and Large stay the sizes they were', r);
 }
 

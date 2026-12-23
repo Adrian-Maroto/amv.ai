@@ -730,9 +730,12 @@ To be done when the work above is finished, in the owner's own order.
 52. **Stop before the full audit** (the owner, Dec 22, again Dec 23): finish what is on this list, then stop
     and say so. The owner runs the audit, AMV's work on it follows, and then the owner does what only they
     can, the free things first.
-53. **A job's screen has no yellow** (the owner, Dec 23): "when you click on a job and you run it, some text is
+53. **(Done Dec 23.) A job's screen has no yellow** (the owner, Dec 23): "when you click on a job and you run it, some text is
     yellow, on the computer especially. It doesn't look minimalistic, clean, simple, aesthetic, easy to use,
     promising. I want it to look nice, sleek, clean."
+    No screen has any now. With it: the button that sends your answer was a blank white oval; what you say and
+    what AMV says read like chat; every step of connecting an account opens in one window in the middle instead
+    of blanking the screen; an empty tick box in the dark theme was a solid white square.
 54. **LATER, not now: the phone gets a design of its own** (the owner, Dec 23): "a website on phone and a
     website on computer are supposed to look completely different. They're not just changed because of the
     dimensions." Until everything else is done and the owner says so, design work is for the computer only.
@@ -758,9 +761,9 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     by itself does not ring: it is seen under what is always on. A notification opens the job and shows
     how it ran.
 57. **PDFs can be pasted**, wherever something can be typed: the chat, Crew, Coding, Studio.
-58. **A refresh shows the ghost of the screen**, not a mark and not the thin blue line: "the whole screen
+58. **(Done Dec 23.) A refresh shows the ghost of the screen**, not a mark and not the thin blue line: "the whole screen
     ... it's like a loader ... it should show literally like loading."
-59. **The recent chats are much smaller**, in chat, Studio and Coding (asked three times: "they look
+59. **(Done Dec 23.) The recent chats are much smaller**, in chat, Studio and Coding (asked three times: "they look
     horrible"). The heading a little smaller than now, the names smaller than the heading, and a quieter
     look for both: "look at how ChatGPT and Claude do it and copy that."
 60. **The silly jobs go.** Under "Browse more examples" and "Jobs for ...": anything that can only ever be
@@ -771,7 +774,7 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     country. The only titles are the categories: Bank and money, Developer tools, School and learning and
     so on. "Make sure these are actually connectable: you click connect, you go to the website, you
     connect, and then it actually works."
-62. **Crew opened a job by itself** when it was opened again from another page. "It happened once only,
+62. **(Done Dec 23.) Crew opened a job by itself** when it was opened again from another page. "It happened once only,
     but still fix it."
 63. **The window a job opens in looks professional.** "I still don't like how it looks when you click on a
     job ... it has to look so much cleaner, so much nicer."
@@ -781,10 +784,10 @@ than what was asked, said plainly. All of it holds at every text size, not only 
 65. **Crew's box is a conversation.** Typing is the main way in, more than picking a job. No set questions:
     you say what you want, AMV answers like an AI, recognises what it is and what it will need, takes a
     PDF, asks for what is missing, and when it all sounds right you press Run and see it.
-66. **The sidebar is wider**, like the leading assistants' ("they have some pretty thick sidebars").
-67. **Text size: today's Large becomes the normal one.** What is Normal now is called Small, what is Small
+66. **(Done Dec 23.) The sidebar is wider**, like the leading assistants' ("they have some pretty thick sidebars").
+67. **(Done Dec 23.) Text size: today's Large becomes the normal one.** What is Normal now is called Small, what is Small
     now is Extra small, and what is Extra large now is Large. Nobody's own choice changes size.
-68. **Every earlier chat is read again** for anything asked for and never done, and it is added here.
+68. **(Done Dec 23.) Every earlier chat is read again** for anything asked for and never done, and it is added here.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

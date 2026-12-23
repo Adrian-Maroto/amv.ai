@@ -647,14 +647,20 @@ these tokens.
   chat answer. A page title is `--t-xl` (20) at 500, a section 16, a card 14; a heading over a group is
   14 at 500 in the text colour, never small grey words. `the-sheet-has-two-weights` and
   `the-interface-is-quiet` hold it.
-- **Every screen says it is on its way (Dec 22):** `#vc-load` (the mark, while `#vc` is empty),
-  `_secBar(id)` (the thin line on the way to another section), `_waitRows(n)` where a list will be,
+- **Every screen says it is on its way (Dec 23, the owner: "the ghost things ... none of this blue line
+  thing"):** a refresh and every other screen show the ghost of the screen that is coming (`#vc-load`,
+  `.gh`, `_ghost(tab)`; its shape is `data-gh` on `<html>`), `_waitRows(n)` where a list will be,
   `_waitSpin()` in a small place - never the drawn word "Loading…" (`a-screen-says-it-is-on-its-way`).
+- **No yellow (Dec 23, the owner: "it just bugs me"):** what waits is said in words, in the text colour;
+  a note sits in `--s2`; red is for what failed. `--gold`, `--amber` and `--warn` are neutral now
+  (LAYER A595, `a-job-is-set-up-in-one-calm-window`).
 - **Every dollar amount goes through `_usd(n, cents)`** (01-core.js) and every date, time and count
   through `_loc()`; a language is changed only by `_setLanguage`; a sentence with a name in it is
   `_tf('… {0}', x)` on a screen and `_en('… {0}', x)` where it is kept or sent.
 - **Type scale:** `--t-3xs`/`--t-2xs` 11 (the floor), `--t-xs`/`--t-sm` 12, `--t-base` 13.5, `--t-md` 14,
-  `--t-lg` 16, `--t-xl` 20, `--t-2xl` 26, `--t-3xl` 34, `--t-hero`. Use these
+  `--t-lg` 16, `--t-xl` 20, `--t-2xl` 26, `--t-3xl` 34, `--t-hero`. **On a computer all of them are drawn
+  a seventh bigger (`--fs-base`, LAYER A597; owner, Dec 23: "large should be the normal one")**, so 14 is
+  16 there; a size is therefore never multiplied by `--fs-s` a second time. Use these
   instead of hardcoding `font-size:Npx` in new UI. (~600 legacy inline styles
   still hardcode px; migrate opportunistically and screenshot-verify - some live
   in EXPORTED/generated HTML where `:root` vars do not exist, so never blanket
@@ -669,7 +675,9 @@ these tokens.
   `--fdisplay` (the same Inter - one title face everywhere), `--fread`
   (Source Serif 4, AMV's answers in chat), `--mn` (JetBrains Mono, code). All
   three are served from AMV's own address (`src/fonts` -> `public/fonts`,
-  @font-face in LAYER A506), never from a font host. **Layout:** `--sbw` (sidebar width), `--nav-h`.
+  @font-face in LAYER A506), never from a font host. **Layout:** the side bar is
+  `--side-w` (288 at the normal size), its menu `--side-m`, the heading over the chats `--side-h` and their
+  names `--side-n` - 14, 13.7 and 13 pixels (LAYER A598), chat, Coding and Studio alike; `--nav-h`.
 - Strong hierarchy and information density without clutter. Distinctive but restrained.
 - Provide real loading, empty, success, warning, disabled, offline, unauthorized,
   and error states.

@@ -2182,33 +2182,37 @@ function _waitRows(n){ return '<div class="dlg-wait" role="status"><span class="
 /* One small thing on its way: a ring. The word is for a screen reader; on the page a grey
    "Loading" read as text that belonged there (owner, Dec 22, queue 41). */
 function _waitSpin(){ return '<span class="wait-spin" role="status"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></span>'; }
-/* A SCREEN CHANGED (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab"). A thin
-   line runs across the top of the new screen. Nothing waits for it: the screen is drawn first, and
-   the line is over in under half a second - unless the screen still has something on its way, and
-   then it holds near the end until that is here. While the page is empty the mark is drawn instead
-   (#vc-load), so the first screen of a visit has no line. Reduced motion: it stands still, and only
-   while something is really on its way. */
-/* Never while the app starts: it draws its first screen more than once (the address is read when
-   everything is here), and those draws are nobody's press. Set at the end of the bundle. */
-let _secBarFrom = Infinity;
-function _secBar(id){
-  const b = $(id || 'vc-bar'), host = b && b.parentElement; if(!b || !b.animate || performance.now() < _secBarFrom) return;
-  const n = b._n = (b._n || 0) + 1, t0 = performance.now(), still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
-  const waits = () => [...host.querySelectorAll('[aria-busy="true"],.skel,.lz-wait,.wait')].some(e => e.getClientRects().length);
-  let run = null;
-  b.getAnimations().forEach(a => a.cancel()); b.classList.remove('on');
-  if(!still) run = b.animate([{ transform:'scaleX(0)', opacity:1 }, { transform:'scaleX(.88)', opacity:1 }], { duration:8000, easing:'cubic-bezier(.04,.86,.16,1)', fill:'forwards' });
-  const look = () => {
-    if(n !== b._n) return;
-    const age = performance.now() - t0;
-    if((age < 260 && !still) || (age < 20000 && waits())){ if(still) b.classList.add('on'); setTimeout(look, 90); return; }
-    b.classList.remove('on'); if(!run) return;
-    const at = getComputedStyle(b).transform; run.cancel();
-    b.animate([{ transform:at, opacity:1 }, { transform:'scaleX(1)', opacity:1, offset:.6 }, { transform:'scaleX(1)', opacity:0 }], { duration:340, easing:'ease-out' });
-  };
-  setTimeout(look, 90);
+/* THE GHOST OF A SCREEN (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab";
+   Dec 23, of the mark and the blue line that said so: "I mean like the ghost things ... like the
+   whole screen"). Quiet blocks where the screen's title, box and rows will be, on the first screen of
+   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed;
+   what a screen is still fetching has rows of its own (_waitRows). The shape for a refresh is chosen
+   before the app is here, by the first lines of index.html, from what is left there (`amv_gh`). */
+let _ghostFrom = Infinity;   // set at the end of the bundle: AMV draws its first screen more than once
+function _ghostShape(t){
+  if(t === 'chat') return ((getCurConv() || {}).msgs || []).length ? 'talk' : 'home';
+  return /^(crew|extensions|integrations|script|studio|build|dev|lab|plans|upgrade|market)$/.test(t) ? 'cards' : 'rows';
 }
-try{ window._secBar = _secBar; window._waitSpin = _waitSpin; }catch(e){}
+function _ghHTML(){ return '<div class="gh" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>'; }
+function _ghostRun(g, hold){
+  if(!g || !g.animate) return;
+  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on');
+  const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), all = hold + (still ? 0 : 160);
+  const run = g.animate([{ opacity:1 }, { opacity:1, offset:still ? 1 : hold / all }].concat(still ? [] : [{ opacity:0 }]), { duration:all });
+  run.onfinish = () => g.classList.remove('on');
+}
+function _ghost(t){
+  if(performance.now() < _ghostFrom) return;
+  document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), 260);
+}
+/* The first screen is here: its ghost is seen for a third of a second in all, never a flash of it. */
+function _ghostFirst(){
+  const g = $('vc-load'), land = $('app'); _ghostFrom = performance.now() + 900;
+  window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('amv_gh', _ghostShape(S.tab)); }catch(e){} });
+  if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
+  const p = performance.getEntriesByType('paint')[0]; _ghostRun(g, Math.max(0, 340 - (performance.now() - (p ? p.startTime : performance.now()))));
+}
+try{ window._ghost = _ghost; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
