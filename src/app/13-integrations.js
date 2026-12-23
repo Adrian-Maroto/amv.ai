@@ -609,7 +609,7 @@ function _appScroller(el){
    colour everywhere, and a column of them is not a column of grey letters. */
 function _appMarkHTML(name){
   const n=String(name||'?').trim(); let h=0; for(let i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))>>>0;
-  return '<span class="int-mono" aria-hidden="true" style="--mono-h:'+(h%360)+'">'+escH(n.charAt(0).toUpperCase())+'</span>';
+  return '<span class="int-mono" aria-hidden="true" style="--mono-h:'+(x => x < 25 ? x : x + 50)(h % 310)+'">'+escH(n.charAt(0).toUpperCase())+'</span>';
 }
 /* Which apps this account asked to hear about. Written only after the server
    said it recorded the request, so "On the list" is never a guess. */
