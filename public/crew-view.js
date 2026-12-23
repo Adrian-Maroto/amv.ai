@@ -1685,7 +1685,17 @@ function _cjCard(j){
    the same size instead, and not for long: after CJ_WAIT_MS the jobs for everywhere
    are shown, because those are of some use and a blank is not. */
 const CJ_WAIT_MS = 4000;
+/* WHERE, BEFORE WHAT (Dec 23). A browser set to American English, opened in Spain, showed the jobs of
+   the United States, then blanks, then Spain's: the browser's guess was drawn while the server was
+   still being asked. It says within a moment, and a second and a half is the most that is waited for
+   (_cwAskWhere, which draws again when it knows). Chosen, known already, or no server: no wait. */
+function _cjWhereWaits(){
+  if(_cwChosen() || _cwHere || _cwHereDone) return false;
+  _cwAskWhere();
+  return !_cwHereDone;
+}
 function _cjWaits(){
+  if(!_cjQ && _cjWhereWaits()) return true;
   const cc = _cwCountryGuess();
   if(!cc || _cjQ || _cjTried[cc] || (window._ccCrewJobs || {})[cc]) return false;
   _cjEnsure(cc);
@@ -1733,11 +1743,13 @@ function _cjEnsure(cc){
 }
 let _cjChipSrc = null, _cjChipN = {}, _cjChipOrder = [];
 function _cjChipsHTML(){
+  const blank = '<span class="cj-chip-wait" aria-hidden="true"></span>'.repeat(7);
+  if(_cjWhereWaits()) return blank;
   try{
     const cc = _cwCountryGuess();
     if(cc && !(window._ccCrewJobs || {})[cc] && !_cjTried[cc]){
       _cjEnsure(cc);
-      return '<span class="cj-chip-wait" aria-hidden="true"></span>'.repeat(7);
+      return blank;
     }
   }catch(e){}
   const all = _cjList();
@@ -1797,6 +1809,7 @@ function cjCountry(){
 }
 try{ window.cjCat = cjCat; window.cjMore = cjMore; window.cjAsk = cjAsk; window.cjCountry = cjCountry; }catch(e){}
 function _cjCountryBtnHTML(){
+  if(_cjWhereWaits()) return '<span class="cj-country cj-chip-wait" id="cw-where" aria-hidden="true"></span>';
   const row = _cwCountryRow(_cwCountryGuess());
   return `<button class="cj-country" id="cw-where" data-dact="cjCountry" aria-label="${escH(T('Change country'))}">${row ? `<span aria-hidden="true">${row[2]}</span> ${escH(T(row[1]))}` : escH(T('Choose your country'))}
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
@@ -3131,6 +3144,7 @@ try{ window.openCrewSettings = openCrewSettings; }catch(e){}
 
 /* "Jobs for Spain" when the country is known, "Jobs for you" while it is not. */
 function _cwJobsForHead(){
+  if(_cjWhereWaits()) return T('Jobs for you');
   const row = _cwCountryRow(_cwCountryGuess());
   return row ? _cwSayPlace('Jobs for {country}', row[1], _cwThe(row[1])) : T('Jobs for you');
 }
