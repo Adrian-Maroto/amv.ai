@@ -571,7 +571,6 @@ async function autoUpdate(request, env){
 
   const i = items.findIndex(x=>x.id===id);
   if(i < 0) return json({ error:'not found' }, 404);
-  if(body.action === 'stop') return autoStopRun(env, user, id);   // 15c-live-runs.js
 
   if(body.action === 'delete'){
     const gone = items.splice(i,1)[0];
@@ -700,14 +699,27 @@ async function autoUpdate(request, env){
       if(!f) continue;
       if(f.hook) x.hook = f.hook; else delete x.hook;
       if(f.hookIn) x.hookIn = f.hookIn; else delete x.hookIn;
-      /* And what a run going on says about itself (15c-live-runs.js). */
-      if(f.live) x.live = f.live; else delete x.live;
-      if(f.stopAt) x.stopAt = f.stopAt; else delete x.stopAt;
     }
     fresh.items = items;
     return items;
   }, { items:[], results:[] });
-  return json({ ok:true, items: (saved || items).map(_hookShown).map(_autoLiveShown) });
+  return json({ ok:true, items: (saved || items).map(_hookShown) });
+}
+
+/* ---- mark results as read ---- */
+async function autoClearResults(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const key = _autoKey(user.email);
+  /* The cron writes this record under the lock while a run is in progress
+     (AMV-205), so marking results read has to take it too - otherwise the copy
+     read here is written back over whatever the tick produced in between, and
+     a result that arrived while somebody was looking at the page disappears. */
+  await _withAuto(env, key, (rec) => {
+    if(!rec) return;
+    (rec.results||[]).forEach(r=>{ r.read = true; });
+  }, { items:[], results:[] });
+  return json({ ok:true });
 }
 
 /* ---- Emergency pause: stop ALL of a user's autonomous work ----
