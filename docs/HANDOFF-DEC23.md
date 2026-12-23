@@ -9,8 +9,13 @@ Read `CLAUDE.md`, `LESSONS.md` (last entry 791), `docs/OWNER-QUEUE.md` (items 55
 - **`main`** was `dc2a080` (live, green). Commit `4f34072` on the branch was sent for the complete run at
   16:56 UTC with what is finished: the normal text size is the one that was called Large, small recent chats
   in a wider side bar, ghosts of a screen on its way, no yellow, the calm job window, jobs that write in the
-  person's language. A script puts that very tree on `main` if the run is green. **Check first:** does `main`
-  contain "ghosts of a screen on its way"? If not, read that run; the tree is `4f34072^{tree}`.
+  person's language. **That run (51387949704) was red for two suites, so it is NOT on `main`**; nine of its ten parts'
+  worth of suites, the coverage floors and the quick checks passed. Both were slips in the checks and are corrected on
+  this branch: `a-password-you-can-see-and-a-code-you-can-paste` measured a button while its window was still opening
+  (43.9 of 44 pixels), and `a-page-belongs-to-one-account` pressed before the page had its code (a slow machine).
+  **To put the finished part live first:** take the tree of `4f34072`, bring those two suites over from this branch
+  (`git checkout 4f34072 && git checkout origin/claude/push-files-github-09u7ye -- tests/e2e/<the two>`), commit, send
+  it for the complete run, and when it is green put it on `main`. Or finish part 2 and send the whole branch.
 - **On top of it, unfinished and NOT for `main` yet:** the server's half of Crew's new page
   (`src/worker/15c-live-runs.js` and its callers in 08, 13, 15), and its two suites.
 
