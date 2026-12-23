@@ -16912,7 +16912,7 @@ async function serveSite(request, env, slug){
   /* A missing or deleted site: AMV's own small page, still a 404, naming
      nothing (Build 24 audit A53). A site that exists is served exactly as
      its author made it, never themed. */
-  const none = () => _gonePage(env, 'There is no site here', 'It may have been taken down by whoever published it, or the address may be mistyped.');
+  const none = () => _gonePage(env, request, 'site.gone');
   if(!SLUG_RE.test(slug||'')) return none();
   const rec = await DB.get(env, 'site', slug);
   if(!rec || !rec.html) return none();
@@ -22709,7 +22709,8 @@ async function _restoreFromNight(env, day, fromPart, mode, runIn){
      4. Set a new password  -> POST /auth/reset/confirm
 
    A code beats a link because the email often opens on a different device
-   from the one you're signing in on.
+   from the one you're signing in on. The link AMV used to email went on Dec 23:
+   whoever still has one opens the page that says so (/reset, 29-router.js).
    ============================================================== */
 
 const RESET_CODE_TTL      = 15 * 60;   // seconds
@@ -23002,153 +23003,6 @@ async function authAdminReset(request, env){
   return json({ ok:true, sessionsRevoked: _revoked,
     note: _revoked ? undefined : 'The password was changed, but existing sessions could not be signed out. Sign out everywhere again once storage recovers.' });
 }
-
-/* Is password reset actually usable? The app asks this so it can tell the
-   truth instead of saying "check your inbox" when nothing can be sent. */
-async function authResetStatus(request, env){
-  return json({ ok:true, emailConfigured: !!env.EMAIL_API_KEY, usingDefaultSender: !env.RESET_EMAIL_FROM });
-}
-
-/* ══════════════════════════════════════════════════════════════
-   THE RESET PAGE.
-
-   The reset email links to <worker>/reset?token=... - but that route did not
-   exist, so the link 404'd. The whole "forgot password" flow was dead end to
-   end: no email could send (no provider configured), and even if it had, the
-   link went nowhere.
-
-   This serves a self-contained page that sets the new password. It's plain
-   HTML with no dependencies so it works no matter where the app is hosted.
-   ══════════════════════════════════════════════════════════════ */
-async function resetPage(request, env){
-  const url = new URL(request.url);
-  const token = (url.searchParams.get('token') || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 128);
-  /* The minimum for the account this link resets, from the same function the
-     server checks with. Unknown (no token, or an expired one): the stricter. */
-  let min = PASSWORD_MIN_ALONE, t = null;
-  try {
-    t = token ? JSON.parse((await env.AMV_KV.get('reset:' + token)) || 'null') : null;
-    if (t && t.email) min = _passwordMinFor(await DB.get(env, 'acct', t.email));
-  } catch (e) { /* an unreadable record is treated as absent here, and the caller fails closed on absent */ }
-  /* A LINK THAT HAS ALREADY ENDED SAYS SO FIRST (Build 26 audit A198). The
-     form used to be shown for an expired or used link, so somebody typed a
-     new password twice and only then learned the link was dead. Now the page
-     says it at once, with one way on: a new email. Names no account. */
-  if (token && !(t && t.email))
-    return _gonePage(env, 'This reset link has expired', 'Reset links work once, for a limited time. Ask for a new one and use it from the newest email.', 410, { path: '?forgot=1', label: 'Send me a new link' });
-  const appUrl = (env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
-
-  const html = `<!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reset your AMV password</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
-       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
-       background:#0d1117;color:#e6edf3}
-  .card{width:100%;max-width:400px;background:#161b22;border:1px solid #30363d;
-        border-radius:16px;padding:32px}
-  h1{font-size:21px;font-weight:650;margin-bottom:6px}
-  p.sub{font-size:14px;color:#8b949e;line-height:1.6;margin-bottom:22px}
-  label{display:block;font-size:12px;font-weight:600;color:#8b949e;
-        text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}
-  input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid #30363d;
-        background:#0d1117;color:#e6edf3;font-size:15px;outline:none;margin-bottom:16px}
-  input:focus{border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.15)}
-  button{width:100%;padding:12px;border:none;border-radius:9px;background:#2f5fd0;
-         color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  button:hover{background:#2a55bb}
-  button:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}
-  button:disabled{opacity:.6;cursor:default}
-  .msg{padding:11px 13px;border-radius:9px;font-size:13.5px;line-height:1.5;
-       margin-bottom:16px;display:none}
-  .msg.err{display:block;background:rgba(248,81,73,.12);color:#f85149;
-           border:1px solid rgba(248,81,73,.3)}
-  .msg.ok{display:block;background:rgba(63,185,80,.12);color:#3fb950;
-          border:1px solid rgba(63,185,80,.3)}
-  .msg.warn{display:block;background:rgba(210,153,34,.12);color:#e3b341;
-          border:1px solid rgba(210,153,34,.35)}
-  a{color:#4c8dff;text-decoration:none;font-size:13.5px}
-  .foot{text-align:center;margin-top:18px}
-</style></head>
-<body>
-  <div class="card">
-    <h1>Set a new password</h1>
-    <p class="sub">Choose a new password for your AMV account. This link can only be used once.</p>
-    <div id="msg" class="msg"></div>
-    <div id="form">
-      <label for="pw">New password</label>
-      <input id="pw" type="password" placeholder="At least ${min} characters" minlength="${min}" autocomplete="new-password">
-      <label for="pw2">Confirm password</label>
-      <input id="pw2" type="password" placeholder="Type it again" autocomplete="new-password">
-      <button id="go">Set new password</button>
-    </div>
-    <div class="foot"><a href="${appUrl || '/'}">Back to AMV</a></div>
-  </div>
-<script>
-  var TOKEN = ${JSON.stringify(token)};
-  var MIN   = ${min};
-  var APP   = ${JSON.stringify(appUrl)};
-  var msg = document.getElementById('msg');
-  var form = document.getElementById('form');
-  var btn = document.getElementById('go');
-
-  function show(text, kind){ msg.textContent = text; msg.className = 'msg ' + kind; }
-
-  if (!TOKEN) { show('This reset link is missing its token. Request a new one from the app.', 'err'); form.style.display='none'; }
-
-  btn.addEventListener('click', async function(){
-    var pw = document.getElementById('pw').value;
-    var pw2 = document.getElementById('pw2').value;
-    if (pw.length < MIN) { show('Use at least ' + MIN + ' characters' + (MIN > 8 ? ' - a short phrase you will remember works well.' : '.'), 'err'); return; }
-    if (pw !== pw2)    { show('Those passwords do not match.', 'err'); return; }
-    btn.disabled = true; btn.textContent = 'Setting\u2026';
-    try {
-      /* Relative to this page, so it reaches the server whether the page was
-         opened on the server's own host (/reset) or through the site (/api/reset). */
-      var r = await fetch('./auth/reset/confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: TOKEN, password: pw })
-      });
-      var d = await r.json();
-      if (!r.ok || d.error) throw new Error(d.error || 'Could not reset the password.');
-      form.style.display = 'none';
-      /* THREE OUTCOMES, SAID AS THREE (Build 21 audit AMV21-14). The server
-         says whether sessions that were already signed in were ended. When
-         they were not, that is the thing this person most needs to know, so
-         the message stays on screen - no automatic redirect past it - and the
-         app is opened with the follow-up waiting for them there. */
-      if (d.sessionsRevoked === false) {
-        show((d.note || 'Your password was changed, but devices that were already signed in could not be signed out yet.')
-          + ' Sign in to AMV with your new password and choose "Sign out everywhere" - AMV will remind you there.', 'warn');
-        var foot = document.querySelector('.foot a');
-        if (foot && APP) { foot.href = APP + '#signout-pending'; foot.textContent = 'Continue to AMV'; }
-      } else {
-        show('Password updated. Every device that was signed in has been signed out. You can sign in with your new password now.', 'ok');
-        if (APP) setTimeout(function(){ location.href = APP; }, 2200);
-      }
-    } catch (e) {
-      show(e.message, 'err');
-      btn.disabled = false; btn.textContent = 'Set new password';
-    }
-  });
-</script>
-</body></html>`;
-
-  return new Response(html, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer'
-    }
-  });
-}
-
 function marketplaceRetired(request, env){
   return json({ok:false,code:'marketplace_retired',error:'Marketplace has been retired.'},410);
 }
@@ -23914,10 +23768,9 @@ async function _route(request, env, ctx) {
     return remoteBack(request, env, path.slice('/v1/remote/back/'.length));
   }
 
-  // The password-reset page must be public too - the whole point is that the
-  // user cannot log in. This is what the reset email links to.
+  /* Where a link from an old reset email lands: the way to a code instead. */
   if (request.method === 'GET' && path === '/reset') {
-    return await resetPage(request, env);
+    return _gonePage(env, request, 'reset.gone', '', { status: 410, path: '?forgot=1', label: 'reset.go' });
   }
 
   if (request.method === 'OPTIONS') {
@@ -24028,7 +23881,6 @@ async function _route(request, env, ctx) {
        still on the default sender - and nothing about any account. A GET so the
        owner can open it in a browser to check their email setup; as POST-only
        a browser visit answered "error", which reads like a broken key. */
-    '/auth/reset/status',       // can email reach people (no account data)
     '/v1/public-config',        // which features this deployment has
     '/v1/entitlement',          // what plan this account is on
     '/v1/market/list',          // the public marketplace
@@ -24124,6 +23976,9 @@ async function _route(request, env, ctx) {
        is refused with the list, because a 405 that does not say what IS allowed
        sends people guessing. */
     if (!(request.method === 'HEAD' && GET_SAFE.has(path))) {
+      /* Typed into a browser it is a page that is not there, and gets one - the
+         friendly page under `default` was never reached by a GET (Dec 23). */
+      if (request.method === 'GET' && /text\/html/.test(request.headers.get('Accept') || '')) return _gonePage(env, request, 'page.gone');
       const allow = GET_SAFE.has(path) ? 'GET, HEAD, POST, OPTIONS' : 'POST, OPTIONS';
       return json({ error: 'That endpoint does not accept ' + request.method + ' requests.',
                     code: 'method_not_allowed', allow }, 405, { 'Allow': allow });
@@ -24162,9 +24017,7 @@ async function _route(request, env, ctx) {
     case '/auth/refresh':    return authRefresh(request, env);
     case '/auth/logout':     return authLogout(request, env);
     case '/auth/delete':     return authDeleteAccount(request, env);
-    case '/auth/reset':      return authReset(request, env);
     case '/auth/reset/confirm': return authResetConfirm(request, env);
-    case '/auth/reset/status':  return authResetStatus(request, env);
     case '/auth/reset/code':    return authResetCode(request, env);
     case '/auth/reset/verify':  return authResetVerify(request, env);
     case '/auth/admin-reset':   return authAdminReset(request, env);
@@ -24472,15 +24325,6 @@ async function _route(request, env, ctx) {
     case '/v1/widget/chat':     return widgetChat(request, env, ctx);   // public: end-visitor chat (site-key gated)
     case '/widget.js':          return widgetLoader(request, env);      // public: the <script> embed loader
     default: {
-      // A browser hitting an unknown URL should get a friendly HTML page;
-      // an API client gets JSON. We tell them apart by the Accept header.
-      const accept = request.headers.get('Accept') || '';
-      if (accept.includes('text/html')) {
-        return new Response(
-          `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 - Not found</title><style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#e6e6e6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.b{text-align:center;padding:24px}.c{font-size:72px;font-weight:800;color:#4c7dff;line-height:1}.t{font-size:22px;margin:12px 0 6px}.s{color:#9aa4b2;margin-bottom:20px}a{display:inline-block;padding:10px 20px;background:#4c7dff;color:#fff;text-decoration:none;border-radius:9px;font-weight:600}</style></head><body><div class="b"><div class="c">404</div><div class="t">Page not found</div><div class="s">This page doesn't exist or may have moved.</div><a href="/">Go home</a></div></body></html>`,
-          { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-        );
-      }
       return json({ error: 'not found' }, 404);
     }
   }
@@ -32252,107 +32096,7 @@ async function gameMine(request, env) {
   return json({ ok: true, games: out });
 }
 
-/* GET /g/<id> - the page a stranger opens.
-
-   Self-contained on purpose: somebody arriving from a group chat on a phone
-   should not download the whole app to answer two questions, and they have no
-   account to load it with.
-
-   The share page next door bans scripts outright (`default-src 'none'`), which
-   is right for a page that only renders text. This one has to join and submit,
-   so it gets a per-response NONCE instead - one inline script, pinned to this
-   response, with `connect-src 'self'` for the two calls it makes. That is a
-   narrower grant than 'unsafe-inline' and it cannot be reused on another
-   response.
-
-   Everything interpolated is escaped. The title and questions were written by
-   the game's owner, and every answer shown after the reveal was written by
-   somebody with no account at all. */
-async function gamePage(request, env, id) {
-  const gone = (msg) => _gonePage(env, msg, 'This game may have finished, or the link may be mistyped.');
-
-  if (!GAME_ID_RE.test(String(id || ''))) return gone('That link is not valid');
-  const g = await DB.get(env, 'game', id);
-  if (!g) return gone('This game is no longer available');
-
-  const nonce = _randId(16);
-  const title = _shareEsc(g.title || 'Game');
-  const qs = (g.prompts || []).map(p =>
-    '<div class="q" data-q="' + _shareEsc(p.id) + '"' + _rtlAttr(p.text) + '>' +
-      '<div class="qt">' + _shareEsc(p.text) + '</div>' +
-      (Array.isArray(p.options) && p.options.length
-        ? '<div class="opts">' + p.options.map(o =>
-            '<button type="button" class="opt" data-v="' + _shareEsc(o) + '">' + _shareEsc(o) + '</button>').join('') + '</div>'
-        : '<input class="ans" maxlength="280" dir="auto" placeholder="Your answer">') +
-    '</div>').join('');
-
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>' + title + ' - AMV.AI</title>' +
-    '<meta name="robots" content="noindex,nofollow">' +
-    '<style>' +
-    ':root{color-scheme:light dark}' +
-    'body{margin:0;font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#0f1014;color:#f2f3f5}' +
-    '.wrap{max-width:560px;margin:0 auto;padding:28px 18px 64px}' +
-    'h1{font-size:22px;margin:0 0 4px}.sub{color:#9aa0aa;font-size:14px;margin:0 0 22px}' +
-    '.q{background:#181a20;border:1px solid #252833;border-radius:14px;padding:14px;margin:0 0 12px}' +
-    '.qt{font-weight:600;margin-bottom:10px}' +
-    '.ans,.nick{width:100%;box-sizing:border-box;background:#0f1014;border:1px solid #2d313d;border-radius:10px;padding:12px;color:#f2f3f5;font:inherit}' +
-    '.opts{display:flex;flex-wrap:wrap;gap:8px}' +
-    '.opt{background:#0f1014;border:1px solid #2d313d;border-radius:999px;padding:9px 14px;color:#f2f3f5;font:inherit;cursor:pointer}' +
-    '.opt[aria-pressed="true"]{background:#2f5fd0;border-color:#2f5fd0}' +
-    '.go{width:100%;margin-top:8px;background:#2f5fd0;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
-    '.go[disabled]{opacity:.5;cursor:default}' +
-    '.msg{margin-top:14px;color:#9aa0aa;font-size:14px;min-height:20px}' +
-    '.res{background:#181a20;border:1px solid #252833;border-radius:14px;padding:14px;margin:0 0 12px}' +
-    '.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #23262f}' +
-    '.row:last-child{border-bottom:0}.win{color:#7dd88f;font-weight:600}' +
-    '.foot{margin-top:28px;color:#9aa0aa;font-size:12px;text-align:center}' +
-    '</style></head><body><div class="wrap">' +
-    '<h1' + _rtlAttr(g.title) + '>' + title + '</h1>' +
-    '<p class="sub" id="sub">Join to play. No account needed.</p>' +
-    '<div id="joinbox"><input class="nick" id="nick" maxlength="24" dir="auto" placeholder="Your name" autocomplete="off">' +
-    '<button class="go" id="joinbtn">Join</button></div>' +
-    '<div id="playbox" hidden>' + qs + '<button class="go" id="send">Send answers</button></div>' +
-    '<div id="resbox" hidden></div>' +
-    '<div class="msg" id="msg" role="status"></div>' +
-    '<div class="foot">Answers are visible to everyone in this game once it is revealed.</div>' +
-    '</div><script nonce="' + nonce + '">' +
-    '(function(){' +
-    'var ID=' + JSON.stringify(id) + ',K="amvg:"+ID,tok="";' +
-    'try{tok=localStorage.getItem(K)||""}catch(e){}' +
-    'var $=function(i){return document.getElementById(i)};' +
-    'function say(t){$("msg").textContent=t||""}' +
-    'function post(n,b){return fetch("/v1/game/"+n,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}})})}' +
-    'function vals(){var o={};document.querySelectorAll(".q").forEach(function(q){var k=q.getAttribute("data-q");var s=q.querySelector(\'.opt[aria-pressed="true"]\');var i=q.querySelector(".ans");var v=s?s.getAttribute("data-v"):(i?i.value:"");if(v)o[k]=v});return o}' +
-    'document.querySelectorAll(".opts").forEach(function(g){g.addEventListener("click",function(e){var b=e.target.closest(".opt");if(!b)return;g.querySelectorAll(".opt").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")})});' +
-    'function showResults(g){var h="";Object.keys(g.results&&g.results.tally||{}).forEach(function(k){var t=g.results.tally[k];h+=\'<div class="res"><div class="qt" dir="auto">\'+esc(t.text)+\'</div>\';(t.ranked||[]).forEach(function(r,i){h+=\'<div class="row"><span dir="auto" class="\'+(i===0&&!t.tied?"win":"")+\'">\'+esc(r.value)+\'</span><span>\'+r.votes+\'</span></div>\'});h+="</div>"});$("resbox").innerHTML=h;$("resbox").hidden=false;$("playbox").hidden=true;$("joinbox").hidden=true;$("sub").textContent=(g.results?g.results.answered:0)+" answered";}' +
-    'function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}' +
-    'function refresh(){return post("state",{id:ID,token:tok}).then(function(d){var g=d&&d.game;if(!g)return;if(g.state==="revealed"){showResults(g);return}' +
-    'if(tok){$("joinbox").hidden=true;$("playbox").hidden=false;' +
-    'if(g.you&&g.you.answered){$("send").disabled=true;$("send").textContent="Answer sent";say("Waiting for the others. "+g.players+" playing.")}else{say(g.players+" playing.")}}' +
-    'if(g.state==="closed"&&!(g.you&&g.you.answered)){$("send").disabled=true;say("Answers are closed.")}})}' +
-    '$("joinbtn").addEventListener("click",function(){var n=$("nick").value.trim();if(!n){say("Pick a name first.");return}' +
-    '$("joinbtn").disabled=true;post("join",{id:ID,nick:n}).then(function(d){$("joinbtn").disabled=false;' +
-    'if(!d||!d.token){say(d&&d.error||"Could not join.");return}tok=d.token;try{localStorage.setItem(K,tok)}catch(e){}refresh()})});' +
-    '$("send").addEventListener("click",function(){var v=vals();if(!Object.keys(v).length){say("Answer at least one.");return}' +
-    '$("send").disabled=true;post("answer",{id:ID,token:tok,values:v}).then(function(d){' +
-    'if(d&&d.ok){$("send").textContent="Answer sent";say("Waiting for the others.")}else{$("send").disabled=false;say(d&&d.error||"Could not send.")}})});' +
-    'refresh();setInterval(refresh,5000);' +
-    '})();</script></body></html>';
-
-  return new Response(html, { status: 200, headers: {
-    'Content-Type': 'text/html; charset=utf-8',
-    'X-Robots-Tag': 'noindex, nofollow',
-    'Referrer-Policy': 'no-referrer',
-    'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': 'no-store',
-    /* One inline script, pinned to this response by nonce, talking only to this
-       origin. Narrower than 'unsafe-inline' and not reusable elsewhere. */
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-" + nonce + "'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  } });
-}
-
+/* GET /g/<id>, the page a stranger opens, is gamePage in 36a-visitor-pages.js. */
 
 /* A SCHEDULED JOB THAT MAKES SOMETHING PLAYABLE.
 
@@ -32436,6 +32180,202 @@ async function _autoMakeGame(env, email, item, text) {
   return { id, url: (base ? base + API_MOUNT : '') + '/g/' + id, count: rec.prompts.length };
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   WHAT SOMEBODY WITHOUT AN ACCOUNT READS, IN THEIR LANGUAGE (Dec 23).
+
+   A shared game, a shared conversation, the report form on it, and the page
+   that says a link is no longer there are drawn here, by the server, for
+   people who may never have heard of AMV. They were in English for everybody.
+   There is no page of AMV's to translate them and nobody signed in whose
+   setting could be read, so the language is the browser's own (_emailLang).
+
+   One row to a sentence, in the order of VW_LANGS. {n} is a number. The suite
+   `a-visitor-reads-their-own-language` refuses a row that is not whole.
+   ══════════════════════════════════════════════════════════════════════════ */
+const VW_LANGS = ['en', 'es', 'zh', 'hi', 'ar', 'pt', 'fr', 'de', 'ja', 'ru', 'id', 'bn', 'ur', 'tr', 'vi', 'it', 'ko', 'ta'];
+const VW = {
+ 'go': ['Go to AMV', 'Ir a AMV', '前往 AMV', 'AMV पर जाएँ', 'الانتقال إلى AMV', 'Ir para o AMV', 'Aller sur AMV', 'Zu AMV', 'AMV を開く', 'Перейти в AMV', 'Buka AMV', 'AMV-তে যান', 'AMV پر جائیں', 'AMV’ye git', 'Đến AMV', 'Vai ad AMV', 'AMV로 이동', 'AMV-க்குச் செல்லவும்'],
+ 'link.bad': ['That link is not valid', 'Ese enlace no es válido', '该链接无效', 'यह लिंक मान्य नहीं है', 'هذا الرابط غير صالح', 'Esse link não é válido', 'Ce lien n’est pas valide', 'Dieser Link ist ungültig', 'このリンクは無効です', 'Эта ссылка недействительна', 'Tautan ini tidak valid', 'এই লিঙ্কটি বৈধ নয়', 'یہ لنک درست نہیں ہے', 'Bu bağlantı geçerli değil', 'Liên kết này không hợp lệ', 'Questo link non è valido', '올바르지 않은 링크입니다', 'இந்த இணைப்பு செல்லுபடியாகாது'],
+ 'game.gone': ['This game is no longer available', 'Este juego ya no está disponible', '这个游戏已不可用', 'यह खेल अब उपलब्ध नहीं है', 'لم تعد هذه اللعبة متاحة', 'Este jogo não está mais disponível', 'Ce jeu n’est plus disponible', 'Dieses Spiel gibt es nicht mehr', 'このゲームはもう利用できません', 'Эта игра больше недоступна', 'Permainan ini sudah tidak tersedia', 'এই খেলাটি আর নেই', 'یہ کھیل اب دستیاب نہیں ہے', 'Bu oyun artık yok', 'Trò chơi này không còn nữa', 'Questo gioco non è più disponibile', '이 게임은 더 이상 이용할 수 없습니다', 'இந்த விளையாட்டு இனி கிடைக்காது'],
+ 'game.gone.p': ['It may have finished, or the link may be mistyped.', 'Puede que haya terminado o que el enlace esté mal escrito.', '它可能已经结束，或者链接输入有误。', 'हो सकता है यह खत्म हो गया हो, या लिंक गलत लिखा हो।', 'ربما انتهت، أو ربما كُتب الرابط بشكل خاطئ.', 'Ele pode ter terminado, ou o link pode estar digitado errado.', 'Il est peut-être terminé, ou le lien est mal saisi.', 'Vielleicht ist es beendet, oder der Link enthält einen Tippfehler.', '終了したか、リンクが間違っている可能性があります。', 'Возможно, она закончилась или в ссылке опечатка.', 'Mungkin sudah selesai, atau tautannya salah ketik.', 'হয়তো শেষ হয়ে গেছে, অথবা লিঙ্কটি ভুল লেখা হয়েছে।', 'شاید یہ ختم ہو چکا ہے، یا لنک غلط لکھا گیا ہے۔', 'Bitmiş ya da bağlantı yanlış yazılmış olabilir.', 'Có thể trò chơi đã kết thúc hoặc liên kết bị gõ sai.', 'Potrebbe essere finito, oppure il link è scritto male.', '이미 끝났거나 링크가 잘못 입력되었을 수 있습니다.', 'அது முடிந்திருக்கலாம், அல்லது இணைப்பு தவறாக உள்ளிடப்பட்டிருக்கலாம்.'],
+ 'share.gone': ['This conversation is no longer shared', 'Esta conversación ya no se comparte', '此对话已不再分享', 'यह बातचीत अब साझा नहीं है', 'لم تعد هذه المحادثة مشاركة', 'Esta conversa não está mais compartilhada', 'Cette conversation n’est plus partagée', 'Diese Unterhaltung wird nicht mehr geteilt', 'この会話の共有は終了しました', 'Доступ к этой беседе закрыт', 'Percakapan ini tidak lagi dibagikan', 'এই কথোপকথনটি আর শেয়ার করা নেই', 'یہ گفتگو اب شیئر نہیں ہے', 'Bu konuşma artık paylaşılmıyor', 'Cuộc trò chuyện này không còn được chia sẻ', 'Questa conversazione non è più condivisa', '이 대화는 더 이상 공유되지 않습니다', 'இந்த உரையாடல் இனி பகிரப்படவில்லை'],
+ 'share.gone.p': ['Whoever shared it may have taken it back, or the link may be mistyped.', 'Puede que quien la compartió la haya retirado o que el enlace esté mal escrito.', '分享者可能已将其收回，或者链接输入有误。', 'हो सकता है साझा करने वाले ने इसे वापस ले लिया हो, या लिंक गलत लिखा हो।', 'ربما سحبها من شاركها، أو ربما كُتب الرابط بشكل خاطئ.', 'Quem a compartilhou pode tê-la retirado, ou o link pode estar digitado errado.', 'La personne qui l’a partagée l’a peut-être retirée, ou le lien est mal saisi.', 'Vielleicht wurde sie zurückgezogen, oder der Link enthält einen Tippfehler.', '共有した人が取り消したか、リンクが間違っている可能性があります。', 'Возможно, её отозвали или в ссылке опечатка.', 'Mungkin pembaginya sudah menariknya, atau tautannya salah ketik.', 'যিনি শেয়ার করেছিলেন তিনি হয়তো ফিরিয়ে নিয়েছেন, অথবা লিঙ্কটি ভুল লেখা হয়েছে।', 'شاید شیئر کرنے والے نے اسے واپس لے لیا ہے، یا لنک غلط لکھا گیا ہے۔', 'Paylaşan kişi geri çekmiş ya da bağlantı yanlış yazılmış olabilir.', 'Có thể người chia sẻ đã thu hồi hoặc liên kết bị gõ sai.', 'Chi l’ha condivisa potrebbe averla ritirata, oppure il link è scritto male.', '공유한 사람이 취소했거나 링크가 잘못 입력되었을 수 있습니다.', 'பகிர்ந்தவர் அதைத் திரும்பப் பெற்றிருக்கலாம், அல்லது இணைப்பு தவறாக உள்ளிடப்பட்டிருக்கலாம்.'],
+ 'share.review': ['This conversation is being reviewed after reports', 'Esta conversación se está revisando tras varias denuncias', '此对话因收到举报正在审核', 'शिकायतों के बाद इस बातचीत की जाँच हो रही है', 'تجري مراجعة هذه المحادثة بعد تلقي بلاغات', 'Esta conversa está em análise após denúncias', 'Cette conversation est en cours d’examen après des signalements', 'Diese Unterhaltung wird nach Meldungen geprüft', 'この会話は報告を受けて確認中です', 'Эта беседа проверяется после жалоб', 'Percakapan ini sedang ditinjau setelah ada laporan', 'অভিযোগের পর এই কথোপকথনটি পর্যালোচনা করা হচ্ছে', 'رپورٹس کے بعد اس گفتگو کا جائزہ لیا جا رہا ہے', 'Bu konuşma bildirimler üzerine inceleniyor', 'Cuộc trò chuyện này đang được xem xét sau khi bị báo cáo', 'Questa conversazione è in fase di verifica dopo alcune segnalazioni', '신고를 받아 이 대화를 검토하고 있습니다', 'புகார்களுக்குப் பிறகு இந்த உரையாடல் பரிசீலிக்கப்படுகிறது'],
+ 'share.review.p': ['It is hidden until AMV has looked at it.', 'Está oculta hasta que AMV la haya revisado.', '在 AMV 查看之前，它会保持隐藏。', 'AMV के देखने तक यह छिपी रहेगी।', 'ستبقى مخفية إلى أن تراجعها AMV.', 'Ela fica oculta até que a AMV a analise.', 'Elle est masquée jusqu’à ce qu’AMV l’ait examinée.', 'Sie bleibt ausgeblendet, bis AMV sie geprüft hat.', 'AMV が確認するまで非表示になります。', 'Она скрыта, пока AMV её не проверит.', 'Percakapan ini disembunyikan sampai AMV memeriksanya.', 'AMV দেখা না পর্যন্ত এটি লুকানো থাকবে।', 'AMV کے دیکھنے تک یہ چھپی رہے گی۔', 'AMV inceleyene kadar gizli kalır.', 'Nội dung được ẩn cho đến khi AMV xem xét.', 'Resta nascosta finché AMV non l’ha controllata.', 'AMV가 확인할 때까지 숨겨집니다.', 'AMV பார்க்கும் வரை இது மறைக்கப்பட்டிருக்கும்.'],
+ 'site.gone': ['There is no site here', 'Aquí no hay ningún sitio', '此处没有网站', 'यहाँ कोई साइट नहीं है', 'لا يوجد موقع هنا', 'Não há nenhum site aqui', 'Il n’y a pas de site ici', 'Hier ist keine Website', 'ここにサイトはありません', 'Здесь нет сайта', 'Tidak ada situs di sini', 'এখানে কোনো সাইট নেই', 'یہاں کوئی سائٹ نہیں ہے', 'Burada bir site yok', 'Không có trang web nào ở đây', 'Qui non c’è nessun sito', '이곳에는 사이트가 없습니다', 'இங்கே எந்தத் தளமும் இல்லை'],
+ 'site.gone.p': ['Whoever published it may have taken it down, or the address may be mistyped.', 'Puede que quien lo publicó lo haya retirado o que la dirección esté mal escrita.', '发布者可能已将其下线，或者地址输入有误。', 'हो सकता है प्रकाशित करने वाले ने इसे हटा दिया हो, या पता गलत लिखा हो।', 'ربما أزاله من نشره، أو ربما كُتب العنوان بشكل خاطئ.', 'Quem o publicou pode tê-lo retirado, ou o endereço pode estar digitado errado.', 'La personne qui l’a publié l’a peut-être retiré, ou l’adresse est mal saisie.', 'Vielleicht wurde sie entfernt, oder die Adresse enthält einen Tippfehler.', '公開した人が取り下げたか、アドレスが間違っている可能性があります。', 'Возможно, его сняли с публикации или в адресе опечатка.', 'Mungkin pembuatnya sudah menurunkannya, atau alamatnya salah ketik.', 'যিনি প্রকাশ করেছিলেন তিনি হয়তো সরিয়ে নিয়েছেন, অথবা ঠিকানাটি ভুল লেখা হয়েছে।', 'شاید شائع کرنے والے نے اسے ہٹا دیا ہے، یا پتہ غلط لکھا گیا ہے۔', 'Yayınlayan kişi kaldırmış ya da adres yanlış yazılmış olabilir.', 'Có thể người đăng đã gỡ xuống hoặc địa chỉ bị gõ sai.', 'Chi l’ha pubblicato potrebbe averlo tolto, oppure l’indirizzo è scritto male.', '게시한 사람이 내렸거나 주소가 잘못 입력되었을 수 있습니다.', 'வெளியிட்டவர் அதை நீக்கியிருக்கலாம், அல்லது முகவரி தவறாக உள்ளிடப்பட்டிருக்கலாம்.'],
+ 'page.gone': ['This page does not exist', 'Esta página no existe', '此页面不存在', 'यह पेज मौजूद नहीं है', 'هذه الصفحة غير موجودة', 'Esta página não existe', 'Cette page n’existe pas', 'Diese Seite gibt es nicht', 'このページは存在しません', 'Такой страницы нет', 'Halaman ini tidak ada', 'এই পাতাটি নেই', 'یہ صفحہ موجود نہیں ہے', 'Bu sayfa yok', 'Trang này không tồn tại', 'Questa pagina non esiste', '존재하지 않는 페이지입니다', 'இந்தப் பக்கம் இல்லை'],
+ 'page.gone.p': ['The address may be mistyped.', 'Puede que la dirección esté mal escrita.', '地址可能输入有误。', 'हो सकता है पता गलत लिखा हो।', 'ربما كُتب العنوان بشكل خاطئ.', 'O endereço pode estar digitado errado.', 'L’adresse est peut-être mal saisie.', 'Vielleicht enthält die Adresse einen Tippfehler.', 'アドレスが間違っている可能性があります。', 'Возможно, в адресе опечатка.', 'Mungkin alamatnya salah ketik.', 'ঠিকানাটি হয়তো ভুল লেখা হয়েছে।', 'شاید پتہ غلط لکھا گیا ہے۔', 'Adres yanlış yazılmış olabilir.', 'Có thể địa chỉ bị gõ sai.', 'L’indirizzo potrebbe essere scritto male.', '주소가 잘못 입력되었을 수 있습니다.', 'முகவரி தவறாக உள்ளிடப்பட்டிருக்கலாம்.'],
+ 'reset.gone': ['This reset link no longer works', 'Este enlace para restablecer la contraseña ya no funciona', '此重置链接已失效', 'यह रीसेट लिंक अब काम नहीं करता', 'لم يعد رابط إعادة التعيين هذا يعمل', 'Este link de redefinição não funciona mais', 'Ce lien de réinitialisation ne fonctionne plus', 'Dieser Link zum Zurücksetzen funktioniert nicht mehr', 'この再設定リンクは使えなくなりました', 'Эта ссылка для сброса больше не работает', 'Tautan reset ini tidak berfungsi lagi', 'এই রিসেট লিঙ্কটি আর কাজ করে না', 'ری سیٹ کا یہ لنک اب کام نہیں کرتا', 'Bu sıfırlama bağlantısı artık çalışmıyor', 'Liên kết đặt lại này không còn dùng được', 'Questo link di reimpostazione non funziona più', '이 재설정 링크는 더 이상 작동하지 않습니다', 'இந்த மீட்டமைப்பு இணைப்பு இனி வேலை செய்யாது'],
+ 'reset.gone.p': ['AMV now emails you a 6-digit code instead. Ask for one and enter it in AMV.', 'Ahora AMV te envía por correo un código de 6 dígitos. Pide uno e introdúcelo en AMV.', 'AMV 现在改为通过邮件发送 6 位验证码。请获取验证码并在 AMV 中输入。', 'अब AMV इसकी जगह ईमेल पर 6 अंकों का कोड भेजता है। कोड माँगें और उसे AMV में डालें।', 'ترسل AMV الآن رمزًا من 6 أرقام إلى بريدك بدلًا من ذلك. اطلب رمزًا وأدخله في AMV.', 'Agora o AMV envia um código de 6 dígitos por e-mail. Peça um e digite-o no AMV.', 'AMV vous envoie désormais un code à 6 chiffres par e-mail. Demandez-en un et saisissez-le dans AMV.', 'AMV schickt Ihnen jetzt stattdessen einen 6-stelligen Code per E-Mail. Fordern Sie einen an und geben Sie ihn in AMV ein.', '現在は、代わりに6桁のコードをメールでお送りしています。コードを受け取り、AMV で入力してください。', 'Теперь AMV присылает на почту код из 6 цифр. Запросите его и введите в AMV.', 'Sekarang AMV mengirim kode 6 digit lewat email. Minta kode lalu masukkan di AMV.', 'এখন AMV এর বদলে ইমেইলে ৬ সংখ্যার কোড পাঠায়। একটি কোড চেয়ে নিয়ে AMV-তে লিখুন।', 'اب AMV اس کی جگہ ای میل پر 6 ہندسوں کا کوڈ بھیجتا ہے۔ کوڈ منگوائیں اور AMV میں درج کریں۔', 'AMV artık bunun yerine e-postayla 6 haneli bir kod gönderiyor. Bir kod isteyin ve AMV’ye girin.', 'Giờ đây AMV gửi mã 6 chữ số qua email. Hãy yêu cầu một mã rồi nhập vào AMV.', 'Ora AMV ti invia per email un codice di 6 cifre. Richiedine uno e inseriscilo in AMV.', '이제 AMV는 대신 6자리 코드를 이메일로 보냅니다. 코드를 받아 AMV에 입력하세요.', 'AMV இப்போது இதற்குப் பதிலாக 6 இலக்கக் குறியீட்டை மின்னஞ்சலில் அனுப்புகிறது. ஒன்றைக் கேட்டுப் பெற்று AMV-இல் உள்ளிடவும்.'],
+ 'reset.go': ['Get a code', 'Pedir un código', '获取验证码', 'कोड पाएँ', 'الحصول على رمز', 'Pedir um código', 'Recevoir un code', 'Code anfordern', 'コードを受け取る', 'Получить код', 'Dapatkan kode', 'কোড নিন', 'کوڈ حاصل کریں', 'Kod al', 'Nhận mã', 'Ricevi un codice', '코드 받기', 'குறியீட்டைப் பெறவும்'],
+
+ 'g.lead': ['Join to play. You do not need an account.', 'Únete para jugar. No necesitas una cuenta.', '加入即可游玩，无需账号。', 'खेलने के लिए जुड़ें। खाते की ज़रूरत नहीं है।', 'انضم للعب. لا تحتاج إلى حساب.', 'Entre para jogar. Você não precisa de conta.', 'Rejoignez la partie. Aucun compte n’est nécessaire.', 'Machen Sie mit. Sie brauchen kein Konto.', '参加して遊べます。アカウントは必要ありません。', 'Присоединяйтесь к игре. Учётная запись не нужна.', 'Bergabunglah untuk bermain. Anda tidak perlu akun.', 'খেলতে যোগ দিন। অ্যাকাউন্ট লাগবে না।', 'کھیلنے کے لیے شامل ہوں۔ اکاؤنٹ کی ضرورت نہیں۔', 'Oynamak için katılın. Hesaba gerek yok.', 'Tham gia để chơi. Bạn không cần tài khoản.', 'Partecipa al gioco. Non serve un account.', '참여해서 게임을 즐기세요. 계정은 필요 없습니다.', 'விளையாடச் சேரவும். கணக்கு தேவையில்லை.'],
+ 'g.name': ['Your name', 'Tu nombre', '你的名字', 'आपका नाम', 'اسمك', 'Seu nome', 'Votre nom', 'Ihr Name', 'お名前', 'Ваше имя', 'Nama Anda', 'আপনার নাম', 'آپ کا نام', 'Adınız', 'Tên của bạn', 'Il tuo nome', '이름', 'உங்கள் பெயர்'],
+ 'g.join': ['Join', 'Unirme', '加入', 'जुड़ें', 'انضمام', 'Entrar', 'Rejoindre', 'Mitmachen', '参加する', 'Присоединиться', 'Gabung', 'যোগ দিন', 'شامل ہوں', 'Katıl', 'Tham gia', 'Partecipa', '참여하기', 'சேரவும்'],
+ 'g.answer': ['Your answer', 'Tu respuesta', '你的答案', 'आपका जवाब', 'إجابتك', 'Sua resposta', 'Votre réponse', 'Ihre Antwort', 'あなたの答え', 'Ваш ответ', 'Jawaban Anda', 'আপনার উত্তর', 'آپ کا جواب', 'Cevabınız', 'Câu trả lời của bạn', 'La tua risposta', '답변', 'உங்கள் பதில்'],
+ 'g.send': ['Send answers', 'Enviar respuestas', '提交答案', 'जवाब भेजें', 'إرسال الإجابات', 'Enviar respostas', 'Envoyer les réponses', 'Antworten senden', '答えを送る', 'Отправить ответы', 'Kirim jawaban', 'উত্তর পাঠান', 'جوابات بھیجیں', 'Cevapları gönder', 'Gửi câu trả lời', 'Invia le risposte', '답변 보내기', 'பதில்களை அனுப்பவும்'],
+ 'g.sent': ['Answers sent', 'Respuestas enviadas', '答案已提交', 'जवाब भेज दिए गए', 'أُرسلت الإجابات', 'Respostas enviadas', 'Réponses envoyées', 'Antworten gesendet', '送信しました', 'Ответы отправлены', 'Jawaban terkirim', 'উত্তর পাঠানো হয়েছে', 'جوابات بھیج دیے گئے', 'Cevaplar gönderildi', 'Đã gửi câu trả lời', 'Risposte inviate', '답변을 보냈습니다', 'பதில்கள் அனுப்பப்பட்டன'],
+ 'g.foot': ['Everyone in this game sees the answers once they are revealed.', 'Todos los que juegan verán las respuestas cuando se revelen.', '答案揭晓后，所有参与者都能看到。', 'जवाब खुलने पर खेल में शामिल सभी लोग उन्हें देखेंगे।', 'سيرى كل المشاركين الإجابات عند كشفها.', 'Todos no jogo veem as respostas quando elas são reveladas.', 'Tous les participants verront les réponses lorsqu’elles seront révélées.', 'Alle Mitspielenden sehen die Antworten, sobald sie aufgedeckt werden.', '答えが公開されると、参加者全員に表示されます。', 'Когда ответы откроют, их увидят все участники.', 'Semua peserta melihat jawabannya setelah dibuka.', 'উত্তর প্রকাশ হলে খেলার সবাই তা দেখতে পাবেন।', 'جوابات ظاہر ہونے پر کھیل میں شامل سب لوگ انہیں دیکھیں گے۔', 'Cevaplar açıklandığında oyundaki herkes görür.', 'Mọi người trong trò chơi sẽ thấy câu trả lời khi được công bố.', 'Quando vengono svelate, tutti i partecipanti vedono le risposte.', '답변이 공개되면 참여자 모두가 볼 수 있습니다.', 'பதில்கள் வெளியிடப்பட்டதும் விளையாட்டில் உள்ள அனைவரும் பார்ப்பார்கள்.'],
+ 'g.wait': ['Waiting for the others.', 'Esperando a los demás.', '正在等待其他人。', 'बाकी लोगों का इंतज़ार है।', 'في انتظار الآخرين.', 'Aguardando os outros.', 'En attente des autres.', 'Warten auf die anderen.', 'ほかの人を待っています。', 'Ждём остальных.', 'Menunggu yang lain.', 'অন্যদের জন্য অপেক্ষা করা হচ্ছে।', 'دوسروں کا انتظار ہے۔', 'Diğerleri bekleniyor.', 'Đang chờ những người khác.', 'In attesa degli altri.', '다른 사람을 기다리는 중입니다.', 'மற்றவர்களுக்காகக் காத்திருக்கிறது.'],
+ 'g.players': ['Players: {n}', 'Jugadores: {n}', '参与人数：{n}', 'खिलाड़ी: {n}', 'اللاعبون: {n}', 'Jogadores: {n}', 'Joueurs : {n}', 'Mitspielende: {n}', '参加者：{n}人', 'Игроков: {n}', 'Pemain: {n}', 'খেলোয়াড়: {n}', 'کھلاڑی: {n}', 'Oyuncular: {n}', 'Người chơi: {n}', 'Giocatori: {n}', '참여자: {n}명', 'விளையாடுபவர்கள்: {n}'],
+ 'g.answered': ['Answered: {n}', 'Han respondido: {n}', '已作答：{n}', 'जवाब दिए: {n}', 'أجاب: {n}', 'Responderam: {n}', 'Ont répondu : {n}', 'Geantwortet haben: {n}', '回答した人：{n}人', 'Ответили: {n}', 'Sudah menjawab: {n}', 'উত্তর দিয়েছেন: {n}', 'جواب دیے: {n}', 'Cevaplayan: {n}', 'Đã trả lời: {n}', 'Hanno risposto: {n}', '답변한 사람: {n}명', 'பதிலளித்தவர்கள்: {n}'],
+ 'g.none': ['Nobody answered this one.', 'Nadie respondió a esta.', '没有人回答这一题。', 'इसका जवाब किसी ने नहीं दिया।', 'لم يُجب أحد عن هذا السؤال.', 'Ninguém respondeu a esta.', 'Personne n’a répondu à celle-ci.', 'Diese Frage hat niemand beantwortet.', 'この質問には誰も答えていません。', 'На этот вопрос никто не ответил.', 'Tidak ada yang menjawab ini.', 'এটির উত্তর কেউ দেননি।', 'اس کا جواب کسی نے نہیں دیا۔', 'Bunu kimse cevaplamadı.', 'Không ai trả lời câu này.', 'Nessuno ha risposto a questa.', '아무도 답하지 않았습니다.', 'இதற்கு யாரும் பதிலளிக்கவில்லை.'],
+ 'g.closed': ['Answers are closed.', 'Ya no se aceptan respuestas.', '答题已结束。', 'जवाब देना बंद हो चुका है।', 'أُغلق باب الإجابات.', 'As respostas foram encerradas.', 'Les réponses sont closes.', 'Es werden keine Antworten mehr angenommen.', '回答の受付は終了しました。', 'Приём ответов закрыт.', 'Jawaban sudah ditutup.', 'উত্তর নেওয়া বন্ধ হয়েছে।', 'جوابات بند ہو چکے ہیں۔', 'Cevap alımı kapandı.', 'Đã đóng nhận câu trả lời.', 'Le risposte sono chiuse.', '답변이 마감되었습니다.', 'பதில்கள் முடிந்துவிட்டன.'],
+ 'g.pickname': ['Enter your name first.', 'Primero escribe tu nombre.', '请先输入你的名字。', 'पहले अपना नाम लिखें।', 'اكتب اسمك أولًا.', 'Primeiro digite seu nome.', 'Saisissez d’abord votre nom.', 'Geben Sie zuerst Ihren Namen ein.', '先に名前を入力してください。', 'Сначала введите имя.', 'Tulis nama Anda dulu.', 'আগে আপনার নাম লিখুন।', 'پہلے اپنا نام لکھیں۔', 'Önce adınızı yazın.', 'Hãy nhập tên trước.', 'Prima scrivi il tuo nome.', '먼저 이름을 입력하세요.', 'முதலில் உங்கள் பெயரை உள்ளிடவும்.'],
+ 'g.full': ['This game is full.', 'Este juego está completo.', '此游戏人数已满。', 'यह खेल भर चुका है।', 'اكتمل عدد المشاركين في هذه اللعبة.', 'Este jogo está cheio.', 'Ce jeu est complet.', 'Dieses Spiel ist voll.', 'このゲームは満員です。', 'В игре больше нет мест.', 'Permainan ini sudah penuh.', 'এই খেলায় আর জায়গা নেই।', 'اس کھیل میں جگہ نہیں رہی۔', 'Bu oyun dolu.', 'Trò chơi này đã đủ người.', 'Questo gioco è al completo.', '게임 인원이 가득 찼습니다.', 'இந்த விளையாட்டில் இடமில்லை.'],
+ 'g.taken': ['Somebody is already playing under that name. Choose another.', 'Alguien ya juega con ese nombre. Elige otro.', '已有人使用这个名字，请换一个。', 'इस नाम से कोई पहले से खेल रहा है। दूसरा नाम चुनें।', 'هناك من يلعب بهذا الاسم بالفعل. اختر اسمًا آخر.', 'Alguém já está jogando com esse nome. Escolha outro.', 'Quelqu’un joue déjà sous ce nom. Choisissez-en un autre.', 'Unter diesem Namen spielt schon jemand. Wählen Sie einen anderen.', 'その名前はすでに使われています。別の名前を選んでください。', 'Под этим именем уже играют. Выберите другое.', 'Sudah ada yang bermain dengan nama itu. Pilih nama lain.', 'এই নামে একজন আগেই খেলছেন। অন্য নাম বেছে নিন।', 'اس نام سے کوئی پہلے ہی کھیل رہا ہے۔ دوسرا نام چنیں۔', 'Bu adla oynayan biri var. Başka bir ad seçin.', 'Đã có người chơi với tên này. Hãy chọn tên khác.', 'Qualcuno gioca già con quel nome. Scegline un altro.', '이미 사용 중인 이름입니다. 다른 이름을 고르세요.', 'அந்தப் பெயரில் ஒருவர் ஏற்கனவே விளையாடுகிறார். வேறு பெயரைத் தேர்ந்தெடுக்கவும்.'],
+ 'g.nojoin': ['You could not be added just now. Try again in a moment.', 'No se te ha podido añadir ahora. Inténtalo de nuevo en un momento.', '暂时无法加入，请稍后重试。', 'अभी आपको जोड़ा नहीं जा सका। थोड़ी देर में फिर कोशिश करें।', 'تعذّرت إضافتك الآن. حاول مرة أخرى بعد قليل.', 'Não foi possível adicionar você agora. Tente de novo em instantes.', 'Impossible de vous ajouter pour l’instant. Réessayez dans un moment.', 'Sie konnten gerade nicht hinzugefügt werden. Versuchen Sie es gleich noch einmal.', 'ただいま参加できません。少ししてからもう一度お試しください。', 'Сейчас не удалось вас добавить. Попробуйте ещё раз чуть позже.', 'Anda belum bisa ditambahkan. Coba lagi sebentar lagi.', 'এই মুহূর্তে আপনাকে যোগ করা গেল না। একটু পরে আবার চেষ্টা করুন।', 'ابھی آپ کو شامل نہیں کیا جا سکا۔ تھوڑی دیر میں دوبارہ کوشش کریں۔', 'Şu anda eklenemediniz. Birazdan tekrar deneyin.', 'Hiện chưa thể thêm bạn. Hãy thử lại sau giây lát.', 'Al momento non è stato possibile aggiungerti. Riprova tra poco.', '지금은 참여할 수 없습니다. 잠시 후 다시 시도하세요.', 'இப்போது உங்களைச் சேர்க்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.'],
+ 'g.one': ['Answer at least one question.', 'Responde al menos una pregunta.', '请至少回答一个问题。', 'कम से कम एक सवाल का जवाब दें।', 'أجب عن سؤال واحد على الأقل.', 'Responda pelo menos a uma pergunta.', 'Répondez à au moins une question.', 'Beantworten Sie mindestens eine Frage.', '少なくとも1問に答えてください。', 'Ответьте хотя бы на один вопрос.', 'Jawab setidaknya satu pertanyaan.', 'অন্তত একটি প্রশ্নের উত্তর দিন।', 'کم از کم ایک سوال کا جواب دیں۔', 'En az bir soruyu cevaplayın.', 'Hãy trả lời ít nhất một câu hỏi.', 'Rispondi ad almeno una domanda.', '질문에 하나 이상 답해 주세요.', 'குறைந்தது ஒரு கேள்விக்காவது பதிலளிக்கவும்.'],
+ 'g.nosend': ['Your answers could not be sent just now. Try again in a moment.', 'No se han podido enviar tus respuestas. Inténtalo de nuevo en un momento.', '暂时无法提交答案，请稍后重试。', 'अभी आपके जवाब नहीं भेजे जा सके। थोड़ी देर में फिर कोशिश करें।', 'تعذّر إرسال إجاباتك الآن. حاول مرة أخرى بعد قليل.', 'Não foi possível enviar suas respostas agora. Tente de novo em instantes.', 'Vos réponses n’ont pas pu être envoyées. Réessayez dans un moment.', 'Ihre Antworten konnten gerade nicht gesendet werden. Versuchen Sie es gleich noch einmal.', '答えを送信できませんでした。少ししてからもう一度お試しください。', 'Сейчас не удалось отправить ответы. Попробуйте ещё раз чуть позже.', 'Jawaban Anda belum bisa dikirim. Coba lagi sebentar lagi.', 'এই মুহূর্তে আপনার উত্তর পাঠানো গেল না। একটু পরে আবার চেষ্টা করুন।', 'ابھی آپ کے جوابات نہیں بھیجے جا سکے۔ تھوڑی دیر میں دوبارہ کوشش کریں۔', 'Cevaplarınız şu anda gönderilemedi. Birazdan tekrar deneyin.', 'Hiện chưa gửi được câu trả lời. Hãy thử lại sau giây lát.', 'Al momento non è stato possibile inviare le risposte. Riprova tra poco.', '지금은 답변을 보낼 수 없습니다. 잠시 후 다시 시도하세요.', 'இப்போது உங்கள் பதில்களை அனுப்ப முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.'],
+
+ 's.title': ['Shared conversation', 'Conversación compartida', '分享的对话', 'साझा बातचीत', 'محادثة مشاركة', 'Conversa compartilhada', 'Conversation partagée', 'Geteilte Unterhaltung', '共有された会話', 'Общая беседа', 'Percakapan yang dibagikan', 'শেয়ার করা কথোপকথন', 'شیئر کی گئی گفتگو', 'Paylaşılan konuşma', 'Cuộc trò chuyện được chia sẻ', 'Conversazione condivisa', '공유된 대화', 'பகிரப்பட்ட உரையாடல்'],
+ 's.asked': ['Asked', 'Pregunta', '提问', 'पूछा गया', 'السؤال', 'Pergunta', 'Question', 'Frage', '質問', 'Вопрос', 'Pertanyaan', 'প্রশ্ন', 'سوال', 'Soru', 'Câu hỏi', 'Domanda', '질문', 'கேள்வி'],
+ 's.try': ['Try AMV free', 'Prueba AMV gratis', '免费试用 AMV', 'AMV मुफ़्त आज़माएँ', 'جرّب AMV مجانًا', 'Experimente o AMV grátis', 'Essayer AMV gratuitement', 'AMV kostenlos testen', 'AMV を無料で試す', 'Попробовать AMV бесплатно', 'Coba AMV gratis', 'বিনামূল্যে AMV ব্যবহার করুন', 'AMV مفت آزمائیں', 'AMV’yi ücretsiz deneyin', 'Dùng thử AMV miễn phí', 'Prova AMV gratis', 'AMV 무료로 사용해 보기', 'AMV-ஐ இலவசமாகப் பயன்படுத்திப் பார்க்கவும்'],
+ 's.foot': ['Shared by somebody who uses AMV. AMV hosts this page but has not checked what it says.', 'Compartida por alguien que usa AMV. AMV aloja esta página, pero no ha comprobado lo que dice.', '由一位 AMV 用户分享。AMV 仅托管此页面，未核实其内容。', 'इसे AMV इस्तेमाल करने वाले किसी व्यक्ति ने साझा किया है। AMV यह पेज दिखाता है, पर इसमें लिखी बातों की जाँच नहीं की है।', 'شاركها شخص يستخدم AMV. تستضيف AMV هذه الصفحة لكنها لم تتحقق مما ورد فيها.', 'Compartilhada por alguém que usa o AMV. O AMV hospeda esta página, mas não verificou o que ela diz.', 'Partagée par une personne qui utilise AMV. AMV héberge cette page mais n’a pas vérifié son contenu.', 'Geteilt von jemandem, der AMV nutzt. AMV stellt diese Seite bereit, hat den Inhalt aber nicht geprüft.', 'AMV の利用者が共有したものです。AMV はこのページを公開していますが、内容は確認していません。', 'Этим поделился пользователь AMV. AMV размещает эту страницу, но не проверял её содержание.', 'Dibagikan oleh pengguna AMV. AMV menayangkan halaman ini, tetapi belum memeriksa isinya.', 'AMV ব্যবহার করেন এমন একজন এটি শেয়ার করেছেন। AMV এই পাতাটি রাখে, কিন্তু এতে কী লেখা আছে তা যাচাই করেনি।', 'یہ AMV استعمال کرنے والے کسی شخص نے شیئر کی ہے۔ AMV یہ صفحہ دکھاتا ہے مگر اس نے اس کی باتوں کی تصدیق نہیں کی۔', 'AMV kullanan biri paylaştı. AMV bu sayfayı barındırır ancak içeriğini kontrol etmemiştir.', 'Được chia sẻ bởi một người dùng AMV. AMV lưu trữ trang này nhưng chưa kiểm tra nội dung.', 'Condivisa da una persona che usa AMV. AMV ospita questa pagina ma non ha verificato ciò che dice.', 'AMV 사용자가 공유했습니다. AMV는 이 페이지를 제공할 뿐 내용을 확인하지 않았습니다.', 'AMV பயன்படுத்தும் ஒருவர் பகிர்ந்தது. AMV இந்தப் பக்கத்தைக் காட்டுகிறது, ஆனால் அதில் உள்ளதைச் சரிபார்க்கவில்லை.'],
+ 's.email': ['Email AMV', 'Escribir a AMV', '给 AMV 发邮件', 'AMV को ईमेल करें', 'مراسلة AMV', 'Escrever para o AMV', 'Écrire à AMV', 'AMV schreiben', 'AMV にメールする', 'Написать в AMV', 'Kirim email ke AMV', 'AMV-কে ইমেইল করুন', 'AMV کو ای میل کریں', 'AMV’ye e-posta gönder', 'Gửi email cho AMV', 'Scrivi ad AMV', 'AMV에 이메일 보내기', 'AMV-க்கு மின்னஞ்சல் அனுப்பவும்'],
+ 's.report': ['Report this page', 'Denunciar esta página', '举报此页面', 'इस पेज की शिकायत करें', 'الإبلاغ عن هذه الصفحة', 'Denunciar esta página', 'Signaler cette page', 'Diese Seite melden', 'このページを報告', 'Пожаловаться на страницу', 'Laporkan halaman ini', 'এই পাতার বিষয়ে অভিযোগ করুন', 'اس صفحے کی رپورٹ کریں', 'Bu sayfayı bildir', 'Báo cáo trang này', 'Segnala questa pagina', '이 페이지 신고', 'இந்தப் பக்கத்தைப் புகாரளிக்கவும்'],
+ 's.wrong': ['What is wrong with it?', '¿Qué tiene de malo?', '它有什么问题？', 'इसमें क्या गलत है?', 'ما المشكلة فيها؟', 'Qual é o problema?', 'Quel est le problème ?', 'Was stimmt damit nicht?', '何が問題ですか？', 'Что с ней не так?', 'Apa masalahnya?', 'এতে সমস্যা কী?', 'اس میں کیا مسئلہ ہے؟', 'Sorun nedir?', 'Có vấn đề gì với trang này?', 'Che cosa non va?', '어떤 문제가 있나요?', 'இதில் என்ன பிரச்சினை?'],
+ 's.choose': ['Choose one', 'Elige una opción', '请选择', 'एक चुनें', 'اختر واحدًا', 'Escolha uma opção', 'Choisissez', 'Bitte wählen', '選択してください', 'Выберите', 'Pilih salah satu', 'একটি বেছে নিন', 'ایک چنیں', 'Birini seçin', 'Chọn một mục', 'Scegli', '하나를 고르세요', 'ஒன்றைத் தேர்ந்தெடுக்கவும்'],
+ 's.illegal': ['Illegal content', 'Contenido ilegal', '违法内容', 'गैरकानूनी सामग्री', 'محتوى غير قانوني', 'Conteúdo ilegal', 'Contenu illégal', 'Illegale Inhalte', '違法な内容', 'Незаконное содержание', 'Konten ilegal', 'বেআইনি বিষয়বস্তু', 'غیر قانونی مواد', 'Yasa dışı içerik', 'Nội dung bất hợp pháp', 'Contenuti illegali', '불법 콘텐츠', 'சட்டவிரோத உள்ளடக்கம்'],
+ 's.sexual': ['Sexual content', 'Contenido sexual', '色情内容', 'यौन सामग्री', 'محتوى جنسي', 'Conteúdo sexual', 'Contenu à caractère sexuel', 'Sexuelle Inhalte', '性的な内容', 'Сексуальное содержание', 'Konten seksual', 'যৌন বিষয়বস্তু', 'جنسی مواد', 'Cinsel içerik', 'Nội dung tình dục', 'Contenuti sessuali', '성적인 콘텐츠', 'பாலியல் உள்ளடக்கம்'],
+ 's.harassment': ['Harassment or hate', 'Acoso u odio', '骚扰或仇恨', 'उत्पीड़न या नफ़रत', 'مضايقة أو كراهية', 'Assédio ou ódio', 'Harcèlement ou haine', 'Belästigung oder Hass', '嫌がらせや差別', 'Травля или ненависть', 'Pelecehan atau kebencian', 'হয়রানি বা ঘৃণা', 'ہراسانی یا نفرت', 'Taciz veya nefret', 'Quấy rối hoặc thù ghét', 'Molestie o odio', '괴롭힘 또는 혐오', 'துன்புறுத்தல் அல்லது வெறுப்பு'],
+ 's.private': ['Somebody’s private information', 'Información privada de alguien', '他人的隐私信息', 'किसी की निजी जानकारी', 'معلومات خاصة بشخص ما', 'Informações privadas de alguém', 'Informations privées d’une personne', 'Private Daten einer Person', '誰かの個人情報', 'Чьи-то личные данные', 'Informasi pribadi seseorang', 'কারও ব্যক্তিগত তথ্য', 'کسی کی نجی معلومات', 'Birinin özel bilgileri', 'Thông tin riêng tư của ai đó', 'Informazioni private di qualcuno', '누군가의 개인 정보', 'ஒருவரின் தனிப்பட்ட தகவல்'],
+ 's.scam': ['A scam or fraud', 'Una estafa o un fraude', '诈骗或欺诈', 'ठगी या धोखाधड़ी', 'احتيال أو نصب', 'Golpe ou fraude', 'Une arnaque ou une fraude', 'Betrug', '詐欺', 'Мошенничество', 'Penipuan', 'প্রতারণা', 'دھوکا یا فراڈ', 'Dolandırıcılık', 'Lừa đảo hoặc gian lận', 'Una truffa o una frode', '사기', 'மோசடி'],
+ 's.other': ['Something else', 'Otra cosa', '其他', 'कुछ और', 'شيء آخر', 'Outra coisa', 'Autre chose', 'Etwas anderes', 'その他', 'Другое', 'Lainnya', 'অন্য কিছু', 'کچھ اور', 'Başka bir şey', 'Vấn đề khác', 'Altro', '기타', 'வேறு ஏதாவது'],
+ 's.more': ['Anything else AMV should know (optional)', 'Algo más que AMV deba saber (opcional)', '还有什么需要 AMV 知道的吗（可选）', 'और कुछ जो AMV को पता होना चाहिए (वैकल्पिक)', 'أي شيء آخر ينبغي أن تعرفه AMV (اختياري)', 'Algo mais que o AMV deva saber (opcional)', 'Autre chose qu’AMV devrait savoir (facultatif)', 'Was AMV noch wissen sollte (optional)', 'ほかに伝えたいこと（任意）', 'Что ещё важно знать AMV (необязательно)', 'Hal lain yang perlu AMV ketahui (opsional)', 'AMV-র আর কিছু জানা দরকার হলে লিখুন (ঐচ্ছিক)', 'کوئی اور بات جو AMV کو معلوم ہونی چاہیے (اختیاری)', 'AMV’nin bilmesi gereken başka bir şey (isteğe bağlı)', 'Điều khác AMV nên biết (không bắt buộc)', 'Altro che AMV dovrebbe sapere (facoltativo)', 'AMV가 알아야 할 다른 내용 (선택 사항)', 'AMV அறிய வேண்டிய வேறு ஏதாவது (விருப்பம்)'],
+ 's.send': ['Send report', 'Enviar denuncia', '提交举报', 'शिकायत भेजें', 'إرسال البلاغ', 'Enviar denúncia', 'Envoyer le signalement', 'Meldung senden', '報告を送る', 'Отправить жалобу', 'Kirim laporan', 'অভিযোগ পাঠান', 'رپورٹ بھیجیں', 'Bildirimi gönder', 'Gửi báo cáo', 'Invia segnalazione', '신고 보내기', 'புகாரை அனுப்பவும்'],
+ 's.chart': ['A chart. Open this answer in AMV to see it.', 'Un gráfico. Abre esta respuesta en AMV para verlo.', '图表。请在 AMV 中打开此回答查看。', 'एक चार्ट। इसे देखने के लिए यह जवाब AMV में खोलें।', 'مخطط. افتح هذه الإجابة في AMV لرؤيته.', 'Um gráfico. Abra esta resposta no AMV para vê-lo.', 'Un graphique. Ouvrez cette réponse dans AMV pour le voir.', 'Ein Diagramm. Öffnen Sie diese Antwort in AMV, um es zu sehen.', 'グラフです。AMV でこの回答を開くと表示されます。', 'Диаграмма. Откройте этот ответ в AMV, чтобы её увидеть.', 'Sebuah grafik. Buka jawaban ini di AMV untuk melihatnya.', 'একটি চার্ট। দেখতে উত্তরটি AMV-তে খুলুন।', 'ایک چارٹ۔ اسے دیکھنے کے لیے یہ جواب AMV میں کھولیں۔', 'Bir grafik. Görmek için bu cevabı AMV’de açın.', 'Một biểu đồ. Mở câu trả lời này trong AMV để xem.', 'Un grafico. Apri questa risposta in AMV per vederlo.', '차트입니다. AMV에서 이 답변을 열면 볼 수 있습니다.', 'ஒரு விளக்கப்படம். பார்க்க இந்தப் பதிலை AMV-இல் திறக்கவும்.'],
+ 's.piece': ['An interactive part of this answer. Open it in AMV to use it.', 'Una parte interactiva de esta respuesta. Ábrela en AMV para usarla.', '此回答的互动部分。请在 AMV 中打开使用。', 'इस जवाब का एक इंटरैक्टिव हिस्सा। इस्तेमाल के लिए इसे AMV में खोलें।', 'جزء تفاعلي من هذه الإجابة. افتحه في AMV لاستخدامه.', 'Uma parte interativa desta resposta. Abra no AMV para usar.', 'Une partie interactive de cette réponse. Ouvrez-la dans AMV pour l’utiliser.', 'Ein interaktiver Teil dieser Antwort. Öffnen Sie ihn in AMV, um ihn zu nutzen.', 'この回答の操作できる部分です。AMV で開くと使えます。', 'Интерактивная часть ответа. Откройте её в AMV, чтобы воспользоваться.', 'Bagian interaktif dari jawaban ini. Buka di AMV untuk memakainya.', 'এই উত্তরের একটি ইন্টারঅ্যাকটিভ অংশ। ব্যবহার করতে AMV-তে খুলুন।', 'اس جواب کا ایک انٹرایکٹو حصہ۔ استعمال کے لیے اسے AMV میں کھولیں۔', 'Bu cevabın etkileşimli bir bölümü. Kullanmak için AMV’de açın.', 'Phần tương tác của câu trả lời này. Mở trong AMV để dùng.', 'Una parte interattiva di questa risposta. Aprila in AMV per usarla.', '이 답변의 대화형 부분입니다. AMV에서 열면 사용할 수 있습니다.', 'இந்தப் பதிலின் ஊடாடும் பகுதி. பயன்படுத்த AMV-இல் திறக்கவும்.'],
+
+ 'r.nothing.p': ['There is nothing to report at this address.', 'No hay nada que denunciar en esta dirección.', '此地址没有可举报的内容。', 'इस पते पर शिकायत करने लायक कुछ नहीं है।', 'لا يوجد ما يمكن الإبلاغ عنه في هذا العنوان.', 'Não há nada para denunciar neste endereço.', 'Il n’y a rien à signaler à cette adresse.', 'Unter dieser Adresse gibt es nichts zu melden.', 'このアドレスに報告できるものはありません。', 'По этому адресу жаловаться не на что.', 'Tidak ada yang bisa dilaporkan di alamat ini.', 'এই ঠিকানায় অভিযোগ করার মতো কিছু নেই।', 'اس پتے پر رپورٹ کرنے کو کچھ نہیں ہے۔', 'Bu adreste bildirilecek bir şey yok.', 'Không có gì để báo cáo ở địa chỉ này.', 'A questo indirizzo non c’è nulla da segnalare.', '이 주소에는 신고할 내용이 없습니다.', 'இந்த முகவரியில் புகாரளிக்க எதுவும் இல்லை.'],
+ 'r.down.p': ['It has already been taken down.', 'Ya se ha retirado.', '它已被撤下。', 'इसे पहले ही हटाया जा चुका है।', 'لقد أُزيلت بالفعل.', 'Ela já foi retirada.', 'Elle a déjà été retirée.', 'Sie wurde bereits entfernt.', 'すでに取り下げられています。', 'Она уже удалена.', 'Halaman ini sudah diturunkan.', 'এটি আগেই সরিয়ে নেওয়া হয়েছে।', 'اسے پہلے ہی ہٹا دیا گیا ہے۔', 'Zaten kaldırıldı.', 'Trang này đã được gỡ xuống.', 'È già stata rimossa.', '이미 내려간 페이지입니다.', 'அது ஏற்கனவே நீக்கப்பட்டுவிட்டது.'],
+ 'r.fail': ['The report could not be sent', 'No se ha podido enviar la denuncia', '无法提交举报', 'शिकायत नहीं भेजी जा सकी', 'تعذّر إرسال البلاغ', 'Não foi possível enviar a denúncia', 'Le signalement n’a pas pu être envoyé', 'Die Meldung konnte nicht gesendet werden', '報告を送信できませんでした', 'Не удалось отправить жалобу', 'Laporan tidak bisa dikirim', 'অভিযোগটি পাঠানো গেল না', 'رپورٹ نہیں بھیجی جا سکی', 'Bildirim gönderilemedi', 'Không gửi được báo cáo', 'Non è stato possibile inviare la segnalazione', '신고를 보내지 못했습니다', 'புகாரை அனுப்ப முடியவில்லை'],
+ 'r.fail.p': ['Please try again in a few minutes.', 'Inténtalo de nuevo en unos minutos.', '请过几分钟再试。', 'कुछ मिनट बाद फिर कोशिश करें।', 'حاول مرة أخرى بعد بضع دقائق.', 'Tente de novo em alguns minutos.', 'Réessayez dans quelques minutes.', 'Bitte versuchen Sie es in ein paar Minuten noch einmal.', '数分後にもう一度お試しください。', 'Попробуйте ещё раз через несколько минут.', 'Silakan coba lagi beberapa menit lagi.', 'কয়েক মিনিট পরে আবার চেষ্টা করুন।', 'براہ کرم چند منٹ بعد دوبارہ کوشش کریں۔', 'Lütfen birkaç dakika sonra tekrar deneyin.', 'Vui lòng thử lại sau vài phút.', 'Riprova tra qualche minuto.', '몇 분 후 다시 시도해 주세요.', 'சில நிமிடங்களில் மீண்டும் முயலவும்.'],
+ 'r.many': ['Too many reports from here', 'Demasiadas denuncias desde aquí', '来自此处的举报过多', 'यहाँ से बहुत ज़्यादा शिकायतें आईं', 'بلاغات كثيرة جدًا من هنا', 'Denúncias demais a partir daqui', 'Trop de signalements depuis cet endroit', 'Zu viele Meldungen von hier', 'ここからの報告が多すぎます', 'Слишком много жалоб с этого адреса', 'Terlalu banyak laporan dari sini', 'এখান থেকে অনেক বেশি অভিযোগ এসেছে', 'یہاں سے بہت زیادہ رپورٹس آئی ہیں', 'Buradan çok fazla bildirim geldi', 'Quá nhiều báo cáo từ đây', 'Troppe segnalazioni da qui', '이곳에서 보낸 신고가 너무 많습니다', 'இங்கிருந்து மிக அதிகமான புகார்கள்'],
+ 'r.many.p': ['Please wait a little before sending another.', 'Espera un poco antes de enviar otra.', '请稍等片刻再提交。', 'अगली शिकायत भेजने से पहले थोड़ा रुकें।', 'انتظر قليلًا قبل إرسال بلاغ آخر.', 'Espere um pouco antes de enviar outra.', 'Attendez un peu avant d’en envoyer un autre.', 'Bitte warten Sie etwas, bevor Sie die nächste senden.', '少し時間をおいてから送信してください。', 'Подождите немного, прежде чем отправлять ещё одну.', 'Tunggu sebentar sebelum mengirim lagi.', 'আরেকটি পাঠানোর আগে একটু অপেক্ষা করুন।', 'دوسری رپورٹ بھیجنے سے پہلے تھوڑا انتظار کریں۔', 'Bir tane daha göndermeden önce biraz bekleyin.', 'Vui lòng đợi một chút trước khi gửi thêm.', 'Aspetta un po’ prima di inviarne un’altra.', '잠시 기다렸다가 다시 보내 주세요.', 'அடுத்ததை அனுப்பும் முன் சிறிது காத்திருக்கவும்.'],
+ 'r.reason': ['Choose a reason', 'Elige un motivo', '请选择原因', 'एक कारण चुनें', 'اختر سببًا', 'Escolha um motivo', 'Choisissez un motif', 'Wählen Sie einen Grund', '理由を選んでください', 'Укажите причину', 'Pilih alasan', 'একটি কারণ বেছে নিন', 'ایک وجہ چنیں', 'Bir neden seçin', 'Hãy chọn lý do', 'Scegli un motivo', '이유를 고르세요', 'ஒரு காரணத்தைத் தேர்ந்தெடுக்கவும்'],
+ 'r.reason.p': ['Go back, choose what is wrong with the page, and send it again.', 'Vuelve atrás, elige qué tiene de malo la página y envíala de nuevo.', '请返回，选择该页面的问题，然后重新提交。', 'वापस जाएँ, पेज में क्या गलत है वह चुनें और फिर भेजें।', 'ارجع واختر المشكلة في الصفحة ثم أرسل البلاغ مرة أخرى.', 'Volte, escolha qual é o problema da página e envie de novo.', 'Revenez en arrière, choisissez ce qui ne va pas et renvoyez le signalement.', 'Gehen Sie zurück, wählen Sie aus, was nicht stimmt, und senden Sie die Meldung noch einmal.', '前の画面に戻り、問題を選んでからもう一度送信してください。', 'Вернитесь назад, выберите, что не так со страницей, и отправьте ещё раз.', 'Kembali, pilih apa masalahnya, lalu kirim lagi.', 'ফিরে গিয়ে পাতার সমস্যাটি বেছে নিন এবং আবার পাঠান।', 'واپس جائیں، صفحے کا مسئلہ چنیں اور دوبارہ بھیجیں۔', 'Geri dönün, sayfadaki sorunu seçin ve yeniden gönderin.', 'Hãy quay lại, chọn vấn đề của trang rồi gửi lại.', 'Torna indietro, scegli che cosa non va e invia di nuovo.', '뒤로 가서 문제를 고른 다음 다시 보내 주세요.', 'பின்சென்று, பக்கத்தில் என்ன பிரச்சினை என்பதைத் தேர்ந்தெடுத்து மீண்டும் அனுப்பவும்.'],
+ 'r.ok': ['Thank you. Your report was sent.', 'Gracias. Tu denuncia se ha enviado.', '谢谢。举报已提交。', 'धन्यवाद। आपकी शिकायत भेज दी गई।', 'شكرًا لك. أُرسل بلاغك.', 'Obrigado. Sua denúncia foi enviada.', 'Merci. Votre signalement a été envoyé.', 'Vielen Dank. Ihre Meldung wurde gesendet.', 'ありがとうございます。報告を送信しました。', 'Спасибо. Жалоба отправлена.', 'Terima kasih. Laporan Anda sudah dikirim.', 'ধন্যবাদ। আপনার অভিযোগ পাঠানো হয়েছে।', 'شکریہ۔ آپ کی رپورٹ بھیج دی گئی۔', 'Teşekkürler. Bildiriminiz gönderildi.', 'Cảm ơn bạn. Báo cáo đã được gửi.', 'Grazie. La tua segnalazione è stata inviata.', '감사합니다. 신고를 보냈습니다.', 'நன்றி. உங்கள் புகார் அனுப்பப்பட்டது.'],
+ 'r.ok.p': ['AMV will look at this page.', 'AMV revisará esta página.', 'AMV 将查看此页面。', 'AMV इस पेज को देखेगा।', 'ستراجع AMV هذه الصفحة.', 'O AMV vai analisar esta página.', 'AMV va examiner cette page.', 'AMV wird sich diese Seite ansehen.', 'AMV がこのページを確認します。', 'AMV проверит эту страницу.', 'AMV akan memeriksa halaman ini.', 'AMV এই পাতাটি দেখবে।', 'AMV اس صفحے کو دیکھے گا۔', 'AMV bu sayfaya bakacak.', 'AMV sẽ xem xét trang này.', 'AMV controllerà questa pagina.', 'AMV가 이 페이지를 확인하겠습니다.', 'AMV இந்தப் பக்கத்தைப் பார்க்கும்.'],
+ 'r.hidden.p': ['Several people have reported this page, so it is hidden while AMV looks at it.', 'Varias personas han denunciado esta página, así que está oculta mientras AMV la revisa.', '已有多人举报此页面，因此在 AMV 查看期间将其隐藏。', 'कई लोगों ने इस पेज की शिकायत की है, इसलिए AMV के देखने तक इसे छिपा दिया गया है।', 'أبلغ عدة أشخاص عن هذه الصفحة، لذلك أُخفيت ريثما تراجعها AMV.', 'Várias pessoas denunciaram esta página, por isso ela fica oculta enquanto o AMV a analisa.', 'Plusieurs personnes ont signalé cette page ; elle est donc masquée pendant qu’AMV l’examine.', 'Mehrere Personen haben diese Seite gemeldet. Sie bleibt ausgeblendet, während AMV sie prüft.', '複数の報告があったため、AMV が確認する間このページは非表示になります。', 'На страницу пожаловались несколько человек, поэтому она скрыта, пока AMV её проверяет.', 'Beberapa orang melaporkan halaman ini, jadi halaman ini disembunyikan selama AMV memeriksanya.', 'কয়েকজন এই পাতার বিষয়ে অভিযোগ করেছেন, তাই AMV দেখা পর্যন্ত এটি লুকানো আছে।', 'کئی لوگوں نے اس صفحے کی رپورٹ کی ہے، اس لیے AMV کے دیکھنے تک یہ چھپا رہے گا۔', 'Birkaç kişi bu sayfayı bildirdi; AMV inceleyene kadar gizli.', 'Nhiều người đã báo cáo trang này nên trang bị ẩn trong khi AMV xem xét.', 'Più persone hanno segnalato questa pagina: resta nascosta mentre AMV la controlla.', '여러 사람이 신고하여 AMV가 확인하는 동안 이 페이지를 숨겼습니다.', 'பலர் இந்தப் பக்கத்தைப் புகாரளித்துள்ளதால், AMV பார்க்கும் வரை இது மறைக்கப்பட்டுள்ளது.'],
+};
+const _vw = (lang, key, n) => { const row = VW[key], s = row[Math.max(0, VW_LANGS.indexOf(lang))]; return n === undefined ? s : s.replace('{n}', String(n)); };
+
+/* ONE LOOK FOR ALL OF THEM. Quiet like the app - two weights - in the reader's own light or dark, laid
+   out from the side their language starts on, and with a policy that allows what the page does and
+   nothing else. No typeface is fetched: somebody opening a link from a group chat on a phone reads
+   it at once. */
+const VISITOR_CSS = ':root{color-scheme:light dark;--bg:#faf9f6;--s1:#fff;--tx:#1b1a18;--mu:#5f5c55;--bdl:#d9d6ce;--go:#2550a0;--link:#2550a0;--ok:#1d6b41}' +
+  '@media(prefers-color-scheme:dark){:root{--bg:#121315;--s1:#18191c;--tx:#f2f1ee;--mu:#a3a1a8;--bdl:#34343a;--go:#335fb3;--link:#84a3e0;--ok:#5bb37f}}' +
+  '*{box-sizing:border-box}[hidden]{display:none!important}' +
+  'body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;-webkit-text-size-adjust:100%}' +
+  'h1{font-size:22px;line-height:1.3;font-weight:500;margin:0 0 10px;overflow-wrap:anywhere}a{color:var(--link)}' +
+  '.go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--go);color:#fff;font:inherit;font-size:15px;font-weight:500;text-decoration:none;cursor:pointer}' +
+  '.go[disabled]{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--link);outline-offset:2px}' +
+  '.mid{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;text-align:center;max-width:520px;margin:0 auto;padding:32px 24px}.mid p{color:var(--mu);margin:0 0 24px}';
+function _visitorPage(lang, o) {
+  return new Response('<!doctype html><html lang="' + lang + '"' + (EMAIL_RTL.has(lang) ? ' dir="rtl"' : '') + '><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + _shareEsc(o.title) + ' - AMV</title>' +
+    (o.listed ? '' : '<meta name="robots" content="noindex,nofollow">') + (o.head || '') +
+    '<style>' + VISITOR_CSS + (o.css || '') + '</style></head><body>' + o.body + '</body></html>',
+    { status: o.status || 200, headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': o.cache || 'no-store',
+      /* The same address in another language is another page. */
+      'Vary': 'Accept-Language',
+      ...(o.listed ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }),
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action " + (o.form ? "'self'" : "'none'") +
+        (o.nonce ? "; script-src 'nonce-" + o.nonce + "'; connect-src 'self'" : ''),
+    } });
+}
+/* AMV's own address and no other; nothing when none is set, rather than a wrong one. */
+function _visitorHome(env, path, label) {
+  try {
+    const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || ''));
+    if (u.protocol === 'https:' || u.hostname === 'localhost') return '<a class="go" href="' + _shareEsc(u.origin + '/' + (path || '')) + '">' + _shareEsc(label) + '</a>';
+  } catch (e) { /* no app address set: the page shows no link */ }
+  return '';
+}
+/* ONE PAGE FOR "THIS IS NOT HERE" (Build 24 audit A52, A53). It names nothing private - not the
+   title, not the owner - and stays a 404. `key` is the heading's row; its line is `line`, or the
+   row beside it. `go` points the one button somewhere more useful than home, on AMV's own address. */
+function _gonePage(env, request, key, line, go) {
+  const lang = _emailLang(request);
+  return _visitorPage(lang, { title: _vw(lang, key), status: (go && go.status) || 404,
+    body: '<main class="mid"><h1>' + _shareEsc(_vw(lang, key)) + '</h1><p>' + _shareEsc(_vw(lang, line || key + '.p')) + '</p>' + _visitorHome(env, go && go.path, _vw(lang, (go && go.label) || 'go')) + '</main>' });
+}
+
+/* THE PAGE A SHARED GAME IS PLAYED ON. One script, pinned to the response by a nonce, talking only to
+   this server: narrower than 'unsafe-inline', and of no use on another page.
+
+   WHERE THE SERVER IS, READ FROM THE PAGE'S OWN ADDRESS (Dec 23). It asked /v1/game/..., which is the
+   server's name for it on a host of its own. On the site's address the server is under /api, so on the
+   real AMV every Join was sent to a page that does not exist, and everybody who opened a game was told
+   they could not join. */
+const GAME_JS = String.raw`(function(){
+var D=JSON.parse(document.getElementById('d').textContent),W=D.w,K='amvg:'+D.id,tok='',timer=0;
+var AT=location.pathname.replace(/\/g\/[^\/]*\/?$/,'');
+try{tok=localStorage.getItem(K)||''}catch(e){}
+function $(i){return document.getElementById(i)}
+function say(t){$('msg').textContent=t||''}
+function many(k,n){return W[k].replace('{n}',n)}
+function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null){e.dir='auto';e.textContent=s}return e}
+function post(n,b){return fetch(AT+'/v1/game/'+n,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).catch(function(){return {}})}
+function vals(){var o={};document.querySelectorAll('.q').forEach(function(q){var s=q.querySelector('.opt[aria-pressed="true"]'),i=q.querySelector('.ans'),v=s?s.getAttribute('data-v'):(i?i.value.trim():'');if(v)o[q.getAttribute('data-q')]=v});return o}
+document.querySelectorAll('.opts').forEach(function(g){g.addEventListener('click',function(e){var b=e.target.closest('.opt');if(!b)return;g.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})});
+function results(g){clearInterval(timer);var box=$('resbox'),t=(g.results&&g.results.tally)||{};box.replaceChildren();
+Object.keys(t).forEach(function(k){var r=el('div','res');r.appendChild(el('h2','qt',t[k].text));
+(t[k].ranked||[]).forEach(function(x,i){var w=el('div','row');w.appendChild(el('span',i===0&&!t[k].tied?'win':'',x.value));w.appendChild(el('span','',String(x.votes)));r.appendChild(w)});
+if(!(t[k].ranked||[]).length)r.appendChild(el('p','mu',W.none));box.appendChild(r)});
+box.hidden=false;$('playbox').hidden=true;$('joinbox').hidden=true;say('');$('sub').textContent=many('answered',g.results?g.results.answered:0)}
+function sent(g){$('send').disabled=true;$('send').textContent=W.sent;say(W.wait+(g?' '+many('players',g.players):''))}
+function refresh(){return post('state',{id:D.id,token:tok}).then(function(d){var g=d&&d.game;if(!g)return;
+if(g.state==='revealed')return results(g);
+if(tok&&!g.you)tok='';
+$('joinbox').hidden=!!tok||g.state!=='open';$('playbox').hidden=!tok;
+if(g.you&&g.you.answered)return sent(g);
+if(g.state!=='open'){$('send').disabled=true;return say(W.closed)}
+if(tok&&!$('msg').textContent)say(many('players',g.players))})}
+var WHY={game_closed:'closed',game_full:'full',nick_taken:'taken'};
+$('joinbox').addEventListener('submit',function(e){e.preventDefault();var n=$('nick').value.trim();if(!n){say(W.pickname);return $('nick').focus()}
+$('joinbtn').disabled=true;post('join',{id:D.id,nick:n}).then(function(d){$('joinbtn').disabled=false;if(!d||!d.token)return say(W[WHY[d&&d.code]||'nojoin']);
+tok=d.token;try{localStorage.setItem(K,tok)}catch(e){}say('');refresh()})});
+$('send').addEventListener('click',function(){var v=vals();if(!Object.keys(v).length)return say(W.one);
+$('send').disabled=true;post('answer',{id:D.id,token:tok,values:v}).then(function(d){if(d&&d.ok)return sent();$('send').disabled=false;say(W[WHY[d&&d.code]||'nosend'])})});
+refresh();timer=setInterval(refresh,5000)})();`;
+const GAME_CSS = '.wrap{max-width:560px;margin:0 auto;padding:28px 18px 64px}.sub,.mu,.msg,.foot{color:var(--mu)}.sub{margin:0 0 22px}.mu{margin:0}' +
+  '.q,.res{background:var(--s1);border:1px solid var(--bdl);border-radius:14px;padding:14px;margin:0 0 12px}.qt{font-size:16px;line-height:1.45;font-weight:500;margin:0 0 10px;overflow-wrap:anywhere}' +
+  'input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--bdl);border-radius:10px;background:var(--bg);color:inherit;font:inherit}' +
+  '.opts{display:flex;flex-wrap:wrap;gap:8px}.opt{min-height:44px;padding:8px 16px;border:1px solid var(--bdl);border-radius:999px;background:var(--bg);color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}' +
+  '.opt[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:#fff}.wrap .go{width:100%;margin-top:10px}' +
+  '.msg{margin-top:14px;min-height:26px}.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--bdl);overflow-wrap:anywhere}.row:last-child{border-bottom:0}.win{color:var(--ok);font-weight:500}' +
+  '.foot{margin-top:28px;font-size:13px;text-align:center}';
+/* GET /g/<id>. Everything drawn into it is escaped: the title and the questions were written by the
+   game's owner, and every answer shown at the end by somebody with no account at all. */
+async function gamePage(request, env, id) {
+  if (!GAME_ID_RE.test(String(id || ''))) return _gonePage(env, request, 'link.bad', 'game.gone.p');
+  const g = await DB.get(env, 'game', id);
+  if (!g) return _gonePage(env, request, 'game.gone');
+
+  const lang = _emailLang(request), w = (k) => _shareEsc(_vw(lang, 'g.' + k)), nonce = _randId(16);
+  const qs = (g.prompts || []).map(p => {
+    const at = 'q-' + _shareEsc(p.id);
+    return '<div class="q" role="group" aria-labelledby="' + at + '" data-q="' + _shareEsc(p.id) + '"' + _rtlAttr(p.text) + '><div class="qt" id="' + at + '">' + _shareEsc(p.text) + '</div>' +
+      (Array.isArray(p.options) && p.options.length
+        ? '<div class="opts">' + p.options.map(o => '<button type="button" class="opt" aria-pressed="false" dir="auto" data-v="' + _shareEsc(o) + '">' + _shareEsc(o) + '</button>').join('') + '</div>'
+        : '<input class="ans" maxlength="' + GAME_ANSWER_MAX + '" dir="auto" aria-labelledby="' + at + '" placeholder="' + w('answer') + '">') + '</div>';
+  }).join('');
+  const words = {}; for (const k of ['sent', 'wait', 'players', 'answered', 'none', 'closed', 'pickname', 'full', 'taken', 'nojoin', 'one', 'nosend']) words[k] = _vw(lang, 'g.' + k);
+  return _visitorPage(lang, { title: g.title || 'AMV', css: GAME_CSS, nonce,
+    body: '<main class="wrap"><h1' + _rtlAttr(g.title) + '>' + _shareEsc(g.title || 'AMV') + '</h1><p class="sub" id="sub">' + w('lead') + '</p>' +
+      '<form id="joinbox"><input class="nick" id="nick" maxlength="' + GAME_NICK_MAX + '" dir="auto" autocomplete="off" aria-label="' + w('name') + '" placeholder="' + w('name') + '"><button class="go" id="joinbtn">' + w('join') + '</button></form>' +
+      '<div id="playbox" hidden>' + qs + '<button type="button" class="go" id="send">' + w('send') + '</button></div><div id="resbox" hidden></div>' +
+      '<div class="msg" id="msg" role="status"></div><div class="foot">' + w('foot') + '</div></main>' +
+      '<script type="application/json" id="d">' + JSON.stringify({ id, w: words }).replace(/</g, '\\u003c') + '</script><script nonce="' + nonce + '">' + GAME_JS + '</script>' });
+}
 /* ══════════════════════════════════════════════════════════════════════════
    THE CONNECTOR DIRECTORY, AND WHY IT IS NOT A LIST IN THIS FILE.
 
@@ -32964,37 +32904,13 @@ async function shareRevoke(request, env){
   else if(rec) audit(env, 'share_revoke_refused', { by: user.email, id, why: 'not_owner' });
   return json({ ok:true, at: Date.now(), settles: 60 });
 }
-/* ONE PAGE FOR "THIS IS NOT HERE" (Build 24 audit A52, A53). The game and
-   share pages had no viewport line, so a phone drew them at desktop width,
-   and a missing site answered two words. Now one small page: readable on a
-   phone, in either theme, with a way back to AMV on its own address. It
-   names nothing private - not the title, not the owner - and stays a 404. */
-function _gonePage(env, heading, line, status, go){
-  let home = '';
-  try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) { /* no app address set: the page shows no link rather than a wrong one */ }
-  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">' +
-    '<title>' + _shareEsc(heading) + ' - AMV.AI</title><style>:root{color-scheme:light dark}' +
-    'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}p{color:#55555e}}' +
-    'main{max-width:520px;padding:32px 24px;text-align:center}h1{font-size:22px;line-height:1.3;margin:0 0 10px}p{color:#9a9aa3;margin:0 0 24px}' +
-    'a{display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-weight:600}' +
-    'a:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}</style></head><body><main>' +
-    '<h1>' + _shareEsc(heading) + '</h1><p>' + _shareEsc(line) + '</p>' +
-    /* `go` points the one button somewhere more useful than home, on AMV's own
-       address only (a path, never a host): the expired reset page sends it
-       straight to "Forgot password" (Build 26 audit A198). */
-    (home ? '<a href="' + _shareEsc(home + (go && /^\?[a-z=0-9&]+$/.test(go.path || '') ? go.path : '')) + '">' + _shareEsc((go && go.label) || 'Go to AMV') + '</a>' : '') + '</main></body></html>',
-    { status: status || 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
-}
-
 /* A SHARED ANSWER READS AS IT DID IN CHAT (Build 24 audit A51): the public
    copy showed #, ** and list dashes as typed. The same safe subset chat
    draws - headings, lists, bold and italic, code, tables, quotes, and links
    to http(s) addresses only - built from escaped text, so nothing written
    in a conversation becomes markup of its own. A chart becomes its numbers
    as a table; any other interactive piece says to open it in AMV. */
-function _shareMd(src){
+function _shareMd(src, reader){
   const esc = _shareEsc;
   const inline = (t) => {
     const codes = [];
@@ -33016,8 +32932,8 @@ function _shareMd(src){
       if (lang === 'chart') {
         let rows = null; try { const c = JSON.parse(body.join('\n')); if (Array.isArray(c.data)) rows = c.data.filter(x => x && typeof x === 'object').slice(0, 200); out.push(c.title ? '<p><strong>' + esc(c.title) + '</strong></p>' : ''); } catch (e) { /* a chart that is not JSON: the line below says to open it in AMV */ }
         out.push(rows && rows.length ? '<table><tbody>' + rows.map(r => '<tr><td>' + esc(r.label != null ? r.label : r.x) + '</td><td>' + esc(r.value != null ? r.value : r.y) + '</td></tr>').join('') + '</tbody></table>'
-          : '<p class="pc">A chart - open this answer in AMV to see it.</p>');
-      } else if (/^(stats|compare|steps|cards|calc|choices|form|quiz|map|graph|flow|mindmap|timeline|gantt|sequence|piece)$/.test(lang)) out.push('<p class="pc">An interactive part of this answer - open it in AMV to use it.</p>');
+          : '<p class="pc">' + esc(_vw(reader, 's.chart')) + '</p>');
+      } else if (/^(stats|compare|steps|cards|calc|choices|form|quiz|map|graph|flow|mindmap|timeline|gantt|sequence|piece)$/.test(lang)) out.push('<p class="pc">' + esc(_vw(reader, 's.piece')) + '</p>');
       else out.push('<pre><code>' + esc(body.join('\n')) + '</code></pre>');
       continue;
     }
@@ -33041,15 +32957,22 @@ function _shareMd(src){
   return out.join('');
 }
 
-/* The public page. No auth, no JavaScript, everything escaped. */
+/* The public page. No auth, no JavaScript, everything escaped. Its words are in 36a. */
+const SHARE_CSS = '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}.brand{font-weight:500}' +
+  '.m{margin:0 0 14px;padding:13px 16px;border:1px solid var(--bdl);border-radius:12px;background:var(--s1)}.m.u{background:none;border-style:dashed}.who{font-size:13px;color:var(--mu);margin-bottom:6px}' +
+  '.t{white-space:pre-wrap;overflow-wrap:anywhere}.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
+  '.md h2,.md h3,.md h4{line-height:1.35;font-weight:500;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:16px}.md ul,.md ol{padding-inline-start:22px}.md li{margin:3px 0}.md strong{font-weight:600}' +
+  '.md code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}.md pre{direction:ltr;text-align:start;overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
+  '.md blockquote{border-inline-start:3px solid var(--bdl);padding-inline-start:12px;margin-inline:0}.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid var(--bdl);padding:6px 10px;text-align:start}.md th{font-weight:500}.md .pc{color:var(--mu)}' +
+  '.foot{margin-top:34px;padding-top:20px;border-top:1px solid var(--bdl);font-size:14px;color:var(--mu)}.rep{margin-top:14px}.rep summary{cursor:pointer;color:var(--link);min-height:44px;display:flex;align-items:center}' +
+  '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bdl);background:var(--s1);color:inherit;min-height:44px;width:100%}.rep .go{justify-self:start}';
 async function sharePage(request, env, id){
-  const notFound = (msg) => _gonePage(env, msg, 'This link may have been revoked by its owner, or it may be mistyped.');
-
-  if(!SHARE_ID_RE.test(String(id||''))) return notFound('That link is not valid');
+  const lang = _emailLang(request), w = (k) => _shareEsc(_vw(lang, 's.' + k));
+  if(!SHARE_ID_RE.test(String(id||''))) return _gonePage(env, request, 'link.bad', 'share.gone.p');
   const rec = await DB.get(env, 'share', id);
-  if(!rec) return notFound('This conversation is no longer shared');
+  if(!rec) return _gonePage(env, request, 'share.gone');
   /* Hidden after reports (55-listing-reports.js), until the operator decides. */
-  if(rec.hidden) return notFound('This conversation is being reviewed after reports');
+  if(rec.hidden) return _gonePage(env, request, 'share.review');
   /* Anything created before this choice existed was created under a promise of
      "not indexed". It keeps that promise: only an explicit true opts in. */
   const listed = rec.listed === true;
@@ -33067,96 +32990,43 @@ async function sharePage(request, env, id){
   // Only offered when an address is actually configured - a Report link that
   // goes nowhere is worse than none.
   const reportTo = String(env.SUPPORT_EMAIL || '').trim();
-  const title = _shareEsc(rec.title || 'Shared conversation');
+  const title = rec.title || _vw(lang, 's.title');
   // The preview description is the opening question, which is what makes a
   // shared link worth clicking.
   const first = (rec.msgs.find(m => m.r === 'u') || rec.msgs[0] || {}).c || '';
   const desc = _shareEsc(String(first).replace(/\s+/g, ' ').slice(0, 180));
   const turns = rec.msgs.map(m =>
     '<div class="m ' + (m.r === 'u' ? 'u' : 'a') + '">' +
-      '<div class="who">' + (m.r === 'u' ? 'Asked' : 'AMV') + '</div>' +
-      (m.r === 'u' ? '<div class="t"' + _rtlAttr(m.c) + '>' + _shareEsc(m.c) + '</div>' : '<div class="t md"' + _rtlAttr(m.c) + '>' + _shareMd(m.c) + '</div>') + '</div>').join('');
+      '<div class="who">' + (m.r === 'u' ? w('asked') : 'AMV') + '</div>' +
+      (m.r === 'u' ? '<div class="t"' + _rtlAttr(m.c) + '>' + _shareEsc(m.c) + '</div>' : '<div class="t md"' + _rtlAttr(m.c) + '>' + _shareMd(m.c, lang) + '</div>') + '</div>').join('');
 
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>' + title + ' - AMV.AI</title>' +
-    '<meta name="description" content="' + desc + '">' +
-    (listed ? '' : '<meta name="robots" content="noindex,nofollow">') +
-    // The tags that make a pasted link render as a card instead of a bare URL.
-    '<meta property="og:type" content="article">' +
-    '<meta property="og:site_name" content="AMV.AI">' +
-    '<meta property="og:title" content="' + title + '">' +
-    '<meta property="og:description" content="' + desc + '">' +
-    '<meta property="og:url" content="' + _shareEsc(_publicOrigin(request) + '/c/' + id) + '">' +
-    '<meta name="twitter:card" content="summary_large_image">' +
-    '<meta name="twitter:title" content="' + title + '">' +
-    '<meta name="twitter:description" content="' + desc + '">' +
-    '<style>' +
-    ':root{color-scheme:light dark}' +
-    'body{font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}body .foot{color:#5c5c66;border-top-color:#e2e2e7}body .foot a,body .rep summary{color:#2f5fd0}body .m{border-color:#d9d9df}body .m.a{border-color:#e6e6ea}}'   /* after the base rules in strength, so light mode wins (AMV21-137) */ +
-    '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}' +
-    '.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}' +
-    '.brand{font-weight:700;letter-spacing:-.02em}' +
-    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-size:14px;font-weight:500}.cta:hover,.rep button:hover{background:#2a55bb}.cta:focus-visible,.rep button:focus-visible,.foot a:focus-visible,.rep summary:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}' +
-    'h1{font-size:23px;line-height:1.3;margin:0 0 22px}' +
-    '.m{margin:0 0 14px;padding:13px 16px;border:1px solid #26262b;border-radius:12px;background:#141418}' +
-    '.m.u{background:none;border-style:dashed}' +
-    '.who{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a92;margin-bottom:6px}' +
-    '.t{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}' +
-    '.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
-    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-inline-start:22px}.md li{margin:3px 0}' +
-    '.md a{color:#5784da}.md code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}' +
-    '.md pre{direction:ltr;text-align:left;overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
-    '.md blockquote{border-inline-start:3px solid rgba(127,127,140,.4);padding-inline-start:12px;color:inherit;opacity:.85}' +
-    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:start}.md .pc{font-style:italic;opacity:.8}' +
-    '.foot{margin-top:34px;padding-top:20px;border-top:1px solid #26262b;font-size:13.5px;color:#8a8a92}' +
-    '.foot a{color:#5784da}' +
-    '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
-    '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3a40;background:transparent;color:inherit;min-height:44px}' +
-    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#2f5fd0;color:#fff;font:inherit;cursor:pointer}' +
-    '</style></head><body><div class="wrap">' +
-    '<div class="top"><span class="brand">AMV.AI</span>' +
-    '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
-    '<h1' + _rtlAttr(rec.title || first) + '>' + title + '</h1>' + turns +
-    /* Two things this footer has to do. Sell AMV - and be straight about what
-       the page is. The transcript was uploaded by whoever made the link; AMV
-       cannot verify that it is unedited, so the page must not present it as
-       AMV vouching for the content, and there must be a way to report it. That
-       reporting route is what makes a takedown possible at all. */
-    '<div class="foot">Shared by an AMV user. AMV.AI hosts this page but does not verify or endorse its contents. ' +
-    '<a href="' + _shareEsc(base) + '">Try AMV free</a>' +
-    (reportTo ? ' &middot; <a href="mailto:' + _shareEsc(reportTo) +
-      '?subject=' + encodeURIComponent('Report shared page ' + id) + '">Email AMV</a>' : '') +
-    /* A report needs neither an account nor a script: a plain form that posts
-       to /c/<id>/report (shareReport). */
-    '<details class="rep"><summary>Report this page</summary>' +
-      '<form method="post" action="/c/' + _shareEsc(id) + '/report">' +
-        '<label for="rr">What is wrong with it?</label>' +
-        '<select id="rr" name="reason" required><option value="">Choose one</option>' +
-          '<option value="illegal">Illegal content</option><option value="sexual">Sexual content</option>' +
-          '<option value="harassment">Harassment or hate</option><option value="private">Someone\u2019s private information</option>' +
-          '<option value="scam">A scam or fraud</option><option value="other">Something else</option></select>' +
-        '<label for="rn">Anything else AMV should know (optional)</label>' +
-        '<textarea id="rn" name="note" maxlength="1000" rows="3"></textarea>' +
-        '<button type="submit">Send report</button>' +
-      '</form></details>' +
-    '</div>' +
-    '</div></body></html>';
-
-  return new Response(html, { status: 200, headers: {
-    'Content-Type': 'text/html; charset=utf-8',
+  return _visitorPage(lang, { title, listed, form: true, css: SHARE_CSS,
     /* Short, and revalidated. A shared page is revoked from the privacy screen
        the moment someone changes their mind, and a five-minute public cache
        meant the link kept working after the app had told them it was dead.
        Sixty seconds still absorbs the burst a link gets when it is posted. */
-    'Cache-Control': 'public, max-age=60, must-revalidate',
-    ...(listed ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }),
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
-    // No scripts at all: this page renders text AMV produced, to strangers.
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  }});
+    cache: 'public, max-age=60, must-revalidate',
+    // The tags that make a pasted link render as a card instead of a bare URL.
+    head: '<meta name="description" content="' + desc + '"><meta property="og:type" content="article"><meta property="og:site_name" content="AMV.AI">' +
+      '<meta property="og:title" content="' + _shareEsc(title) + '"><meta property="og:description" content="' + desc + '">' +
+      '<meta property="og:url" content="' + _shareEsc(_publicOrigin(request) + '/c/' + id) + '"><meta name="twitter:card" content="summary_large_image">' +
+      '<meta name="twitter:title" content="' + _shareEsc(title) + '"><meta name="twitter:description" content="' + desc + '">',
+    body: '<main class="wrap"><div class="top"><span class="brand">AMV</span><a class="go" href="' + _shareEsc(base) + '">' + w('try') + '</a></div>' +
+      '<h1' + _rtlAttr(rec.title || first) + '>' + _shareEsc(title) + '</h1>' + turns +
+      /* Two things this footer has to do. Sell AMV - and be straight about what
+         the page is. The transcript was uploaded by whoever made the link; AMV
+         cannot verify that it is unedited, so the page must not present it as
+         AMV vouching for the content, and there must be a way to report it. That
+         reporting route is what makes a takedown possible at all. */
+      '<div class="foot">' + w('foot') + (reportTo ? ' <a href="mailto:' + _shareEsc(reportTo) + '?subject=' + encodeURIComponent('Report shared page ' + id) + '">' + w('email') + '</a>' : '') +
+      /* A report needs neither an account nor a script: a plain form that posts to
+         <id>/report (shareReport) - beside this page, wherever it is served. It
+         named /c/..., which on AMV's own address is not the server, and the page's
+         policy forbade sending any form at all: no report ever arrived (Dec 23). */
+      '<details class="rep"><summary>' + w('report') + '</summary><form method="post" action="' + _shareEsc(id) + '/report">' +
+        '<label for="rr">' + w('wrong') + '</label><select id="rr" name="reason" required><option value="">' + w('choose') + '</option>' +
+        [...SHARE_REPORT_REASONS].map(r => '<option value="' + r + '">' + w(r) + '</option>').join('') + '</select>' +
+        '<label for="rn">' + w('more') + '</label><textarea id="rn" name="note" maxlength="1000" rows="3" dir="auto"></textarea><button class="go">' + w('send') + '</button></form></details></div></main>' });
 }
 
 /* =====================================================================
@@ -43196,19 +43066,13 @@ async function marketThreads(request, env) {
    what the browser shows next. */
 const SHARE_REPORT_REASONS = new Set(['illegal', 'sexual', 'harassment', 'private', 'scam', 'other']);
 const SHARE_REPORT_HIDE = 3;
-function _shareReportPage(status, heading, line) {
-  return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<meta name="robots" content="noindex,nofollow"><title>' + _shareEsc(heading) + ' - AMV.AI</title>'
-    + '<div style="font:15px/1.6 system-ui;padding:60px 24px;max-width:600px;margin:auto;text-align:center">'
-    + '<h1 style="font-size:20px">' + _shareEsc(heading) + '</h1><p style="color:#666">' + _shareEsc(line) + '</p></div>',
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } });
-}
 async function shareReport(request, env, id) {
-  if (!SHARE_ID_RE.test(String(id || ''))) return _shareReportPage(404, 'That link is not valid', 'There is nothing at this address to report.');
+  const said = (status, key, line) => _gonePage(env, request, key, line, { status });
+  if (!SHARE_ID_RE.test(String(id || ''))) return said(404, 'link.bad', 'r.nothing.p');
   const ip = request.headers.get('CF-Connecting-IP') || 'anon';
   const lim = await limitAction(env, 'sharereport:' + ip, 5, 30);
-  if (!lim.ok && lim.unavailable) return _shareReportPage(503, 'The report could not be sent', 'AMV could not take reports just now. Please try again in a few minutes.');
-  if (!lim.ok) return _shareReportPage(429, 'Too many reports from here', 'Please wait a little before sending another.');
+  if (!lim.ok && lim.unavailable) return said(503, 'r.fail');
+  if (!lim.ok) return said(429, 'r.many');
   let form = {};
   const type = String(request.headers.get('Content-Type') || '');
   try {
@@ -43217,9 +43081,9 @@ async function shareReport(request, env, id) {
   } catch (e) { form = {}; }
   const reason = String(form.reason || '');
   const note = String(form.note || '').slice(0, 1000);
-  if (!SHARE_REPORT_REASONS.has(reason)) return _shareReportPage(400, 'Choose a reason', 'Go back and choose what is wrong with the page, then send it again.');
+  if (!SHARE_REPORT_REASONS.has(reason)) return said(400, 'r.reason');
   const share = await DB.get(env, 'share', id);
-  if (!share) return _shareReportPage(404, 'This conversation is no longer shared', 'It has already been taken down.');
+  if (!share) return said(404, 'share.gone', 'r.down.p');
   const by = await _errHash('sharerep:' + ip);
   let rec;
   try {
@@ -43237,7 +43101,7 @@ async function shareReport(request, env, id) {
       return r;
     }, { shareId: id, reports: [], status: 'open' });
   } catch (e) {
-    if (_isBusy(e)) return _shareReportPage(503, 'The report could not be sent', 'Others are reporting this page at the same moment. Please try again in a few seconds.');
+    if (_isBusy(e)) return said(503, 'r.fail');
     throw e;
   }
   audit(env, 'share_reported', { shareId: id, reason, count: rec.count });
@@ -43251,8 +43115,7 @@ async function shareReport(request, env, id) {
   }
   try { await notify(env, `Shared page reported (${rec.count}x): /c/${id} "${rec.title}" - reason: ${reason}.` + (hidden ? ' Hidden automatically pending review.' : '')); }
   catch (e) { /* the report is stored and audited; the alert is a courtesy on top */ }
-  return _shareReportPage(200, 'Thank you - your report was sent',
-    hidden ? 'Enough people have reported this page that it is now hidden while AMV reviews it.' : 'AMV will review this page.');
+  return said(200, 'r.ok', hidden ? 'r.hidden.p' : 'r.ok.p');
 }
 
 /* POST /v1/admin/share-review {id, action: 'restore' | 'remove'} - the
@@ -46250,53 +46113,9 @@ async function verifyPaypalWebhook(env, headers, body) {
 }
 
 
-/* Password reset - emails a secure, time-limited link.
-   Needs an email service (e.g. Resend, SendGrid, or AWS SES). Set the
-   RESET_EMAIL_FROM secret and EMAIL_API_KEY; wire sendResetEmail() to your
-   provider. Until then it stores a token so the flow is ready. */
-async function authReset(request, env) {
-  const body = await request.json().catch(() => ({}));
-  const email = String(body.email || '').toLowerCase().trim();
-  if (!email || !email.includes('@')) return json({ error: 'invalid email' }, 400);
-
-  /* Bounded, and it was not. This route needs no credential of any kind and it
-     causes an email to whatever address is typed into it - which is a mail
-     bomber with AMV's return address on it, aimed at somebody who never signed
-     up here, spending AMV's sending reputation and per-message cost on every
-     shot. It also mints a KV record per call.
-
-     Two limits, because they stop different things. Per ADDRESS stops one
-     person being buried; per IP stops one caller working through a list. The
-     per-address one is deliberately the tighter of the two: a real human who
-     has lost their password asks once, maybe twice, and the second request is
-     usually because the first email was slow.
-
-     Both are counted BEFORE the token is minted and before anything is sent,
-     and a refusal is the same shape as everywhere else - which also means it
-     cannot be used to tell a real address from an unknown one, since the limit
-     applies either way. */
-  const perAddress = await guardAction(env, `reset:${email}`, 2, 6, 'password reset emails');
-  if (perAddress) return perAddress;
-  const ip = request.headers.get('CF-Connecting-IP') || '';
-  if (ip) {
-    const perIp = await guardAction(env, `resetip:${ip}`, 5, 30, 'password reset requests');
-    if (perIp) return perIp;
-  }
-
-  // generate a one-time, 1-hour token
-  const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
-  await env.AMV_KV.put(`reset:${token}`, JSON.stringify({ email, at: Date.now() }), { expirationTtl: 3600 });
-  /* The reset page is served by this server: its public address, mount included. */
-  const link = `${_publicOrigin(request)}/reset?token=${token}`;
-  // send the email if a provider is configured; otherwise the flow is ready but no email goes out
-  let sent = false;
-  try { sent = await sendResetEmail(env, email, link); } catch (e) { /* provider not set up */ }
-  // Always return ok:true to avoid leaking which emails exist (security best practice)
-  return json({ ok: true, sent });
-}
-
-/* Complete a password reset: consume the one-time token and set a new password.
-   The token is single-use and expires in 1 hour. The new password is hashed with
+/* Complete a password reset: consume the one-time token the emailed code was
+   exchanged for (authResetVerify) and set a new password. It is single-use and
+   lasts as long as the code did. The new password is hashed with
    PBKDF2-SHA256 and a fresh salt, so it's stored securely and no one can read it. */
 async function authResetConfirm(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -46318,7 +46137,7 @@ async function authResetConfirm(request, env) {
      known until the token is read below. */
   { const bad = _passwordTooLong(password); if(bad) return json(bad, 400); }
   const stored = await env.AMV_KV.get(`reset:${token}`);
-  if (!stored) return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  if (!stored) return json({ error: 'That code has expired. Request a new one.' }, 400);
   /* Stored as {email, at}. The timestamp exists because erasure cannot reach
      this record - it is keyed by the token, and nothing maps an address back to
      the tokens issued for it. So a link outlives the account it was issued for,
@@ -46328,13 +46147,13 @@ async function authResetConfirm(request, env) {
   let email = '', issuedAt = 0;
   try { const p = JSON.parse(stored); email = String(p.email || ''); issuedAt = +p.at || 0; }
   catch { email = String(stored || ''); }
-  if (!email) return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  if (!email) return json({ error: 'That code has expired. Request a new one.' }, 400);
   /* A record with no issue time is the old format (a bare address). It is
      refused as expired rather than honoured without the one-use check below,
      which needs to know when the link was issued (Build 21 audit AMV21-01). */
   if (!issuedAt) {
     try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* the link expires on its own within the hour */ }
-    return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+    return json({ error: 'That code has expired. Request a new one.' }, 400);
   }
   const acct = await DB.get(env, 'acct', email);
   if (!acct) return json({ error: 'account not found' }, 404);
@@ -46352,7 +46171,7 @@ async function authResetConfirm(request, env) {
   if (issuedAt && acct.createdAt && acct.createdAt > issuedAt) {
     await env.AMV_KV.delete(`reset:${token}`);
     audit(env, 'reset_token_predates_account', { email });
-    return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+    return json({ error: 'That code has expired. Request a new one.' }, 400);
   }
   /* Hash the new password with a fresh salt. This is deliberately slow, which
      is the point of it - and it is why the write that follows takes the record
@@ -46387,7 +46206,7 @@ async function authResetConfirm(request, env) {
   if (spent) {
     try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* already spent: the lock above is what refuses it */ }
     audit(env, 'reset_token_reused', { email });
-    return json({ error: 'This reset link has already been used. If you just changed your password, sign in with the new one; otherwise request a new link.', code: 'reset_used' }, 409);
+    return json({ error: 'That code has already been used. If you just changed your password, sign in with the new one.', code: 'reset_used' }, 409);
   }
   /* Tidying the link away comes AFTER signing other sessions out, and cannot
      stop it (Build 21 audit AMV21-02): a storage error here used to leave the
@@ -46411,19 +46230,6 @@ async function authResetConfirm(request, env) {
     note: _revoked ? undefined : 'Your password was changed, but AMV could not sign out sessions that were already open. Use "sign out everywhere" once things settle.' });
   if (cookies && device) resp.headers.append('Set-Cookie', _deviceCookie(device, DEVICE_TRUST_MS / 1000));
   return resp;
-}
-
-// Wire this to your email provider (Resend shown as an example).
-async function sendResetEmail(env, to, link) {
-  return _sendEmail_security(env, to, 'Reset your AMV password',
-    _emailShell('Reset your password',
-      `<p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#555">We received a request to reset your AMV password. Tap the button below to choose a new one. This link expires in <b>1 hour</b>.</p>`,
-      { label: 'Reset my password', url: link },
-      `<p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#999">Or paste this link into your browser:</p>`+
-      `<p style="margin:0 0 22px;font-size:12px;line-height:1.6;color:#7c6cff;word-break:break-all">${link}</p>`+
-      `<hr style="border:none;border-top:1px solid #eee;margin:0 0 18px"><p style="margin:0;font-size:12px;line-height:1.6;color:#999">If you didn't request this, you can safely ignore this email - your password won't change.</p>`,
-      'This is an automated security email.'),
-    `Reset your AMV password\n\nWe received a request to reset your password. Open this link to set a new one (it expires in 1 hour):\n${link}\n\nIf you didn't request this, you can safely ignore this email - your password won't change.\n\n- The AMV team`);
 }
 
 /* Notify a teammate that work was assigned to them. */

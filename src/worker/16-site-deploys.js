@@ -227,7 +227,7 @@ async function serveSite(request, env, slug){
   /* A missing or deleted site: AMV's own small page, still a 404, naming
      nothing (Build 24 audit A53). A site that exists is served exactly as
      its author made it, never themed. */
-  const none = () => _gonePage(env, 'There is no site here', 'It may have been taken down by whoever published it, or the address may be mistyped.');
+  const none = () => _gonePage(env, request, 'site.gone');
   if(!SLUG_RE.test(slug||'')) return none();
   const rec = await DB.get(env, 'site', slug);
   if(!rec || !rec.html) return none();

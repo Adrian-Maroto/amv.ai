@@ -4,7 +4,8 @@
      1. No email provider was configured, so nothing ever sent.
      2. The app still said "Reset link sent! Check your inbox." - a lie.
      3. The email linked to <worker>/reset?token=... and that route DID NOT
-        EXIST, so even a delivered email led to a 404.
+        EXIST, so even a delivered email led to a 404. (The link went on Dec 23:
+        the email carries a code, and an old link says where to get one.)
 
    Nobody could ever recover an account. These tests make sure that can't
    silently happen again. */
@@ -20,7 +21,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'reset.harness.mjs');
 writeFileSync(harness, src +
-  '\nexport { authSignup, authLogin, authReset, authResetConfirm, authAdminReset, authResetStatus, resetPage, authResetCode, authResetVerify, authRefresh, _issuedBeforeReset };\n');
+  '\nexport { authSignup, authLogin, authResetConfirm, authAdminReset, authResetCode, authResetVerify, authRefresh, _issuedBeforeReset };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const store = new Map();
@@ -65,13 +66,10 @@ ok((await r.json()).token, 'can log in with the original password');
 /* ── The honest failure: no email provider ─────────────────────────────── */
 section('No email provider: we must NOT claim an email was sent');
 
-r = await W.authReset(post('/auth/reset', { email: 'amarotovaleria@gmail.com' }), env);
+r = await W.authResetCode(post('/auth/reset/code', { email: 'amarotovaleria@gmail.com' }), env);
 d = await r.json();
 ok(d.ok === true, 'the request succeeds (never leaks which emails exist)');
-ok(d.sent === false, 'but it reports sent:false - nothing actually went out', d.sent);
-
-const status = await (await W.authResetStatus(post('/auth/reset/status', {}), env)).json();
-ok(status.emailConfigured === false, 'the app can ask whether reset even works');
+ok(d.sent === false && d.emailConfigured === false, 'but it reports sent:false, and why - nothing actually went out', d);
 
 /* ── With a provider configured, an email really sends ─────────────────── */
 section('With EMAIL_API_KEY + RESET_EMAIL_FROM: a real email goes out');
@@ -83,44 +81,23 @@ globalThis.fetch = async (url, opts) => {
 };
 
 env = mkEnv({ EMAIL_API_KEY: 'resend-key', RESET_EMAIL_FROM: 'AMV <noreply@amv.ai>' });
-r = await W.authReset(post('/auth/reset', { email: 'amarotovaleria@gmail.com' }), env);
+r = await W.authResetCode(post('/auth/reset/code', { email: 'amarotovaleria@gmail.com' }), env);
 d = await r.json();
 ok(d.sent === true, 'sent:true - an email genuinely went out', d.sent);
 ok(emails.length === 1, 'the email provider was actually called', emails.length);
 ok(emails[0].body.to?.[0] === 'amarotovaleria@gmail.com', 'addressed to the right person', emails[0].body.to);
+const mailed = (emails[0].body.text || '').match(/\b\d{6}\b/)?.[0] || '';
+ok(!!mailed && !/https?:\/\/\S*reset/.test(JSON.stringify(emails[0].body)), 'the email carries a code, and no link that opens the account', mailed);
 
-const link = (emails[0].body.text || '').match(/https?:\/\/\S+/)?.[0] || '';
-ok(/\/reset\?token=/.test(link), 'the email contains a /reset?token=... link', link);
-
-const st2 = await (await W.authResetStatus(post('/auth/reset/status', {}), env)).json();
-ok(st2.emailConfigured === true, 'status reports reset is available');
-
-/* ── The link must actually LOAD (it used to 404) ──────────────────────── */
-section('The reset link actually works (it used to 404)');
-
-const token = new URL(link).searchParams.get('token');
-ok(!!token, 'a token is present in the link');
-
-const pageResp = await W.resetPage(new Request(link), env);
-const pageHtml = await pageResp.text();
-ok(pageResp.status === 200, 'GET /reset returns 200 - not a 404', pageResp.status);
-ok(/Set a new password/i.test(pageHtml), 'it serves a real "set a new password" page');
-ok(pageHtml.includes(token), 'the page carries the token through');
-ok(/\/auth\/reset\/confirm/.test(pageHtml), 'and posts to the confirm endpoint');
+/* ── The code opens the step where a password is chosen ─────────────────── */
+section('The code opens the step where a password is chosen');
+d = await (await W.authResetVerify(post('/auth/reset/verify', { email: 'amarotovaleria@gmail.com', code: mailed }), env)).json();
+const token = d.token;
+ok(!!token, 'typed in, it is exchanged for a one-use token', d.error);
 /* The minimum it states is the server's for THIS account: it said 8 to every
    account while the server refused anything under 15 for a password-only one
    (audit Oct 26 #36). */
-ok(/placeholder="At least 15 characters"/.test(pageHtml) && /var MIN\s*=\s*15;/.test(pageHtml),
-   'a password-only account is told 15 (owner decision #43) - what the server will check', (pageHtml.match(/placeholder="[^"]*"/) || [''])[0]);
-{
-  const key = [...store.keys()].find(k => /acct.*amarotovaleria/.test(k));
-  const acct = JSON.parse(store.get(key)); acct.totp = { on: true }; store.set(key, JSON.stringify(acct));
-  const withApp = await (await W.resetPage(new Request(link), env)).text();
-  ok(/placeholder="At least 8 characters"/.test(withApp) && /var MIN\s*=\s*8;/.test(withApp), 'one with an authenticator app is told 8', (withApp.match(/placeholder="[^"]*"/) || [''])[0]);
-  delete acct.totp; store.set(key, JSON.stringify(acct));
-  const noToken = await (await W.resetPage(new Request('https://api.amv.dev/reset'), env)).text();
-  ok(/var MIN\s*=\s*15;/.test(noToken), 'and with no account to look at, the password-only 15 is stated', true);
-}
+ok(d.min === 15, 'a password-only account is told 15 (owner decision #43) - what the server will check', d.min);
 
 /* ── Completing the reset ──────────────────────────────────────────────── */
 section('Setting a new password, and it actually works');
@@ -128,7 +105,7 @@ section('Setting a new password, and it actually works');
 r = await W.authResetConfirm(post('/auth/reset/confirm', { token, password: 'brandNewPass456' }), env);
 d = await r.json();
 ok(d.ok, 'the password is updated');
-/* The link came to the inbox, so this device has proved the address and
+/* The code came to the inbox, so this device has proved the address and
    signs straight in. Since Oct 31 (owner decision) another device does too:
    the emailed code is only for an account under a run of wrong passwords. */
 const resetDevice = d.deviceToken;
@@ -153,19 +130,16 @@ ok(!!(await r.json()).error, 'a forged token is rejected');
 r = await W.authResetConfirm(post('/auth/reset/confirm', { token, password: 'short' }), env);
 ok(!!(await r.json()).error, 'a weak password is rejected');
 
-section('Build 26 A198: a used or expired link says so first, with one way on');
+section('A link from an old email says where to get a code');
 {
-  const withHome = Object.assign({}, env, { APP_URL: 'https://amv.test' });
-  const gone = await W.resetPage(new Request('https://api.amv.dev/reset?token=' + token), withHome);
-  const html = await gone.text();
-  ok(gone.status === 410 && /This reset link has expired/.test(html), 'the used link opens on "This reset link has expired" (410), not on the form', gone.status);
-  ok(!/Set a new password/i.test(html) && !/auth\/reset\/confirm/.test(html), 'no password form is offered for a link that cannot work', '');
-  const links = html.match(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)</g) || [];
-  ok(links.length === 1 && /href="https:\/\/amv\.test\/\?forgot=1"/.test(links[0]) && />Send me a new link</.test(links[0]), 'one button, and it goes straight to asking for a new email', links);
+  const gone = await W.default.fetch(new Request('https://api.amv.dev/reset?token=' + token), Object.assign({}, env, { APP_URL: 'https://amv.test' }), { waitUntil() {}, passThroughOnException() {} });
+  const html = await gone.text(), links = html.match(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)</g) || [];
+  ok(gone.status === 410 && /This reset link no longer works/.test(html) && !/<form|<script|<input/.test(html), 'it says so (410), and offers nothing to type into', gone.status);
+  ok(links.length === 1 && /href="https:\/\/amv\.test\/\?forgot=1"/.test(links[0]) && />Get a code</.test(links[0]), 'one button, straight to asking for a code', links);
   ok(!/amarotovaleria/.test(html), 'and it names no account', '');
 }
 
-section('Build 21 audit AMV21-01: one link, one password change - even when two submissions overlap');
+section('Build 21 audit AMV21-01: one code, one password change - even when two submissions overlap');
 {
   store.set('reset:race-token-1', JSON.stringify({ email: 'amarotovaleria@gmail.com', at: Date.now() }));
   const [a, b] = await Promise.all([
@@ -174,20 +148,20 @@ section('Build 21 audit AMV21-01: one link, one password change - even when two 
   ]);
   const da = await a.json(), db = await b.json();
   const oks = [da, db].filter(x => x.ok).length, used = [da, db].filter(x => x.code === 'reset_used').length;
-  ok(oks === 1 && used === 1, 'exactly one submission changes the password; the other is told the link was already used', { da, db });
+  ok(oks === 1 && used === 1, 'exactly one submission changes the password; the other is told the code was already used', { da, db });
   const winner = da.ok ? 'raceWinnerPass-111' : 'raceOtherPass-222', loser = da.ok ? 'raceOtherPass-222' : 'raceWinnerPass-111';
   const lw = await (await W.authLogin(post('/auth/login', { email: 'amarotovaleria@gmail.com', password: winner, deviceToken: (da.ok ? da : db).deviceToken }), env)).json();
   const ll = await (await W.authLogin(post('/auth/login', { email: 'amarotovaleria@gmail.com', password: loser }), env)).json();
   ok(lw.token && !ll.token, 'the password that took is the one that was confirmed - not whichever came last', { winner: !!lw.token, loser: !!ll.token });
   const again = await (await W.authResetConfirm(post('/auth/reset/confirm', { token: 'race-token-1', password: 'thirdTryPass-333' }), env)).json();
-  ok(!again.ok, 'and the spent link stays spent on a later retry', again);
+  ok(!again.ok, 'and the spent code stays spent on a later retry', again);
 }
 
-section('Build 21 audit AMV21-01: a link in the old format is refused, not honoured unchecked');
+section('Build 21 audit AMV21-01: a record in the old format is refused, not honoured unchecked');
 {
   store.set('reset:old-format-token', 'amarotovaleria@gmail.com');
   const d0 = await (await W.authResetConfirm(post('/auth/reset/confirm', { token: 'old-format-token', password: 'oldFormatPass-444' }), env)).json();
-  ok(!d0.ok && /invalid or has expired/.test(d0.error || ''), 'an old-format record is treated as expired', d0);
+  ok(!d0.ok && /has expired/.test(d0.error || ''), 'an old-format record is treated as expired', d0);
 }
 
 section('Build 21 audit AMV21-02: a failure tidying up after the change still signs other sessions out');
@@ -332,8 +306,6 @@ ok(d.sent === true, 'and the email actually sends', d);
 ok(/resend\.dev/.test(sentFrom[0].from || ''), 'it falls back to Resend"s no-setup sender', sentFrom[0].from);
 ok(d.usingDefaultSender !== false, 'and reports it is using the default sender');
 
-const st = await (await W.authResetStatus(post('/auth/reset/status', {}), onlyKey)).json();
-ok(st.usingDefaultSender === true, 'status flags the default sender (only reaches YOUR address)');
 
 section('Reset requests are rate limited (no inbox bombing)');
 

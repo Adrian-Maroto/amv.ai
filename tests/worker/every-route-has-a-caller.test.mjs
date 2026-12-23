@@ -43,7 +43,6 @@ const EXEMPT = {
   '/v1/email/unsubscribe': 'the unsubscribe link in an email, and the inbox\u2019s own one-click button, call this, not the app',
   '/v1/paypal/webhook':  'PayPal calls this, not a browser',
   '/auth/admin-reset':   'operator recovery, admin token, run by hand',
-  '/auth/reset':         'a tab opened before Dec 22 still asks for the emailed link; Settings uses the 6-digit code since then, and the link goes in a later update (OWNER-QUEUE 27)',
   '/v1/admin/support':   'operator inbox, admin token',
   '/admin/abuse/list':   'operator abuse review, admin token',
   '/admin/abuse/clear':  'operator abuse review, admin token',
@@ -55,7 +54,6 @@ const EXEMPT = {
   '/admin/market/disable': 'operator: takes a listing down and/or suspends its seller, a reason required, admin token (Nov 1 audit OPS-008)',
   '/admin/support/account': 'operator: an account\u2019s details without its content, a reason required, recorded where the person sees it, admin token (Nov 1 audit OPS-001)',
   '/admin/auto/release': 'operator: lets a quarantined account\u2019s background work run again, admin token (Nov 1 audit TASK-005)',
-  '/auth/reset/status':  'diagnostic for the reset flow; the flow itself works without it',
   '/team/members':       'superseded by /team/get, which already returns the roster',
   '/team/data':          'superseded by /team/share and /team/shared',
   /* Called by the game page the WORKER serves at /g/<id>, not by this bundle -

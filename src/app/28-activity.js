@@ -228,8 +228,7 @@ try{ window._renderActivityBlock = _renderActivityBlock; window._actSignOutEvery
    kept on this device (`amv_signout_pending`, for that address) and shown as
    a notice with a working Sign out everywhere until that succeeds - it
    survives navigation and reloads, because a toast is gone before somebody
-   securing their account has read it. The hosted reset page hands it over
-   with #signout-pending. */
+   securing their account has read it. */
 const _SOP_KEY = 'amv_signout_pending';
 function _signoutPendingSet(email){
   try{ localStorage.setItem(_SOP_KEY, JSON.stringify({ email: String(email||'').toLowerCase(), at: Date.now() })); }catch(e){}
@@ -244,9 +243,6 @@ function _signoutPendingFor(){
   if(!rec) return null;
   const me = (typeof S!=='undefined' && S && S.user && String(S.user.email||'').toLowerCase()) || '';
   if(!me) return null;
-  /* Handed over from the hosted page, the address is not known: it belongs
-     to whoever signs in next on this device. */
-  if(!rec.email){ rec.email = me; try{ localStorage.setItem(_SOP_KEY, JSON.stringify(rec)); }catch(e){} }
   return rec.email === me ? rec : null;
 }
 function _signoutPendingShow(){
@@ -267,6 +263,5 @@ function _signoutPendingShow(){
     _actSignOutEverywhere('amv-sop-say');
   });
 }
-try{ if(/^#signout-pending$/.test(location.hash||'')){ _signoutPendingSet(''); history.replaceState(null, '', location.pathname + location.search); } }catch(e){}
 try{ setTimeout(_signoutPendingShow, 0); }catch(e){}
 try{ window._signoutPendingSet = _signoutPendingSet; window._signoutPendingShow = _signoutPendingShow; }catch(e){}

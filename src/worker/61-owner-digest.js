@@ -628,53 +628,9 @@ async function verifyPaypalWebhook(env, headers, body) {
 }
 
 
-/* Password reset - emails a secure, time-limited link.
-   Needs an email service (e.g. Resend, SendGrid, or AWS SES). Set the
-   RESET_EMAIL_FROM secret and EMAIL_API_KEY; wire sendResetEmail() to your
-   provider. Until then it stores a token so the flow is ready. */
-async function authReset(request, env) {
-  const body = await request.json().catch(() => ({}));
-  const email = String(body.email || '').toLowerCase().trim();
-  if (!email || !email.includes('@')) return json({ error: 'invalid email' }, 400);
-
-  /* Bounded, and it was not. This route needs no credential of any kind and it
-     causes an email to whatever address is typed into it - which is a mail
-     bomber with AMV's return address on it, aimed at somebody who never signed
-     up here, spending AMV's sending reputation and per-message cost on every
-     shot. It also mints a KV record per call.
-
-     Two limits, because they stop different things. Per ADDRESS stops one
-     person being buried; per IP stops one caller working through a list. The
-     per-address one is deliberately the tighter of the two: a real human who
-     has lost their password asks once, maybe twice, and the second request is
-     usually because the first email was slow.
-
-     Both are counted BEFORE the token is minted and before anything is sent,
-     and a refusal is the same shape as everywhere else - which also means it
-     cannot be used to tell a real address from an unknown one, since the limit
-     applies either way. */
-  const perAddress = await guardAction(env, `reset:${email}`, 2, 6, 'password reset emails');
-  if (perAddress) return perAddress;
-  const ip = request.headers.get('CF-Connecting-IP') || '';
-  if (ip) {
-    const perIp = await guardAction(env, `resetip:${ip}`, 5, 30, 'password reset requests');
-    if (perIp) return perIp;
-  }
-
-  // generate a one-time, 1-hour token
-  const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
-  await env.AMV_KV.put(`reset:${token}`, JSON.stringify({ email, at: Date.now() }), { expirationTtl: 3600 });
-  /* The reset page is served by this server: its public address, mount included. */
-  const link = `${_publicOrigin(request)}/reset?token=${token}`;
-  // send the email if a provider is configured; otherwise the flow is ready but no email goes out
-  let sent = false;
-  try { sent = await sendResetEmail(env, email, link); } catch (e) { /* provider not set up */ }
-  // Always return ok:true to avoid leaking which emails exist (security best practice)
-  return json({ ok: true, sent });
-}
-
-/* Complete a password reset: consume the one-time token and set a new password.
-   The token is single-use and expires in 1 hour. The new password is hashed with
+/* Complete a password reset: consume the one-time token the emailed code was
+   exchanged for (authResetVerify) and set a new password. It is single-use and
+   lasts as long as the code did. The new password is hashed with
    PBKDF2-SHA256 and a fresh salt, so it's stored securely and no one can read it. */
 async function authResetConfirm(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -696,7 +652,7 @@ async function authResetConfirm(request, env) {
      known until the token is read below. */
   { const bad = _passwordTooLong(password); if(bad) return json(bad, 400); }
   const stored = await env.AMV_KV.get(`reset:${token}`);
-  if (!stored) return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  if (!stored) return json({ error: 'That code has expired. Request a new one.' }, 400);
   /* Stored as {email, at}. The timestamp exists because erasure cannot reach
      this record - it is keyed by the token, and nothing maps an address back to
      the tokens issued for it. So a link outlives the account it was issued for,
@@ -706,13 +662,13 @@ async function authResetConfirm(request, env) {
   let email = '', issuedAt = 0;
   try { const p = JSON.parse(stored); email = String(p.email || ''); issuedAt = +p.at || 0; }
   catch { email = String(stored || ''); }
-  if (!email) return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  if (!email) return json({ error: 'That code has expired. Request a new one.' }, 400);
   /* A record with no issue time is the old format (a bare address). It is
      refused as expired rather than honoured without the one-use check below,
      which needs to know when the link was issued (Build 21 audit AMV21-01). */
   if (!issuedAt) {
     try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* the link expires on its own within the hour */ }
-    return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+    return json({ error: 'That code has expired. Request a new one.' }, 400);
   }
   const acct = await DB.get(env, 'acct', email);
   if (!acct) return json({ error: 'account not found' }, 404);
@@ -730,7 +686,7 @@ async function authResetConfirm(request, env) {
   if (issuedAt && acct.createdAt && acct.createdAt > issuedAt) {
     await env.AMV_KV.delete(`reset:${token}`);
     audit(env, 'reset_token_predates_account', { email });
-    return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+    return json({ error: 'That code has expired. Request a new one.' }, 400);
   }
   /* Hash the new password with a fresh salt. This is deliberately slow, which
      is the point of it - and it is why the write that follows takes the record
@@ -765,7 +721,7 @@ async function authResetConfirm(request, env) {
   if (spent) {
     try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* already spent: the lock above is what refuses it */ }
     audit(env, 'reset_token_reused', { email });
-    return json({ error: 'This reset link has already been used. If you just changed your password, sign in with the new one; otherwise request a new link.', code: 'reset_used' }, 409);
+    return json({ error: 'That code has already been used. If you just changed your password, sign in with the new one.', code: 'reset_used' }, 409);
   }
   /* Tidying the link away comes AFTER signing other sessions out, and cannot
      stop it (Build 21 audit AMV21-02): a storage error here used to leave the
@@ -789,19 +745,6 @@ async function authResetConfirm(request, env) {
     note: _revoked ? undefined : 'Your password was changed, but AMV could not sign out sessions that were already open. Use "sign out everywhere" once things settle.' });
   if (cookies && device) resp.headers.append('Set-Cookie', _deviceCookie(device, DEVICE_TRUST_MS / 1000));
   return resp;
-}
-
-// Wire this to your email provider (Resend shown as an example).
-async function sendResetEmail(env, to, link) {
-  return _sendEmail_security(env, to, 'Reset your AMV password',
-    _emailShell('Reset your password',
-      `<p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#555">We received a request to reset your AMV password. Tap the button below to choose a new one. This link expires in <b>1 hour</b>.</p>`,
-      { label: 'Reset my password', url: link },
-      `<p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#999">Or paste this link into your browser:</p>`+
-      `<p style="margin:0 0 22px;font-size:12px;line-height:1.6;color:#7c6cff;word-break:break-all">${link}</p>`+
-      `<hr style="border:none;border-top:1px solid #eee;margin:0 0 18px"><p style="margin:0;font-size:12px;line-height:1.6;color:#999">If you didn't request this, you can safely ignore this email - your password won't change.</p>`,
-      'This is an automated security email.'),
-    `Reset your AMV password\n\nWe received a request to reset your password. Open this link to set a new one (it expires in 1 hour):\n${link}\n\nIf you didn't request this, you can safely ignore this email - your password won't change.\n\n- The AMV team`);
 }
 
 /* Notify a teammate that work was assigned to them. */
