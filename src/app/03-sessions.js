@@ -2816,7 +2816,7 @@ function _pageIsAnothers(now){
   if(AMV_API._over) return;
   try{ AMV_API.abortAll(); }catch(e){}
   _keepUnsaved();
-  if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom(now));
+  if(now && now.email && !_sameAccount((load('amv_user') || {}).email, now.email)) store('amv_user', _whoFrom({ email:now.email, name:now.name || (findAccount(now.email) || {}).name }));
   if(_freshPage()) return;
   _raw.user = null; _wipeAccountState(); S.tab = 'chat'; _ensureConv(); _addressHome(); goApp();
 }

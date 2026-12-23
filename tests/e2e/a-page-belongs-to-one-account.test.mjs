@@ -54,7 +54,16 @@ section('A tab that was asleep, and somebody else signed in meanwhile');
   if (await who(A)) await toNewPage(A, () => signOut());
   await signIn(B, 'signup', 'bob@example.com', 'Bob');
   ok(await who(Z) === 'alice@example.com', 'the sleeping tab still shows Alice', await who(Z));
-  /* Its session runs out and it goes on: this is where her chats went into his account. */
+  /* Its session runs out and it goes on: this is where her chats went into his account. First with
+     the new page held back, to see that the page itself refuses what the renewal brings. */
+  const took = await Z.evaluate(async () => { const real = window._freshPage; let ends = 0; window._freshPage = () => { ends++; return true; };
+    const ok = await AMV_API._doRefresh(), renewed = ends;
+    const sent = []; const f = window.fetch; window.fetch = (u, o) => { sent.push(String(u)); return f(u, o); };
+    const asked = await AMV_API._fetch('/v1/usage').then(() => 'answered', e => e.name); window.fetch = f; window._freshPage = real;
+    return { ok, renewed, asked, sent, ends }; });
+  ok(took.ok === false && took.renewed === 1, 'a session renewed for Bob is not taken by a page that shows Alice', took);
+  /* Without the renewal cookie the token itself is kept on the device, for every tab. */
+  ok(took.asked === 'AbortError' && !took.sent.length && took.ends === 2, 'and nothing is asked in his name from it', took);
   const at = await born(Z);
   await Z.evaluate(() => { AMV_API._doRefresh().then(() => AMVSync.push()); }).catch(() => {});
   ok(await until(Z, (t) => performance.timeOrigin !== t && typeof S !== 'undefined' && S.user && S.user.email === 'bob@example.com', at), 'the renewal answers for Bob, so the tab starts again as Bob');
