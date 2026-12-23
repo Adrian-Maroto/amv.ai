@@ -20,7 +20,7 @@ section('Every sentence is there in every language, and none is the English one 
     for (const l of W.EMAIL_LANGS) {
       const x = row[l], n = (s) => (String(s || '').match(/\{\w+\}/g) || []).sort().join();
       if (!x || !x.trim() || n(x) !== n(row.en)) bad.push(k + ' ' + l);
-      else if (l !== 'en' && x === row.en) same.push(k + ' ' + l);
+      else if (l !== 'en' && x === row.en && k !== 'inv.total') same.push(k + ' ' + l);        // "Total" is the word in several of them
     }
   }
   ok(Object.keys(W.EMAIL_WORDS).length >= 50 && !bad.length, Object.keys(W.EMAIL_WORDS).length + ' sentences in eighteen languages', bad.slice(0, 5));

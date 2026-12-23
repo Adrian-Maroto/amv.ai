@@ -764,7 +764,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      invent a balance. */
   if(item.kind === 'invest'){
     const r = await _investCheckin(env, email);
-    return { text: _investText(r), usage: { input:0, output:0, webSearches:0 },
+    return { text: _investText(r, item.lang), usage: { input:0, output:0, webSearches:0 },
              soft: r && r.ok ? null : ((r && r.code) || 'provider_error') };
   }
 
@@ -839,7 +839,9 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     : systemOut;
   /* And the agent this job belongs to, if any (77-agents.js) - after the
      rules too, for the same reason. */
-  const systemAgent = systemFull + _agentRunText(agent);
+  /* And, last, the language: nobody is there to ask, and the catalogue is in English
+     (15b-run-language.js). */
+  const systemAgent = systemFull + _agentRunText(agent) + _runLangText(item);
 
   /* WHAT AMV CAN ACTUALLY SEE THIS RUN.
 
@@ -1024,12 +1026,11 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   const data = await r.json();
   /* "I've sent the invoice" is a lie from a job and an ordinary sentence in a letter
      the person signs, so a message for somebody else is not marked with it. */
-  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email);
+  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email, item.lang);
   let text = checked((data.content||[]).map(b=>b.text||'').join('').trim());
   /* A result that reached its length limit ends mid-thought. Read hours
      later, a cut-off list looks like a complete one, so it says so. */
-  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' This reached its length limit, so it is cut off at the end. Finish it before you send it.'
-    : '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
+  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' ' + _ew(item.lang || 'en', 'run.cutsend') : '\n\n_' + _ew(item.lang || 'en', 'run.cut') + '_';
   // Return usage too so the cron loop can charge automation spend against the
   // user's monthly cost cap - otherwise scheduled jobs would be a free way to
   // burn compute (a research watch every 10 min = thousands of calls/month).
@@ -1082,42 +1083,6 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
               folded into the prose - a letter somebody has to retype out of a
               paragraph is not a letter they were handed. */
            drafts: acct.drafts || [] };
-}
-
-/* ── A RESULT THAT SAYS IT DID WHAT NO JOB CAN DO ────────────────────────────
-
-   The runner can search and write. It cannot send, buy, book, post, pay or
-   submit, and its instructions say so in those words. Instructions are not a
-   guarantee: a model that writes "I've sent the email to Maria" is believed
-   by somebody reading it hours later with no way to check, and that is the
-   most expensive thing a background job can get wrong - the email that was
-   never sent, the booking that does not exist.
-
-   A second model reading every result for this was considered and declined:
-   it costs on every run, spends time inside a tick every other account's jobs
-   share, and is one model's opinion of another's. This is a fixed check that
-   costs nothing and can be tested: a first-person claim of a completed action
-   puts a plain warning at the TOP of the result. The text itself is kept - it
-   is usually the finished draft, which is the useful part.
-
-   Only first-person claims ("I've sent", "AMV booked", "he enviado"): a mail
-   summary saying "your order has been shipped" is a fact read from the inbox,
-   not a claim. Quoted text and quoted mail lines are skipped for the same
-   reason. A negation ("I have NOT sent") never matches, because nothing may
-   sit between the verb and its subject except a few adverbs. */
-const _AUTO_CLAIM_EN = /\b(?:I|I've|I have|I've just|AMV(?: has)?)\s+(?:just\s+|now\s+|already\s+|successfully\s+|gone ahead and\s+|went ahead and\s+)?(sent|emailed|e-mailed|replied to|forwarded|booked|reserved|purchased|bought|placed (?:the|your|an?) order|paid|submitted|applied (?:to|for)|posted|published|transferred|cancell?ed|unsubscribed|signed you up|texted|messaged|phoned)\b/i;
-const _AUTO_CLAIM_ES = /\b(?:he|ya)\s+(?:enviado|mandado|reservado|comprado|pagado|publicado|solicitado|cancelado|envi[eé]|reserv[eé]|compr[eé]|pagu[eé])(?![A-Za-z\u00c0-\u00ff])/i;
-function _autoClaimCheck(text, env, email){
-  const t = String(text || '');
-  if(!t) return t;
-  const scan = t.split('\n').filter(l => !/^\s*>/.test(l)).join('\n')
-    .replace(/"[^"\n]{0,400}"|“[^”\n]{0,400}”/g, ' ');
-  const m = _AUTO_CLAIM_EN.exec(scan) || _AUTO_CLAIM_ES.exec(scan);
-  if(!m) return t;
-  try{ if(env) audit(env, 'auto_claimed_action', { email, phrase: m[0].slice(0, 60) }); }catch(e){}
-  return '**Check this before relying on it.** It says "' + m[0].trim() + '", but AMV’s background jobs '
-    + 'cannot send, buy, book, pay, post or submit anything - nothing was done. Treat what follows as a draft '
-    + 'for you to use.\n\n' + t;
 }
 
 /* Estimate USD cost of an automation run (worst-case-ish, matches the web path's
@@ -1380,61 +1345,6 @@ async function _autoExecuteTried(env, item, budget, email, standing, never, dead
   try{ err.attempts = attempts; }catch(_e){}
   throw err;
 }
-
-/* ── WHAT TO SAY WHEN IT IS REALLY OVER ──────────────────────────────────────
-
-   "Fix the cause and turn it back on" is the sentence this replaces, and it is
-   useless to the person reading it: they do not know what the cause is, they
-   are reading this because AMV was supposed to be the one handling it, and it
-   arrives after five days of failures with nothing to show.
-
-   Derived from the failure rather than asked of a model. That is deliberate
-   twice over: a job that just failed five times is the wrong moment to spend
-   more on it, and a suggestion read off the actual error is one that can be
-   checked, which is the difference between advice and filler. The job's own
-   instruction is quoted back so the alternative is about what they asked for
-   rather than about failure in the abstract. */
-function _autoGiveUpAdvice(item, why, attempts){
-  const w = String(why || '');
-  const what = String((item && item.detail) || 'this job').trim().slice(0, 160);
-  let cause, steps;
-  if(/model error\s+(429|529)|rate limit|overloaded/i.test(w)){
-    cause = 'the engine was busy every time AMV tried';
-    steps = ['move this job to a quieter hour - the middle of the night where you are is usually clear',
-             'run it less often; a daily job that has to succeed beats an hourly one that does not',
-             'run it by hand from Crew right now, which does not wait for the schedule'];
-  } else if(/model error\s+(5\d\d)|fetch failed|network|socket|ECONN|timed out|timeout/i.test(w)){
-    cause = 'the connection to the engine failed every time AMV tried';
-    steps = ['leave it on - this kind of fault usually clears on its own, and AMV keeps trying',
-             'run it by hand from Crew to see whether it works right now',
-             'if it keeps failing, shorten the job: a smaller request finishes inside the time limit'];
-  } else if(/model error\s+(401|403)|not configured|no key|unauthor/i.test(w)){
-    cause = 'the engine is not configured for this account';
-    steps = ['check the engine is connected in Settings',
-             'until it is, AMV can still do this in chat while you have AMV open'];
-  } else if(/allowance|ceiling|cap|budget/i.test(w)){
-    cause = 'there was no budget left for it on the days it was due';
-    steps = ['raise the monthly limit in Spending, or lower how often this job runs',
-             'move it to the cheaper setting - it writes less and does not search the web',
-             'run it by hand when you actually need it'];
-  } else if(/model error\s+4\d\d|refus|blocked|policy/i.test(w)){
-    cause = 'the request was refused every time, so repeating it will not change the answer';
-    steps = ['reword what the job asks for - the refusal is about the instruction, not about you',
-             'split it: the part that was refused is usually one clause of a longer job',
-             'ask it in chat first, where you can see the answer and adjust it'];
-  } else {
-    cause = 'it failed the same way every time';
-    steps = ['run it by hand from Crew - the error there is usually more specific',
-             'shorten or split the instruction; long jobs fail for more reasons than short ones',
-             'ask the same thing in chat to see how far it gets'];
-  }
-  return 'AMV tried ' + attempts + ' time' + (attempts === 1 ? '' : 's') + ' and ' + cause + '.\n\n'
-       + 'What it was asked to do: ' + what + '\n\n'
-       + 'It is switched off now rather than spending on a run that keeps failing. '
-       + 'Here is what would make it work:\n'
-       + steps.map(x => '- ' + x).join('\n');
-}
-
 
 /* ---- The cron tick: find everything due, run it, store the result ---- */
 /* WHICH ACCOUNTS HAVE WORK DUE, WITHOUT READING ALL OF THEM.
@@ -1974,6 +1884,8 @@ const AUTO_RUN_MAX_TRIES = 3;
 async function _autoRunAccount(env, email, rec, now, deadline){
   /* In quarantine (15a-job-queue.js, TASK-005): nothing runs until released. */
   if(await _autoQuarantined(env, email)) return { scanned: 0, ran: 0, failed: 0, quarantined: true };
+  /* What a run writes is in the language the person reads AMV in now. */
+  for(const it of (rec.items || [])){ const L = it && _jobLang(rec, it); if(L) it.lang = L; }
   let scanned = 0, ran = 0, failed = 0, platformStop = false;
   let changed = false;
   /* Held until the results this account produced are durable. See the end of
@@ -2329,9 +2241,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            and a missing field reads as unknown where the whole point of this
            level is that the answer is nothing. */
         kind: 'suggestion', approval: 'suggest', outcome: 'suggested', costUSD: 0,
-        out: 'This job is due and is set to suggest only, so AMV has not run it.\n\n'
-           + 'What it would do:\n' + String(item.detail || '').slice(0, 1200)
-           + '\n\nNothing has been generated and nothing has been sent. Run it when you want it.'
+        out: _autoSuggestText(item)
       }).slice(-AUTO_MAX_RESULTS);
       item.runs = (item.runs||0) + 1;
       item.lastLevel = 'suggest';
@@ -2431,8 +2341,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          would be guessing at what it meant. */
       if(exec && Array.isArray(exec.contractFail) && exec.contractFail.length){
         contractWhy = 'its result did not have the form its agent promises (' + exec.contractFail.join('; ') + ')';
-        out = '_This result does not have the form this agent promises: ' + exec.contractFail.join('; ') + '. '
-            + 'AMV asked for it to be put right once and it still was not, so nothing that builds on it was started._\n\n' + out;
+        out = '_' + _formText(item, exec.contractFail) + '_\n\n' + out;
         stepOut = '';
       }
       if(exec && exec.watch){ item.watch = exec.watch; item.lastCheckAt = now; }
@@ -2533,7 +2442,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
       if(level === 'require'){
-        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy) } : {}) }); }
+        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
         catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
         /* HELD, NOT SENT - see `_autoEmailBatch`. Sending here meant one
@@ -2592,12 +2501,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
            still trying" is visible rather than assumed - and the last one
            says what would actually make it work instead of handing back a
            cause the person has no way to see. */
-        out: item.errors >= 5
-           ? _autoGiveUpAdvice(item, why, Number(item.attempts) || item.errors)
-           : ('This run did not complete: ' + why
-              + '\n\nAMV tried ' + (Number(e && e.attempts) || 1) + ' time'
-              + ((Number(e && e.attempts) || 1) === 1 ? '' : 's') + ' this run and will try again on the next one. '
-              + 'After five failed runs it switches itself off rather than keep spending.')
+        out: item.errors >= 5 ? _autoGiveUpAdvice(item, why, Number(item.attempts) || item.errors)
+           : _autoFailedText(item, why, Number(e && e.attempts) || 1)
       }).slice(-AUTO_MAX_RESULTS);
     }
     item.next = _autoNextAfter(item, now, runFailed ? 'failed' : 'ran');

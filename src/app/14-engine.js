@@ -2058,9 +2058,9 @@ async function _autoApi(path, body){
   if((path === '/auto/create' || path === '/auto/update') && body && !body.tz){
     try{ body = Object.assign({}, body, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '' }); }catch(e){}
   }
-  /* And in the language they are reading: a run has nobody to ask, and what it emails
-     and the letters it writes are in it. */
-  if((path === '/auto/create' || path === '/auto/update') && body) body = Object.assign({ lang: _lang() }, body);
+  /* And in the language they are reading: a run has nobody to ask, and what it writes and
+     emails is in it. Said with the list too, so every job follows a change of language. */
+  if(path === '/auto/create' || path === '/auto/update' || path === '/auto/list') body = Object.assign({ lang: _lang() }, body);
   const r = await fetchDeadline(AMV_API.base.replace(/\/$/,'') + path, {
     method:'POST',
     headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+AMV_API.token },
