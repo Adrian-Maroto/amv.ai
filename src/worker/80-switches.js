@@ -44,7 +44,6 @@ const SWITCH_FEATURES = {
   buying:      { what: 'Buying for you',                prefixes: ['/v1/spend/hold'] },
   finance:     { what: 'Bank connections',              prefixes: ['/v1/finance'] },
   telegram:    { what: 'Telegram',                      prefixes: ['/v1/telegram'] },
-  sms:         { what: 'Text messages',                 prefixes: ['/sms/'] },
   api:         { what: 'The AMV API (API keys)',        prefixes: [] },          // by credential, see _switchForRequest
   automations: { what: 'Background jobs',               prefixes: ['/auto/create'] }, // and the scheduler itself
   /* Every change, by anybody: what a restore runs under (27a-nightly-backup.js,

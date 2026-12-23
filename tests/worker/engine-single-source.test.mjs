@@ -1,11 +1,12 @@
 /* ONE PLACE DECIDES WHICH ENGINE RUNS.
 
    The tier table exists so that switching to a cheaper provider is one edit.
-   Three worker paths hardcoded a model id instead and therefore ignored it:
+   Three worker paths hardcoded a model id instead and therefore ignored it
+   (the second is gone since):
 
      - the browser agent's per-step decision, which runs up to WEB_MAX_STEPS
        times in a single browser run;
-     - the SMS agent;
+     - the agent that answered text messages;
      - the chat default when the client sends no engine.
 
    So retuning the tiers missed exactly the paths that fire most often, and the
@@ -67,8 +68,6 @@ section('The paths that fire most often go through it');
   };
   ok(/engineModel\('amv-pulse'\)/.test(fn('_webAskModel')),
      'the browser agent\'s per-step decision reads the cheap tier from the table', true);
-  ok(/engineModel\('amv-pulse'\)/.test(fn('runSmsAgent')),
-     'and so does SMS', true);
 }
 
 section('The tier table still covers every engine the client can ask for');

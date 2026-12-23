@@ -3166,7 +3166,7 @@ function _showModalAsync({title, body, okText='OK', cancelText, placeholder, def
 
        Thirty-one call sites await this, and they are not small ones - cancelling
        a subscription, pausing the entire service for every user, disconnecting a
-       mailbox, typing the six-digit code from a text message, and the approval
+       mailbox, typing a six-digit code, and the approval
        gate that stands in front of a real action on somebody's connected
        account. Pressing Escape on any of them stopped the flow silently and
        left nothing on screen to say so, so the natural next move is to press the
@@ -7689,6 +7689,9 @@ function _wipeAccountState(){
     S._admFinanceLoading=false; S._admStatsLoading=false;
     S._hoPulledConv=null;
   }catch(e){}
+  /* What that account was connected to: its mailbox's address, its bot, the services
+     it had signed in to, and the tools chat was offered for them. */
+  try{ _connForget(); }catch(e){ console.warn('[AMV] could not forget the connections', e); }
   try{ _CREW_RESULTS.length=0; }catch(e){}
   try{ if(typeof _TASKS!=='undefined' && Array.isArray(_TASKS)) _TASKS.length=0; }catch(e){}
 
@@ -22532,7 +22535,7 @@ async function cwConnectResume(){
   const j=(_cwJobs()||[]).find(x=>x.id===want.job)||_cwFindJob(want.job);
   if(!j || j.on) return;
   /* Asked of a fresh list, not of whatever was cached before the trip. */
-  try{ if(typeof _connLoad==='function') await _connLoad(true); }catch(e){}
+  try{ await Promise.all([_connLoad(true), _waysLoad()]); }catch(e){}
   if(_cwMissingNeeds(j).length) return;      // still not connected: nothing to resume
   try{ setTab('crew'); }catch(e){}
   /* Awaited, so the page below is drawn only once the job really is on - after
@@ -24188,7 +24191,8 @@ function _cwRedrawIfChanged(){
     sig = JSON.stringify([
       _same((typeof _AUTOS !== 'undefined') ? _AUTOS : null),
       _same((typeof _AUTO_RESULTS !== 'undefined') ? _AUTO_RESULTS : null),
-      _same((typeof _connState !== 'undefined' && _connState) ? _connState.data : null)
+      _same((typeof _connState !== 'undefined' && _connState) ? _connState.data : null),
+      _mailConnectedAccount()
     ]);
   }catch(e){
     /* Unserialisable means unknowable, and an unknowable answer must not be
@@ -31544,7 +31548,6 @@ const INTEGRATION_META = {
   google:  { name:'Google',     oauth:'amv_gauth' },
   outlook: { name:'Microsoft 365', key:'amv_outlook', oauth:'amv_ms_client' },
   slack:   { name:'Slack',      key:'amv_slack',   oauth:'amv_slack_client' },
-  sms:     { name:'Text messages', key:'amv_sms_phone' },
   discord: { name:'Discord',    key:'amv_discord', oauth:'amv_discord_client' },
   github:  { name:'GitHub',     key:'amv_github',  oauth:'amv_gh_client' },
   vscode:  { name:'VS Code',    key:'amv_vscode' },
@@ -31625,8 +31628,6 @@ async function connectIntegration(id){
     toast(T('AMV could not read the Connections list, so Google cannot be connected yet. Reload the page and try again.'),'info',7000);
     return;
   }
-  // SMS uses the phone link flow
-  if(id==='sms'){ return connectSms(); }
   // VS Code: the extension is a download from Settings - API keys, not a web
   // OAuth. Show how to get it rather than forcing a protocol navigation
   // (which can blank the page if the handler isn't installed).
@@ -31710,29 +31711,6 @@ function _openOAuthPopup(url, id){
     if(seen){ clearInterval(iv); toast(_tf('{0} is connected.',meta.name),'success'); _refreshIntegrationsUI(); }
     if(tries>60 || (pop&&pop.closed)){ clearInterval(iv); _refreshIntegrationsUI(); }
   },1000);
-}
-async function connectSms(){
-  const phone = await showTextPromptAsync(T('Your mobile number, with its country code. You can then text AMV from it:'));
-  if(!phone) return;
-  const clean = phone.replace(/[^\d+]/g,'');
-  if(clean.replace(/\D/g,'').length<10){ showError(T('That is not a full mobile number. Start with the country code, like +34 600 000 000.')); return; }
-  if(!(window.AMV_API && AMV_API.live)){ toast(T('Sign in to AMV first to link your number.'),'error',5000); return; }
-  try{
-    const r1=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean})});
-    const d1=await r1.json().catch(()=>({}));
-    if(r1.status===503 || d1.code==='sms_unconfigured'){ toast(T('Text messages are not switched on yet.'),'error',5000); return; }
-    if(r1.status===409){ toast(T(d1.error||'That number is already linked to another account.'),'error',5000); return; }
-    if(!d1.pending){ toast(T(d1.error||'Your number could not be linked just now. Check your connection and try again.'),'error',5000); return; }
-    const code=await showTextPromptAsync(_tf('Enter the 6-digit code AMV just texted to {0}:',clean));
-    if(!code) return;
-    const r2=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean, code:String(code).replace(/\D/g,'')})});
-    const d2=await r2.json().catch(()=>({}));
-    if(r2.status===200 && d2.verified){
-      saveStr('amv_sms_phone',clean);
-      toast(T('Your number is linked. You can text AMV from it now.'),'success',5000);
-      _refreshIntegrationsUI();
-    } else { toast(T(d2.error||'That code did not match. Try linking again.'),'error',5000); }
-  }catch(e){ toast(T('Your number could not be linked just now. Check your connection and try again.'),'error',5000); }
 }
 function disconnectIntegration(id){
   const m=INTEGRATION_META[id]; if(!m) return;
@@ -32582,7 +32560,7 @@ const LEGAL_EFFECTIVE = '2026-11-29';
    full list of rights, security data and security email, and a corrected
    statement about how passwords are hashed) while the Terms did not, and one
    shared date would have told everybody the Terms had changed too. */
-const PRIVACY_EFFECTIVE = '2026-11-29';
+const PRIVACY_EFFECTIVE = '2026-12-23';
 function _legalEffective(d){
   const at = d || LEGAL_EFFECTIVE;
   try{ return new Date(at + 'T00:00:00').toLocaleDateString(_loc(),
@@ -33963,7 +33941,7 @@ const CHAT_CAPABILITIES = [
 /* Integrations with no way in at all yet. If a user asks for one of these,
    we name exactly what is missing. */
 const PLANNED_CAPABILITIES = [
-  { integration:'SMS / Text messaging', api:'Twilio API', auth:'Twilio number + credentials (set up by operator)',
+  { integration:'Text messages', says:'AMV does not send text messages. It can email you, or show a notification on your phone or computer: Settings, Notifications.',
     keywords:['text me','send a text',' sms','text message'] },
   { integration:'X / Twitter', api:'X API', auth:'X developer credentials',
     keywords:['tweet','twitter','post to x','x.com'] },
@@ -33987,7 +33965,7 @@ function analyzeTaskIntent(instruction){
   for(const cap of PLANNED_CAPABILITIES){
     if(cap.keywords.some(k=>text.includes(k))){
       if(seen.has(cap.integration)) continue; seen.add(cap.integration);
-      unsupported.push({ integration:cap.integration, api:cap.api, auth:cap.auth });
+      unsupported.push(cap.says ? { integration:cap.integration, says:cap.says } : { integration:cap.integration, api:cap.api, auth:cap.auth });
     }
   }
   const inChat=[];
@@ -34012,6 +33990,7 @@ function taskRequirementMessage(analysis){
   let out='';
   if(analysis.unsupported.length){
     analysis.unsupported.forEach(u=>{
+      if(u.says){ out+=T(u.says)+'\n\n'; return; }
       out+='\u26D4 This task requires the **'+u.integration+'** ('+u.api+'), which is not currently available in AMV. '+
            'It needs '+u.auth+'. I can\u2019t run it until that integration is supported.\n\n';
     });
@@ -34426,7 +34405,6 @@ function _wireIntegrationCatalog(root){
      and wired by another is how a button comes to do nothing. */
   try{ _bridgeWireCard(root); _neverRunWire(root); _mcpWireCard(root); }catch(e){}
   root.querySelectorAll('[data-app-notify]').forEach(btn=>on(btn,'click',()=>{ _appNotify(btn); }));
-  root.querySelectorAll('[data-int-use]').forEach(btn=>on(btn,'click',()=>_intUse(btn.dataset.intUse)));
 }
 window._wireIntegrationCatalog=_wireIntegrationCatalog;
 
@@ -35193,8 +35171,16 @@ let _MAIL_STATUS = null;  // what is connected right now
    answer to "is this connected" comes from the server. */
 let _TG_STATUS = null;
 
+/* An answer says whether something is connected. Anything else - no network, a sign-in that ended, a
+   server in trouble - is not "nothing is connected": what was known stays. And an answer about the
+   account that has since signed out is nobody's. */
+async function _wayAsk(ask){
+  const who = _rmcpCtx(); let d = null;
+  try{ d = await ask(); }catch(e){}
+  return d && typeof d.connected === 'boolean' && who === _rmcpCtx() ? d : null;
+}
 async function refreshTelegramStatus(){
-  try{ _TG_STATUS = await AMV_API.telegramStatus(); }catch(e){ _TG_STATUS = null; }
+  _TG_STATUS = await _wayAsk(() => AMV_API.telegramStatus()) || _TG_STATUS;
   return _TG_STATUS;
 }
 function _telegramConnectedBot(){
@@ -35208,9 +35194,39 @@ async function _mailLoadProviders(){
 }
 
 async function refreshMailStatus(){
-  try{ _MAIL_STATUS = await AMV_API.mailStatus(); }catch(e){ _MAIL_STATUS = null; }
+  _MAIL_STATUS = await _wayAsk(() => AMV_API.mailStatus()) || _MAIL_STATUS;
   return _MAIL_STATUS;
 }
+/* A MAILBOX OR A BOT CONNECTED ON ANOTHER DAY (Dec 23). Both are held by the server, and after a reload
+   nothing asked it: Connections showed neither, so there was no way to see or remove them, and every job
+   that reads mail asked for a mailbox it already had. Every screen that shows what is connected asks
+   this beside the accounts; it goes out once for each account, and again half a minute after a server
+   that did not answer. True when what is known changed. */
+let _waysWho = '', _waysP = null, _waysAt = 0;
+const _waysSig = () => (_mailConnectedAccount() || {}).address + '|' + _telegramConnectedBot();
+function _waysLoad(){
+  const who = _rmcpCtx();
+  if(!/^1\|./.test(who)) return Promise.resolve(false);
+  /* On its way: the same answer for whoever asks meanwhile. Answered: nothing new, or a screen that
+     draws itself again when something changed would never stop. */
+  if(_waysWho === who && (_waysP || (_MAIL_STATUS && _TG_STATUS) || Date.now() - _waysAt < 30000)) return _waysP || Promise.resolve(false);
+  _waysWho = who;
+  const was = _waysSig(), p = _waysP = Promise.all([refreshMailStatus(), refreshTelegramStatus()]).then(() => {
+    if(_waysP === p){ _waysP = null; _waysAt = Date.now(); }
+    return _waysSig() !== was;
+  });
+  return p;
+}
+/* Everything a screen that shows connections needs beside the accounts themselves. */
+const _connWaysToo = () => Promise.all([_rmcpLoad(false), _waysLoad()]).then(ch => ch.some(Boolean));
+/* What was connected belongs to the account that connected it. */
+function _connForget(){
+  _connState = { state:'idle', data:null, err:'' }; _connTried = ''; _connGen++; _connLatest = null; _connWanted = '';
+  _MAIL_STATUS = _TG_STATUS = null; _waysWho = ''; _waysP = null; _waysAt = 0;
+  Object.assign(_RMCP, { state:'idle', tried:'', apps:{}, gen:_RMCP.gen + 1 });
+  for(const id of Object.keys(MCP.remote)) delete MCP.remote[id];
+}
+try{ window._waysLoad = _waysLoad; }catch(e){}
 
 function _mailConnectedAccount(){
   return (_MAIL_STATUS && _MAIL_STATUS.connected && _MAIL_STATUS.account) ? _MAIL_STATUS.account : null;
@@ -36281,7 +36297,7 @@ try{ window._cdirOpenNow=_cdirOpenNow; window._cdirReset=_cdirReset; window.cdir
      mail     the mailbox picker; mail:<id> opens it on that provider (ids are the
               server's MAIL_PROVIDERS keys - a wrong id just opens the picker)
      cal      a calendar's shared link, read-only
-     tg sms canvas bank jobs everyday coverage file vscode
+     tg canvas bank jobs everyday coverage file vscode
               AMV's own flows, each already on this page before this rewrite
      r:<slug> the app's own official connector, signed in to at the app
               (REMOTE_APPS on the server lists them and how each was verified)
@@ -36371,7 +36387,6 @@ const AMV_APP_CATS = [
   ]},
   { id:'messaging', t:'Chat &amp; messaging', q:'messaging', apps:[
     'Telegram|tg|Run AMV from Telegram and get your background work there - through a bot you own and can revoke.',
-    'Text messages (SMS)|sms|Run AMV from any phone by text - “check Project X”, “draft a reply”.',
     'WhatsApp||Messages and calls.', 'Slack|p:slack|Team messages.', 'Microsoft Teams||Chat and meetings for work.',
     'Discord|p:discord|Servers and chat.', 'Messenger||Chat from Facebook.', 'Zoom|p:zoom|Video meetings.',
     'Google Chat||Chat for Google Workspace.', 'Google Meet||Video meetings.', 'Signal||Private messaging.', 'LINE||Messaging across Japan, Taiwan and Thailand.',
@@ -36773,7 +36788,7 @@ function chatConnectGo(code){
     /* Cards drawn before Dec 22, in chats that are still there. */
     if(c.indexOf('how:') === 0){
       const how = c.slice(4), k = how.split(':')[0], v = how.indexOf(':') >= 0 ? how.slice(how.indexOf(':') + 1) : '';
-      const conn = { g:'google', ms:'outlook', gh:'github', tg:'telegram', sms:'sms', canvas:'canvas' }[how];
+      const conn = { g:'google', ms:'outlook', gh:'github', tg:'telegram', canvas:'canvas' }[how];
       if(conn) return _intConnect(conn, '');
       if(k === 'mail') return _intConnect('mail', v);
       if(k === 'p') return _intConnect('prov', v);
@@ -43894,12 +43909,6 @@ const ACT_LABEL = {
   /* Raising a spending limit is the quiet half of taking money out: the
      withdrawal is loud, the permission that allowed it is not. Marked. */
   spend_limits_changed:   ['Spending limits changed', 'warn'],
-  /* AMV-024. The number that can text AMV as you IS a way in - somebody who
-     takes an account and moves the phone to a handset they hold keeps a channel
-     that survives a password change. It is warned for the same reason an API
-     key being minted is. The event carries only the last four digits, so this
-     row can say which number without putting one on a screen. */
-  phone_changed:          ['The phone number for texting was changed', 'warn'],
 };
 /* How somebody got in, in the words the server records it by. */
 const ACT_HOW = { Google:'Signed in with Google', 'company sign-in':'Signed in through your company', passkey:'Signed in with a passkey',
@@ -43922,10 +43931,6 @@ function _actLabel(ev){
   if(k === 'recovery_code_used' && ev.count != null) text = _tf('A recovery code was used to sign in. Codes left: {0}.', ev.count);
   if(k === 'session_ended' && ev.from && ev.from !== 'a device') text = _tf('A sign-in was ended from the device list: {0}', _devSay(ev.from));
   if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
-  /* Which number, without putting one on a screen. Somebody reading this row is
-     asking "was that me?", and the last four digits is the whole of what they
-     need to answer it. */
-  if(k === 'phone_changed' && ev.endsWith) text = _tf('The phone number for texting was changed. It now ends in {0}.', ev.endsWith);
   return { text, tone: m ? m[1] : '' };
 }
 function _actMoney(n, c){ try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n); }catch(e){ return n + ' ' + (c || ''); } }

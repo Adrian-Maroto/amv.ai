@@ -246,7 +246,7 @@ function _readinessReport(env, seen) {
        none of it had a line here. The screen listed sixteen things; the
        Worker read forty-nine names. So the one screen whose entire job is
        to say what this deployment can do was silent about GitHub connect,
-       every PayPal path, text messages, the three Stripe price ids, error
+       every PayPal path, the three Stripe price ids, error
        reporting, product analytics, the audit stream, bank connections and
        the key that lets a mailbox credential be stored at all.
 
@@ -353,11 +353,6 @@ function _readinessReport(env, seen) {
       on: _speechListenOn(env) || _speechSpeakOn(env),
       turnsOn: 'Transcribing recordings and audio files with timestamps, and answers spoken in a natural voice that can be interrupted - on every browser, in every language the supplier hears. Without it AMV uses the browser\u2019s own voice where there is one, and says audio files cannot be read. Billed per minute heard and per character spoken against the plan allowance, at the prices you set.',
       how: put('AMV_SPEECH_KEY') + '; then, as plain variables: AMV_SPEECH_URL (the supplier\u2019s https base), AMV_SPEECH_LISTEN_MODEL and AMV_SPEECH_LISTEN_USD_PER_MIN for hearing, AMV_SPEECH_VOICE_MODEL, AMV_SPEECH_VOICE and AMV_SPEECH_VOICE_USD_PER_1K_CHARS for speaking. A half without its price stays off.' },
-    { id: 'sms', name: 'Text messages', blocking: false,
-      on: _has(env, 'TWILIO_ACCOUNT_SID') && _has(env, 'TWILIO_AUTH_TOKEN') && _has(env, 'TWILIO_FROM_NUMBER'),
-      turnsOn: 'Sending a result to a phone instead of only to the app. Needs a Twilio account and a number you own, billed per message. All three parts, or nothing sends.',
-      how: put('TWILIO_ACCOUNT_SID') + ', ' + put('TWILIO_AUTH_TOKEN') + ' and ' + put('TWILIO_FROM_NUMBER') },
-
     { id: 'push', name: 'Notifications on people\u2019s phones and computers', blocking: false,
       on: _pushOn(env),
       turnsOn: 'A device that said yes is told when a background job has a result or is waiting for approval - on Android, Windows, Mac, and on an iPhone once AMV is added to the Home Screen. Free: the browsers\u2019 own push services carry it. It names the job, never the result. Without it results wait in the app, or an email for those who chose one.',
@@ -572,7 +567,7 @@ function _readinessReport(env, seen) {
     stripeTax: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
     paypalHook: 'Taking money', paypalLive: 'Taking money', payTestOpen: 'Taking money',
-    email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
+    email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectOffered: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',

@@ -312,9 +312,9 @@ section('The pause is a default, not a list of remembered routes');
 {
   /* AMV-003. The guard used to be `if (path.startsWith('/v1/'))`, which is a
      fence around a naming convention rather than around spending. Every route
-     that does not happen to begin `/v1/` was outside it - and `/sms/incoming`,
-     which invokes the model with no session and no person present, is exactly
-     such a route. A control whose coverage depends on how somebody named a URL
+     that does not happen to begin `/v1/` was outside it - and the one for
+     incoming text messages, which invoked the model with no session and no
+     person present, was exactly such a route (gone since Dec 23). A control whose coverage depends on how somebody named a URL
      grows a hole the day somebody names one differently.
 
      Inverted: everything is stopped unless it is named as an exception. Checked
@@ -357,33 +357,6 @@ section('The pause is a default, not a list of remembered routes');
   const guard = src.slice(src.indexOf('const KILL_EXEMPT'), src.indexOf('switch (path) {'));
   ok(!/startsWith\('\/v1\/'\)/.test(guard),
      'the guard no longer keys on a URL prefix', true);
-  await flip(env, false);
-}
-
-section('The SMS line, which was the hole');
-{
-  /* Named on its own because it is the one that mattered: no session, no
-     browser, reachable by anybody who can POST, and it calls the model.
-
-     The two status codes are the proof. Unpaused it answers 403 - it fails
-     closed with no Twilio token configured, which is a different control.
-     Paused it answers 503, which can only be the switch, and only if the
-     switch runs before the route. A test that checked "it did not run the
-     model" would pass on the 403 alone and prove nothing. */
-  const env = mkEnv();
-  const smsPost = () => worker.fetch(new Request('https://api.amv.test/sms/incoming', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'CF-Connecting-IP': '40.40.40.40' },
-    body: 'From=%2B15550001111&Body=hello',
-  }), env, ctx);
-
-  const open = await smsPost();
-  ok(open.status === 403, 'unpaused it is refused by the Twilio check, not the switch', open.status);
-
-  await flip(env, true);
-  const paused = await smsPost();
-  ok(paused.status === 503, 'paused it is refused by the switch, before the route runs', paused.status);
-  ok(modelCalls.length === 0, 'and the model was never called', modelCalls.length);
   await flip(env, false);
 }
 

@@ -1688,13 +1688,13 @@ async function _eraseAccount(env, email, opt) {
     }
   } catch { _eraseFailed('account-link invitations'); }
 
-  // 4) Unlink phone/SMS records (email↔phone are cross-referenced).
+  // 4) A phone number linked for text messages, from before they were removed (Dec 23). Nothing writes these now.
   try {
     const link = await env.AMV_KV.get(`sms:user:${email}`);
     if (link) { let phone = link; try { phone = JSON.parse(link).phone || link; } catch { /* an older row held the number as a bare string; that IS the fallback, not a failure to delete anything */ } if (phone) await env.AMV_KV.delete(`sms:phone:${phone}`); }
     await env.AMV_KV.delete(`sms:user:${email}`);
     await env.AMV_KV.delete(`sms:email:${email}`);
-  } catch { _eraseFailed('phone and SMS records'); }
+  } catch { _eraseFailed('phone number records'); }
 
   /* 5) END THE SUBSCRIPTION BEFORE ERASING WHAT MAKES IT FINDABLE.
 
@@ -2029,8 +2029,8 @@ async function _eraseAccount(env, email, opt) {
 
      `resume:` is a parked answer - the person's own model output, held server
      side so a dropped connection does not cost them a regeneration.
-     `smsverify:` is a live verification code AND their phone number, in the
-     key itself. `mktsess:` names them and the item they were part-way through
+     `smsverify:` was a verification code AND their phone number, in the key
+     itself (text messages, removed Dec 23). `mktsess:` names them and the item they were part-way through
      buying, which is a record of what somebody was shopping for. All three are
      exactly what erasure is for. */
   for (const prefix of [`resume:${email}:`, `smsverify:${email}:`, `mktsess:${email}:`, `sess:${email}:`,

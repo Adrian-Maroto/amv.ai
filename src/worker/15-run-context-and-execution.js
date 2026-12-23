@@ -2022,8 +2022,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
 
   /* THE DAY'S CEILING, WHICH THIS PATH CONTRIBUTED TO AND NEVER CONSULTED.
 
-     Chat, the widget and SMS all check the global daily cap before
-     spending. This tick incremented it afterwards and never asked - so once
+     Chat and the widget check the global daily cap before spending. This tick incremented it afterwards and never asked - so once
      the ceiling was reached, every path a person can SEE refused, and the
      unattended cron kept going. The one thing running while nobody is
      watching was the one thing the ceiling did not stop, which is the worst

@@ -61,7 +61,7 @@
   "40-widget.js": 91,
   "41-signed-tokens.js": 92,
   "42-deploy-routes.js": 98,
-  "43-sms-agent.js": 88,
+  "43-waitlist.js": 80,
   "44-payments.js": 97,
   "44a-stripe-shapes.js": 97,
   "45-abuse-and-activity.js": 95,

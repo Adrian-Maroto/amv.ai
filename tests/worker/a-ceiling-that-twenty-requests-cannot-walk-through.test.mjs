@@ -16,7 +16,7 @@ import { withAuthOnly } from '../lib/auth-object.mjs';
    way round. Tokens are an allowance. Dollars are the bill.
 
    Six ceilings were on the broken pattern: chat's account ceiling, the day's
-   global ceiling, image, video, the widget's three, and SMS. Each of them is
+   global ceiling, image, video, the widget's three, and text messages. Each of them was
    the last thing between AMV and a bill it cannot pay.
 
    This file does not read the code and check for the word `reserve`. It runs
@@ -277,7 +277,7 @@ section('Being refused costs nothing');
 section('No dollar ceiling is left on the racing pattern');
 {
   /* The behavioural cases above cover chat. The sweep is what covers the ones
-     they do not reach - image, video, the widget's three, SMS, and the cron -
+     they do not reach - the widget's three, the cron and the rest -
      and it is derived from the code rather than from a list I remembered.
 
      Any `checkCap` against a MONEY counter is a ceiling still being read rather

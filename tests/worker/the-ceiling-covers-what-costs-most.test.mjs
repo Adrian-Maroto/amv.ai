@@ -11,11 +11,10 @@
 
    Those two features are gone. What they left behind is _spendGate - the one
    place a path asks both ceilings and books what it is about to spend - and
-   the rule that a path added later must go through it. SMS is the caller that
-   proves it still works, and SMS is also the path that had the same hole: it
-   asked the ACCOUNT's monthly ceiling inline and never asked the day's, so the
-   control that stops a runaway bill could not see the cheapest way to produce
-   real concurrency against AMV.
+   the rule that a path added later must go through it. Text messages were the
+   next one with the same hole: they asked the ACCOUNT's monthly ceiling inline
+   and never asked the day's. They are gone too (Dec 23); searching by meaning
+   is the caller the gate is asked as here.
 
    Three consequences, and the third is the quiet one:
 
@@ -101,9 +100,7 @@ const spend = (env) => [...env._vals.entries()].filter(([k]) => k.startsWith(`sp
 const SHARES = Math.max(1, Math.min(16, Math.floor(CAP / 20)));
 const spendToday = (env, usd) => { for (let k = 0; k < SHARES; k++) env._vals.set(`spend:${W.todayKey()}:s${k}`, usd / SHARES); };
 /* The gate is asked directly. Driving it through a handler was how this suite
-   read when image generation existed and had a fixed published price; SMS, the
-   caller that replaced it, needs a linked phone and a signed Twilio webhook to
-   reach, and testing the ceiling through all of that would be testing Twilio.
+   read when image generation existed and had a fixed published price.
    What has to be true is a property of the gate plus the fact that the paths
    that spend go through it, and both are asserted here. */
 const principal = (email, plan, extra) =>
@@ -115,7 +112,7 @@ section('The gate books what it is about to allow, on both counters');
   const env = mkEnv();
   const before = spend(env);
   const book = {};
-  const refused = await W._spendGate(env, principal('spender@example.com', 'ultra'), 'sms', USD, book);
+  const refused = await W._spendGate(env, principal('spender@example.com', 'ultra'), 'meaning', USD, book);
   ok(refused === null, 'the call is allowed', refused && refused.status);
   ok(Math.abs(spend(env) - before - USD) < 1e-9, 'the day\u2019s spend went up by what it will cost', spend(env) - before);
   ok(Math.abs(book.global - USD) < 1e-9, 'and the caller is told what was booked globally', book.global);
@@ -129,7 +126,7 @@ section('Past the ceiling it refuses, and books nothing');
   const env = mkEnv();
   spendToday(env, CAP + 1);
   const book = {};
-  const r = await W._spendGate(env, principal('over@example.com', 'ultra'), 'sms', USD, book);
+  const r = await W._spendGate(env, principal('over@example.com', 'ultra'), 'meaning', USD, book);
   ok(r && r.status === 503, 'it is refused', r && r.status);
   const body = await r.json();
   ok(body.code === 'global_cap', 'by the ceiling, saying so', body.code);
@@ -148,7 +145,7 @@ section('Being refused does not also cost them their own allowance');
   const key = `cost:refunded@example.com:${W._periodKeyFor(null, 'ultra', null)}`;
   const before = env._vals.get(key) || 0;
   const book = {};
-  await W._spendGate(env, user, 'sms', USD, book);
+  await W._spendGate(env, user, 'meaning', USD, book);
   const after = env._vals.get(key) || 0;
   ok(Math.abs(after - before) < 1e-9, 'the account allowance is given back', { before, after });
   ok(book.account === 0, 'and the caller is not told it holds one', book.account);
@@ -161,13 +158,13 @@ section('On a busy day it is the free tier that stops, not the customer');
   const env = mkEnv();
   spendToday(env, CAP * W.FREE_TIER_CAP_SHARE + 1);
 
-  const a = await W._spendGate(env, principal('freehand@example.com', 'free'), 'sms', USD, {});
+  const a = await W._spendGate(env, principal('freehand@example.com', 'free'), 'meaning', USD, {});
   ok(a && a.status === 503, 'the free account is turned away', a && a.status);
   const ab = await a.json();
   ok(ab.code === 'free_capacity', 'and told which kind of busy this is', ab.code);
   ok(/free accounts/i.test(ab.error || ''), 'in words that are true and worth knowing', ab.error);
 
-  const b = await W._spendGate(env, principal('paidhand@example.com', 'ultra'), 'sms', USD, {});
+  const b = await W._spendGate(env, principal('paidhand@example.com', 'ultra'), 'meaning', USD, {});
   ok(b === null, 'while somebody who paid still gets through', b && b.status);
 }
 
@@ -181,7 +178,7 @@ section('A reservation that is handed back leaves nothing behind');
   const user = principal('failed@example.com', 'ultra');
   const key = `cost:failed@example.com:${W._periodKeyFor(null, 'ultra', null)}`;
   const book = {};
-  await W._spendGate(env, user, 'sms', USD, book);
+  await W._spendGate(env, user, 'meaning', USD, book);
   await W._releaseSpendGate(env, book);
   ok(Math.abs((env._vals.get(key) || 0)) < 1e-9, 'the account holds nothing', env._vals.get(key));
   ok(Math.abs(spend(env)) < 1e-9, 'and neither does the day', spend(env));
@@ -195,45 +192,38 @@ section('A free account is not left to the global share alone');
      is a budget for every free account at once, not for one of them. A caller
      with its own free-tier ceiling passes it in, or routing that caller
      through the shared gate would be a downgrade for exactly the accounts
-     that pay nothing. SMS is that caller. */
+     that pay nothing. Searching by meaning is one such caller. */
   const env = mkEnv();
-  const user = principal('texter@example.com', 'free');
+  const user = principal('searcher@example.com', 'free');
   const opts = { fallbackCeilingUSD: W.FREE_AUTO_CEILING_USD };
   let allowed = 0, refusedCode = '';
   for (let i = 0; i < 40 && !refusedCode; i++) {
-    const r = await W._spendGate(env, user, 'sms', USD, {}, opts);
+    const r = await W._spendGate(env, user, 'meaning', USD, {}, opts);
     if (r) refusedCode = (await r.json()).code || 'refused'; else allowed++;
   }
-  ok(refusedCode !== '', 'a free account texting in a loop is eventually stopped', { allowed, refusedCode });
+  ok(refusedCode !== '', 'a free account searching in a loop is eventually stopped', { allowed, refusedCode });
   ok(allowed * USD <= W.FREE_AUTO_CEILING_USD + USD,
      'at its own free monthly ceiling, not at the whole free share of the day',
      { spent: +(allowed * USD).toFixed(4), ceiling: W.FREE_AUTO_CEILING_USD });
   ok(spend(env) < CAP * W.FREE_TIER_CAP_SHARE,
-     'which is far below the day\u2019s free share, so one number cannot drain it', spend(env));
+     'which is far below the day\u2019s free share, so one account cannot drain it', spend(env));
   /* And without the fallback the same account is NOT bounded by an account
      ceiling - which is what makes passing it a real decision rather than
      decoration. */
   const env2 = mkEnv();
-  const r2 = await W._spendGate(env2, principal('nofallback@example.com', 'free'), 'sms', 5, {});
+  const r2 = await W._spendGate(env2, principal('nofallback@example.com', 'free'), 'meaning', 5, {});
   ok(r2 === null, 'while a free caller that passes none has no account ceiling at all', r2 && r2.status);
 }
 
-section('And SMS really goes through it, rather than keeping its own copy');
+section('And the callers really go through it, rather than keeping their own copy');
 {
   /* The defect this file exists for was a path nobody had put inside the
-     ceiling. SMS was the last one: it asked the account\u2019s monthly ceiling
-     inline and never asked the day\u2019s, so the control that stops a runaway
-     bill could not see the cheapest way to make AMV spend in parallel. */
-  const sms = codeOnly(functionBody(src, 'smsIncoming') || '');
-  ok(sms.length > 1000, 'the SMS handler was found', sms.length);
-  ok(/_spendGate\(env, user, 'sms'/.test(sms),
-     'SMS asks the shared gate', true);
-  ok(/fallbackCeilingUSD: FREE_AUTO_CEILING_USD/.test(sms),
-     'passing its own free-tier ceiling, so a free number is still bounded', true);
-  ok(!/_reserveUSD\(/.test(sms),
-     'and no longer reserves against a ceiling it worked out itself', true);
-  ok(/_releaseSpendGate\(env, smsBook\)/.test(sms),
-     'and gives both reservations back when the turn produced nothing', true);
+     ceiling. Read off every caller there is: each hands over its own free-tier
+     ceiling, and none reserves against one it worked out itself. */
+  const code = codeOnly(src), calls = [...code.matchAll(/await _spendGate\(env, user, [^;]*;/g)].map(m => m[0]);
+  ok(calls.length >= 5, 'the callers were found', calls.length);
+  ok(calls.every(c => /fallbackCeilingUSD: FREE_AUTO_CEILING_USD/.test(c)), 'each passes the free-tier ceiling, so a free account is still bounded', calls.filter(c => !/fallbackCeilingUSD/.test(c)));
+  ok(/_spendGate\(env, user, 'meaning'/.test(codeOnly(functionBody(src, 'meaningRank') || functionBody(src, 'rankByMeaning') || code)) , 'searching by meaning among them', true);
 }
 
 section('Every path that calls a paid provider goes through the one gate');
@@ -241,7 +231,7 @@ section('Every path that calls a paid provider goes through the one gate');
   /* Stated as a source rule, because the defect was not a wrong number - it was
      a path nobody had put inside the ceiling, and the next one added would be
      outside it for the same reason. */
-  const gated = ['aiProxy', 'widgetChat', 'smsIncoming', '_autoRunAccount'];
+  const gated = ['aiProxy', 'widgetChat', '_autoRunAccount'];
   const missing = gated.filter(fn => {
     const m = src.match(new RegExp('async function ' + fn + '\\s*\\('));
     if (!m) return true;

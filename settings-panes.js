@@ -66,6 +66,15 @@ async function _loadSignIns(){
   }));
 }
 try{ window._loadSignIns=_loadSignIns; }catch(e){}
+/* The Telegram row: which bot is connected and the way to let it go, or the way to set one up. Neither
+   is offered until the server has said which it is. */
+function _tgRowHTML(asking){
+  const bot=_telegramConnectedBot();
+  return '<div><div class="prv-pref-t">'+escH(T('Telegram'))+'</div>'+
+      '<div class="prv-pref-s">'+(bot ? escH(T('Connected'))+' · <bdi>@'+escH(bot)+'</bdi>' : escH(T('Get results from background jobs in a Telegram chat with your own bot.')))+'</div></div>'+
+    (asking ? _waitSpin() : bot ? '<button class="btn bs" type="button" data-dact="disconnectTelegram">'+escH(T('Disconnect'))+'</button>'
+      : '<button class="btn bs" type="button" data-dact="openTelegramConnect">'+escH(T('Set up'))+'</button>');
+}
 /* NOTIFICATIONS ON THIS DEVICE (src/worker/81-web-push.js). The switch is
    this device's subscription: on means this browser holds one and AMV has
    it; off means neither. Every refusal says what would change it - the
@@ -340,16 +349,11 @@ function _renderSetPaneInner0(only, into){
             : escH(T('When an answer takes a while and you have gone to do something else, AMV emails your account address as soon as it is ready. Only then - never about something you watched finish.')))+'</div></div>'+
           '<label class="sw"><input type="checkbox" id="acct-done-mail" aria-label="Email me when AMV is done" '+(loadStr('amv_done_mail')==='1'?'checked':'')+'><span class="sw-sl"></span></label></div>'+
         '<div class="set-sub" id="acct-done-msg" role="status" aria-live="polite" style="margin:6px 0 0"></div>'+
-        /* Telegram and text messages tell you a job finished; they are not
-           accounts AMV signs in to, so they live here rather than on
-           Connections (Build 26 audit A007). */
+        /* Telegram tells you a job finished; it is not an account AMV signs in to,
+           so it lives here rather than on Connections (Build 26 audit A007). Once a
+           bot is connected the row says which, and lets it go. */
         ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
-        '<div class="prv-pref" style="margin-top:12px"><div><div class="prv-pref-t">'+escH(T('Telegram'))+'</div>'+
-          '<div class="prv-pref-s">'+escH(T('Get results from background jobs in a Telegram chat with your own bot.'))+'</div></div>'+
-          '<button class="btn bs" type="button" data-dact="openTelegramConnect">'+escH(T('Set up'))+'</button></div>'+
-        '<div class="prv-pref" style="margin-top:12px"><div><div class="prv-pref-t">'+escH(T('Text messages'))+'</div>'+
-          '<div class="prv-pref-s">'+escH(T('Get a text message when a background job has a result or needs you.'))+'</div></div>'+
-          '<button class="btn bs" type="button" data-dact="connectSms">'+escH(T('Set up'))+'</button></div>' : '')+
+        '<div class="prv-pref" id="acct-tg" style="margin-top:12px">'+_tgRowHTML(!_TG_STATUS)+'</div>' : '')+
         ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
         '<div class="prv-pref" style="margin-top:12px"><div><div class="prv-pref-t">'+escH(T('Notify this device'))+'</div>'+
           '<div class="prv-pref-s">'+escH(T('When a background job has a result or is waiting for your OK, this phone or computer shows a notification - even with AMV closed. It names the job, never what it found.'))+'</div></div>'+
@@ -364,6 +368,7 @@ function _renderSetPaneInner0(only, into){
       _activeSessionsHTML();
     _pushPrefInit();
     _mailKindsLoad();
+    _waysLoad().then(()=>{ const row=$('acct-tg'); if(row) row.innerHTML=_tgRowHTML(); });
     on($('acct-done-mail'),'change',async function(){
       const box=this, msg=$('acct-done-msg'), want=box.checked;
       box.disabled=true;
@@ -1025,7 +1030,7 @@ function _renderSetPaneInner0(only, into){
        connected yet" about an account with apps connected. The load repaints
        this pane when the answer arrives (_connLoad). */
     try{ if(!_guest && typeof _connLoad==='function') setTimeout(()=>_connLoad(false), 0); }catch(e){}
-    try{ if(typeof _rmcpLoad==='function') setTimeout(()=>{ _rmcpLoad(false).then(ch=>{ if(ch) _paintIntegrations(); }); }, 0); }catch(e){}
+    setTimeout(()=>{ _connWaysToo().then(ch=>{ if(ch) _paintIntegrations(); }); }, 0);
     if(!only){ _setAppendSection(pane, 'skills', null, 'Skills'); _setAppendSection(pane, 'api', null, 'API keys'); }
   } else if(sp==='skills'){
     /* The skill editor and plugins are one file, fetched the first time this

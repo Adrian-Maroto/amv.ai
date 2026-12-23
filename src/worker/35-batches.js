@@ -500,7 +500,7 @@ async function aiProxy(request, env, ctx, principal) {
      `x-api-key: ''` - which the provider refuses, so the person waited for a
      network round trip to be told something that was knowable before the
      request left. Every other integration here refuses up front and says which
-     secret is missing (payments, SMS, Google, video); this is that, for the
+     secret is missing (payments, Google, banks); this is that, for the
      one that matters most. The 401 path below still exists, because a key that
      is SET and rejected is a different failure and pages the operator. */
   if (!_modelKey(env)) {

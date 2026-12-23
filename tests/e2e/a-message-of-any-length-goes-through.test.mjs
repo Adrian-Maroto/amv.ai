@@ -19,6 +19,7 @@
    AMV would have sent, not what a model said back. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ user: { name: 'Kim', email: 'kim@example.com', ini: 'K' }, tab: 'chat' });
 const { page, errors } = app;
@@ -174,6 +175,7 @@ section('The Crew box takes a paragraph');
 
 section('"Connect my ..." in the Crew box gets the same card chat gives');
 {
+  await offerOnPage(page, '*', true);      // a deployment with its sign-ins set up
   const ask = async (text) => {
     await page.evaluate((t) => { document.getElementById('mc-cmd-result').innerHTML = ''; return mcRunCommand(t); }, text);
     await page.waitForTimeout(300);

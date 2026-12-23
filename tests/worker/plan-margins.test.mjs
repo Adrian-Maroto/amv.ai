@@ -28,7 +28,7 @@ section('The dollar backstop, not the token cap, is what guarantees margin');
 {
   /* THE PROPERTY, NOT THE SPELLING. This matched the literal text of the
      arithmetic while it lived inline in the chat handler. Moving it into one
-     shared helper - which is what made the same ceiling bind image, video, SMS
+     shared helper - which is what made the same ceiling bind image, video, text messages
      and the widget - broke the match while the 45% backstop it guards was
      untouched. A rule written against a spelling fails on a correct fix and
      passes on a regression that keeps the words (LESSONS #203). */

@@ -3,7 +3,7 @@
    limitAction reports three things: allowed, over the limit, and "the counter
    could not be reached". guardAction has always turned the third into a 503
    that says the fault is AMV's. Three routes that call limitAction directly did
-   not: the Notify me waitlist, the website widget and the SMS code both said
+   not: the Notify me waitlist, the website widget and the code for a phone number said
    "too many" to somebody who had sent one request, because storage was down.
    That sends a person off to wait out a limit they never hit, and makes an
    outage look like their doing.
@@ -69,7 +69,7 @@ section('Every direct caller that answers a person handles the outage first');
 }
 
 section('And so does every direct rate check that answers a person');
-/* The paid chat path and the SMS agent call the counter's rateCheck directly,
+/* The paid chat path (and texting, then) calls the counter's rateCheck directly,
    not limitAction, so the check above never looked at them - and both told
    a person they were going too fast when the counter was down (Nov 29). */
 {

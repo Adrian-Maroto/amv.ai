@@ -309,7 +309,7 @@ const LEGAL_EFFECTIVE = '2026-11-29';
    full list of rights, security data and security email, and a corrected
    statement about how passwords are hashed) while the Terms did not, and one
    shared date would have told everybody the Terms had changed too. */
-const PRIVACY_EFFECTIVE = '2026-11-29';
+const PRIVACY_EFFECTIVE = '2026-12-23';
 function _legalEffective(d){
   const at = d || LEGAL_EFFECTIVE;
   try{ return new Date(at + 'T00:00:00').toLocaleDateString(_loc(),

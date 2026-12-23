@@ -97,11 +97,11 @@ section('Where the money goes, and what caching is worth');
   const env = makeEnv(); await seed(env);
   const mk = W.monthKey();
   await W.counter(env, `featcost:chat:${mk}`, { op: 'incr', amount: 40 });
-  await W.counter(env, `featcost:sms:${mk}`, { op: 'incr', amount: 220 });
+  await W.counter(env, `featcost:voice:${mk}`, { op: 'incr', amount: 220 });
   await W.counter(env, `cachesave:${mk}`, { op: 'incr', amount: 63.5 });
   const d = await (await dash(env)).json();
-  ok(d.margin.featureCost.sms === 220, 'spend is split by feature', d.margin.featureCost);
-  ok(d.margin.featureCost.sms > d.margin.featureCost.chat,
+  ok(d.margin.featureCost.voice === 220, 'spend is split by feature', d.margin.featureCost);
+  ok(d.margin.featureCost.voice > d.margin.featureCost.chat,
      'so "one feature is eating the margin while the rest are fine" is visible at a glance');
   ok(!('widget' in d.margin.featureCost), 'features with no spend are omitted rather than shown as zero');
   ok(d.margin.cacheSavedUSD === 63.5, 'and caching reports what it saved, which is otherwise invisible money',

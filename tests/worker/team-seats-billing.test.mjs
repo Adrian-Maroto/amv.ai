@@ -192,22 +192,20 @@ section('Stripe is the authority on how many seats are paid for');
 
 section('One definition of what a plan costs');
 {
-  /* There were three copies of the price table - the chat backstop, the SMS
-     backstop and the automation budget. Three copies of the number that IS the
+  /* There were three copies of the price table - the chat backstop, the one for
+     text messages and the automation budget. Three copies of the number that IS the
      profit guarantee is three chances for one to be quietly out of date. */
   const copies = (src.match(/= ?\{ ?pro: ?20,(?: ?family: ?30,)? ?elite: ?100, ?ultra: ?200 ?\}/g) || []).length;   // Family ($30) joined the table Nov 25   // assignments, not the comment describing them
   ok(copies === 1, 'the plan price table exists exactly once', copies);
   /* THE PROPERTY, NOT THE SPELLING. This matched the literal text of the
      arithmetic while it lived inline in the chat handler. Moving it into one
-     shared helper - which is what made the same ceiling bind chat, SMS, the
+     shared helper - which is what made the same ceiling bind chat, the
      widget and the cron - broke the match while the 45% backstop it guards was
      untouched. A rule written against a spelling fails on a correct fix and
      passes on a regression that keeps the words (LESSONS #203). */
   const ceilFn3 = src.slice(src.indexOf('function _monthlyCeiling('), src.indexOf('function _monthlyCeiling(') + 900);
   ok(/_planPriceUSD\(user\.plan, user\.customCfg\)/.test(ceilFn3),
      'the chat cost backstop reads it', true);
-  ok(/const price = _planPriceUSD\(user\.plan, user\.customCfg\)/.test(src),
-     'the SMS backstop reads the same one');
   ok(/const planPrice = _planPriceUSD\(plan, ent && ent\.custom\)/.test(src),
      'and so does the automation budget');
 }

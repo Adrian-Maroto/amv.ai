@@ -267,6 +267,9 @@ section('The provider is named on the server and nowhere a person can see');
     if (/'anthropic-version'/.test(around)) continue;
     /* The beta-feature header, named once beside it for the same reason. */
     if (/MODEL_BETA_HEADER = 'anthropic-beta'/.test(around)) continue;
+    /* The address of a company's own connector (12c, harmony.io/copilot/mcp): the
+       word is a part of a path that company chose, and a call has to use it. */
+    if (/[a-z0-9-]\.[a-z]{2,}\/(?:[\w.-]+\/)*$/i.test(worker.slice(Math.max(0, m.index - 80), m.index))) continue;
     beyondIdentifiers.push(m[0] + ' … ' + around.slice(-70).replace(/\s+/g, ' '));
   }
   ok(beyondIdentifiers.length === 0,

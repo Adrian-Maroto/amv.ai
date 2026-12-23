@@ -14,6 +14,7 @@
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { overflowingElement } from '../lib/layout.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'U', email: 'u@x.com', ini: 'U' } });
 const { page, errors } = app;
@@ -446,6 +447,9 @@ section('The fix is one tap from the job');
      The Connectors page is still the destination when nothing on the card can
      be satisfied by a connector, and `a-job-that-needs-an-account-asks-for-it`
      is where that branch is pinned. */
+  /* Where nothing is set up the sheet says so and lists no way at all; this is
+     a deployment that has its mail and sign-ins set up. */
+  await offerOnPage(page, '*');
   const went = await page.evaluate(async () => {
     /* The card opens the job; the job's panel holds the fix. */
     const j = _cjList().find(x => _cwNeedsMissing(x).length && /Email/.test(x.needs || ''));

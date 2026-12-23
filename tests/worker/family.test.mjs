@@ -159,7 +159,7 @@ section('The money cap is the LOWER of the two, and zero means zero');
   /* Asked of the FUNCTION, not of the source text. These matched the exact
      spelling of the arithmetic while it lived inline in the chat handler, so
      they failed the day it moved into a shared helper - which was a correct
-     refactor that made the same rule bind image, video, SMS and the widget as
+     refactor that made the same rule bind image, video, text messages and the widget as
      well. A rule written against a spelling fails on a fix and passes on a
      regression that keeps the words (LESSONS #203). */
   const ceil = W._monthlyCeilingUSD;
