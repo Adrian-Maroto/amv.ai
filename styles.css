@@ -2565,8 +2565,11 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 .emb-bubble pre{background:#f0f1f5;padding:10px;border-radius:var(--r-sm);overflow-x:auto;font-size:var(--t-sm)}
 .emb-bubble code{font-family:ui-monospace,Menlo,monospace;font-size:var(--t-sm)}
 .emb-input{display:flex;align-items:flex-end;gap:8px;padding:12px;border-top:1px solid #e6e8ee;background:#fff;flex-shrink:0}
-.emb-input textarea{flex:1;border:1px solid #d8dbe3;border-radius:var(--r-lg);padding:10px 12px;font-size:var(--t-md);font-family:inherit;resize:none;outline:none;max-height:120px;line-height:1.4}
+.emb-input textarea{flex:1;background:#fff;color:#1a1a2e;border:1px solid #d8dbe3;border-radius:var(--r-lg);padding:10px 12px;font-size:var(--t-md);font-family:inherit;resize:none;outline:none;max-height:120px;line-height:1.4}
 .emb-input textarea:focus{border-color:var(--emb-accent)}
+.emb-input textarea::placeholder{color:#666c7a}
+.emb-wait{align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center}
+.emb-wait .spin{width:18px;height:18px;border-color:#d8dbe3!important;border-top-color:#666c7a!important}
 .emb-send{width:40px;height:40px;border-radius:var(--r-md);border:none;background:var(--emb-accent);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .emb-send:disabled{opacity:.5;cursor:default}
 .emb-foot{text-align:center;font-size:var(--t-xs);color:#9aa0ac;padding:7px;background:#fff;flex-shrink:0}
@@ -17963,7 +17966,7 @@ body.light .mb.u{background:var(--s2)!important}
 
 /* LAYER A502 - Coding and Studio name only themselves (owner, Dec 15, queue
    47): the top bar says "Coding" or "Studio", with no AMV name before it. */
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand,:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #nav-crumb .nav-crumb-sep{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand{display:none!important}
 
 /* LAYER A503 - the main sidebar (owner, Dec 15, queue 39, 40, 42). The whole
    list scrolls as one - the entries, search and every chat - with the tools
@@ -18941,18 +18944,28 @@ body.sb-rail #sb #hist-header{display:none!important}
 .gh i:nth-child(1){ grid-column:1/span 4; height:24px; border-radius:var(--r-sm); }
 .gh i:nth-child(2){ grid-column:1/span 7; height:12px; margin-bottom:var(--sp-4); border-radius:var(--r-xs); }
 @keyframes ghPulse{ from{ opacity:1; } to{ opacity:.5; } }
-/* A box, then cards: Crew, Connections, Coding, Studio, the plans. */
+/* A box, then cards: Crew and Connections, and the libraries of Coding and Studio (A599). */
 [data-gh="cards"] #vc-load .gh i:nth-child(3){ height:52px; margin-bottom:var(--sp-4); border-radius:26px; }
 [data-gh="cards"] #vc-load .gh i:nth-child(n+4){ grid-column:span 6; height:124px; }
 [data-gh="cards"] #vc-load .gh i:nth-child(12){ display:none; }
-/* A new chat: the greeting, the box, five chips. */
-[data-gh="home"] #vc-load .gh{ max-width:816px; display:flex; flex-wrap:wrap; justify-content:center; align-content:center; }
-[data-gh="home"] #vc-load .gh i{ width:88px; height:28px; border-radius:14px; }
-[data-gh="home"] #vc-load .gh i:nth-child(1){ width:260px; height:30px; margin:0 calc(50% - 130px) var(--sp-4); border-radius:var(--r-sm); }
-[data-gh="home"] #vc-load .gh i:nth-child(2){ width:100%; height:62px; margin-bottom:var(--sp-5); border-radius:31px; }
-[data-gh="home"] #vc-load .gh i:nth-child(n+8){ display:none; }
+/* The start of a chat: the greeting, the box, and five chips - or, for somebody who has been here before
+   (again), two lines about what was going on. Each stands where the real one will. */
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh{ max-width:816px; padding-inline:var(--sp-5); display:flex; flex-wrap:wrap; justify-content:center; align-content:center; }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh i{ width:88px; height:28px; border-radius:14px; }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh i:nth-child(1){ width:260px; height:30px; margin:0 calc(50% - 130px) var(--sp-4); border-radius:var(--r-sm); }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh i:nth-child(2){ width:100%; height:62px; margin-bottom:var(--sp-5); border-radius:31px; }
+[data-gh="again"] #vc-load .gh i:nth-child(2){ margin-bottom:60px; }
+[data-gh="again"] #vc-load .gh i:nth-child(n+3){ width:58%; height:14px; margin-inline:50px calc(42% - 50px); border-radius:var(--r-xs); }
+[data-gh="again"] #vc-load .gh i:nth-child(4){ width:46%; margin-top:20px; margin-inline-end:calc(54% - 50px); }
+[data-gh="home"] #vc-load .gh i:nth-child(n+8),[data-gh="again"] #vc-load .gh i:nth-child(n+5){ display:none; }
+@media (min-width:721px){
+  [data-gh="home"] #vc-load .gh{ padding-top:calc(var(--sp-7) + 48px); }
+  [data-gh="again"] #vc-load .gh{ padding-top:calc(var(--sp-7) + 31px); }
+  [data-gh="home"] #vc-load .gh i:nth-child(2){ height:64px; margin-bottom:52px; }
+  [data-gh="again"] #vc-load .gh i:nth-child(2){ height:64px; margin-bottom:77px; }
+}
 /* A conversation: what was said on one side, lines of an answer on the other, twice. */
-[data-gh="talk"] #vc-load .gh{ max-width:816px; }
+[data-gh="talk"] #vc-load .gh{ max-width:816px; padding-inline:var(--sp-5); }
 [data-gh="talk"] #vc-load .gh i{ height:13px; margin:0; border-radius:var(--r-xs); }
 [data-gh="talk"] #vc-load .gh i:is(:nth-child(1),:nth-child(7)){ grid-column:8/-1; height:44px; margin-bottom:var(--sp-4); border-radius:20px; }
 [data-gh="talk"] #vc-load .gh i:nth-child(7){ grid-column:6/-1; margin-top:var(--sp-6); }
@@ -18960,12 +18973,12 @@ body.sb-rail #sb #hist-header{display:none!important}
 [data-gh="talk"] #vc-load .gh i:is(:nth-child(6),:nth-child(12)){ grid-column:1/span 6; }
 /* The recent chats, until they are here. Nobody signed in has none on the way. */
 .gh-rec{ display:none!important; }
-html.booted-in:not(.boot-guest) #sb:not(.cl) .gh-rec{ display:flex!important; flex-direction:column; gap:20px; padding:var(--sp-6) var(--sp-3) 0; animation:ghPulse .8s ease-in-out infinite alternate; }
+html.booted-in:not(.boot-guest) :is(#sb:not(.cl),#ws-side) .gh-rec{ display:flex!important; flex-direction:column; gap:20px; padding:var(--sp-6) var(--sp-3) 0; animation:ghPulse .8s ease-in-out infinite alternate; }
 .gh-rec i{ width:78%; height:11px; border-radius:var(--r-xs); background:var(--s2); }
 .gh-rec i:nth-child(3n+2){ width:58%; }
 .gh-rec i:nth-child(3n){ width:88%; }
 .wait-spin{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
-@media (prefers-reduced-motion:reduce){ .gh,html.booted-in:not(.boot-guest) #sb:not(.cl) .gh-rec{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ .gh,html.booted-in:not(.boot-guest) :is(#sb:not(.cl),#ws-side) .gh-rec{ animation:none; } }
 
 /* ══ LAYER A591 - CONNECTIONS: ONE LIST ══ (owner, Dec 22, queue 43 and 48)
    A heading per category and boxes under it, as many to a row as fit: a mark, the name, one
@@ -19173,3 +19186,113 @@ body.light .cv-msg.you .cv-bubble{background:var(--s2)}
   #sb #hist .hi .hit{ font-size:inherit; }
 }
 @media (min-width:721px) and (pointer:coarse){ .rec-h,#sb #hist .hi,#ws-side .ws-rec-i{ min-height:44px; } }
+
+/* ══ LAYER A599 - THE FIRST PAINT IS THE PAGE THAT STAYS ══ (Dec 23)
+   The owner, of a refresh: "it does like 2 refreshes ... a loader and then another loader". After the
+   screen was loaded once instead of twice, the page around the loader still changed under it: Studio
+   and Coding opened in AMV's own frame, the plans with a side bar they do not have, Settings as a page
+   of rows behind a window. What says which of them it is runs before anything is drawn
+   (src/boot/boot.js); what each looks like is here, not in a file that arrives later. */
+#ws-side{ flex-direction:column; width:var(--sbw); min-width:var(--sbw); height:100%; padding:var(--sp-3) var(--sp-2); gap:var(--sp-4); border-inline-end:1px solid var(--bd); background:var(--bg); overflow-y:auto; box-sizing:border-box; }
+body.ws-side-cl #ws-side{ display:none!important; }
+.nav-crumb{ align-items:center; gap:var(--sp-2); margin-inline-start:var(--sp-1); font-size:var(--t-md); color:var(--tx); }
+.nav-crumb-t{ font-family:var(--fdisplay); font-weight:500; }
+/* One bar height across the page (owner, Dec 11): AMV's top bar, a session's own and the panel's meet. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav{ height:48px!important; min-height:48px!important; }
+@media (max-width:720px){
+  #ws-side{ position:fixed; top:var(--nav-h); bottom:0; inset-inline-start:0; z-index:60; width:min(300px,86vw); min-width:0; transform:translateX(-102%); transition:transform .2s var(--ease); box-shadow:var(--sh-lg); }
+  html[dir="rtl"] #ws-side{ transform:translateX(102%); }
+  html body.ws-side-open #ws-side{ transform:none; }
+  body.ws-side-cl #ws-side{ display:flex!important; }
+  /* The bar of four has its height before its four are in it. */
+  #bottom-nav:empty{ min-height:calc(59px + env(safe-area-inset-bottom,0px)); }
+}
+@media (prefers-reduced-motion:reduce){ #ws-side{ transition:none; } }
+#nav-av img{ width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+/* Their side bar until it is filled: four entries, a heading, names. */
+#ws-side .gh-rec{ gap:22px!important; padding-top:13px!important; }
+#ws-side .gh-rec i:nth-child(-n+4){ width:44%; margin-bottom:5px; }
+#ws-side .gh-rec i:nth-child(4){ margin-bottom:15px; }
+#ws-side .gh-rec i:nth-child(5){ width:28%; }
+/* The blocks stand in the column the page will have: Crew's, Connections' and Tasks' (.cj), or the one
+   for reading (.sv > .vi), and the chat's. */
+@media (min-width:721px){
+  :is([data-gh="cards"],[data-gh="rows"]) #vc-load .gh{ --gh-w:860px; --gh-p:28px; max-width:calc(var(--gh-w) + 2*var(--gh-p)); padding-inline:var(--gh-p); }
+  [data-gh="cards"] #vc-load .gh{ --gh-w:1072px; --gh-p:52px; }
+}
+@media (min-width:1001px){ [data-gh="rows"] #vc-load .gh{ --gh-p:40px; } [data-gh="cards"] #vc-load .gh{ --gh-p:64px; } }
+@media (min-width:1200px){ [data-gh="rows"] #vc-load .gh{ --gh-p:44px; } [data-gh="cards"] #vc-load .gh{ --gh-p:68px; } }
+@media (min-width:1600px){ [data-gh="rows"] #vc-load .gh{ --gh-w:920px; } }
+@media (min-width:1800px){ [data-gh="rows"] #vc-load .gh{ --gh-w:960px; } }
+/* Crew asks in the middle of its page. */
+[data-gh="cards"] body:has(.snb.on[data-tab="crew"]) #vc-load .gh i:nth-child(-n+2){ justify-self:center; grid-column:1/-1; width:270px; }
+[data-gh="cards"] body:has(.snb.on[data-tab="crew"]) #vc-load .gh i:nth-child(2){ width:350px; }
+@media (min-width:721px){
+  [data-gh="rows"] body.pay-full #vc-load .gh{ --gh-w:1008px; --gh-p:44px; }
+  /* Your code, your designs: the title and a search, the filters and New, and the cards laid out as they are. */
+  [data-gh="cards"] body.ws-on #vc-load .gh{ position:relative; max-width:1180px; padding:var(--sp-6); grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:var(--sp-5); }
+  [data-gh="cards"] body.ws-on #vc-load .gh i{ grid-column:auto; height:auto; aspect-ratio:16/10; margin:0; border-radius:var(--r-md); }
+  [data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(-n+4){ grid-column:1/-1; aspect-ratio:auto; width:150px; height:40px; }
+  [data-gh="cards"] body.ws-on #vc-load .gh i:first-child{ height:24px; margin:var(--sp-2) 0 0; }
+  [data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(3){ width:236px; }
+  [data-gh="cards"] body.ws-on #vc-load .gh i:is(:nth-child(2),:nth-child(4)){ position:absolute; top:var(--sp-6); inset-inline-end:var(--sp-6); width:340px; }
+  [data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(4){ top:calc(var(--sp-6) + 56px); width:150px; border-radius:20px; }
+  [data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(n+8){ display:none; }
+}
+/* An open design: the conversation about it, and the design beside it. */
+[data-gh="work"] #vc-load .gh i{ height:13px; margin:0; border-radius:var(--r-xs); }
+[data-gh="work"] #vc-load .gh i:first-child{ grid-column:6/-1; height:44px; margin-bottom:var(--sp-3); border-radius:20px; }
+[data-gh="work"] #vc-load .gh i:nth-child(4){ grid-column:1/span 7; }
+[data-gh="work"] #vc-load .gh i:nth-child(n+5){ display:none; }
+@media (min-width:761px){
+  [data-gh="work"] #vc-load .gh{ max-width:360px; margin:0; padding:var(--sp-5); }
+  [data-gh="work"] #vc-load::after{ content:''; position:absolute; inset-block:0; inset-inline:360px 0; background:var(--s1); border-inline-start:1px solid var(--bd); }
+}
+/* Choosing a plan: no frame, room for the row with the way back, a title in the middle and four cards. */
+body.pay-full:has(> #app #vc:empty) :is(#anav,#sb,#sb-backdrop,#sb-rail-toggle,#ws-side,#bottom-nav){ display:none!important; }
+body.pay-full #vc:empty + #vc-load{ top:calc(60px + env(safe-area-inset-top,0px)); }
+[data-gh="plans"] #vc-load .gh{ max-width:1180px; padding:var(--sp-5); }
+[data-gh="plans"] #vc-load .gh i:nth-child(-n+2){ justify-self:center; grid-column:1/-1; width:min(250px,70%); height:30px; margin-bottom:var(--sp-2); }
+[data-gh="plans"] #vc-load .gh i:nth-child(2){ width:min(560px,90%); height:12px; margin-bottom:calc(var(--sp-7) + var(--sp-5)); }
+[data-gh="plans"] #vc-load .gh i:nth-child(n+3){ grid-column:span 3; height:min(568px,62vh); }
+[data-gh="plans"] #vc-load .gh i:nth-child(n+7){ display:none; }
+@media (max-width:1000px){ [data-gh="plans"] #vc-load .gh i:nth-child(n+3){ grid-column:span 6; height:320px; } }
+@media (max-width:720px){ [data-gh="plans"] #vc-load .gh i:nth-child(n+3){ grid-column:1/-1; } }
+/* Settings is a window over the page. Its loader is that window with nothing in it yet: drawn before
+   the window is there (#vc-load), and carried on over it (#set-gh.whole) until its menu and the section
+   that opens are whole. The same blocks in the same place, so it is one loader from first to last. */
+[data-gh="win"] #mc:has(> #vc:empty){ z-index:60; }
+[data-gh="win"] #vc:empty + #vc-load{ position:fixed; z-index:8000; display:grid; place-items:center; box-sizing:border-box; padding:min(5vh,48px) var(--sp-5); background:rgba(1,4,9,.66); }
+[data-gh="win"] #vc:empty + #vc-load::before{ content:''; grid-area:1/1; box-sizing:border-box; width:min(1040px,100%); height:min(760px,100%); border:1px solid var(--bd); border-radius:var(--r-xl); box-shadow:var(--sh-xl); }
+[data-gh="win"] #vc:empty + #vc-load::before,#set-gh.whole{ --set-w:260px; background:linear-gradient(90deg,var(--s1) var(--set-w),var(--bd) 0 calc(var(--set-w) + 1px),var(--bg) 0) var(--bg); }
+[dir="rtl"][data-gh="win"] #vc:empty + #vc-load::before,[dir="rtl"] #set-gh.whole{ background-image:linear-gradient(270deg,var(--s1) var(--set-w),var(--bd) 0 calc(var(--set-w) + 1px),var(--bg) 0); }
+.settings-content:has(> #set-gh.whole){ position:static; }
+#set-gh.whole{ z-index:3; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh{ grid-area:1/1; width:min(1040px,100%); max-width:none; height:min(760px,100%); margin:0; padding:var(--sp-6) 0 0; grid-template:36px 28px/var(--set-w,260px) 1fr; grid-auto-rows:36px; gap:0; overflow:hidden; border-radius:var(--r-xl); }
+#set-gh.whole .gh{ width:100%; height:100%; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i{ grid-column:1; height:11px; width:44%; margin:0 var(--sp-5); align-self:center; border-radius:var(--r-xs); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(3n){ width:56%; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:first-child{ grid-row:1/span 2; align-self:start; width:auto; height:38px; margin:0 var(--sp-3); border-radius:var(--r-md); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(n+8){ grid-column:2; margin:0 45px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(8){ grid-row:2; align-self:end; width:120px; height:18px; margin-bottom:-4px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(9){ grid-row:3; align-self:end; width:min(340px,60%); margin-bottom:4px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(10){ grid-row:4/span 18; width:auto; height:auto; margin:32px 60px 0 45px; align-self:stretch; border-radius:var(--r-lg); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(n+11){ display:none; }
+/* On a phone it is the whole screen: which section, and the section under it. */
+@media (max-width:720px){
+  [data-gh="win"] #vc:empty + #vc-load{ padding:0; background:var(--bg); }
+  [data-gh="win"] #vc:empty + #vc-load::before{ display:none; }
+  [data-gh="win"] #app:has(#vc:empty) #bottom-nav{ visibility:hidden; }
+  :root #set-gh.whole{ background:var(--bg); }
+  :is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh{ height:100%; padding:0; border-radius:0; grid-template:68px 44px 28px/1fr; }
+  :is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(n){ grid-column:1; margin:0 var(--sp-4); }
+  :is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(-n+7){ display:none; }
+  :is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:first-child{ display:block; grid-row:1; align-self:center; height:50px; margin-inline:10px 60px; }
+  :is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(10){ margin-top:28px; }
+}
+/* On a refresh the window is simply there: it does not open a second time. */
+.set-modal.here{ animation:none; }
+/* The chat on somebody else's site, and a chat or a page somebody was sent, are not the app: nothing of
+   it is drawn before them. The first of them is white (src/embed/embed.js). */
+html.boot-bare #app{ display:none!important; }
+html.boot-emb body{ background:#fff!important; }

@@ -488,7 +488,7 @@ section('Syncing with the server does not eat the catalogue');
     const row = jobs.find(j => j.id === web.id);
     row.on = true; row.autoId = 'auto7'; _cwSaveJobs(jobs);
 
-    window.AMV_API.live = true;
+    window.AMV_API.live = true; Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true });
     window.AMV_API.jobs = async () => ([{ key: web.id, title: web.title, needs: web.needs, on_flag: true }]);
     window.AMV_API.approvals = async () => ([]);
     await _crewSyncLive();

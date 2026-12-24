@@ -67,6 +67,14 @@ section('Only a chat: bubbles, plain replies, and a small line when something is
   ok(v.note.size < v.said.size, 'and a note is smaller than the reply', [v.note.size, v.said.size]);
 }
 
+section('A finished design saved with no record of its versions');
+{
+  const r = await page.evaluate((html) => { const a = _studioNewArtifact('Menu', 'page', 'A menu page'); a.html = html; delete a.history; _stRedrawLog(); const k = [...document.querySelectorAll('#st-log > *')];
+    const made = k.map(x => x.className + ': ' + x.textContent); a.html = ''; _stRedrawLog(); return { made, making: !!document.querySelector('#st-log .st-working') }; }, D);
+  ok(/^st-u: A menu page$/.test(r.made[0]) && /^st-said/.test(r.made[1]) && !r.made.some(x => /Designing|st-working/.test(x)), 'is not said to be in the making: its request, and what was made', r.made);
+  ok(r.making, 'one with no page yet is', r.making);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('studio-reads-like-a-chat') > 0) process.exitCode = 1;

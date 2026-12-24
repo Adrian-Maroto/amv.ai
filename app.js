@@ -689,6 +689,8 @@ async function _loadPublicConfigOnce(){
   finally{ _publicConfigInFlight=false; }
 }
 try{ window._loadPublicConfig=_loadPublicConfig; }catch(e){}
+/* What is asked in nobody's name: what the server tells anybody, and signing in itself (AMV_API.ready). */
+const _OPEN_ASK = /^\/(v1\/(engines|where|everyday|connectors)|crew\/popular|auth\/(login|signup|google|sso|reset|logout|passkey\/(options|signin)))(\/|\?|$)/;
 const AMV_API = {
   /* A URL saved in Settings wins, so one device can be pointed at a staging
      Worker without rebuilding. Clearing it falls back to what shipped. */
@@ -853,6 +855,17 @@ const AMV_API = {
     try{ saveStr('amv_api_refresh', v||''); }catch(e){}
   },
   get live(){ return !!this.base; },
+  /* ASKED ONCE (Dec 23, the owner about a refresh: "a loader and then another loader"). A refresh
+     begins with no token in hand, and the first screen asked the server at once: ten questions were
+     refused, and when the sign-in had been renewed the whole screen was drawn a second time to ask
+     them again. What needs the account waits for the renewal here; what anybody may ask does not
+     (_OPEN_ASK). "There is no session" answers every question that waited, so none of them is sent. */
+  async ready(){
+    if(!this._restoring || this.token) return;
+    await this._doRefresh();
+    if(this._over) throw _abortError();
+    if(!this.token && this._refreshDenied) throw new Error(_SESSION_OVER);
+  },
 
   async _fetch(path, opts, _retried){
     /* This page is over (_freshPage, 03-sessions.js): nothing more goes out in the name of whoever it was. */
@@ -865,6 +878,14 @@ const AMV_API = {
        that was never sent anywhere. It stops here, saying why. */
     if(!this.base) throw Object.assign(new Error('AMV is not connected to a backend on this device.'),{code:'no_backend'});
     const o = opts||{};
+    /* The caller's cancel, and the session's: signing out cancels what the
+       account that is leaving still had in the air, so a request it started
+       cannot land - or retry - after the next person is signed in. */
+    const caller = o.signal || null;
+    const session = this._inflight || (this._inflight = (typeof AbortController !== 'undefined') ? new AbortController() : null);
+    const cancelled = () => !!((caller && caller.aborted) || (session && session.signal.aborted));
+    if(!_OPEN_ASK.test(path)) await this.ready();
+    if(cancelled()) throw _abortError();
     if(!o.credentials && /^\/auth\//.test(path)) o.credentials = _authCreds();
     o.headers = Object.assign({'Content-Type':'application/json'}, o.headers||{});
     // AMV-013: attach the bearer token ONLY to the secure origin it was issued for.
@@ -931,12 +952,6 @@ const AMV_API = {
     const headerMs = ('timeout' in o) ? o.timeout : (/^\/v1\/messages/.test(path) ? 120000 : 20000);
     const bodyMs = ('bodyTimeout' in o) ? o.bodyTimeout : 20000;
     let attempt = 0, r, lastErr;
-    /* The caller's cancel, and the session's: signing out cancels what the
-       account that is leaving still had in the air, so a request it started
-       cannot land - or retry - after the next person is signed in. */
-    const caller = o.signal || null;
-    const session = this._inflight || (this._inflight = (typeof AbortController !== 'undefined') ? new AbortController() : null);
-    const cancelled = () => !!((caller && caller.aborted) || (session && session.signal.aborted));
     while (true) {
       if (cancelled()) throw _abortError();
       const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -2185,32 +2200,59 @@ function _waitSpin(){ return '<span class="wait-spin" role="status"><span class=
 /* THE GHOST OF A SCREEN (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab";
    Dec 23, of the mark and the blue line that said so: "I mean like the ghost things ... like the
    whole screen"). Quiet blocks where the screen's title, box and rows will be, on the first screen of
-   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed;
-   what a screen is still fetching has rows of its own (_waitRows). The shape for a refresh is chosen
-   before the app is here, by the first lines of index.html, from what is left there (`amv_gh`). */
-let _ghostFrom = Infinity;   // set at the end of the bundle: AMV draws its first screen more than once
+   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed.
+   On a refresh the shape is chosen before the app is here (src/boot/boot.js): from the address, and for
+   the chat, which has none, from what is left here on the way out (`amv_gh`). The two must agree.
+
+   ONE, AND THEN THE SCREEN (owner, Dec 23: "a loader and then another loader"). It is for arriving
+   somewhere: a screen drawn again where somebody already is has none. And it stands until the screen
+   under it is whole - its file is here, and its words and tiles - so that nothing grey comes after it.
+   What the server is still being asked is given a moment and then has rows of its own (_waitRows); what
+   is further down than anybody can see holds nothing up. */
+let _ghostAt = null;   // where somebody is; null until AMV has drawn its first screen
+const _ghostPlace = t => t === 'chat' ? 'chat ' + (S.cur || '') : t;
+const _ON_ITS_WAY = '.skel,.lz-wait,.wait-spin,.cj-chip-wait';
 function _ghostShape(t){
-  if(t === 'chat') return ((getCurConv() || {}).msgs || []).length ? 'talk' : 'home';
-  return /^(crew|extensions|integrations|script|studio|build|dev|lab|plans|upgrade|market)$/.test(t) ? 'cards' : 'rows';
+  const ws = /^(script|studio|build|dev|lab)$/.test(t) && (t === 'studio' ? 'studio' : 'script');
+  if(t === 'chat') return !_isTempChat() && ((getCurConv() || {}).msgs || []).length ? 'talk' : _homePool().length ? 'again' : 'home';
+  /* Coding and Studio: their library, the start of something new, or the work that is open. */
+  if(ws) return _WS_HOME[ws] ? 'cards' : !_activeSession[_wsKind(t)] ? 'home' : ws === 'studio' ? 'work' : 'talk';
+  return /^(crew|extensions|integrations|tasks)$/.test(t) ? 'cards' : t === 'plans' ? t : t === 'settings' ? 'win' : 'rows';
 }
 function _ghHTML(){ return '<div class="gh" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>'; }
-function _ghostRun(g, hold){
-  if(!g || !g.animate) return;
-  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on');
-  const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), all = hold + (still ? 0 : 160);
-  const run = g.animate([{ opacity:1 }, { opacity:1, offset:still ? 1 : hold / all }].concat(still ? [] : [{ opacity:0 }]), { duration:all });
-  run.onfinish = () => g.classList.remove('on');
+/* `least` is how long it is there at any rate, `most` how long it waits for a part of the screen, in
+   milliseconds. A screen that is not here at all (data-wait) is waited for: it comes, or it says it could not. */
+function _ghostRun(g, over, least, most){
+  if(!g || !g.animate || !over) return;
+  const from = performance.now(), run = g._run = {}, still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const gone = () => { if(g._run === run) g.classList.remove('on', 'whole'); };
+  const coming = () => { const end = g.getBoundingClientRect().bottom;
+    return [...over.querySelectorAll(_ON_ITS_WAY)].some(e => { const r = e.getBoundingClientRect(); return r.height && r.top < end; }); };
+  const look = () => {
+    if(g._run !== run) return;
+    const t = performance.now() - from;
+    if(t < least) return void setTimeout(look, least - t);
+    if((t < 15000 && over.querySelector('[data-wait]')) || (t < most && (!_i18nPackHere() || coming()))) return void setTimeout(look, 40);
+    if(still) return gone();
+    g.animate([{ opacity:1 }, { opacity:0 }], { duration:120 }).onfinish = gone;
+  };
+  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on'); look();
 }
 function _ghost(t){
-  if(performance.now() < _ghostFrom) return;
-  document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), 260);
+  const at = _ghostPlace(t || S.tab);
+  if(_ghostAt === null || at === _ghostAt) return;
+  _ghostAt = at; document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), $('vc'), 160, 700);
 }
-/* The first screen is here: its ghost is seen for a third of a second in all, never a flash of it. */
+/* The first screen is here. Its ghost has been there since the first paint: a quarter of a second in
+   all is no flash of one. Settings is a window over the chat, and so is its ghost. */
 function _ghostFirst(){
-  const g = $('vc-load'), land = $('app'); _ghostFrom = performance.now() + 900;
-  window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('amv_gh', _ghostShape(S.tab)); }catch(e){} });
+  const win = $('set-modal'), g = win ? $('set-gh') : $('vc-load'), land = $('app'); _ghostAt = _ghostPlace(win ? 'chat' : S.tab);
+  /* What this tab comes back to: the conversation it is in, whichever way that was opened. A temporary
+     one is not kept, so there a new chat comes. */
+  window.addEventListener('pagehide', () => { try{ _rememberTabChat(); if(AMV_API._over) sessionStorage.removeItem('amv_gh'); else sessionStorage.setItem('amv_gh', _ghostShape('chat')); }catch(e){} });
   if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
-  const p = performance.getEntriesByType('paint')[0]; _ghostRun(g, Math.max(0, 340 - (performance.now() - (p ? p.startTime : performance.now()))));
+  if(win) g.classList.add('whole');
+  const p = performance.getEntriesByType('paint')[0], been = p ? performance.now() - p.startTime : 0; _ghostRun(g, win || $('vc'), 240 - been, 1400 - been);
 }
 try{ window._ghost = _ghost; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
@@ -2218,15 +2260,15 @@ function _lazyScreen(file, standIn, name, title){
   const tag = 'lz' + _rid(6);
   /* A spinner that shows only if the wait passes a third of a second - a
      quick arrival flashes nothing (owner, Dec 15, queue 38). */
-  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
+  const ph = '<div class="lab-placeholder lz-wait" data-wait data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'
-      + '<div class="int-wait" data-lazy="' + tag + '" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel"></div>'.repeat(6) + '</div></div></div>' : ph;
+      + '<div class="int-wait" data-wait data-lazy="' + tag + '" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel"></div>'.repeat(6) + '</div></div></div>' : ph;
   _lazyLoad(file, () => window[name] !== standIn).then(ok => {
     const ph = vc.querySelector('[data-lazy="' + tag + '"]'); if(!ph) return;
     if(ok){ window[name](); return; }
-    ph.classList.remove('lz-wait');
+    ph.classList.remove('lz-wait'); ph.removeAttribute('data-wait');
     ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-lazy-retry="1">' + escH(T('Try again')) + '</button>';
     on(ph.querySelector('[data-lazy-retry]'), 'click', () => window[name]());
   });
@@ -3890,9 +3932,10 @@ const AMVSync = {
      Integrations or Build under the person using it: a flash, a lost scroll
      position, a prompt half typed into Build wiped (Nov 17, the owner: "it
      auto opened Build an app for a second", "glitchy", "lags"). The
-     fingerprint says whether anything they could see actually changed. */
+     fingerprint says whether anything they could see actually changed. The
+     same things in another order are not a change (Dec 23). */
   _fingerprint(){
-    const sum = (v) => Array.isArray(v) ? v.map(x => x && typeof x === 'object' ? [x.id, x.updated || x.ts || 0, (x.msgs || []).length, x.title || x.name || ''].join(':') : String(x)).join('|')
+    const sum = (v) => Array.isArray(v) ? v.map(x => x && typeof x === 'object' ? [x.id, x.updated || x.ts || 0, (x.msgs || []).length, x.title || x.name || ''].join(':') : String(x)).sort().join('|')
       : (v && typeof v === 'object') ? Object.keys(v).length + ':' + JSON.stringify(v).length : String(v);
     try{
       return _SYNC_KEYS.map(k => k + '=' + sum(_raw[k])).join('#') + '#s=' + sum(Array.isArray(_SESSIONS) ? _SESSIONS : [])
@@ -3915,6 +3958,7 @@ const AMVSync = {
         /* Chats merge WITH their shelf, so a delete made elsewhere (a newer
            marked copy) beats the live copy here, and is split back out. */
         const local = k === 'convs' ? _convsForStore(_raw.convs) : _TOMB_KINDS.has(k) ? _withTombs(k, _raw[k]) : _raw[k];
+        if(k === 'convs' && Array.isArray(data[k])) data[k] = data[k].filter(c => !_untouchedChat(c));
         let merged=(Array.isArray(data[k]) && Array.isArray(local) && _SYNC_MERGEABLE.has(k))
           ? _mergeById(local, data[k]) : data[k];
         if(k === 'convs' && Array.isArray(merged)){
@@ -3991,6 +4035,8 @@ const AMVSync = {
          unless a field on it has the cursor - the new data shows the next
          time that screen is drawn. */
       if(this._fingerprint() !== _seenBefore){
+        /* Kept here too, or the next opening starts without the chats that came and they arrive late again. */
+        if(S.user && S.user.email) saveUserConvs(S.user.email, _raw.convs);
         try{ renderHist && renderHist(); }catch(e){}
         try{
           const vc = document.getElementById('vc'), a = document.activeElement;
@@ -4004,7 +4050,7 @@ const AMVSync = {
   },
   collect(){
     const out={};
-    _SYNC_KEYS.forEach(k=>{ out[k] = k === 'convs' ? _convsForStore(_raw.convs) : _TOMB_KINDS.has(k) ? _withTombs(k, _raw[k]) : _raw[k]; });
+    _SYNC_KEYS.forEach(k=>{ out[k] = k === 'convs' ? _convsForStore(_raw.convs).filter(c => !_untouchedChat(c)) : _TOMB_KINDS.has(k) ? _withTombs(k, _raw[k]) : _raw[k]; });
     // Recents / Dev projects / Lab sessions live in a module array, not AMVState.
     try{ out.sessions = _withTombs('sessions', _syncSessionList()); }catch(e){ out.sessions = []; }
     try{ out.skills   = load('amv_skills')   || []; }catch(e){}
@@ -4978,11 +5024,12 @@ function getDefaultPrompts() {
   ];
 }
 function getDefaultWorkspaces() {
+  const created = Date.now();   // one moment for the four: lists are put in order by it, and they came back from the account in another one
   return [
-    { id:'ws1', name:'Personal', icon:'👤', desc:'Personal projects and conversations', created:Date.now(), convs:[] },
-    { id:'ws2', name:'Work', icon:'💼', desc:'Professional tasks and analysis', created:Date.now(), convs:[] },
-    { id:'ws3', name:'Research', icon:'🔬', desc:'Deep research and analysis', created:Date.now(), convs:[] },
-    { id:'ws4', name:'Creative', icon:'🎨', desc:'Creative writing and brainstorming', created:Date.now(), convs:[] },
+    { id:'ws1', name:'Personal', icon:'👤', desc:'Personal projects and conversations', created, convs:[] },
+    { id:'ws2', name:'Work', icon:'💼', desc:'Professional tasks and analysis', created, convs:[] },
+    { id:'ws3', name:'Research', icon:'🔬', desc:'Deep research and analysis', created, convs:[] },
+    { id:'ws4', name:'Creative', icon:'🎨', desc:'Creative writing and brainstorming', created, convs:[] },
   ];
 }
 
@@ -5189,6 +5236,10 @@ function _convsForStore(live){
   const ids = new Set(keep.map(c => c.id));
   return keep.concat(_CONV_SHELF.filter(c => c && !ids.has(c.id)));
 }
+/* A chat nobody has written in, named, pinned or put in a project. It stays on the device that opened
+   it: every opening of AMV makes one, they came back from the account by the dozen, and two devices
+   that shared one wrote two conversations into it (Dec 23). */
+function _untouchedChat(c){ return !!c && !(c.msgs || []).length && !c.updated && !c.titleAt && !c.starred && !c.wsId && !_isShelved(c); }
 function loadUserConvs(email) {
   const key = convKey(email.toLowerCase().trim());
   const d = load(key);
@@ -6945,7 +6996,7 @@ function _applyBootTab(){
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
-function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getElementById('copy-year'); if(cy) cy.textContent=String(new Date().getFullYear()); }catch(e){} document.getElementById('land').classList.add('hidden'); document.getElementById('app').classList.add('on'); updateSbUser(); _initMobileSidebar(); _restoreSidebarState(); try{ _vcSettleObserve(); }catch(e){} try{ _applyReduceMotion(); }catch(e){} /* An address beats a remembered tab: somebody who opened #/billing asked for billing, not for wherever they were last time. But the FIRST goApp() runs at the top level of 12-handoff, while modules 13 and up are still evaluating - so a renderer that reads one of their top-level bindings throws, and `typeof x!=='undefined'` does NOT save it: typeof on a let/const still in its temporal dead zone throws too. Boot therefore always renders the tab it always rendered, and the address is applied on the next turn of the loop, once the bundle is whole. That turn is before the first paint, so there is nothing to see. */  try{ const _u=_tabFromURL(); if(_u){ if(window._BUNDLE_READY) S.tab=_u; else _showWhenReady(_u); } }catch(e){} setTab(S.tab); _ensureBackendSession(); try{ _applyFontSize(); }catch(e){} try{ _initOfflineWatch(); }catch(e){} try{ _initErrorBoundary(); }catch(e){} try{ syncEntitlement(); _checkUpgradeReturn(); }catch(e){} try{ _loadPartnerEngines(); }catch(e){} try{ _crewPrefetch(); }catch(e){} /* Something shared into AMV, or the icon's New chat - applied on the next turn, once the whole bundle (43-apps) has run. */ setTimeout(()=>{ try{ _applyLaunchIntent(); }catch(e){ _logErr('applyLaunchIntent', e); } try{ _iosInstallHint(); }catch(e){ _logErr('iosInstallHint', e); } },0); /* Whether a bank account is linked is the server's answer, and three different screens read it. Refreshed once on start so Crew and the chat tool are not left showing 'not connected' on a device that simply has an empty cache. */ try{ if(typeof AMVFinance!=='undefined') AMVFinance.refresh(); }catch(e){} try{ _checkTeamInvite(); }catch(e){} try{ _initKeyboardNav(); _initOverlayFocus(); _initA11y(); }catch(e){} try{ _localizePrices(document); }catch(e){} try{ const sbtn=$('sb-status'); if(sbtn) sbtn.addEventListener('click',openStatusPanel); _checkStatus(); }catch(e){} try{ _initI18nObserver(); }catch(e){} try{ _translateUI(); setTimeout(_translateUI,120); }catch(e){ console.error('Translate UI error in goApp', e); } }
+function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getElementById('copy-year'); if(cy) cy.textContent=String(new Date().getFullYear()); }catch(e){} document.getElementById('land').classList.add('hidden'); document.getElementById('app').classList.add('on'); updateSbUser(); _initMobileSidebar(); _restoreSidebarState(); try{ _vcSettleObserve(); }catch(e){} try{ _applyReduceMotion(); }catch(e){} /* An address beats a remembered tab: somebody who opened #/billing asked for billing, not for wherever they were last time. But the FIRST goApp() runs at the top level of 12-handoff, while modules 13 and up are still evaluating - so a renderer that reads one of their top-level bindings throws, and `typeof x!=='undefined'` does NOT save it: typeof on a let/const still in its temporal dead zone throws too. Boot therefore always renders the tab it always rendered, and the address is applied on the next turn of the loop, once the bundle is whole. That turn is before the first paint, so there is nothing to see. */  try{ const _u=_tabFromURL(); if(_u){ if(window._BUNDLE_READY) S.tab=_u; else _showWhenReady(_u); } }catch(e){} if(_ghostAt!==null) _ghostAt=''; /* signed in or out: somewhere new */ if(S.user && _idleAs===false) _idleSoon(); setTab(S.tab); _ensureBackendSession(); try{ _applyFontSize(); }catch(e){} try{ _initOfflineWatch(); }catch(e){} try{ _initErrorBoundary(); }catch(e){} try{ syncEntitlement(); _checkUpgradeReturn(); }catch(e){} try{ _loadPartnerEngines(); }catch(e){} try{ _crewPrefetch(); }catch(e){} /* Something shared into AMV, or the icon's New chat - applied on the next turn, once the whole bundle (43-apps) has run. */ setTimeout(()=>{ try{ _applyLaunchIntent(); }catch(e){ _logErr('applyLaunchIntent', e); } try{ _iosInstallHint(); }catch(e){ _logErr('iosInstallHint', e); } },0); /* Whether a bank account is linked is the server's answer, and three different screens read it. Refreshed once on start so Crew and the chat tool are not left showing 'not connected' on a device that simply has an empty cache. */ try{ if(typeof AMVFinance!=='undefined') AMVFinance.refresh(); }catch(e){} try{ _checkTeamInvite(); }catch(e){} try{ _initKeyboardNav(); _initOverlayFocus(); _initA11y(); }catch(e){} try{ _localizePrices(document); }catch(e){} try{ const sbtn=$('sb-status'); if(sbtn) sbtn.addEventListener('click',openStatusPanel); _checkStatus(); }catch(e){} try{ _initI18nObserver(); }catch(e){} try{ _translateUI(); setTimeout(_translateUI,120); }catch(e){ console.error('Translate UI error in goApp', e); } }
 
 /* The sidebar's "More" group was replaced by the tool rail in #sb-tools, so
    the collapsible it managed no longer exists. The function stayed behind,
@@ -7127,17 +7178,19 @@ async function _ensureBackendSession(){
     }
   }catch(e){ /* backend offline → app falls back to direct mode */ }
   finally{
-    /* THE RESTORE IS OVER, whichever way it went, and the screens drawn during
-       it may have been drawn on the wrong answer. Cleared first, then one
-       re-render - a flag left set would make hasSession permanently true and
-       turn a signed-out person into a screen full of controls that 401. */
+    /* THE RESTORE IS OVER, whichever way it went. Cleared first - a flag left set would make
+       hasSession permanently true and turn a signed-out person into a screen full of controls that
+       401. The screen was drawn as somebody signed in and its questions waited (AMV_API.ready), so
+       when there is a session it is right as it stands: drawing it again on every refresh was the
+       second loader (owner, Dec 23). Again only when it rested on what is not so - there is no
+       session after all, or this is the owner's account, which only the token says. */
     try{
       if(window.AMV_API && AMV_API._restoring){
         AMV_API._restoring = false;
-        if(typeof setTab === 'function' && S && S.tab) setTab(S.tab);
+        if(S.tab && (!AMV_API.token || (isOwnerMode() && /^(admin|settings|billing|usage|plans|upgrade|spend)$/.test(S.tab)))) setTab(S.tab);
         if(typeof updateSbUser === 'function') updateSbUser();
       }
-    }catch(e){}
+    }catch(e){ try{ _logErr('session.restored', e); }catch(_e){} }
     /* The server says this device has no session and nothing here can renew
        one: ask for the sign-in now, on this screen, rather than let every
        screen fail one after another with "session expired". */
@@ -8843,14 +8896,16 @@ function _embedApiBase(){
 /* THE WIDGET'S CHAT PANEL IS ITS OWN FILE (embed.js, Dec 8): it only ever
    runs inside a site's widget frame, so every other visitor stopped paying
    for it - room in the page for the pieces an answer can hold. The widget
-   fetches it on opening; if that fails it says so in words. */
+   fetches it on opening, on its own white, with a ring; if that fails it says
+   so in words. */
 function _renderEmbedView(key){
-  const stand = _renderEmbedView;
-  document.title = 'Chat';
-  try{ document.body.textContent = T('Loading…'); }catch(e){}
+  const stand = _renderEmbedView, root = document.createElement('div'), ring = document.createElement('span');
+  document.title = 'Chat'; root.className = 'emb-root emb-wait'; ring.className = 'spin';
+  ring.setAttribute('role', 'status'); ring.setAttribute('aria-label', T('Loading…'));
+  root.append(ring); document.body.replaceChildren(root);
   _lazyLoad('embed.js', () => window._renderEmbedView !== stand).then(ok => {
     if(ok) window._renderEmbedView(key);
-    else document.body.textContent = T('The chat could not be loaded. Reload the page to try again.');
+    else root.textContent = T('The chat could not be loaded. Reload the page to try again.');
   });
 }
 try{ window._checkEmbedView=_checkEmbedView; }catch(e){}
@@ -9023,6 +9078,8 @@ const _I18N_RETRY_MS = 30000;
 function _i18nPackHave(code){
   return _I18N_INLINE || code === 'auto' || code === 'en' || _I18N_PACKS[code] === true;
 }
+/* The chosen language's words are here, or it is known that they are not coming. */
+function _i18nPackHere(){ const c = _lang(); return _i18nPackHave(c) || typeof _I18N_PACKS[c] === 'number'; }
 function _i18nLoadPack(code){
   const was = _I18N_PACKS[code];
   if(was === true) return Promise.resolve(true);
@@ -11069,13 +11126,18 @@ function _sysWorkspace(){
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
 /* And Script and Studio's frame (workspace.js), so they open without a wait. */
+/* What only somebody signed in gets - the usage ring beside the box - comes
+   too when they sign in on a page that was opened signed out (goApp): it was
+   fetched once, at the start, so the ring was not there until a refresh. */
 /* The answer and code faces (LAYER A506) are display:optional - one that is
    not there in the first moment it is needed is not swapped in afterwards -
    so they are fetched while the page is idle, before the first answer asks
    for them. Only the files for the language on screen. */
 const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); for (const f of ['Source Serif 4', 'JetBrains Mono']) document.fonts.load("1em '" + f + "'", x).catch(() => {}); } catch (e) {} };
-const _idleFetch = () => { _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
-if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
+let _idleAs = null;
+const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
+const _idleSoon = () => window.requestIdleCallback ? requestIdleCallback(_idleFetch, { timeout: 4000 }) : setTimeout(_idleFetch, 1500);
+_idleSoon();
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
   /* THE CHAT THIS ANSWER BELONGS TO, for what is drawn (after Build 20 audit
@@ -11359,6 +11421,7 @@ async function _callAITurn(msgs, _opts) {
        fetch it back instead of paying to generate the whole thing again
        (AMV-070). */
     const _turnId = 'r' + Date.now().toString(36) + _rid(6);
+    await AMV_API.ready();              // sent in the first second after a refresh: the sign-in is on its way
     const _headers = Object.assign({}, _aiHeaders(), { 'X-AMV-Request-Id': _turnId });
     /* WHAT THE MODEL ACTUALLY GETS TO REMEMBER.
 
@@ -13066,12 +13129,16 @@ function _homeTitleIsWords(t){
   if(w.length >= 2) return w.some(x => x.length >= 3 && /[aeiouy]/i.test(x));
   return w.length === 1 && w[0].length >= 4 && /[aeiouy]/i.test(w[0]) && !/(.)\1\1/.test(w[0]);
 }
-function _homeSuggestHTML(){
+/* The chats it can speak of. The ghost of the chat asks too: with any, there are two lines under the box. */
+function _homePool(){
   const untitled = /^(new (conversation|chat)|untitled)?$/i;
   const seen = new Set();
-  const pool = _recentConvs().filter(c => c.id !== S.cur).map(c => ({ id: c.id, t: String(c.title || '').replace(/\s+/g, ' ').trim() }))
+  return _recentConvs().filter(c => c.id !== S.cur).map(c => ({ id: c.id, t: String(c.title || '').replace(/\s+/g, ' ').trim() }))
     .filter(c => c.t && !untitled.test(c.t) && c.t !== T('New Conversation') && _homeTitleIsWords(c.t) && !seen.has(c.t.toLowerCase()) && seen.add(c.t.toLowerCase()))
     .slice(0, 8);
+}
+function _homeSuggestHTML(){
+  const pool = _homePool();
   if(!pool.length) return '';
   let r = _homePickFor().seed;
   const rnd = () => { r = (r * 9301 + 0.49297) % 1; return r; };
@@ -16239,7 +16306,7 @@ function _libForget(){
    files per device, and a failed request means "could not check", never
    "you have none". */
 let _libCloudState = { configured: null, files: null, error: '' };
-function _libCloudOn(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.token && _libWho()); }catch(e){ return false; } }
+function _libCloudOn(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession && _libWho()); }catch(e){ return false; } }
 async function _libCloudPut(f){
   if(!_libCloudOn() || _libCloudState.configured === false) return null;
   const body = _libBody(f); if(!body) return null;
@@ -17481,8 +17548,8 @@ function renderTeamView(){
 
   // No backend yet: the same offer, and the button says why it cannot finish.
   /* Somebody on the setup step stays there across a reload. */
+  let setup=false; try{ setup=sessionStorage.getItem('amv_team_setup')==='1'; }catch(e){}
   const landing=()=>{
-    let setup=false; try{ setup=sessionStorage.getItem('amv_team_setup')==='1'; }catch(e){}
     if(setup){ _teamSetupGo(); return; }
     vc.innerHTML=teamLanding(LEAD);
     _wireSeatBuy();
@@ -17493,13 +17560,20 @@ function renderTeamView(){
      person filling it, so somebody invited onto an Elite team is a full member
      on whatever plan they personally hold - showing them an upgrade wall for a
      team they are already in would be simply wrong. Only CREATING a team needs
-     the plan, which is the same rule the server enforces. */
+     the plan, which is the same rule the server enforces.
+
+     ROWS OF ITS OWN UNTIL THE SERVER HAS SAID (Dec 24). The screen somebody came from stayed here until
+     then, so Team opened as the chat and then jumped; and an answer that came after they had gone back
+     was drawn over the chat. What is the team's already stays while it is asked again. */
+  if(!vc.querySelector('#team-card,.team-land,#team-create-btn'+(setup?',.tsu':''))) _teamWait(vc);
   AMVTeam.get().then(team=>{
+    if(S.tab!=='team') return;
     // a member on any plan has a team, so the nav item follows membership too
     if(team){ _renderTeamManage(vc, team); return; }
     if(!hasTeamPlan){ landing(); return; }
     _renderTeamCreate(vc);
   }).catch(()=>{
+    if(S.tab!=='team') return;
     vc.innerHTML='<div class="sv fi"><div class="vi">'+
       '<span class="eyebrow">Collaboration</span><h2>Your team</h2>'+
       '<p class="vsub">AMV could not reach the server, so this would be out of date. '+
@@ -17646,9 +17720,10 @@ function _renderTeamCreate(vc){
 /* THE TEAM'S OWN SCREEN - members, invites, roles, engines, the activity
    log - lives in team-projects.js beside team editing, fetched the first time
    somebody on a team opens it. Nobody outside a team ever downloads it. */
+function _teamWait(vc){ if(!vc.querySelector('[data-team-wait]')) vc.innerHTML = '<div class="sv fi" data-team-wait data-wait><div class="vi">' + _waitRows(5) + '</div></div>'; }
 function _renderTeamManage(vc, team){
   if(typeof window._renderTeamManageNow === 'function') return window._renderTeamManageNow(vc, team);
-  vc.innerHTML = '<div class="lab-placeholder" data-team-wait="1">' + escH(T('Loading your team\u2026')) + '</div>';
+  _teamWait(vc);
   /* ONLY ONTO ITS OWN PLACEHOLDER (Build 20 audit L20-13). vc is the one
      container every screen draws into, so "still connected" was always true:
      a person who opened Team and moved to Chat before the module arrived had
@@ -24530,7 +24605,7 @@ function _apvMerge(list){
 }
 
 async function _crewSyncLive(){
-  if(!(window.AMV_API && AMV_API.live)) return;
+  if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
   /* What the catalogue looked like before the poll, so the redraw below can
      ask whether anything actually arrived. */
   const _cwSyncBefore = JSON.stringify([load('amv_cw_jobs') || [], load('amv_cw_approvals') || []]);
@@ -26040,12 +26115,12 @@ async function cwReject(id){
    every caller gets the real one from then on. */
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
-  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
+  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" data-wait aria-live="polite">'+_waitRows(5)+'</div></div></div>';
   const mine=renderCrewView;
   Promise.all([_loadCrewData(), _loadCrewView()]).then(([data, view])=>{
     if(S.tab!=='crew' && S.tab!=='extensions') return;
     if(data && view && window.renderCrewView !== mine){ window.renderCrewView(); return; }
-    const box=vc.querySelector('.cw-loading'); if(!box) return;
+    const box=vc.querySelector('.cw-loading'); if(!box) return; box.removeAttribute('data-wait');
     box.innerHTML=escH(T('Crew could not load. Check your connection and try again.'))+' <button class="btn bs" type="button" id="cw-load-retry">'+escH(T('Try again'))+'</button>';
     on($('cw-load-retry'),'click',()=>renderCrewView());
   });
@@ -31337,7 +31412,7 @@ function _settingsLayer(){
   let host=$('set-modal');
   if(!host){
     host=document.createElement('div');
-    host.id='set-modal'; host.className='set-modal';
+    host.id='set-modal'; host.className='set-modal'+(_ghostAt===null?' here':'');   // a refresh: it was open already
     host.setAttribute('role','dialog'); host.setAttribute('aria-modal','true'); host.setAttribute('aria-label','Settings');
     /* A dialog takes the keyboard with it and gives it back: focus goes into
        the panel when it opens and returns to whatever opened it on close. */
@@ -31411,6 +31486,7 @@ function renderSettingsView(){
     return;
   }
   vc._setNavKey=navKey;
+  const gh=vc.querySelector('#set-gh.on');   // its loader is still there: it stays, over the new menu
   vc.innerHTML=
     '<div class="settings-shell">'+
       '<button class="set-close" id="set-close" title="Close settings (Esc)" aria-label="Close settings">'+
@@ -31426,6 +31502,7 @@ function renderSettingsView(){
       '</div>'+
       '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="scr-ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
     '</div>';
+  if(gh) $('set-gh').replaceWith(gh);
   vc.querySelectorAll('.sn-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
       const target=btn.dataset.sp;
@@ -32044,18 +32121,18 @@ function _setPanesHere(){ return typeof window._renderSetPaneInner === 'function
 function renderSetPane(){
   if(!_setPanesHere()){
     const pane = $('set-pane');
-    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div data-set-loading="1" aria-live="polite">' + _waitRows(5) + '</div>';
+    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div data-set-loading="1" data-wait aria-live="polite">' + _waitRows(5) + '</div>';
     _lazyLoad('settings-panes.js', _setPanesHere).then(ok => {
       if(ok){ if(S.tab === 'settings' || $('set-pane')) renderSetPane(); return; }
       const ph = document.querySelector('#set-pane [data-set-loading]'); if(!ph) return;
-      ph.className = 'lab-placeholder'; ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
+      ph.className = 'lab-placeholder'; ph.removeAttribute('data-wait'); ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
       on(ph.querySelector('[data-set-retry]'), 'click', () => { ph.removeAttribute('data-set-loading'); renderSetPane(); });
     });
     return;
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, 220); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, $('set-pane'), 160, 500); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).
@@ -33059,8 +33136,8 @@ try {
      so every screen that is specialised by country already knows it. */
   _idle(()=>{ try{ if(typeof _cwAskWhere==='function') _cwAskWhere(); }catch(e){ try{ console.error('AMV: could not ask where you are', e); }catch(_){} } });
   _idle(()=>{ try{ _translateUI(); }catch(e){} });
+  /* The plan itself is asked for once, by goApp (syncEntitlement). It was asked a second time here. */
   _idle(()=>{ try{ _checkPayReturn(); }catch(e){} });
-  _idle(()=>{ try{ _verifyEntitlement(); }catch(e){} });
   _idle(()=>{
   if(document.getElementById('amv-tip')) return;
   var tip=document.createElement('div'); tip.id='amv-tip'; document.body.appendChild(tip);
@@ -37312,7 +37389,7 @@ async function aiCompleteLong(prompt, system, opts){
   const mdl = (typeof MODELS!=='undefined' && MODELS[S.model]) ? MODELS[S.model] : {model:'amv-core', tokens:4096};
   const modelStr = opts.model || mdl.model;
   const url = _aiBase();
-  const headers = _aiHeaders();
+  await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 16000;
   const maxRounds = opts.maxRounds || 14;          // hard ceiling so we can't loop forever
   const onProgress = opts.onProgress;
@@ -37477,7 +37554,7 @@ async function _aiAgentLoopRun(opts){
   const mdl = (typeof MODELS!=='undefined' && MODELS[S.model]) ? MODELS[S.model] : {model:'amv-core', tokens:4096};
   const modelStr = opts.model || mdl.model;
   const url = _aiBase();
-  const headers = _aiHeaders();
+  await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 8000;
   const maxRounds = Math.max(1, Math.min(opts.maxRounds || AGENT_ROUND_MAX, 60));
   const deadline = Date.now() + (opts.wallMs || AGENT_WALL_MS);
@@ -37707,7 +37784,7 @@ async function aiComplete(prompt, system, opts){
   const mdl = (typeof MODELS!=='undefined' && MODELS[S.model]) ? MODELS[S.model] : {model:'amv-core',tokens:4096};
   const modelStr = opts.model || mdl.model;
   const url = _aiBase();              // throws if backend not ready - never falls back to browser key
-  const headers = _aiHeaders();
+  await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 4096;
   const body = { model: modelStr, max_tokens: maxTok, messages: [{role:'user', content: prompt}] };
   if(system) body.system = system + (opts.noLang?'':_langInstruction());
@@ -39041,6 +39118,7 @@ function amvOpenFile(f, kind){ if(f) _ttRun(t => t.file(f, kind)); }
 async function _autoApi(path, body){
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession))
     throw new Error('not-connected');
+  await AMV_API.ready();
   /* Every job is created, or re-timed, on the person's own clock. The server
      falls back to the zone their network is in, but the device knows better
      - a VPN, a laptop that travelled. */
@@ -39285,7 +39363,10 @@ let _AUTO_RESULTS = [];
    scheduled anything - the screen shows the same nothing for both, and somebody
    with jobs running is invited to set them up again. */
 let _AUTO_LOADED = false, _AUTO_LOAD_ERR = '';
+/* What Tasks shows of the jobs: it is drawn again when that changed, not every time the server is asked. */
+const _autoSaid = () => JSON.stringify([_AUTOS, _AUTO_RESULTS, _AUTO_LOAD_ERR]);
 async function _autoRefresh(){
+  const was = _autoSaid();
   try{
     const d = await _autoApi('/auto/list', {});
     _AUTOS = d.items || [];
@@ -39309,26 +39390,6 @@ async function _autoRefresh(){
        cannot describe a job that has since changed. Held here only until the
        screen draws. */
     if('offer' in d) _AUTO_OFFER = d.offer || null;
-    /* QUIET HOURS BELONG TO THE ACCOUNT, NOT TO THE DEVICE THEY WERE SET ON.
-
-       The window is written on whichever device somebody happened to be
-       holding, and the browser tick that has to honour it may be a different
-       one entirely. Read back here so a window set on a phone holds the jobs
-       running in a laptop tab, instead of each browser obeying only what was
-       typed into it. `quiet` is present on every response from this route, so
-       an absent key means an old server rather than "no window" - only an
-       explicit null switches it off. */
-    
-    /* QUIET HOURS BELONG TO THE ACCOUNT, NOT TO THE DEVICE THEY WERE SET ON.
-
-       The window is written on whichever device somebody happened to be
-       holding, and the browser tick that has to honour it may be a different
-       one entirely. Read back here so a window set on a phone holds the jobs
-       running in a laptop tab, instead of each browser obeying only what was
-       typed into it. `quiet` is present on every response from this route, so
-       an absent key means an old server rather than "no window" - only an
-       explicit null switches it off. */
-    
     _AUTO_LOADED = true; _AUTO_LOAD_ERR = '';
     if(typeof d.emailReady === 'boolean') _AUTO_EMAIL_READY = d.emailReady;
     if(typeof d.canSchedule === 'boolean') _AUTO_CAN_SCHEDULE = d.canSchedule;
@@ -39339,17 +39400,25 @@ async function _autoRefresh(){
     /* The Tasks tab is 'tasks'; there has never been an 'automation' tab, so this
        redraw never once fired and freshly-arrived results sat behind a badge on a
        screen that was not repainted. */
-    try{ if(S.tab==='tasks') renderTasksView(); }catch(e){}
+    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(e){}
     return d;
   }catch(e){
     /* Not connected yet is not a failed read - there is genuinely nothing to
        show, and saying "could not check" would invent a problem. */
     if(!(e && e.message === 'not-connected')) _AUTO_LOAD_ERR = (e && e.message) || 'could not be reached';
-    try{ if(S.tab==='tasks') renderTasksView(); }catch(_){}
+    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(_){}
     return null;
   }
 }
 try{ window._autoLoadState = () => ({ loaded:_AUTO_LOADED, error:_AUTO_LOAD_ERR }); }catch(e){}
+/* THE FIRST READ IS ONE READ. The bell, Crew and the timer at the end of this file all need it when the page
+   opens; on a slow connection each of them asked while the first question was still on its way. After a change
+   it is `_autoRefresh` that is called: that one always asks. */
+let _AUTO_ASKING = null;
+function _autoOnce(){
+  if(_AUTO_LOADED) return Promise.resolve();
+  return _AUTO_ASKING || (_AUTO_ASKING = Promise.resolve(_autoRefresh()).finally(() => { _AUTO_ASKING = null; }));
+}
 function _autoBadge(n){
   try{
     const nav=document.querySelector('[data-tab="automation"], [data-tab="tasks"]');
@@ -39424,8 +39493,8 @@ try{
   window._autoOffer=()=>_AUTO_OFFER; window._autoOfferClear=()=>{ _AUTO_OFFER = null; };
 }catch(e){}
 window.openTaskPanel=openTaskPanel; window.amvOpenFile=amvOpenFile;
-// On open: pull anything that ran in the background while you were away.
-setTimeout(function(){ try{ if(S.user && S.user.email) _autoRefresh(); }catch(e){} }, 2000);
+// On open: pull anything that ran in the background while you were away, if nobody has asked yet.
+setTimeout(function(){ try{ if(S.user && S.user.email) _autoOnce(); }catch(e){} }, 2000);
 // And keep it fresh while the app is open.
 setInterval(function(){ try{ if(S.user && S.user.email && !document.hidden) _autoRefresh(); }catch(e){} }, 120000);
 
@@ -42566,6 +42635,7 @@ const AMVFinance = {
     const base=this._base();
     if(!base) return { ok:false, stale:true, code:'needs_service', ready:this.ready(), linked:this.linked() };
     try{
+      await AMV_API.ready();
       const r = await fetchDeadline(base + '/v1/finance/status', {
         method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
         body:'{}' });

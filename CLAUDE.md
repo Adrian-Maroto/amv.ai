@@ -441,12 +441,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,292
-  suites (522 Worker, 770 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,301
+  suites (523 Worker, 778 browser; Dec 24) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1292]` counter on stderr is for (it counts whatever was
+  is what the `[n/1301]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a
@@ -593,13 +593,13 @@ Companion docs (do not duplicate them here - read them):
   refuses.
 - e2e uses the Playwright harness in `tests/lib/harness.mjs` (`bootApp`).
 - Rebuild (`node build.mjs`) before checking, or the "build fresh" step fails.
-- **Editing `index.html`:** only lines outside the BUILD:CSS and BUILD:JS
-  markers are yours (the head/meta/CSP block, and the landing + app shell
-  markup). Anything between the markers is generated and is overwritten. The
+- **Editing `index.html`:** only lines outside the BUILD:CSS, BUILD:JS, BUILD:BOOT
+  and BUILD:WORDS markers are yours (the head/meta/CSP block, and the landing + app
+  shell markup). The first script of the page is `src/boot/boot.js`. Anything between the markers is generated and is overwritten. The
   build warns when it finds a hand-edit in a generated block and saves the old
   content to `.discarded-index-*.txt` rather than dropping it, but the edit
-  still belongs in `styles.css` or `src/app/*.js`. Any index.html edit needs a
-  rebuild: the CSP pins the inline scripts by hash, so an edited boot script
+  still belongs in `styles.css`, `src/app/*.js` or `src/boot/boot.js`. Any index.html
+  edit needs a rebuild: the CSP pins the inline scripts by hash, so an edited one
   that has not been rebuilt is refused by the browser.
 
 ## Installed tooling and when to use it
@@ -660,6 +660,19 @@ these tokens.
   thing"):** a refresh and every other screen show the ghost of the screen that is coming (`#vc-load`,
   `.gh`, `_ghost(tab)`; its shape is `data-gh` on `<html>`), `_waitRows(n)` where a list will be,
   `_waitSpin()` in a small place - never the drawn word "Loading…" (`a-screen-says-it-is-on-its-way`).
+  **One, then the screen (Dec 23, the owner: "a loader and then another loader"):** the ghost is for
+  arriving somewhere and stands until the screen under it is whole (`data-wait` on a stand-in whose file is
+  on its way); a screen drawn again where somebody already is has none. A refresh begins with no sign-in in
+  hand: what needs the account goes through `AMV_API._fetch`, or awaits `AMV_API.ready()` before it builds
+  its own headers, and is never asked - and refused - before the renewal; what anybody may ask is in
+  `_OPEN_ASK`. `a-refresh-has-one-loader` proves it with the real server and the real cookie
+  (`tests/lib/whole-site.mjs`, for any suite that has to refresh as somebody signed in).
+  **The first paint is the page that stays (Dec 24):** what is on this device or in the address - theme,
+  accent, language and direction, text size, which frame, which loader, the frame's words - is applied
+  before anything is drawn, by `src/boot/boot.js` (docs/THE-PAGE-SHELL.md, note 14). It is a second reading
+  of the app's own rules, so a new address, frame or word in the frame goes in both;
+  `the-first-paint-is-the-page-that-stays` compares the two. A loader waits only for what can be seen, and
+  a screen that waits for the server draws its own rows at once and nothing once somebody has left it.
 - **No yellow (Dec 23, the owner: "it just bugs me"):** what waits is said in words, in the text colour;
   a note sits in `--s2`; red is for what failed. `--gold`, `--amber` and `--warn` are neutral now
   (LAYER A595, `a-job-is-set-up-in-one-calm-window`).

@@ -17780,3 +17780,44 @@ to the page, to cure something it did not have - or to the limit, which is worse
 **Rule:** a suite that measures time says `@exclusive` and has the machine to itself, and `the-shortcut-runs-what-it-says-it-runs`
 refuses one that slows the processor and does not. And before a measurement is believed, or its limit touched, look at what
 stood beside it.
+
+## 796 (Dec 23) - what is done twice looks like it works
+
+The owner pressed refresh and saw "a loader and then another loader". There were two because the screen was loaded twice.
+A refresh starts with no sign-in in hand; it is in a cookie, and has to be renewed. Everything on the first screen asked the
+server at once, and ten questions were refused. Then the renewal was back, and one line drew the whole screen again, which
+asked them all a second time and was answered. So every screen ended up right, for months, and nobody had a reason to look:
+the second drawing was the repair of the first. Under it was a second one of the same kind. An empty chat is made at every
+opening; it went to the account, came back, and changed the list, so the screen was drawn a third time - and every opening
+left one more empty chat on the server, by the dozen, where two devices could pick the same one and write into it.
+**Rule:** "it is right in the end" is not the question; count. How often is this drawn, asked, sent, in one ordinary opening,
+with the real server and the real cookie? Anything above one is either needed and says why, or it is hiding the first one's
+failure. And what waits for an answer waits - it does not ask early and get repaired.
+
+## 797 (Dec 23) - green on a quiet machine
+
+The suite for the one loader was green three times in a row, and every protection in it was noticed when it was broken. Then
+the list of what had been noticed was read, and one line stood in places where it had no business. Four copies of the suite
+at once, with nothing broken, were red all four - and two of the three reasons were AMV's. The page asked for the jobs a
+second time after two seconds, because it looked at whether the answer was there and not at whether anybody had asked; on a
+slow line it was not there yet. And a new account's four projects were each stamped with the clock: when it ticked over
+between two of them, the account sent them back in another order, the sync took that for a change, and the screen was drawn
+again. The third was the suite's own: the page before a refresh goes on asking until it is gone, and its questions were
+counted for the page after it.
+**Rule:** before a new suite is believed it is run four at a time on unbroken code. A machine under load is a slow phone: what
+shakes there is usually true. And read why a break was noticed, not only that it was.
+
+## 798 (Dec 24) - a green suite sees what it counts
+
+"A refresh has one loader" was proved: one ghost on every one of eleven screens, 57 checks, four at a time. Then a refresh
+was filmed, frame by frame, and the page around the loader was becoming another page while the loader stood there: dark and
+then light, left to right and then mirrored, English and then German, Settings a page of rows and then a window. The owner had
+said "it does like 2 refreshes", and the suite had counted loaders. Reading every element of the frame at the first paint and
+again at the end, on 47 cases, gave the real list; the first run of that reading said "no difference" everywhere, because the
+service worker was handing out the app's file from its cache and nothing had been held back at all. A second probe reported a
+fault AMV does not have, because it called a function without what it needs, and that function says nothing. And fitting the
+engine's name in Studio's box measured the English word, which the page then translated into a longer one.
+**Rule:** look at the thing the way the person does before saying it is done, and compare everything, not what was thought
+of. A probe that finds nothing has first to be shown something it must find. What is measured has to be what is shown: the
+word in its language, at its size. And a screen that waits for the server draws its own rows at once, and nothing at all once
+somebody has left it.

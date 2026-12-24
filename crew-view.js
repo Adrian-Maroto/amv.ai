@@ -2463,11 +2463,11 @@ function _crewDraw(vc){
      loading, and draws itself once the catalogue arrives - or says plainly
      that it could not, with a way to try again. */
   if(!_cwCatalog()){
-    vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
+    vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" data-wait aria-live="polite">'+_waitRows(5)+'</div></div></div>';
     _loadCrewData().then(ok=>{
       if(S.tab!=='crew' && S.tab!=='extensions') return;
       if(ok){ renderCrewView(); return; }
-      const box=vc.querySelector('.cw-loading'); if(!box) return;
+      const box=vc.querySelector('.cw-loading'); if(!box) return; box.removeAttribute('data-wait');
       box.innerHTML=escH(T('Crew could not load. Check your connection and try again.'))+' <button class="btn bs" type="button" id="cw-load-retry">'+escH(T('Try again'))+'</button>';
       on($('cw-load-retry'),'click',()=>renderCrewView());
     });
@@ -2510,7 +2510,7 @@ function _crewDraw(vc){
      permanently wrong about jobs on another device. */
   if(!st.serverLoaded && !_mcAskedServer){
     _mcAskedServer = true;
-    try{ if(typeof _autoRefresh === 'function') _autoRefresh().then(_cwRedrawIfChanged); }catch(e){}
+    try{ _autoOnce().then(_cwRedrawIfChanged); }catch(e){}
     /* And what is connected, because that decides whether a job needing a
        mailbox says "runs with AMV closed" or "connect the account to run it
        closed". Without this the screen answers that question from an empty

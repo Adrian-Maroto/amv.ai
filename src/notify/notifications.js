@@ -33,7 +33,7 @@
       .catch(() => { failed.push(T('Handed to you')); }));
     jobs.push(AMV_API.activity().then(d => { if(!d || !Array.isArray(d.events)) throw new Error('no log'); cache.activity = d.events; })
       .catch(() => { failed.push(T('Security')); }));
-    if(typeof _autoRefresh === 'function' && !_AUTO_LOADED) jobs.push(Promise.resolve(_autoRefresh()).then(() => {
+    if(!_AUTO_LOADED) jobs.push(_autoOnce().then(() => {
       try{ const st = typeof window._autoLoadState === 'function' ? window._autoLoadState() : null; if(st && st.error) failed.push(T('Crew results')); }catch(e){}
     }, () => { failed.push(T('Crew results')); }));
     await Promise.all(jobs);

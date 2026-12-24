@@ -1455,12 +1455,12 @@ async function cwReject(id){
    every caller gets the real one from then on. */
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
-  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" aria-live="polite">'+_waitRows(5)+'</div></div></div>';
+  vc.innerHTML='<div class="sv fi crew-view"><div class="vi"><div class="cw-loading" data-wait aria-live="polite">'+_waitRows(5)+'</div></div></div>';
   const mine=renderCrewView;
   Promise.all([_loadCrewData(), _loadCrewView()]).then(([data, view])=>{
     if(S.tab!=='crew' && S.tab!=='extensions') return;
     if(data && view && window.renderCrewView !== mine){ window.renderCrewView(); return; }
-    const box=vc.querySelector('.cw-loading'); if(!box) return;
+    const box=vc.querySelector('.cw-loading'); if(!box) return; box.removeAttribute('data-wait');
     box.innerHTML=escH(T('Crew could not load. Check your connection and try again.'))+' <button class="btn bs" type="button" id="cw-load-retry">'+escH(T('Try again'))+'</button>';
     on($('cw-load-retry'),'click',()=>renderCrewView());
   });

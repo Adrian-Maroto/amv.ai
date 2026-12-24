@@ -1025,25 +1025,6 @@
   "ko": "웹 실행이 답 없이 끝났습니다.",
   "ta": "வலை இயக்கம் பதில் இல்லாமல் முடிந்தது."
  },
- "Loading your team…": {
-  "es": "Cargando tu equipo…",
-  "zh": "正在加载你的团队…",
-  "hi": "आपकी टीम लोड हो रही है…",
-  "ar": "جارٍ تحميل فريقك…",
-  "pt": "Carregando sua equipe…",
-  "fr": "Chargement de votre équipe…",
-  "de": "Ihr Team wird geladen…",
-  "ja": "チームを読み込んでいます…",
-  "ru": "Загружаю вашу команду…",
-  "id": "Memuat tim Anda…",
-  "bn": "আপনার টিম লোড হচ্ছে…",
-  "ur": "آپ کی ٹیم لوڈ ہو رہی ہے…",
-  "tr": "Ekibiniz yükleniyor…",
-  "vi": "Đang tải nhóm của bạn…",
-  "it": "Caricamento del tuo team…",
-  "ko": "팀을 불러오는 중…",
-  "ta": "உங்கள் குழு ஏற்றப்படுகிறது…"
- },
  "Your team could not be loaded. Check your connection and try again.": {
   "es": "No se pudo cargar tu equipo. Revisa tu conexión e inténtalo de nuevo.",
   "zh": "无法加载你的团队。请检查网络连接后重试。",

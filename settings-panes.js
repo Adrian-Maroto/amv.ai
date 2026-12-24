@@ -1653,7 +1653,7 @@ function renderBillingView(targetEl){
          your usage, your payment") - inside the Payment card, not two more
          sections of their own. */
         '<div class="bill-tx"'+(via&&!own||byPaypal?' hidden':'')+'><h4 class="bill-sub">'+escH(T('Invoices'))+'</h4>'+
-        '<div id="bill-invoices">'+(liveBackend&&AMV_API.token?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan))+'</div>'+
+        '<div id="bill-invoices">'+(liveBackend&&AMV_API.hasSession?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan))+'</div>'+
         '</div>'+
       /* REFUNDS: filled from the server's answer (_billRefundFill), which
          decides whether this charge can come back in one press. Hidden until
@@ -1872,6 +1872,7 @@ function _invoicesAsk(base,tok){
   return p;
 }
 async function _loadInvoices(){
+  try{ await AMV_API.ready(); }catch(e){ return; }   // no session: the screen is drawn again, signed out
   const el=$('bill-invoices'); if(!el) return;
   const base=apiBase()||''; const tok=(window.AMV_API&&AMV_API.token)||'';
   if(!base||!tok){ return; }

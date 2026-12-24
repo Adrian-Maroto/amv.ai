@@ -164,15 +164,18 @@ wrong with that, on every single load: a flash of English, and every sentence wi
 or a number in it ("Good evening, Dana") staying English, because only a sentence that is
 word for word in the dictionary can be translated in place.
 
-So the boot script asks for the pack before the app's code has arrived, at low priority so
+So the first script asks for the pack before the app's code has arrived, at low priority so
 it never holds the code back, and `_i18nEarly` (04-i18n.js) takes it if it is there when
 the app starts. If it is not, `_langRedraw` makes the screen again when it lands. A language
 that is not one of the seventeen is never asked for, and a failure here is nothing: the
 ordinary way (`_i18nLoadPack`) asks again and says so if it cannot be had.
 
-## Shell note 10 - The boot script in the head
+## Shell note 10 - The first script, in the head
 
-The only script that runs before anything is drawn. Three jobs:
+The only code of AMV's that runs before anything is drawn. **Its source is `src/boot/boot.js`**,
+readable and with comments: `node build.mjs` puts it into `index.html` between the BUILD:BOOT
+markers, minified, and writes its hash into the policy. (Until Dec 24 it was kept by hand, already
+minified, in `index.html` itself, where nobody could read it.) Its jobs:
 
 - **Boot-flash guard.** It decides landing-vs-app before the first paint. The
   main bundle is deferred, so without this the landing screen flashed for a
@@ -196,6 +199,8 @@ The only script that runs before anything is drawn. Three jobs:
   shown by the bundle after the first paint, which moved New chat along by
   their width on every signed-out load. `boot-guest` guesses it here from the
   saved account; the bundle corrects it the moment it runs (`_updateHdrAuth`).
+- **Everything about the page that is known already** (note 14): the theme, the language, the size
+  of the text, which frame, which loader.
 
 The comments lived inline until 2026-10; they were moved here because every
 visitor downloaded them, and the page sits against its weight ceiling.
@@ -205,15 +210,21 @@ visitor downloaded them, and the page sits against its weight ceiling.
 `#vc-load` holds quiet blocks where the screen's title, box and rows will be, and `#hist` a few
 bars where the names of the recent chats will be. Both are ordinary markup painted with the
 shell, so a refresh looks like the page coming back before the app's code has arrived. Which
-shape is drawn (`data-gh` on `<html>`: home, talk, cards or rows) is chosen by the first script
-of the page: the screen this tab was on (`sessionStorage`, written as the page is left), or the
-one the address names.
+shape is drawn (`data-gh` on `<html>`: home - the start of a chat for somebody new; again - for somebody with chats; talk, cards, rows, work, plans or win) is chosen by
+the first script: the screen the address names, and for the chat, which has no address of its own,
+what this tab left behind (`amv_gh` in `sessionStorage`, written as the page is left).
 
-The first ghost needs no script to come or go: the sheet draws it while `#vc` is empty and hides
-it the moment anything is in there (`#vc:not(:empty) + #vc-load:not(.on)`). So it can never be
-left standing over a screen. When another screen is opened the same blocks are laid over it for a
-quarter of a second (`_ghost`, 01-core.js); the screen is drawn under them first and can be
-pressed. If the app's code cannot be fetched, the notice that says so takes its place.
+The sheet draws it while `#vc` is empty, so the first one needs no script to be there. When the
+app has drawn its first screen, `_ghostFirst` (01-core.js) keeps the same blocks over it until the
+screen is whole: at least a quarter of a second from the first paint, so it is no flash, and no
+longer than it takes for what can be SEEN to be here. A list further down than anybody can see
+holds nothing up. When another screen is opened the same blocks are laid over that (`_ghost`);
+the screen is drawn under them first and can be pressed. A screen drawn again where somebody
+already is has none. If the app's code cannot be fetched, the notice that says so takes its place.
+
+Settings is a window over the page, so its ghost (`win`) is that window with nothing in it yet,
+in its place and at its size; when the window is there, its own `#set-gh` carries the same blocks
+on until the section is whole. It is one loader from first to last, and is counted as one.
 
 ## Shell note 13 - The words for a reader that runs no scripts
 
@@ -227,3 +238,35 @@ with listeners, a running line - about 10 KB of every visit for something never 
 its words now, in plain headings and paragraphs. Keep it true: a claim nobody could check
 ("less than most", "every month something new") does not belong in it.
 
+## Shell note 14 - The first paint is the page that stays
+
+Filming a refresh, frame by frame, showed one page turning into another under the loader: dark and
+then light; left to right and then mirrored; "Sign up" and then "Registrieren"; Studio and Coding
+with AMV's own side bar and then with theirs; the plans with a side bar they do not have; Settings
+as a page of rows, and then a window with a second loader in it. None of it had to wait for
+anything. It is on this device (`localStorage`) or in the address, and was only applied once the
+app's code had arrived.
+
+So the first script applies it, before anything is painted, in two calls the markup makes:
+
+- `__amvFrame()` as `<body>` begins: the theme, the accent, a side bar somebody hid, the frame
+  of Coding and Studio (`ws-on`, `ws-studio`), and no frame at all for choosing a plan (`pay-full`).
+- `__amvFrame({...})` when the frame's markup is there (the BUILD:WORDS block): a phone's menu
+  closed, the way back and the name beside it, the entry that is lit, the bell, whose picture it
+  is, and the frame's few words in the language they chose. The build takes those words from the
+  dictionaries (`FRAME_WORDS`, build.mjs) and stops if a language has no word for one of them.
+
+**This is a second reading of rules the app has already** (`_themeApply`, `_applyDir`,
+`_applyFontSize`, `_tabFromURL`, `_ghostShape`, `_avatarInner`, ...), because none of the app is
+here yet, and two readings can come apart. `the-first-paint-is-the-page-that-stays` holds them
+together: it keeps the app's code back, reads the place, colours, size and words of everything in
+the frame at the first paint, lets the code through, reads it all again and asks for the same; and
+it opens every address the app knows and compares which loader each of the two chose. So a new
+address, a new frame or a new word in the frame is added in both places, or that suite says so.
+
+What is allowed to arrive later: the names of the recent chats and of somebody's own work (bars
+stand in their place), and the four entries of a phone's bar, whose height is there from the start.
+
+Two kinds of address never show AMV's frame at all: the chat on somebody else's site (`#embed=1`),
+which is white from the first moment because the panel it is in is, and a chat or a page somebody
+was sent (`#share=`, `#art=`).

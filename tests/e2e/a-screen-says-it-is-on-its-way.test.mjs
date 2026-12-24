@@ -31,16 +31,16 @@ const look = (page, id = 'vc-load') => page.evaluate((id) => { const g = documen
 
 for (const [w, h] of [[1280, 820], [390, 844]]) {
   const phone = w < 500; section('A visit, ' + (phone ? 'on a phone' : 'on a computer'));
-  for (const [path, shape, least] of [['/', 'home', 7], ['/#/crew', 'cards', 8], ['/#/tasks', 'rows', 8]]) {
+  for (const [path, shape, least] of [['/', 'again', 4], ['/#/crew', 'cards', 8], ['/#/usage', 'rows', 8]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone }); await ctx.addInitScript(signedIn);
     const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
     const code = await hold(page, APP); await page.goto(url + path, { waitUntil: 'commit' }); await painted(page);
     const a = await look(page);
-    ok(a.shown && a.shape === shape && a.n >= least && a.covers && a.solid && a.fits && !a.accent, path + ' before the app’s code is here: the ghost of that screen (' + shape + '), nothing in blue', a);
+    ok(a.shown && a.shape === shape && (shape === 'again' ? a.n === least : a.n >= least) && a.covers && a.solid && a.fits && !a.accent, path + ' before the app’s code is here: the ghost of that screen (' + shape + '), nothing in blue', a);
     ok(a.says === 'status Loading' && a.breath === 1 && !a.moves && !a.line, 'a screen reader hears that it is loading; it breathes and nothing travels', a);
     ok(phone || a.recents >= 6, 'and bars where the recent chats will be', a.recents);
     code.free(); await page.waitForFunction(() => window._BUNDLE_READY && document.getElementById('vc').firstElementChild, null, { timeout: 30000 });
-    const t = await page.evaluate(async () => { const g = document.getElementById('vc-load'); for (let i = 0; i < 80 && getComputedStyle(g).display !== 'none'; i++) await new Promise(r => setTimeout(r, 25)); return { over: getComputedStyle(g).display === 'none', at: performance.now() - performance.getEntriesByType('paint')[0].startTime, bars: document.querySelectorAll('.gh-rec').length }; });
+    const t = await page.evaluate(async () => { const g = document.getElementById('vc-load'); for (let i = 0; i < 80 && getComputedStyle(g).display !== 'none'; i++) await new Promise(r => setTimeout(r, 25)); return { over: getComputedStyle(g).display === 'none', at: performance.now() - performance.getEntriesByType('paint')[0].startTime, bars: [...document.querySelectorAll('.gh-rec')].filter(e => e.getClientRects().length).length }; });
     ok(t.over && t.at > 300 && !t.bars, 'then the screen, and the ghost was no flash', t);
     ok(!errors.length, 'no page errors', errors.slice(0, 3)); await ctx.close();
   }
@@ -75,23 +75,42 @@ const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.
 await page.goto(url + '/', { waitUntil: 'load' }); await page.waitForFunction(() => window._BUNDLE_READY && document.querySelector('.chome-greet'), null, { timeout: 30000 }); await page.waitForTimeout(1500);
 
 section('Another screen');
-for (const [t, shape] of [['crew', 'cards'], ['plans', 'cards'], ['handoff', 'rows'], ['chat', 'home']]) {
+for (const [t, shape] of [['crew', 'cards'], ['plans', 'plans'], ['handoff', 'rows'], ['chat', 'home']]) {
   const kids = await page.evaluate((t) => { setTab(t); window.__t0 = performance.now(); return document.getElementById('vc').childElementCount; }, t), a = await look(page);
   ok(kids > 0 && a.through, t + ': the screen is drawn first, and a press goes through to it', { kids, through: a.through });
-  ok(a.shown && a.shape === shape && a.n >= 7 && a.covers && a.solid && !a.accent && !a.moves && !a.line, 'its ghost stands over it: blocks, no line, nothing in blue', a);
+  ok(a.shown && a.shape === shape && a.n >= 6 && a.covers && a.solid && !a.accent && !a.moves && !a.line, 'its ghost stands over it: blocks, no line, nothing in blue', a);
   const over = await page.evaluate(async () => { const g = document.getElementById('vc-load'); for (let i = 0; i < 120 && getComputedStyle(g).display !== 'none'; i++) await new Promise(r => setTimeout(r, 20)); return Math.round(performance.now() - window.__t0); });
   ok(over > 200 && over < 1500, 'and it is gone in well under a second', over);
 }
 
 section('A screen with something still on its way');
-{
+/* One ghost until the screen is here (owner, Dec 23: "a loader and then another loader"), never a ghost
+   and then grey rows and then the screen. Only a part that takes longer has rows of its own. */
+const opened = async (re, never) => {
   const fresh = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' }); await fresh.addInitScript(signedIn);
-  const p2 = await fresh.newPage(); const file = await hold(p2, /\/(integrations-view|country-catalog)\.js/);
-  await p2.goto(url + '/', { waitUntil: 'commit' }); await p2.waitForFunction(() => window._BUNDLE_READY && document.querySelector('.chome-greet'), null, { timeout: 30000 }); await p2.waitForTimeout(1000);
-  await p2.evaluate(() => { document.getElementById('cookie-consent-banner')?.remove(); setTab('tasks'); }); await p2.waitForTimeout(1300);
-  const at = () => p2.evaluate(() => ({ ghost: getComputedStyle(document.getElementById('vc-load')).display, rows: [...document.querySelectorAll('#vc .skel')].filter(e => e.getClientRects().length).length, title: (document.querySelector('#vc h1, #vc h2') || {}).textContent }));
-  const a = await at(); ok(file.hits() > 0 && a.ghost === 'none' && a.rows >= 4 && /Tasks/.test(a.title), 'after the ghost: its title, and quiet rows where the rows will be', a);
-  file.free(); await p2.waitForSelector('.tk2-row', { timeout: 20000 }); const b = await at(); ok(b.rows === 0, 'and they are gone when it is here', b); await fresh.close();
+  const p = await fresh.newPage(), file = never ? await p.route(re, r => r.abort()) : await hold(p, re);
+  await p.goto(url + '/', { waitUntil: 'commit' }); await p.waitForFunction(() => window._BUNDLE_READY && document.querySelector('.chome-greet'), null, { timeout: 30000 }); await p.waitForTimeout(1000);
+  await p.evaluate(() => { document.getElementById('cookie-consent-banner')?.remove(); });
+  return { p, file, close: () => fresh.close(), at: () => p.evaluate(() => ({ ghost: getComputedStyle(document.getElementById('vc-load')).display !== 'none', rows: [...document.querySelectorAll('#vc .skel')].filter(e => e.getClientRects().length).length, title: (document.querySelector('#vc h1, #vc h2') || {}).textContent, list: document.querySelectorAll('.tk2-row').length })) };
+};
+{
+  const o = await opened(/\/integrations-view\.js/), { p } = o; await p.evaluate(() => setTab('tasks')); await p.waitForTimeout(1500);
+  const a = await o.at(); ok(o.file.hits() > 0 && a.ghost && /Tasks/.test(a.title), 'its file is on its way: the ghost stays, over the title a screen reader finds', a);
+  /* Every frame from here until it is there: what somebody sees. */
+  await p.evaluate(() => { window.__f = []; const f = () => { const g = document.getElementById('vc-load'), up = getComputedStyle(g).display !== 'none', rows = [...document.querySelectorAll('#vc .skel')].some(e => e.getClientRects().length), here = !!document.querySelector('.tk2-row'), k = up ? 'ghost' : rows ? 'rows' : here ? 'screen' : 'nothing'; if (window.__f.at(-1) !== k) window.__f.push(k); requestAnimationFrame(f); }; f(); });
+  o.file.free(); await p.waitForSelector('.tk2-row', { timeout: 20000 }); await p.waitForTimeout(900); const seen = await p.evaluate(() => window.__f), b = await o.at();
+  ok(seen.join() === 'ghost,screen' && !b.ghost && !b.rows && b.list > 5, 'then the screen itself, and nothing in between', { seen, b }); await o.close();
+}
+{
+  const o = await opened(/\/country-catalog\.js/), { p } = o; await p.evaluate(() => setTab('tasks')); await p.waitForFunction(() => document.querySelector('.tk2') && getComputedStyle(document.getElementById('vc-load')).display === 'none', null, { timeout: 15000 });
+  const a = await o.at(); ok(o.file.hits() > 0 && a.rows >= 4 && /Tasks/.test(a.title), 'only its list takes long: the screen is there, with quiet rows where the list will be', a);
+  o.file.free(); await p.waitForSelector('.tk2-row', { timeout: 20000 }); const b = await o.at(); ok(!b.rows && !b.ghost, 'and they are gone when it is here, with no second ghost', b); await o.close();
+}
+{
+  const o = await opened(/\/integrations-view\.js/, true), { p } = o; await p.evaluate(() => setTab('tasks'));
+  const said = await p.waitForSelector('[data-lazy-retry]', { timeout: 20000 }).then(() => true, () => false); await p.waitForTimeout(500); const a = await o.at();
+  ok(said && !a.ghost, 'it never comes: the ghost goes, and the screen says so with Try again', a);
+  await p.unroute(/\/integrations-view\.js/); await p.click('[data-lazy-retry]'); ok(await p.waitForSelector('.tk2-row', { timeout: 20000 }).then(() => true, () => false), 'which brings it'); await o.close();
 }
 
 section('Settings: another pane');
@@ -106,7 +125,7 @@ section('Settings: another pane');
 section('Less movement asked for');
 {
   const c2 = await browser.newContext({ viewport: { width: 1280, height: 820 }, reducedMotion: 'reduce' }); await c2.addInitScript(signedIn); const p = await c2.newPage(); const code = await hold(p, APP);
-  await p.goto(url + '/', { waitUntil: 'commit' }); await painted(p); const m = await look(p); ok(m.shown && m.breath === 0 && m.n >= 7, 'the ghost stands still', m);
+  await p.goto(url + '/', { waitUntil: 'commit' }); await painted(p); const m = await look(p); ok(m.shown && m.breath === 0 && m.n >= 4, 'the ghost stands still', m);
   code.free(); await p.waitForFunction(() => window._BUNDLE_READY && document.querySelector('.chome-greet'), null, { timeout: 30000 }); await p.waitForTimeout(1300);
   const r = await p.evaluate(async () => { setTab('crew'); const g = document.getElementById('vc-load'), seen = new Set(); for (let i = 0; i < 40; i++) { const c = getComputedStyle(g); if (c.display !== 'none') seen.add(c.opacity); await new Promise(r => setTimeout(r, 20)); } return { seen: [...seen], over: getComputedStyle(g).display === 'none' }; }); ok(r.seen.join() === '1' && r.over, 'and it is there, then it is not: no fading', r); await c2.close();
 }

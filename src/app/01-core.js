@@ -689,6 +689,8 @@ async function _loadPublicConfigOnce(){
   finally{ _publicConfigInFlight=false; }
 }
 try{ window._loadPublicConfig=_loadPublicConfig; }catch(e){}
+/* What is asked in nobody's name: what the server tells anybody, and signing in itself (AMV_API.ready). */
+const _OPEN_ASK = /^\/(v1\/(engines|where|everyday|connectors)|crew\/popular|auth\/(login|signup|google|sso|reset|logout|passkey\/(options|signin)))(\/|\?|$)/;
 const AMV_API = {
   /* A URL saved in Settings wins, so one device can be pointed at a staging
      Worker without rebuilding. Clearing it falls back to what shipped. */
@@ -853,6 +855,17 @@ const AMV_API = {
     try{ saveStr('amv_api_refresh', v||''); }catch(e){}
   },
   get live(){ return !!this.base; },
+  /* ASKED ONCE (Dec 23, the owner about a refresh: "a loader and then another loader"). A refresh
+     begins with no token in hand, and the first screen asked the server at once: ten questions were
+     refused, and when the sign-in had been renewed the whole screen was drawn a second time to ask
+     them again. What needs the account waits for the renewal here; what anybody may ask does not
+     (_OPEN_ASK). "There is no session" answers every question that waited, so none of them is sent. */
+  async ready(){
+    if(!this._restoring || this.token) return;
+    await this._doRefresh();
+    if(this._over) throw _abortError();
+    if(!this.token && this._refreshDenied) throw new Error(_SESSION_OVER);
+  },
 
   async _fetch(path, opts, _retried){
     /* This page is over (_freshPage, 03-sessions.js): nothing more goes out in the name of whoever it was. */
@@ -865,6 +878,14 @@ const AMV_API = {
        that was never sent anywhere. It stops here, saying why. */
     if(!this.base) throw Object.assign(new Error('AMV is not connected to a backend on this device.'),{code:'no_backend'});
     const o = opts||{};
+    /* The caller's cancel, and the session's: signing out cancels what the
+       account that is leaving still had in the air, so a request it started
+       cannot land - or retry - after the next person is signed in. */
+    const caller = o.signal || null;
+    const session = this._inflight || (this._inflight = (typeof AbortController !== 'undefined') ? new AbortController() : null);
+    const cancelled = () => !!((caller && caller.aborted) || (session && session.signal.aborted));
+    if(!_OPEN_ASK.test(path)) await this.ready();
+    if(cancelled()) throw _abortError();
     if(!o.credentials && /^\/auth\//.test(path)) o.credentials = _authCreds();
     o.headers = Object.assign({'Content-Type':'application/json'}, o.headers||{});
     // AMV-013: attach the bearer token ONLY to the secure origin it was issued for.
@@ -931,12 +952,6 @@ const AMV_API = {
     const headerMs = ('timeout' in o) ? o.timeout : (/^\/v1\/messages/.test(path) ? 120000 : 20000);
     const bodyMs = ('bodyTimeout' in o) ? o.bodyTimeout : 20000;
     let attempt = 0, r, lastErr;
-    /* The caller's cancel, and the session's: signing out cancels what the
-       account that is leaving still had in the air, so a request it started
-       cannot land - or retry - after the next person is signed in. */
-    const caller = o.signal || null;
-    const session = this._inflight || (this._inflight = (typeof AbortController !== 'undefined') ? new AbortController() : null);
-    const cancelled = () => !!((caller && caller.aborted) || (session && session.signal.aborted));
     while (true) {
       if (cancelled()) throw _abortError();
       const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -2185,32 +2200,59 @@ function _waitSpin(){ return '<span class="wait-spin" role="status"><span class=
 /* THE GHOST OF A SCREEN (owner, Dec 22: "so it's clear that it refreshed or you went to a new tab";
    Dec 23, of the mark and the blue line that said so: "I mean like the ghost things ... like the
    whole screen"). Quiet blocks where the screen's title, box and rows will be, on the first screen of
-   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed;
-   what a screen is still fetching has rows of its own (_waitRows). The shape for a refresh is chosen
-   before the app is here, by the first lines of index.html, from what is left there (`amv_gh`). */
-let _ghostFrom = Infinity;   // set at the end of the bundle: AMV draws its first screen more than once
+   a visit and on every one after it. The screen itself is drawn FIRST, under it, and can be pressed.
+   On a refresh the shape is chosen before the app is here (src/boot/boot.js): from the address, and for
+   the chat, which has none, from what is left here on the way out (`amv_gh`). The two must agree.
+
+   ONE, AND THEN THE SCREEN (owner, Dec 23: "a loader and then another loader"). It is for arriving
+   somewhere: a screen drawn again where somebody already is has none. And it stands until the screen
+   under it is whole - its file is here, and its words and tiles - so that nothing grey comes after it.
+   What the server is still being asked is given a moment and then has rows of its own (_waitRows); what
+   is further down than anybody can see holds nothing up. */
+let _ghostAt = null;   // where somebody is; null until AMV has drawn its first screen
+const _ghostPlace = t => t === 'chat' ? 'chat ' + (S.cur || '') : t;
+const _ON_ITS_WAY = '.skel,.lz-wait,.wait-spin,.cj-chip-wait';
 function _ghostShape(t){
-  if(t === 'chat') return ((getCurConv() || {}).msgs || []).length ? 'talk' : 'home';
-  return /^(crew|extensions|integrations|script|studio|build|dev|lab|plans|upgrade|market)$/.test(t) ? 'cards' : 'rows';
+  const ws = /^(script|studio|build|dev|lab)$/.test(t) && (t === 'studio' ? 'studio' : 'script');
+  if(t === 'chat') return !_isTempChat() && ((getCurConv() || {}).msgs || []).length ? 'talk' : _homePool().length ? 'again' : 'home';
+  /* Coding and Studio: their library, the start of something new, or the work that is open. */
+  if(ws) return _WS_HOME[ws] ? 'cards' : !_activeSession[_wsKind(t)] ? 'home' : ws === 'studio' ? 'work' : 'talk';
+  return /^(crew|extensions|integrations|tasks)$/.test(t) ? 'cards' : t === 'plans' ? t : t === 'settings' ? 'win' : 'rows';
 }
 function _ghHTML(){ return '<div class="gh" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>'; }
-function _ghostRun(g, hold){
-  if(!g || !g.animate) return;
-  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on');
-  const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), all = hold + (still ? 0 : 160);
-  const run = g.animate([{ opacity:1 }, { opacity:1, offset:still ? 1 : hold / all }].concat(still ? [] : [{ opacity:0 }]), { duration:all });
-  run.onfinish = () => g.classList.remove('on');
+/* `least` is how long it is there at any rate, `most` how long it waits for a part of the screen, in
+   milliseconds. A screen that is not here at all (data-wait) is waited for: it comes, or it says it could not. */
+function _ghostRun(g, over, least, most){
+  if(!g || !g.animate || !over) return;
+  const from = performance.now(), run = g._run = {}, still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const gone = () => { if(g._run === run) g.classList.remove('on', 'whole'); };
+  const coming = () => { const end = g.getBoundingClientRect().bottom;
+    return [...over.querySelectorAll(_ON_ITS_WAY)].some(e => { const r = e.getBoundingClientRect(); return r.height && r.top < end; }); };
+  const look = () => {
+    if(g._run !== run) return;
+    const t = performance.now() - from;
+    if(t < least) return void setTimeout(look, least - t);
+    if((t < 15000 && over.querySelector('[data-wait]')) || (t < most && (!_i18nPackHere() || coming()))) return void setTimeout(look, 40);
+    if(still) return gone();
+    g.animate([{ opacity:1 }, { opacity:0 }], { duration:120 }).onfinish = gone;
+  };
+  g.getAnimations().forEach(a => a.cancel()); g.classList.add('on'); look();
 }
 function _ghost(t){
-  if(performance.now() < _ghostFrom) return;
-  document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), 260);
+  const at = _ghostPlace(t || S.tab);
+  if(_ghostAt === null || at === _ghostAt) return;
+  _ghostAt = at; document.documentElement.dataset.gh = _ghostShape(t || S.tab); _ghostRun($('vc-load'), $('vc'), 160, 700);
 }
-/* The first screen is here: its ghost is seen for a third of a second in all, never a flash of it. */
+/* The first screen is here. Its ghost has been there since the first paint: a quarter of a second in
+   all is no flash of one. Settings is a window over the chat, and so is its ghost. */
 function _ghostFirst(){
-  const g = $('vc-load'), land = $('app'); _ghostFrom = performance.now() + 900;
-  window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('amv_gh', _ghostShape(S.tab)); }catch(e){} });
+  const win = $('set-modal'), g = win ? $('set-gh') : $('vc-load'), land = $('app'); _ghostAt = _ghostPlace(win ? 'chat' : S.tab);
+  /* What this tab comes back to: the conversation it is in, whichever way that was opened. A temporary
+     one is not kept, so there a new chat comes. */
+  window.addEventListener('pagehide', () => { try{ _rememberTabChat(); if(AMV_API._over) sessionStorage.removeItem('amv_gh'); else sessionStorage.setItem('amv_gh', _ghostShape('chat')); }catch(e){} });
   if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
-  const p = performance.getEntriesByType('paint')[0]; _ghostRun(g, Math.max(0, 340 - (performance.now() - (p ? p.startTime : performance.now()))));
+  if(win) g.classList.add('whole');
+  const p = performance.getEntriesByType('paint')[0], been = p ? performance.now() - p.startTime : 0; _ghostRun(g, win || $('vc'), 240 - been, 1400 - been);
 }
 try{ window._ghost = _ghost; window._waitSpin = _waitSpin; }catch(e){}
 function _lazyScreen(file, standIn, name, title){
@@ -2218,15 +2260,15 @@ function _lazyScreen(file, standIn, name, title){
   const tag = 'lz' + _rid(6);
   /* A spinner that shows only if the wait passes a third of a second - a
      quick arrival flashes nothing (owner, Dec 15, queue 38). */
-  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
+  const ph = '<div class="lab-placeholder lz-wait" data-wait data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="sr-only">' + escH(T('Loading\u2026')) + '</span></div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'
-      + '<div class="int-wait" data-lazy="' + tag + '" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel"></div>'.repeat(6) + '</div></div></div>' : ph;
+      + '<div class="int-wait" data-wait data-lazy="' + tag + '" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel"></div>'.repeat(6) + '</div></div></div>' : ph;
   _lazyLoad(file, () => window[name] !== standIn).then(ok => {
     const ph = vc.querySelector('[data-lazy="' + tag + '"]'); if(!ph) return;
     if(ok){ window[name](); return; }
-    ph.classList.remove('lz-wait');
+    ph.classList.remove('lz-wait'); ph.removeAttribute('data-wait');
     ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-lazy-retry="1">' + escH(T('Try again')) + '</button>';
     on(ph.querySelector('[data-lazy-retry]'), 'click', () => window[name]());
   });

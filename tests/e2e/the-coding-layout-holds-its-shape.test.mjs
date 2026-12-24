@@ -240,9 +240,9 @@ section('Studio, 1024 wide in Tamil: its box stays inside the window, and its en
   await page.waitForSelector('.st-box', { timeout: 10000 });
   await page.waitForTimeout(500);
   const r = await page.evaluate(() => { const b = document.querySelector('.st-box').getBoundingClientRect(), send = document.querySelector('.st-send').getBoundingClientRect(), m = document.getElementById('studio-model-c');
-    return { right: Math.round(innerWidth - b.right), sendIn: send.right <= innerWidth - 8, label: m ? m.options[m.selectedIndex].text : null }; });
+    return { right: Math.round(innerWidth - b.right), sendIn: send.right <= b.right - 4, label: m ? m.title : null }; });
   ok(r.right >= 15 && r.sendIn, 'the box and its send button are inside the window, with a gutter', r);
-  ok(r.label === 'Auto · உங்களுக்காகத் தேர்வு செய்யும்', 'the engine’s words are in Tamil', r.label);
+  ok(r.label === 'தானி · உங்களுக்காகத் தேர்வு செய்யும்', 'the engine’s words are in Tamil', r.label);
   await page.screenshot({ path: SHOTS + 'shape-studio-ta.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();

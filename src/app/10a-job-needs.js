@@ -2265,7 +2265,7 @@ function _apvMerge(list){
 }
 
 async function _crewSyncLive(){
-  if(!(window.AMV_API && AMV_API.live)) return;
+  if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
   /* What the catalogue looked like before the poll, so the redraw below can
      ask whether anything actually arrived. */
   const _cwSyncBefore = JSON.stringify([load('amv_cw_jobs') || [], load('amv_cw_approvals') || []]);

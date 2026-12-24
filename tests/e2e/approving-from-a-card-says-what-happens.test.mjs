@@ -18,7 +18,7 @@ await page.evaluate(async () => {
   const now = Date.now();
   window.__server = [{ id: 'ap1', icon: '✉️', title: 'Reply to the landlord', actionType: 'send', resultType: 'doc', recipients: 1, destination: 'sam@example.com', reversible: false,
     result: { type: 'doc', title: 'Reply to the landlord', body: 'Hello,\n\nThe boiler is fixed.' }, preview: 'Hello,\n\nThe boiler is fixed.', fromJob: 'j1', jobSchedule: 'weekly', readyAt: now, startedAt: now, expiresAt: now + 3 * 864e5 + 6e4, digest: 'd'.repeat(32) }];
-  Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+  for (const k of ['live', 'hasSession']) Object.defineProperty(AMV_API, k, { configurable: true, get: () => true });
   AMV_API.jobs = async () => []; AMV_API.approvals = async () => window.__server.map(x => ({ ...x }));
   store('amv_cw_approvals', []); await _crewSyncLive();
   window.__asked = []; window.__sent = 0;

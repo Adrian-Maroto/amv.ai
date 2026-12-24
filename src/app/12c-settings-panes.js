@@ -368,18 +368,18 @@ function _setPanesHere(){ return typeof window._renderSetPaneInner === 'function
 function renderSetPane(){
   if(!_setPanesHere()){
     const pane = $('set-pane');
-    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div data-set-loading="1" aria-live="polite">' + _waitRows(5) + '</div>';
+    if(pane && !pane.querySelector('[data-set-loading]')) pane.innerHTML = '<div data-set-loading="1" data-wait aria-live="polite">' + _waitRows(5) + '</div>';
     _lazyLoad('settings-panes.js', _setPanesHere).then(ok => {
       if(ok){ if(S.tab === 'settings' || $('set-pane')) renderSetPane(); return; }
       const ph = document.querySelector('#set-pane [data-set-loading]'); if(!ph) return;
-      ph.className = 'lab-placeholder'; ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
+      ph.className = 'lab-placeholder'; ph.removeAttribute('data-wait'); ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-set-retry="1">' + escH(T('Try again')) + '</button>';
       on(ph.querySelector('[data-set-retry]'), 'click', () => { ph.removeAttribute('data-set-loading'); renderSetPane(); });
     });
     return;
   }
   _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
-       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, 220); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
+       if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, $('set-pane'), 160, 500); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
 /* Stop browsers / password managers from autofilling API-key & token fields.
    The only field that SHOULD autofill is the real account password (#a-pass).

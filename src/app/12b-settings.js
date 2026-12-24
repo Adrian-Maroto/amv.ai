@@ -413,7 +413,7 @@ function _settingsLayer(){
   let host=$('set-modal');
   if(!host){
     host=document.createElement('div');
-    host.id='set-modal'; host.className='set-modal';
+    host.id='set-modal'; host.className='set-modal'+(_ghostAt===null?' here':'');   // a refresh: it was open already
     host.setAttribute('role','dialog'); host.setAttribute('aria-modal','true'); host.setAttribute('aria-label','Settings');
     /* A dialog takes the keyboard with it and gives it back: focus goes into
        the panel when it opens and returns to whatever opened it on close. */
@@ -487,6 +487,7 @@ function renderSettingsView(){
     return;
   }
   vc._setNavKey=navKey;
+  const gh=vc.querySelector('#set-gh.on');   // its loader is still there: it stays, over the new menu
   vc.innerHTML=
     '<div class="settings-shell">'+
       '<button class="set-close" id="set-close" title="Close settings (Esc)" aria-label="Close settings">'+
@@ -502,6 +503,7 @@ function renderSettingsView(){
       '</div>'+
       '<div class="settings-content"><div class="set-pane" id="set-pane"></div><div class="scr-ghost" id="set-gh">'+_ghHTML()+'</div></div>'+
     '</div>';
+  if(gh) $('set-gh').replaceWith(gh);
   vc.querySelectorAll('.sn-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
       const target=btn.dataset.sp;

@@ -35,6 +35,7 @@ const AMVFinance = {
     const base=this._base();
     if(!base) return { ok:false, stale:true, code:'needs_service', ready:this.ready(), linked:this.linked() };
     try{
+      await AMV_API.ready();
       const r = await fetchDeadline(base + '/v1/finance/status', {
         method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
         body:'{}' });

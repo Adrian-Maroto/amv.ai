@@ -80,6 +80,56 @@ section('Coding and Studio have it too, beside Send');
   await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/usage-mark-studio.png' });
 }
 
+/* THE RING PUSHED SEND OUT OF THE BOX (Dec 24). Beside an open preview the row
+   under Studio's box was wider than the box: its round buttons were pressed
+   into ovals 20 pixels wide, and when the ring arrived Send stuck out over the
+   edge and was cut off by the preview. Measured with a mouse, in a language
+   whose words are longer, right to left, and on a phone's width. */
+const row = () => page.evaluate(() => {
+  const R = (e) => e.getBoundingClientRect(), box = R(document.querySelector('.st-box')), sel = document.getElementById('studio-model-c'), o = sel.options[sel.selectedIndex];
+  const kids = [...document.querySelectorAll('.st-box-row > *')].filter(e => e.offsetWidth).map(e => ({ is: e.id || e.className, b: R(e), button: e.tagName === 'BUTTON' }));
+  const cs = getComputedStyle(sel), pen = document.createElement('canvas').getContext('2d'); pen.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  const line = [...kids].sort((p, q) => p.b.left - q.b.left);
+  return { out: kids.filter(k => k.b.left < box.left + 4 || k.b.right > box.right - 4).map(k => k.is), oval: kids.filter(k => k.button && Math.abs(k.b.width - k.b.height) > 1).map(k => k.is),
+    over: line.filter((k, i) => i && k.b.left < line[i - 1].b.right - .5).map(k => k.is), small: Math.min(...kids.filter(k => k.button).map(k => k.b.height)),
+    ring: kids.some(k => /usage-mark/.test(k.is)), n: kids.length, says: o.text, title: sel.title, list: [...sel.options].map(x => x.text),
+    whole: pen.measureText(o.text).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= sel.offsetWidth + .5, box: Math.round(box.width) };
+});
+const fine = (r) => !r.out.length && !r.oval.length && !r.over.length && r.ring && r.n === 7 && r.whole;
+section('In a design, beside its preview, everything in that row is whole');
+{
+  await page.evaluate(() => { if (!document.querySelector('.studio-canvas.st-open')) document.querySelector('.st-seg [data-tx="preview"]').click(); });
+  await page.waitForFunction(() => document.querySelector('.studio-canvas.st-open') && document.querySelector('.st-box').offsetWidth < 420 && document.getElementById('studio-model-c').selectedOptions[0].text === 'Auto', null, { timeout: 8000 }).catch(() => {});
+  let r = await row();
+  ok(fine(r) && r.box < 420, 'seven controls inside the box, the round ones round, none over another', r);
+  ok(r.says === 'Auto' && r.title === 'Auto · picks for you', 'the engine says its name alone, and the whole of it on its tooltip', [r.says, r.title]);
+  /* Whatever else may ask for room in it one day, a round button is not what gives way. */
+  const tight = await page.evaluate(() => { const s = document.getElementById('studio-model-c'), was = s.style.cssText; s.style.setProperty('min-width', '400px', 'important'); const r = [...document.querySelectorAll('.st-box-row > button')].filter(b => b.offsetWidth && getComputedStyle(b).borderRadius === '50%').map(b => [b.offsetWidth, b.offsetHeight]); s.style.cssText = was; return r; });
+  ok(tight.length >= 3 && tight.every(([w, h]) => w === h), 'and a round button does not give way to something that asks for more', tight);
+  await page.evaluate(() => document.getElementById('studio-model-c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  const open = await row();
+  ok(open.list.length > 3 && open.list.every(t => / · /.test(t)), 'its list says every engine in full: what it is for, or the plan it needs', open.list);
+  await page.evaluate(() => document.getElementById('studio-model-c').dispatchEvent(new FocusEvent('blur')));
+  ok((await row()).says === 'Auto', 'and closed, the name alone again');
+  for (const [lang, name, title] of [['ta', 'தானி', 'தானி · உங்களுக்காகத் தேர்வு செய்யும்'], ['ar', 'تلقائي', 'تلقائي · يختار لك']]) {
+    await page.evaluate(async (l) => { await _i18nLoadPack(l); _setLanguage(l); }, lang);
+    await page.waitForFunction((n) => { const s = document.getElementById('studio-model-c'); return s && s.selectedOptions[0].text === n && document.querySelector('.st-box-row .usage-mark'); }, name, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(150); r = await row();
+    ok(fine(r) && r.says === name && r.title === title, 'the same in ' + lang + ', its name whole and in that language', r);
+  }
+  ok(await page.evaluate(() => document.querySelector('.st-send').getBoundingClientRect().right < document.querySelector('.st-plus').getBoundingClientRect().left), 'and in Arabic Send is at the other end');
+  await page.evaluate(() => _setLanguage('en'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => { const b = document.querySelector('.st-box'); return b && b.offsetWidth && b.offsetWidth < 380 && document.querySelector('.st-box-row .usage-mark'); }, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(200); r = await row();
+  ok(fine(r) && r.small >= 44, 'at a phone’s width too, each big enough for a finger', r);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.evaluate(() => { const b = document.querySelector('.st-seg [data-tx="preview"]'); if (document.querySelector('.studio-canvas.st-open')) b.click(); });
+  await page.waitForFunction(() => { const s = document.getElementById('studio-model-c'); return s && s.offsetWidth && / · /.test(s.selectedOptions[0].text); }, null, { timeout: 8000 }).catch(() => {});
+  r = await row();
+  ok(fine(r) && r.box > 600 && r.says === 'Auto · picks for you', 'with the preview closed there is room, and the engine says it all', r);
+}
+
 section('Light mode, and Spanish');
 {
   await page.evaluate(async () => { setTab('chat'); _themeApply('light'); saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); _applyDir(); });

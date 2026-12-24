@@ -303,6 +303,7 @@ function assembleJS() {
   const { shipped, packs } = splitI18n(full);
   writeI18nPacks(packs);
   LOAD_FAILED_WORDS = loadFailedWords(packs);
+  FRAME_SAID = frameWords(packs);
   writeFileSync('app.js', shipped);   // regenerate the committed bundle - exactly what ships, unminified
   return shipped;
 }
@@ -337,6 +338,23 @@ function loadFailedWords(packs) {
     const p = packs[c] || {};
     if (!p[LOAD_FAILED_MSG] || !p.Reload) throw new Error('i18n: the loading-failed notice has no ' + c + ' translation');
     out[c] = [p[LOAD_FAILED_MSG], p.Reload];
+  }
+  return out;
+}
+/* THE FEW WORDS OF THE FRAME, in every language. The menu and the two buttons a visitor sees are
+   painted with the page, before the app and long before a language's file: German's first paint said
+   "New chat" and "Search chats...", and then changed its mind. They are written into the page here,
+   from the same dictionary, so the two can never say different things (src/boot/boot.js puts them in
+   place). In the order the frame has them. */
+const FRAME_WORDS = ['New chat', 'Build', 'Coding', 'Studio', 'Crew', 'Handoff', 'Search chats\u2026', 'Recents', 'Sign up', 'Log in'];
+let FRAME_SAID = null;
+function frameWords(packs) {
+  const out = { en: FRAME_WORDS.join('|') };
+  for (const c of I18N_LANGS) {
+    const said = FRAME_WORDS.map(w => (packs[c] || {})[w]);
+    const bad = FRAME_WORDS.filter((w, i) => !said[i] || /[|<]/.test(said[i]));
+    if (bad.length) throw new Error('i18n: the frame of the page has no ' + c + ' for ' + bad.join(', '));
+    out[c] = said.join('|');
   }
   return out;
 }
@@ -560,6 +578,7 @@ function validate(js) {
    written out first, so the answer to "I lost an hour of CSS" is a file path
    rather than an apology. */
 const STAMP = '.buildstamp.json';
+const BOOT_PAT = /<!-- BUILD:BOOT:START -->([\s\S]*?)<!-- BUILD:BOOT:END -->/;
 
 function readStamp() {
   try { return JSON.parse(readFileSync(STAMP, 'utf8')); } catch (e) { return null; }
@@ -572,6 +591,7 @@ function warnIfHandEdited(html) {
   const regions = [
     ['css', /<!-- BUILD:CSS:START -->\s*<style>([\s\S]*?)<\/style>\s*<!-- BUILD:CSS:END -->/, 'styles.css', '.discarded-index-css.txt'],
     ['js',  /<!-- BUILD:JS:START -->([\s\S]*?)<!-- BUILD:JS:END -->/, 'src/app/*.js', '.discarded-index-js.txt'],
+    ['boot', BOOT_PAT, 'src/boot/boot.js', '.discarded-index-boot.txt'],
   ];
 
   for (const [key, pat, source, out] of regions) {
@@ -621,6 +641,19 @@ async function rebuild() {
   // NOTE: use a replacer FUNCTION (not a string) so `$` sequences in the CSS
   // are inserted literally and never interpreted as replacement patterns.
   html = html.replace(cssPat, (m, a, _b, c) => a + '\n' + css + '\n' + c);
+
+  /* What runs before the first paint (src/boot/boot.js), in the head and minified like the rest, and
+     the words it needs, right after the frame they go into. */
+  const bootSrc = readFileSync('src/boot/boot.js', 'utf8'); validate(bootSrc);
+  const boot = MINIFY ? await minifyJS(bootSrc) : bootSrc; validate(boot);
+  if (/<\/script/i.test(boot)) throw new Error('src/boot/boot.js would end its own script tag');
+  for (const [pat, body] of [
+    [/(<!-- BUILD:BOOT:START -->)[\s\S]*?(<!-- BUILD:BOOT:END -->)/, '<script>' + boot + '</script>'],
+    [/(<!-- BUILD:WORDS:START -->)[\s\S]*?(<!-- BUILD:WORDS:END -->)/, '<script>window.__amvFrame&&__amvFrame(' + JSON.stringify(FRAME_SAID).replace(/</g, '\\u003c') + ')</script>'],
+  ]) {
+    if (!pat.test(html)) throw new Error('the markers of the page\u2019s first scripts were not found');
+    html = html.replace(pat, (m, a, c) => a + body + c);
+  }
 
   // 3) JS between markers: the bundle as ONE file of its own, named by its
   //    content and checked by the browser against its hash.
@@ -760,7 +793,7 @@ async function rebuild() {
     const emittedJs = (html.match(/<!-- BUILD:JS:START -->([\s\S]*?)<!-- BUILD:JS:END -->/) || [, ''])[1];
     const sha = (t) => createHash('sha256').update(Buffer.from(t, 'utf8')).digest('hex');
     writeFileSync(STAMP, JSON.stringify({
-      css: sha(emittedCss), js: sha(emittedJs), worker: workerSha, at: new Date().toISOString(),
+      css: sha(emittedCss), js: sha(emittedJs), boot: sha((html.match(BOOT_PAT) || [, ''])[1]), worker: workerSha, at: new Date().toISOString(),
     }, null, 2) + '\n');
   } catch (e) { /* a missing stamp only costs the warning, never the build */ }
 
@@ -784,8 +817,8 @@ async function rebuild() {
    is CSS - so what is left is three inline scripts, all of them ours, all of
    them known at build time:
 
-     1. the boot-flash guard in the shell, which decides landing-vs-app before
-        the first paint;
+     1. what runs before the first paint (src/boot/boot.js), and the two
+        one-line calls of it in the body;
      2. the launcher, which turns the inert text/plain block into a deferred
         blob script;
      3. the app bundle itself - hashed because the launcher falls back to

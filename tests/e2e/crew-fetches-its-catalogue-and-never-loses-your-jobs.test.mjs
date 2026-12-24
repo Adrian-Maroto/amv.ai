@@ -69,7 +69,7 @@ section('Blocked: Crew says so, offers Try again, and nothing saved is lost');
     try { await cwConnectResume(); } catch (e) {}
     /* The server sync, with the server answering - the path that rebuilds
        the stored list from the catalogue on every run. */
-    Object.defineProperty(AMV_API, 'live', { get: () => true, configurable: true });
+    for (const k of ['live', 'hasSession']) Object.defineProperty(AMV_API, k, { get: () => true, configurable: true });
     let asked = 0;
     AMV_API.jobs = async () => { asked++; return [{ key: 'morning_brief', on_flag: true }]; };
     AMV_API.approvals = async () => null;

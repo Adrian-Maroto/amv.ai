@@ -778,6 +778,12 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     country. The only titles are the categories: Bank and money, Developer tools, School and learning and
     so on. "Make sure these are actually connectable: you click connect, you go to the website, you
     connect, and then it actually works."
+    **Said again, clearer (Dec 23, evening):** "When you press see more, it doesn't open on the page itself,
+    it's another tab ... it shouldn't be like other countries, as Spain, Korea, whatever, Germany as a title.
+    It should be just a part of the jobs, and in the parentheses next to the name ... it should say where it's
+    from ... I see 10, I press see more, I get a new tab, then I just keep on scrolling and I see various
+    different jobs, kind of all together, not, no titles, none of that, and then I go out of that, and then I
+    scroll down to, like, for example, money, then I press see more."
 62. **(Done Dec 23.) Crew opened a job by itself** when it was opened again from another page. "It happened once only,
     but still fix it."
 63. **The window a job opens in looks professional.** "I still don't like how it looks when you click on a
@@ -792,6 +798,17 @@ than what was asked, said plainly. All of it holds at every text size, not only 
 67. **(Done Dec 23.) Text size: today's Large becomes the normal one.** What is Normal now is called Small, what is Small
     now is Extra small, and what is Extra large now is Large. Nobody's own choice changes size.
 68. **(Done Dec 23.) Every earlier chat is read again** for anything asked for and never done, and it is added here.
+69. **(Done Dec 24.) A refresh has one loader, and a quicker one.** "When I refresh, it does like 2 refreshes. So I
+    like the loader. Maybe make it a bit faster ... But I don't like it how I refresh and then it refreshes
+    again, right? Like it's a loader and then another loader." The screen really was loaded twice: the first
+    time before the sign-in had been renewed, so everything it asked was refused. And the page AROUND the
+    loader changed under it: the light theme began dark, Arabic began the wrong way round, German began in
+    English, Studio, the plans and Settings began in a frame that is not theirs. The first thing drawn is now
+    the page that stays, on a computer, a tablet and a phone. Found while filming it and put right too: the
+    team page stayed on the screen before it and was drawn over the chat when somebody had already gone
+    back; the chat on a customer's site showed AMV's dark app for a moment; the row under Studio's box was too
+    wide beside a preview (Send cut off, round buttons pressed flat); a finished design could say "Designing…"
+    for ever; the usage ring was missing after signing in until the next refresh.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

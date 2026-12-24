@@ -215,8 +215,8 @@ function renderTeamView(){
 
   // No backend yet: the same offer, and the button says why it cannot finish.
   /* Somebody on the setup step stays there across a reload. */
+  let setup=false; try{ setup=sessionStorage.getItem('amv_team_setup')==='1'; }catch(e){}
   const landing=()=>{
-    let setup=false; try{ setup=sessionStorage.getItem('amv_team_setup')==='1'; }catch(e){}
     if(setup){ _teamSetupGo(); return; }
     vc.innerHTML=teamLanding(LEAD);
     _wireSeatBuy();
@@ -227,13 +227,20 @@ function renderTeamView(){
      person filling it, so somebody invited onto an Elite team is a full member
      on whatever plan they personally hold - showing them an upgrade wall for a
      team they are already in would be simply wrong. Only CREATING a team needs
-     the plan, which is the same rule the server enforces. */
+     the plan, which is the same rule the server enforces.
+
+     ROWS OF ITS OWN UNTIL THE SERVER HAS SAID (Dec 24). The screen somebody came from stayed here until
+     then, so Team opened as the chat and then jumped; and an answer that came after they had gone back
+     was drawn over the chat. What is the team's already stays while it is asked again. */
+  if(!vc.querySelector('#team-card,.team-land,#team-create-btn'+(setup?',.tsu':''))) _teamWait(vc);
   AMVTeam.get().then(team=>{
+    if(S.tab!=='team') return;
     // a member on any plan has a team, so the nav item follows membership too
     if(team){ _renderTeamManage(vc, team); return; }
     if(!hasTeamPlan){ landing(); return; }
     _renderTeamCreate(vc);
   }).catch(()=>{
+    if(S.tab!=='team') return;
     vc.innerHTML='<div class="sv fi"><div class="vi">'+
       '<span class="eyebrow">Collaboration</span><h2>Your team</h2>'+
       '<p class="vsub">AMV could not reach the server, so this would be out of date. '+
@@ -380,9 +387,10 @@ function _renderTeamCreate(vc){
 /* THE TEAM'S OWN SCREEN - members, invites, roles, engines, the activity
    log - lives in team-projects.js beside team editing, fetched the first time
    somebody on a team opens it. Nobody outside a team ever downloads it. */
+function _teamWait(vc){ if(!vc.querySelector('[data-team-wait]')) vc.innerHTML = '<div class="sv fi" data-team-wait data-wait><div class="vi">' + _waitRows(5) + '</div></div>'; }
 function _renderTeamManage(vc, team){
   if(typeof window._renderTeamManageNow === 'function') return window._renderTeamManageNow(vc, team);
-  vc.innerHTML = '<div class="lab-placeholder" data-team-wait="1">' + escH(T('Loading your team\u2026')) + '</div>';
+  _teamWait(vc);
   /* ONLY ONTO ITS OWN PLACEHOLDER (Build 20 audit L20-13). vc is the one
      container every screen draws into, so "still connected" was always true:
      a person who opened Team and moved to Chat before the module arrived had

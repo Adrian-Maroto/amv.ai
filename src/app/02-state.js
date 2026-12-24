@@ -464,9 +464,10 @@ const AMVSync = {
      Integrations or Build under the person using it: a flash, a lost scroll
      position, a prompt half typed into Build wiped (Nov 17, the owner: "it
      auto opened Build an app for a second", "glitchy", "lags"). The
-     fingerprint says whether anything they could see actually changed. */
+     fingerprint says whether anything they could see actually changed. The
+     same things in another order are not a change (Dec 23). */
   _fingerprint(){
-    const sum = (v) => Array.isArray(v) ? v.map(x => x && typeof x === 'object' ? [x.id, x.updated || x.ts || 0, (x.msgs || []).length, x.title || x.name || ''].join(':') : String(x)).join('|')
+    const sum = (v) => Array.isArray(v) ? v.map(x => x && typeof x === 'object' ? [x.id, x.updated || x.ts || 0, (x.msgs || []).length, x.title || x.name || ''].join(':') : String(x)).sort().join('|')
       : (v && typeof v === 'object') ? Object.keys(v).length + ':' + JSON.stringify(v).length : String(v);
     try{
       return _SYNC_KEYS.map(k => k + '=' + sum(_raw[k])).join('#') + '#s=' + sum(Array.isArray(_SESSIONS) ? _SESSIONS : [])
@@ -489,6 +490,7 @@ const AMVSync = {
         /* Chats merge WITH their shelf, so a delete made elsewhere (a newer
            marked copy) beats the live copy here, and is split back out. */
         const local = k === 'convs' ? _convsForStore(_raw.convs) : _TOMB_KINDS.has(k) ? _withTombs(k, _raw[k]) : _raw[k];
+        if(k === 'convs' && Array.isArray(data[k])) data[k] = data[k].filter(c => !_untouchedChat(c));
         let merged=(Array.isArray(data[k]) && Array.isArray(local) && _SYNC_MERGEABLE.has(k))
           ? _mergeById(local, data[k]) : data[k];
         if(k === 'convs' && Array.isArray(merged)){
@@ -565,6 +567,8 @@ const AMVSync = {
          unless a field on it has the cursor - the new data shows the next
          time that screen is drawn. */
       if(this._fingerprint() !== _seenBefore){
+        /* Kept here too, or the next opening starts without the chats that came and they arrive late again. */
+        if(S.user && S.user.email) saveUserConvs(S.user.email, _raw.convs);
         try{ renderHist && renderHist(); }catch(e){}
         try{
           const vc = document.getElementById('vc'), a = document.activeElement;
@@ -578,7 +582,7 @@ const AMVSync = {
   },
   collect(){
     const out={};
-    _SYNC_KEYS.forEach(k=>{ out[k] = k === 'convs' ? _convsForStore(_raw.convs) : _TOMB_KINDS.has(k) ? _withTombs(k, _raw[k]) : _raw[k]; });
+    _SYNC_KEYS.forEach(k=>{ out[k] = k === 'convs' ? _convsForStore(_raw.convs).filter(c => !_untouchedChat(c)) : _TOMB_KINDS.has(k) ? _withTombs(k, _raw[k]) : _raw[k]; });
     // Recents / Dev projects / Lab sessions live in a module array, not AMVState.
     try{ out.sessions = _withTombs('sessions', _syncSessionList()); }catch(e){ out.sessions = []; }
     try{ out.skills   = load('amv_skills')   || []; }catch(e){}
@@ -1552,11 +1556,12 @@ function getDefaultPrompts() {
   ];
 }
 function getDefaultWorkspaces() {
+  const created = Date.now();   // one moment for the four: lists are put in order by it, and they came back from the account in another one
   return [
-    { id:'ws1', name:'Personal', icon:'👤', desc:'Personal projects and conversations', created:Date.now(), convs:[] },
-    { id:'ws2', name:'Work', icon:'💼', desc:'Professional tasks and analysis', created:Date.now(), convs:[] },
-    { id:'ws3', name:'Research', icon:'🔬', desc:'Deep research and analysis', created:Date.now(), convs:[] },
-    { id:'ws4', name:'Creative', icon:'🎨', desc:'Creative writing and brainstorming', created:Date.now(), convs:[] },
+    { id:'ws1', name:'Personal', icon:'👤', desc:'Personal projects and conversations', created, convs:[] },
+    { id:'ws2', name:'Work', icon:'💼', desc:'Professional tasks and analysis', created, convs:[] },
+    { id:'ws3', name:'Research', icon:'🔬', desc:'Deep research and analysis', created, convs:[] },
+    { id:'ws4', name:'Creative', icon:'🎨', desc:'Creative writing and brainstorming', created, convs:[] },
   ];
 }
 
@@ -1763,6 +1768,10 @@ function _convsForStore(live){
   const ids = new Set(keep.map(c => c.id));
   return keep.concat(_CONV_SHELF.filter(c => c && !ids.has(c.id)));
 }
+/* A chat nobody has written in, named, pinned or put in a project. It stays on the device that opened
+   it: every opening of AMV makes one, they came back from the account by the dozen, and two devices
+   that shared one wrote two conversations into it (Dec 23). */
+function _untouchedChat(c){ return !!c && !(c.msgs || []).length && !c.updated && !c.titleAt && !c.starred && !c.wsId && !_isShelved(c); }
 function loadUserConvs(email) {
   const key = convKey(email.toLowerCase().trim());
   const d = load(key);

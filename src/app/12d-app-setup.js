@@ -666,8 +666,8 @@ try {
      so every screen that is specialised by country already knows it. */
   _idle(()=>{ try{ if(typeof _cwAskWhere==='function') _cwAskWhere(); }catch(e){ try{ console.error('AMV: could not ask where you are', e); }catch(_){} } });
   _idle(()=>{ try{ _translateUI(); }catch(e){} });
+  /* The plan itself is asked for once, by goApp (syncEntitlement). It was asked a second time here. */
   _idle(()=>{ try{ _checkPayReturn(); }catch(e){} });
-  _idle(()=>{ try{ _verifyEntitlement(); }catch(e){} });
   _idle(()=>{
   if(document.getElementById('amv-tip')) return;
   var tip=document.createElement('div'); tip.id='amv-tip'; document.body.appendChild(tip);

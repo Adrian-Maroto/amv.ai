@@ -174,7 +174,7 @@ function _libForget(){
    files per device, and a failed request means "could not check", never
    "you have none". */
 let _libCloudState = { configured: null, files: null, error: '' };
-function _libCloudOn(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.token && _libWho()); }catch(e){ return false; } }
+function _libCloudOn(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession && _libWho()); }catch(e){ return false; } }
 async function _libCloudPut(f){
   if(!_libCloudOn() || _libCloudState.configured === false) return null;
   const body = _libBody(f); if(!body) return null;

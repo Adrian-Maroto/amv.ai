@@ -1499,13 +1499,18 @@ function _sysWorkspace(){
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
 /* And Script and Studio's frame (workspace.js), so they open without a wait. */
+/* What only somebody signed in gets - the usage ring beside the box - comes
+   too when they sign in on a page that was opened signed out (goApp): it was
+   fetched once, at the start, so the ring was not there until a refresh. */
 /* The answer and code faces (LAYER A506) are display:optional - one that is
    not there in the first moment it is needed is not swapped in afterwards -
    so they are fetched while the page is idle, before the first answer asks
    for them. Only the files for the language on screen. */
 const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); for (const f of ['Source Serif 4', 'JetBrains Mono']) document.fonts.load("1em '" + f + "'", x).catch(() => {}); } catch (e) {} };
-const _idleFetch = () => { _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
-if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
+let _idleAs = null;
+const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
+const _idleSoon = () => window.requestIdleCallback ? requestIdleCallback(_idleFetch, { timeout: 4000 }) : setTimeout(_idleFetch, 1500);
+_idleSoon();
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
   /* THE CHAT THIS ANSWER BELONGS TO, for what is drawn (after Build 20 audit
@@ -1789,6 +1794,7 @@ async function _callAITurn(msgs, _opts) {
        fetch it back instead of paying to generate the whole thing again
        (AMV-070). */
     const _turnId = 'r' + Date.now().toString(36) + _rid(6);
+    await AMV_API.ready();              // sent in the first second after a refresh: the sign-in is on its way
     const _headers = Object.assign({}, _aiHeaders(), { 'X-AMV-Request-Id': _turnId });
     /* WHAT THE MODEL ACTUALLY GETS TO REMEMBER.
 
@@ -3496,12 +3502,16 @@ function _homeTitleIsWords(t){
   if(w.length >= 2) return w.some(x => x.length >= 3 && /[aeiouy]/i.test(x));
   return w.length === 1 && w[0].length >= 4 && /[aeiouy]/i.test(w[0]) && !/(.)\1\1/.test(w[0]);
 }
-function _homeSuggestHTML(){
+/* The chats it can speak of. The ghost of the chat asks too: with any, there are two lines under the box. */
+function _homePool(){
   const untitled = /^(new (conversation|chat)|untitled)?$/i;
   const seen = new Set();
-  const pool = _recentConvs().filter(c => c.id !== S.cur).map(c => ({ id: c.id, t: String(c.title || '').replace(/\s+/g, ' ').trim() }))
+  return _recentConvs().filter(c => c.id !== S.cur).map(c => ({ id: c.id, t: String(c.title || '').replace(/\s+/g, ' ').trim() }))
     .filter(c => c.t && !untitled.test(c.t) && c.t !== T('New Conversation') && _homeTitleIsWords(c.t) && !seen.has(c.t.toLowerCase()) && seen.add(c.t.toLowerCase()))
     .slice(0, 8);
+}
+function _homeSuggestHTML(){
+  const pool = _homePool();
   if(!pool.length) return '';
   let r = _homePickFor().seed;
   const rnd = () => { r = (r * 9301 + 0.49297) % 1; return r; };

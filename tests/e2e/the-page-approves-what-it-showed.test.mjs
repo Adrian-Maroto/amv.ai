@@ -15,7 +15,7 @@ const r = await page.evaluate(async () => {
   document.getElementById('cookie-consent-banner')?.remove();
   const sentBodies = [];
   const server = [{ id: 'ap_9', icon: '✉', title: 'Update to Dana', preview: 'Hi Dana', actionType: 'send', digest: 'd'.repeat(32) }];
-  Object.defineProperty(AMV_API, 'live', { get: () => true, configurable: true });
+  for (const k of ['live', 'hasSession']) Object.defineProperty(AMV_API, k, { get: () => true, configurable: true });
   AMV_API.jobs = async () => [];
   AMV_API.approvals = async () => server.map(x => Object.assign({}, x));
   AMV_API._fetch = async (path, init) => {

@@ -323,7 +323,7 @@ async function aiCompleteLong(prompt, system, opts){
   const mdl = (typeof MODELS!=='undefined' && MODELS[S.model]) ? MODELS[S.model] : {model:'amv-core', tokens:4096};
   const modelStr = opts.model || mdl.model;
   const url = _aiBase();
-  const headers = _aiHeaders();
+  await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 16000;
   const maxRounds = opts.maxRounds || 14;          // hard ceiling so we can't loop forever
   const onProgress = opts.onProgress;
@@ -488,7 +488,7 @@ async function _aiAgentLoopRun(opts){
   const mdl = (typeof MODELS!=='undefined' && MODELS[S.model]) ? MODELS[S.model] : {model:'amv-core', tokens:4096};
   const modelStr = opts.model || mdl.model;
   const url = _aiBase();
-  const headers = _aiHeaders();
+  await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 8000;
   const maxRounds = Math.max(1, Math.min(opts.maxRounds || AGENT_ROUND_MAX, 60));
   const deadline = Date.now() + (opts.wallMs || AGENT_WALL_MS);
@@ -718,7 +718,7 @@ async function aiComplete(prompt, system, opts){
   const mdl = (typeof MODELS!=='undefined' && MODELS[S.model]) ? MODELS[S.model] : {model:'amv-core',tokens:4096};
   const modelStr = opts.model || mdl.model;
   const url = _aiBase();              // throws if backend not ready - never falls back to browser key
-  const headers = _aiHeaders();
+  await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 4096;
   const body = { model: modelStr, max_tokens: maxTok, messages: [{role:'user', content: prompt}] };
   if(system) body.system = system + (opts.noLang?'':_langInstruction());
@@ -2052,6 +2052,7 @@ function amvOpenFile(f, kind){ if(f) _ttRun(t => t.file(f, kind)); }
 async function _autoApi(path, body){
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession))
     throw new Error('not-connected');
+  await AMV_API.ready();
   /* Every job is created, or re-timed, on the person's own clock. The server
      falls back to the zone their network is in, but the device knows better
      - a VPN, a laptop that travelled. */
@@ -2296,7 +2297,10 @@ let _AUTO_RESULTS = [];
    scheduled anything - the screen shows the same nothing for both, and somebody
    with jobs running is invited to set them up again. */
 let _AUTO_LOADED = false, _AUTO_LOAD_ERR = '';
+/* What Tasks shows of the jobs: it is drawn again when that changed, not every time the server is asked. */
+const _autoSaid = () => JSON.stringify([_AUTOS, _AUTO_RESULTS, _AUTO_LOAD_ERR]);
 async function _autoRefresh(){
+  const was = _autoSaid();
   try{
     const d = await _autoApi('/auto/list', {});
     _AUTOS = d.items || [];
@@ -2320,26 +2324,6 @@ async function _autoRefresh(){
        cannot describe a job that has since changed. Held here only until the
        screen draws. */
     if('offer' in d) _AUTO_OFFER = d.offer || null;
-    /* QUIET HOURS BELONG TO THE ACCOUNT, NOT TO THE DEVICE THEY WERE SET ON.
-
-       The window is written on whichever device somebody happened to be
-       holding, and the browser tick that has to honour it may be a different
-       one entirely. Read back here so a window set on a phone holds the jobs
-       running in a laptop tab, instead of each browser obeying only what was
-       typed into it. `quiet` is present on every response from this route, so
-       an absent key means an old server rather than "no window" - only an
-       explicit null switches it off. */
-    
-    /* QUIET HOURS BELONG TO THE ACCOUNT, NOT TO THE DEVICE THEY WERE SET ON.
-
-       The window is written on whichever device somebody happened to be
-       holding, and the browser tick that has to honour it may be a different
-       one entirely. Read back here so a window set on a phone holds the jobs
-       running in a laptop tab, instead of each browser obeying only what was
-       typed into it. `quiet` is present on every response from this route, so
-       an absent key means an old server rather than "no window" - only an
-       explicit null switches it off. */
-    
     _AUTO_LOADED = true; _AUTO_LOAD_ERR = '';
     if(typeof d.emailReady === 'boolean') _AUTO_EMAIL_READY = d.emailReady;
     if(typeof d.canSchedule === 'boolean') _AUTO_CAN_SCHEDULE = d.canSchedule;
@@ -2350,17 +2334,25 @@ async function _autoRefresh(){
     /* The Tasks tab is 'tasks'; there has never been an 'automation' tab, so this
        redraw never once fired and freshly-arrived results sat behind a badge on a
        screen that was not repainted. */
-    try{ if(S.tab==='tasks') renderTasksView(); }catch(e){}
+    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(e){}
     return d;
   }catch(e){
     /* Not connected yet is not a failed read - there is genuinely nothing to
        show, and saying "could not check" would invent a problem. */
     if(!(e && e.message === 'not-connected')) _AUTO_LOAD_ERR = (e && e.message) || 'could not be reached';
-    try{ if(S.tab==='tasks') renderTasksView(); }catch(_){}
+    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(_){}
     return null;
   }
 }
 try{ window._autoLoadState = () => ({ loaded:_AUTO_LOADED, error:_AUTO_LOAD_ERR }); }catch(e){}
+/* THE FIRST READ IS ONE READ. The bell, Crew and the timer at the end of this file all need it when the page
+   opens; on a slow connection each of them asked while the first question was still on its way. After a change
+   it is `_autoRefresh` that is called: that one always asks. */
+let _AUTO_ASKING = null;
+function _autoOnce(){
+  if(_AUTO_LOADED) return Promise.resolve();
+  return _AUTO_ASKING || (_AUTO_ASKING = Promise.resolve(_autoRefresh()).finally(() => { _AUTO_ASKING = null; }));
+}
 function _autoBadge(n){
   try{
     const nav=document.querySelector('[data-tab="automation"], [data-tab="tasks"]');
@@ -2435,8 +2427,8 @@ try{
   window._autoOffer=()=>_AUTO_OFFER; window._autoOfferClear=()=>{ _AUTO_OFFER = null; };
 }catch(e){}
 window.openTaskPanel=openTaskPanel; window.amvOpenFile=amvOpenFile;
-// On open: pull anything that ran in the background while you were away.
-setTimeout(function(){ try{ if(S.user && S.user.email) _autoRefresh(); }catch(e){} }, 2000);
+// On open: pull anything that ran in the background while you were away, if nobody has asked yet.
+setTimeout(function(){ try{ if(S.user && S.user.email) _autoOnce(); }catch(e){} }, 2000);
 // And keep it fresh while the app is open.
 setInterval(function(){ try{ if(S.user && S.user.email && !document.hidden) _autoRefresh(); }catch(e){} }, 120000);
 

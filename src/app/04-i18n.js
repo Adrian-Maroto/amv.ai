@@ -24,14 +24,16 @@ function _embedApiBase(){
 /* THE WIDGET'S CHAT PANEL IS ITS OWN FILE (embed.js, Dec 8): it only ever
    runs inside a site's widget frame, so every other visitor stopped paying
    for it - room in the page for the pieces an answer can hold. The widget
-   fetches it on opening; if that fails it says so in words. */
+   fetches it on opening, on its own white, with a ring; if that fails it says
+   so in words. */
 function _renderEmbedView(key){
-  const stand = _renderEmbedView;
-  document.title = 'Chat';
-  try{ document.body.textContent = T('Loading…'); }catch(e){}
+  const stand = _renderEmbedView, root = document.createElement('div'), ring = document.createElement('span');
+  document.title = 'Chat'; root.className = 'emb-root emb-wait'; ring.className = 'spin';
+  ring.setAttribute('role', 'status'); ring.setAttribute('aria-label', T('Loading…'));
+  root.append(ring); document.body.replaceChildren(root);
   _lazyLoad('embed.js', () => window._renderEmbedView !== stand).then(ok => {
     if(ok) window._renderEmbedView(key);
-    else document.body.textContent = T('The chat could not be loaded. Reload the page to try again.');
+    else root.textContent = T('The chat could not be loaded. Reload the page to try again.');
   });
 }
 try{ window._checkEmbedView=_checkEmbedView; }catch(e){}
@@ -593,6 +595,8 @@ const _I18N_RETRY_MS = 30000;
 function _i18nPackHave(code){
   return _I18N_INLINE || code === 'auto' || code === 'en' || _I18N_PACKS[code] === true;
 }
+/* The chosen language's words are here, or it is known that they are not coming. */
+function _i18nPackHere(){ const c = _lang(); return _i18nPackHave(c) || typeof _I18N_PACKS[c] === 'number'; }
 function _i18nLoadPack(code){
   const was = _I18N_PACKS[code];
   if(was === true) return Promise.resolve(true);

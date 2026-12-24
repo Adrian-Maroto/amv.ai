@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="46c6219d4c79360d">
+<meta name="amv-build" content="0f3c27ba1670fbf9">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'sha256-4yRxZmWY08yNqlwy1ZYqv5OQgIrnnI8pYBNtGDepNaU=' 'sha256-kEPZJxTbm5hNwOUqcj1ROhnDQW56K7g4O2Q4M4wRPtI=' 'sha256-pSw8jfud7nt8eLdFX6arKZmDnQ92ooRVGUfahnc3BFE=' 'self' blob: https://accounts.google.com https://js.stripe.com https://www.paypal.com https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io;
+  script-src 'sha256-/A7mjFJTRise2oJIuMMDAH1p3yWKg2ptnSgFaBGqy38=' 'sha256-ok5eYlqjwzKsvtqEwVZlIjVo7gtb8+bcJDlkrr+iCbY=' 'sha256-nHuWRjachs2cdBQnFaSmAfXLIJjYsJQA2bKdADUpRMI=' 'sha256-pSw8jfud7nt8eLdFX6arKZmDnQ92ooRVGUfahnc3BFE=' 'self' blob: https://accounts.google.com https://js.stripe.com https://www.paypal.com https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io;
   worker-src 'self' blob:;
   media-src 'self' blob:;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style;
@@ -1905,8 +1905,11 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 .emb-bubble pre{background:#f0f1f5;padding:10px;border-radius:var(--r-sm);overflow-x:auto;font-size:var(--t-sm)}
 .emb-bubble code{font-family:ui-monospace,Menlo,monospace;font-size:var(--t-sm)}
 .emb-input{display:flex;align-items:flex-end;gap:8px;padding:12px;border-top:1px solid #e6e8ee;background:#fff;flex-shrink:0}
-.emb-input textarea{flex:1;border:1px solid #d8dbe3;border-radius:var(--r-lg);padding:10px 12px;font-size:var(--t-md);font-family:inherit;resize:none;outline:none;max-height:120px;line-height:1.4}
+.emb-input textarea{flex:1;background:#fff;color:#1a1a2e;border:1px solid #d8dbe3;border-radius:var(--r-lg);padding:10px 12px;font-size:var(--t-md);font-family:inherit;resize:none;outline:none;max-height:120px;line-height:1.4}
 .emb-input textarea:focus{border-color:var(--emb-accent)}
+.emb-input textarea::placeholder{color:#666c7a}
+.emb-wait{align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center}
+.emb-wait .spin{width:18px;height:18px;border-color:#d8dbe3!important;border-top-color:#666c7a!important}
 .emb-send{width:40px;height:40px;border-radius:var(--r-md);border:none;background:var(--emb-accent);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .emb-send:disabled{opacity:.5;cursor:default}
 .emb-foot{text-align:center;font-size:var(--t-xs);color:#9aa0ac;padding:7px;background:#fff;flex-shrink:0}
@@ -10346,7 +10349,7 @@ body.light .mb.u{background:var(--s2)!important}
 :root:not(#_a):not(#_b):not(#_c) :is(#vc,#set-modal,#app) :is(.dev-upload-btn,.dev-repo){color:var(--tx)!important}
 #app :is(.cj-card-ic,.cw-job-ic,.dsn-tile-ic){background:none!important;box-shadow:none!important}
 #app :is(.cj-card-ic,.cj-p-ic,.cw-job-ic,.dsn-tile-ic) .line-ic{opacity:1}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand,:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #nav-crumb .nav-crumb-sep{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand{display:none!important}
 @media (min-width:721px){body:not(.sb-rail) #sb{width:272px!important;min-width:272px!important}}
 body:not(.sb-rail) #sb{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin}
 body:not(.sb-rail) #sb #hist{flex:none!important;overflow:visible!important;height:auto!important;max-height:none!important}
@@ -10881,24 +10884,33 @@ font-size:var(--t-base)!important; font-weight:400!important; letter-spacing:0!i
 [data-gh="cards"] #vc-load .gh i:nth-child(3){ height:52px; margin-bottom:var(--sp-4); border-radius:26px; }
 [data-gh="cards"] #vc-load .gh i:nth-child(n+4){ grid-column:span 6; height:124px; }
 [data-gh="cards"] #vc-load .gh i:nth-child(12){ display:none; }
-[data-gh="home"] #vc-load .gh{ max-width:816px; display:flex; flex-wrap:wrap; justify-content:center; align-content:center; }
-[data-gh="home"] #vc-load .gh i{ width:88px; height:28px; border-radius:14px; }
-[data-gh="home"] #vc-load .gh i:nth-child(1){ width:260px; height:30px; margin:0 calc(50% - 130px) var(--sp-4); border-radius:var(--r-sm); }
-[data-gh="home"] #vc-load .gh i:nth-child(2){ width:100%; height:62px; margin-bottom:var(--sp-5); border-radius:31px; }
-[data-gh="home"] #vc-load .gh i:nth-child(n+8){ display:none; }
-[data-gh="talk"] #vc-load .gh{ max-width:816px; }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh{ max-width:816px; padding-inline:var(--sp-5); display:flex; flex-wrap:wrap; justify-content:center; align-content:center; }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh i{ width:88px; height:28px; border-radius:14px; }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh i:nth-child(1){ width:260px; height:30px; margin:0 calc(50% - 130px) var(--sp-4); border-radius:var(--r-sm); }
+:is([data-gh="home"],[data-gh="again"]) #vc-load .gh i:nth-child(2){ width:100%; height:62px; margin-bottom:var(--sp-5); border-radius:31px; }
+[data-gh="again"] #vc-load .gh i:nth-child(2){ margin-bottom:60px; }
+[data-gh="again"] #vc-load .gh i:nth-child(n+3){ width:58%; height:14px; margin-inline:50px calc(42% - 50px); border-radius:var(--r-xs); }
+[data-gh="again"] #vc-load .gh i:nth-child(4){ width:46%; margin-top:20px; margin-inline-end:calc(54% - 50px); }
+[data-gh="home"] #vc-load .gh i:nth-child(n+8),[data-gh="again"] #vc-load .gh i:nth-child(n+5){ display:none; }
+@media (min-width:721px){
+[data-gh="home"] #vc-load .gh{ padding-top:calc(var(--sp-7) + 48px); }
+[data-gh="again"] #vc-load .gh{ padding-top:calc(var(--sp-7) + 31px); }
+[data-gh="home"] #vc-load .gh i:nth-child(2){ height:64px; margin-bottom:52px; }
+[data-gh="again"] #vc-load .gh i:nth-child(2){ height:64px; margin-bottom:77px; }
+}
+[data-gh="talk"] #vc-load .gh{ max-width:816px; padding-inline:var(--sp-5); }
 [data-gh="talk"] #vc-load .gh i{ height:13px; margin:0; border-radius:var(--r-xs); }
 [data-gh="talk"] #vc-load .gh i:is(:nth-child(1),:nth-child(7)){ grid-column:8/-1; height:44px; margin-bottom:var(--sp-4); border-radius:20px; }
 [data-gh="talk"] #vc-load .gh i:nth-child(7){ grid-column:6/-1; margin-top:var(--sp-6); }
 [data-gh="talk"] #vc-load .gh i:is(:nth-child(4),:nth-child(9)){ grid-column:1/span 11; }
 [data-gh="talk"] #vc-load .gh i:is(:nth-child(6),:nth-child(12)){ grid-column:1/span 6; }
 .gh-rec{ display:none!important; }
-html.booted-in:not(.boot-guest) #sb:not(.cl) .gh-rec{ display:flex!important; flex-direction:column; gap:20px; padding:var(--sp-6) var(--sp-3) 0; animation:ghPulse .8s ease-in-out infinite alternate; }
+html.booted-in:not(.boot-guest) :is(#sb:not(.cl),#ws-side) .gh-rec{ display:flex!important; flex-direction:column; gap:20px; padding:var(--sp-6) var(--sp-3) 0; animation:ghPulse .8s ease-in-out infinite alternate; }
 .gh-rec i{ width:78%; height:11px; border-radius:var(--r-xs); background:var(--s2); }
 .gh-rec i:nth-child(3n+2){ width:58%; }
 .gh-rec i:nth-child(3n){ width:88%; }
 .wait-spin{ display:flex; justify-content:center; padding:var(--sp-4) 0; }
-@media (prefers-reduced-motion:reduce){ .gh,html.booted-in:not(.boot-guest) #sb:not(.cl) .gh-rec{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ .gh,html.booted-in:not(.boot-guest) :is(#sb:not(.cl),#ws-side) .gh-rec{ animation:none; } }
 .vi-conn .int2-top{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
 .vi-conn .int2-top .int2-h{flex:1 1 auto;margin:0}
 #app .vi-conn .conn-machine{flex:0 1 auto;margin:0!important;border:0;background:none;border-radius:0}
@@ -11039,41 +11051,102 @@ body:not(.sb-rail) #sb #hist-search,#ws-side .ws-rec-q input{ font-size:var(--si
 #sb #hist .hi .hit{ font-size:inherit; }
 }
 @media (min-width:721px) and (pointer:coarse){ .rec-h,#sb #hist .hi,#ws-side .ws-rec-i{ min-height:44px; } }
+#ws-side{ flex-direction:column; width:var(--sbw); min-width:var(--sbw); height:100%; padding:var(--sp-3) var(--sp-2); gap:var(--sp-4); border-inline-end:1px solid var(--bd); background:var(--bg); overflow-y:auto; box-sizing:border-box; }
+body.ws-side-cl #ws-side{ display:none!important; }
+.nav-crumb{ align-items:center; gap:var(--sp-2); margin-inline-start:var(--sp-1); font-size:var(--t-md); color:var(--tx); }
+.nav-crumb-t{ font-family:var(--fdisplay); font-weight:500; }
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav{ height:48px!important; min-height:48px!important; }
+@media (max-width:720px){
+#ws-side{ position:fixed; top:var(--nav-h); bottom:0; inset-inline-start:0; z-index:60; width:min(300px,86vw); min-width:0; transform:translateX(-102%); transition:transform .2s var(--ease); box-shadow:var(--sh-lg); }
+html[dir="rtl"] #ws-side{ transform:translateX(102%); }
+html body.ws-side-open #ws-side{ transform:none; }
+body.ws-side-cl #ws-side{ display:flex!important; }
+#bottom-nav:empty{ min-height:calc(59px + env(safe-area-inset-bottom,0px)); }
+}
+@media (prefers-reduced-motion:reduce){ #ws-side{ transition:none; } }
+#nav-av img{ width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+#ws-side .gh-rec{ gap:22px!important; padding-top:13px!important; }
+#ws-side .gh-rec i:nth-child(-n+4){ width:44%; margin-bottom:5px; }
+#ws-side .gh-rec i:nth-child(4){ margin-bottom:15px; }
+#ws-side .gh-rec i:nth-child(5){ width:28%; }
+@media (min-width:721px){
+:is([data-gh="cards"],[data-gh="rows"]) #vc-load .gh{ --gh-w:860px; --gh-p:28px; max-width:calc(var(--gh-w) + 2*var(--gh-p)); padding-inline:var(--gh-p); }
+[data-gh="cards"] #vc-load .gh{ --gh-w:1072px; --gh-p:52px; }
+}
+@media (min-width:1001px){ [data-gh="rows"] #vc-load .gh{ --gh-p:40px; } [data-gh="cards"] #vc-load .gh{ --gh-p:64px; } }
+@media (min-width:1200px){ [data-gh="rows"] #vc-load .gh{ --gh-p:44px; } [data-gh="cards"] #vc-load .gh{ --gh-p:68px; } }
+@media (min-width:1600px){ [data-gh="rows"] #vc-load .gh{ --gh-w:920px; } }
+@media (min-width:1800px){ [data-gh="rows"] #vc-load .gh{ --gh-w:960px; } }
+[data-gh="cards"] body:has(.snb.on[data-tab="crew"]) #vc-load .gh i:nth-child(-n+2){ justify-self:center; grid-column:1/-1; width:270px; }
+[data-gh="cards"] body:has(.snb.on[data-tab="crew"]) #vc-load .gh i:nth-child(2){ width:350px; }
+@media (min-width:721px){
+[data-gh="rows"] body.pay-full #vc-load .gh{ --gh-w:1008px; --gh-p:44px; }
+[data-gh="cards"] body.ws-on #vc-load .gh{ position:relative; max-width:1180px; padding:var(--sp-6); grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:var(--sp-5); }
+[data-gh="cards"] body.ws-on #vc-load .gh i{ grid-column:auto; height:auto; aspect-ratio:16/10; margin:0; border-radius:var(--r-md); }
+[data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(-n+4){ grid-column:1/-1; aspect-ratio:auto; width:150px; height:40px; }
+[data-gh="cards"] body.ws-on #vc-load .gh i:first-child{ height:24px; margin:var(--sp-2) 0 0; }
+[data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(3){ width:236px; }
+[data-gh="cards"] body.ws-on #vc-load .gh i:is(:nth-child(2),:nth-child(4)){ position:absolute; top:var(--sp-6); inset-inline-end:var(--sp-6); width:340px; }
+[data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(4){ top:calc(var(--sp-6) + 56px); width:150px; border-radius:20px; }
+[data-gh="cards"] body.ws-on #vc-load .gh i:nth-child(n+8){ display:none; }
+}
+[data-gh="work"] #vc-load .gh i{ height:13px; margin:0; border-radius:var(--r-xs); }
+[data-gh="work"] #vc-load .gh i:first-child{ grid-column:6/-1; height:44px; margin-bottom:var(--sp-3); border-radius:20px; }
+[data-gh="work"] #vc-load .gh i:nth-child(4){ grid-column:1/span 7; }
+[data-gh="work"] #vc-load .gh i:nth-child(n+5){ display:none; }
+@media (min-width:761px){
+[data-gh="work"] #vc-load .gh{ max-width:360px; margin:0; padding:var(--sp-5); }
+[data-gh="work"] #vc-load::after{ content:''; position:absolute; inset-block:0; inset-inline:360px 0; background:var(--s1); border-inline-start:1px solid var(--bd); }
+}
+body.pay-full:has(> #app #vc:empty) :is(#anav,#sb,#sb-backdrop,#sb-rail-toggle,#ws-side,#bottom-nav){ display:none!important; }
+body.pay-full #vc:empty + #vc-load{ top:calc(60px + env(safe-area-inset-top,0px)); }
+[data-gh="plans"] #vc-load .gh{ max-width:1180px; padding:var(--sp-5); }
+[data-gh="plans"] #vc-load .gh i:nth-child(-n+2){ justify-self:center; grid-column:1/-1; width:min(250px,70%); height:30px; margin-bottom:var(--sp-2); }
+[data-gh="plans"] #vc-load .gh i:nth-child(2){ width:min(560px,90%); height:12px; margin-bottom:calc(var(--sp-7) + var(--sp-5)); }
+[data-gh="plans"] #vc-load .gh i:nth-child(n+3){ grid-column:span 3; height:min(568px,62vh); }
+[data-gh="plans"] #vc-load .gh i:nth-child(n+7){ display:none; }
+@media (max-width:1000px){ [data-gh="plans"] #vc-load .gh i:nth-child(n+3){ grid-column:span 6; height:320px; } }
+@media (max-width:720px){ [data-gh="plans"] #vc-load .gh i:nth-child(n+3){ grid-column:1/-1; } }
+[data-gh="win"] #mc:has(> #vc:empty){ z-index:60; }
+[data-gh="win"] #vc:empty + #vc-load{ position:fixed; z-index:8000; display:grid; place-items:center; box-sizing:border-box; padding:min(5vh,48px) var(--sp-5); background:rgba(1,4,9,.66); }
+[data-gh="win"] #vc:empty + #vc-load::before{ content:''; grid-area:1/1; box-sizing:border-box; width:min(1040px,100%); height:min(760px,100%); border:1px solid var(--bd); border-radius:var(--r-xl); box-shadow:var(--sh-xl); }
+[data-gh="win"] #vc:empty + #vc-load::before,#set-gh.whole{ --set-w:260px; background:linear-gradient(90deg,var(--s1) var(--set-w),var(--bd) 0 calc(var(--set-w) + 1px),var(--bg) 0) var(--bg); }
+[dir="rtl"][data-gh="win"] #vc:empty + #vc-load::before,[dir="rtl"] #set-gh.whole{ background-image:linear-gradient(270deg,var(--s1) var(--set-w),var(--bd) 0 calc(var(--set-w) + 1px),var(--bg) 0); }
+.settings-content:has(> #set-gh.whole){ position:static; }
+#set-gh.whole{ z-index:3; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh{ grid-area:1/1; width:min(1040px,100%); max-width:none; height:min(760px,100%); margin:0; padding:var(--sp-6) 0 0; grid-template:36px 28px/var(--set-w,260px) 1fr; grid-auto-rows:36px; gap:0; overflow:hidden; border-radius:var(--r-xl); }
+#set-gh.whole .gh{ width:100%; height:100%; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i{ grid-column:1; height:11px; width:44%; margin:0 var(--sp-5); align-self:center; border-radius:var(--r-xs); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(3n){ width:56%; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:first-child{ grid-row:1/span 2; align-self:start; width:auto; height:38px; margin:0 var(--sp-3); border-radius:var(--r-md); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(n+8){ grid-column:2; margin:0 45px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(8){ grid-row:2; align-self:end; width:120px; height:18px; margin-bottom:-4px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(9){ grid-row:3; align-self:end; width:min(340px,60%); margin-bottom:4px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(10){ grid-row:4/span 18; width:auto; height:auto; margin:32px 60px 0 45px; align-self:stretch; border-radius:var(--r-lg); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(n+11){ display:none; }
+@media (max-width:720px){
+[data-gh="win"] #vc:empty + #vc-load{ padding:0; background:var(--bg); }
+[data-gh="win"] #vc:empty + #vc-load::before{ display:none; }
+[data-gh="win"] #app:has(#vc:empty) #bottom-nav{ visibility:hidden; }
+:root #set-gh.whole{ background:var(--bg); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh{ height:100%; padding:0; border-radius:0; grid-template:68px 44px 28px/1fr; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(n){ grid-column:1; margin:0 var(--sp-4); }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(-n+7){ display:none; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:first-child{ display:block; grid-row:1; align-self:center; height:50px; margin-inline:10px 60px; }
+:is([data-gh="win"] #vc:empty + #vc-load,#set-gh.whole) .gh i:nth-child(10){ margin-top:28px; }
+}
+.set-modal.here{ animation:none; }
+html.boot-bare #app{ display:none!important; }
+html.boot-emb body{ background:#fff!important; }
 </style>
 <!-- BUILD:CSS:END -->
-<script>
-/* Boot-flash guard, frame check and guest header, before the first paint - shell note 10, docs/THE-PAGE-SHELL.md */
-(function(){
-  try{
-    var embed = String(location.hash || '').indexOf('embed=1') >= 0;
-    var framed = false;
-    try{ framed = (window.top !== window.self); }catch(e){ framed = true; }
-    if(framed && !embed){
-      document.documentElement.classList.add('framed-out');
-      return;
-    }
-  }catch(e){}
-  try{ document.documentElement.classList.add('booted-in'); }catch(e){}
-  try{ if(!localStorage.getItem('amv_user')) document.documentElement.classList.add('boot-guest'); }catch(e){}
-  /* The shape of the ghost: this tab's last screen, or the one the address names (shell note 12). */
-  try{ var g=((/^#?\/([a-z]+)/.exec(location.hash||'')||/^\/([a-z]+)/.exec(location.pathname)||[])[1])||'';
-    document.documentElement.dataset.gh=sessionStorage.getItem('amv_gh')||(/^(crew|integrations|coding|studio|build|code|lab|plans|upgrade|market)$/.test(g)?'cards':g&&g!=='chat'?'rows':'home'); }catch(e){}
-  /* The chosen language's words, asked for with the page (shell note 11). */
-  try{ var l=localStorage.getItem('amv_lang')||String(navigator.language||'').toLowerCase().split('-')[0];
-    if(/^(es|zh|hi|ar|pt|fr|de|ja|ru|id|bn|ur|tr|vi|it|ko|ta)$/.test(l)){ var k=window.__amvPack={code:l};
-      k.p=fetch('/i18n/'+l+'.json',{credentials:'omit',priority:'low'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ return k.pack=d; });
-      k.p.catch(function(){}); } }catch(e){}
-  /* A sidebar hidden in an earlier tab is hidden before the first paint - it
-     used to be drawn open and then slide shut (owner, Dec 10). Same rule as
-     _restoreSidebarState: computers only; a phone has its own drawer. */
-  try{ if(localStorage.getItem('amv_sb_rail')==='1' && !(window.matchMedia && window.matchMedia('(max-width:720px)').matches)) document.documentElement.classList.add('rail-boot'); }catch(e){}
-})();
-</script>
+<!-- shell notes 10, 11, 12 and 14: before anything is drawn - docs/THE-PAGE-SHELL.md. Its source is src/boot/boot.js -->
+<!-- BUILD:BOOT:START --><script>!function(){var t,e,a,n,i=document.documentElement,s=i.classList,d=location.hash||"",r=!1,o={};function c(t){try{return localStorage.getItem(t)||""}catch(t){return""}}function l(e){return e.test(t)}try{r=window.top!==window.self}catch(t){r=!0}if(r&&d.indexOf("embed=1")<0)s.add("framed-out");else{s.add("booted-in"),/embed=1|#(share|art)=/.test(d)&&s.add("boot-bare"),/embed=1/.test(d)&&s.add("boot-emb");try{o=JSON.parse(c("amv_user"))||o}catch(t){}o.email||s.add("boot-guest"),t=(/^#\/([a-z]+)$/.exec(d)||/^\/(?!family)([a-z]+)\/?$/.exec(location.pathname)||[])[1]||"",o.email||l(/^(billing|plans|upgrade|settings|family|help|crew|spending|usage)$/)||(t=""),a=l(/^(coding|studio|design|script|build|code|lab)$/);try{n=sessionStorage.getItem("amv_gh")}catch(t){}if(i.dataset.gh=a&&/[?&]w=./.test(location.search)?l(/^(studio|design)$/)?"work":"talk":l(/^(coding|script|studio|design|build|crew|integrations|tasks|market)$/)?"cards":l(/^plans$/)?t:l(/^(settings|family)$/)?"win":l(/^(upgrade|billing|help|spending|memory|team|handoffs?|usage)$/)?"rows":a?"home":/^(talk|again|home)$/.test(n)?n:o.email?"again":"home",e=c("amv_lang")||String(navigator.language||"").toLowerCase().split("-")[0],/^(es|zh|hi|ar|pt|fr|de|ja|ru|id|bn|ur|tr|vi|it|ko|ta)$/.test(e)){i.lang=e,/^(ar|ur)$/.test(e)&&(i.dir="rtl");try{var m=window.__amvPack={code:e};m.p=fetch("/i18n/"+e+".json",{credentials:"omit",priority:"low"}).then(function(t){if(!t.ok)throw new Error("HTTP "+t.status);return t.json()}).then(function(t){return m.pack=t}),m.p.catch(function(){})}catch(t){}}(n=parseInt(c("u:"+String(o.email||"guest").toLowerCase()+"|amv_fs"),10))>=10&&n<=24&&(i.style.setProperty("--fs-scale",n/14),s.add("fs-scaled")),"1"===c("amv_reduce_motion")&&s.add("reduce-motion"),window.__amvFrame=function(i){var s,d,r=document.body,m=r.classList,u=c("amv_theme");function h(t){return document.querySelector(t)}function p(t){var e=s.indexOf(t);return e<0?t:d[e]}if(!i)return("light"===u||"system"===u&&matchMedia("(prefers-color-scheme: light)").matches)&&m.add("light"),(s=c("amv_accent"))&&(r.dataset.accent=s),"1"!==c("amv_sb_rail")||matchMedia("(max-width:720px)").matches||m.add("sb-rail"),a&&m.add("ws-on"),l(/^(studio|design)$/)&&m.add("ws-studio"),void(l(/^(plans|upgrade)$/)&&m.add("pay-full"));s=i.en.split("|"),d=(i[e]||i.en).split("|"),matchMedia("(max-width:720px)").matches&&(h("#sb").classList.add("cl"),h("#abody").classList.add("sb-collapsed")),a&&(h("#nav-back").hidden=!1,h("#nav-crumb").innerHTML='<span class="nav-crumb-t">'+p(m.contains("ws-studio")?"Studio":"Coding")+"</span>"),l(/^(crew|handoffs?)$/)&&h(".snb[data-tab="+("crew"===t?t:"handoff")+"]").classList.add("on"),o.email&&(h("#notif-btn").hidden=!1,n=o.email.toLowerCase(),u=c("u:"+n+"|amv_pfp_"+n),/^data:image\/(png|jpe?g|webp|gif);base64,[\w+\/=]+$/.test(u)?h("#nav-av").innerHTML='<img src="'+u+'" alt="">':(u=/[\p{L}\p{N}]/u.exec(String(o.name||"").trim()||o.email))&&(h("#nav-av text").textContent=u[0].toUpperCase())),i[e]&&document.querySelectorAll(".snb[data-tab],#app [data-i18n],#app [data-i18n-ph]").forEach(function(t){if(t.placeholder)return t.dataset.i18nPhSrc=t.placeholder,void(t.placeholder=p(t.placeholder));u=t.dataset.i18nSrc=t.textContent.trim(),(t.querySelector(".sb-lbl")||t.lastChild).textContent=p(u)})}}}();</script><!-- BUILD:BOOT:END -->
 <!-- shell note 9: Hold the first paint until the shell is parsed - docs/THE-PAGE-SHELL.md -->
 <link rel="expect" href="#ovr" blocking="render">
 </head>
 <body class="sig-grain">
-<script>if(document.documentElement.classList.contains('rail-boot'))document.body.classList.add('sb-rail');</script>
+<script>window.__amvFrame&&__amvFrame()</script>
 <input type="file" id="fi" style="display:none" accept="*/*" multiple>
 <div id="toast-wrap"></div>
 <!-- shell note 5: Announced to screen readers - docs/THE-PAGE-SHELL.md -->
@@ -11145,8 +11218,8 @@ body:not(.sb-rail) #sb #hist-search,#ws-side .ws-rec-q input{ font-size:var(--si
       <!-- Signed-out only, hidden once signed in. New chat is not up here:
            it is the first item in the sidebar (and the phone's bottom bar),
            and one button doing one job is clearer than two. -->
-      <button class="hdr-signup" id="hdr-signup" hidden>Sign up</button>
-      <button class="hdr-login" id="hdr-login" hidden>Log in</button>
+      <button class="hdr-signup" id="hdr-signup" data-i18n hidden>Sign up</button>
+      <button class="hdr-login" id="hdr-login" data-i18n hidden>Log in</button>
     </div>
     <div class="nav-r">
       <!-- Phones: New chat from the top bar; the menu holds everything else. -->
@@ -11159,7 +11232,7 @@ body:not(.sb-rail) #sb #hist-search,#ws-side .ws-rec-q input{ font-size:var(--si
       <button class="ib" id="kb-btn" title="Keyboard shortcuts">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
       </button>
-      <button type="button" class="ua" id="nav-av" aria-label="Your account" aria-haspopup="menu" aria-expanded="false">?</button>
+      <button type="button" class="ua" id="nav-av" aria-label="Your account" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 40 40" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block"><defs><linearGradient id="amvAvG0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5784da"/><stop offset="1" stop-color="#3f6bc4"/></linearGradient></defs><rect width="40" height="40" fill="url(#amvAvG0)"/><text x="20" y="26" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-size="15" font-weight="800" letter-spacing="-1" fill="#fff">A</text></svg></button>
     </div>
   </nav>
   <div id="abody">
@@ -11195,7 +11268,7 @@ body:not(.sb-rail) #sb #hist-search,#ws-side .ws-rec-q input{ font-size:var(--si
         <div class="sb-usage" id="sb-usage" style="display:none"></div>
       </div>
     </div>
-    <nav id="ws-side"></nav>
+    <nav id="ws-side"><div class="gh-rec" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></nav>
     <div id="mc">
       <div id="vc"></div>
       <!-- shell note 12: The ghost of the screen on its way - docs/THE-PAGE-SHELL.md -->
@@ -11204,10 +11277,11 @@ body:not(.sb-rail) #sb #hist-search,#ws-side .ws-rec-q input{ font-size:var(--si
   </div>
   <nav id="bottom-nav" aria-label="Primary"></nav>
 </div>
+<!-- BUILD:WORDS:START --><script>window.__amvFrame&&__amvFrame({"en":"New chat|Build|Coding|Studio|Crew|Handoff|Search chats…|Recents|Sign up|Log in","es":"Nuevo chat|Construir|Programación|Estudio|Crew|Transferir|Buscar chats…|Recientes|Registrarse|Iniciar sesión","zh":"新对话|构建|编程|工作室|Crew|交接|搜索对话…|最近|注册|登录","hi":"नई चैट|बनाएं|कोडिंग|स्टूडियो|Crew|हैंडऑफ|चैट खोजें…|हाल के|साइन अप करें|लॉग इन करें","ar":"محادثة جديدة|بناء|البرمجة|استوديو|Crew|تسليم|ابحث…|الأخيرة|إنشاء حساب|تسجيل الدخول","pt":"Novo chat|Construir|Programação|Estúdio|Crew|Transferir|Buscar…|Recentes|Cadastrar-se|Entrar","fr":"Nouveau chat|Construire|Code|Studio|Crew|Transfert|Rechercher…|Récents|S’inscrire|Se connecter","de":"Neuer Chat|Bauen|Programmieren|Studio|Crew|Übergabe|Suchen…|Kürzlich|Registrieren|Anmelden","ja":"新規チャット|ビルド|コーディング|スタジオ|Crew|引き継ぎ|検索…|最近|登録|ログイン","ru":"Новый чат|Сборка|Программирование|Студия|Crew|Передача|Поиск…|Недавние|Регистрация|Войти","id":"Obrolan baru|Bangun|Koding|Studio|Crew|Serah Terima|Cari chat…|Terbaru|Daftar|Masuk","bn":"নতুন চ্যাট|তৈরি করুন|কোডিং|স্টুডিও|Crew|হ্যান্ডঅফ|চ্যাট খুঁজুন…|সাম্প্রতিক|সাইন আপ|লগ ইন","ur":"نئی چیٹ|بنائیں|کوڈنگ|اسٹوڈیو|Crew|حوالگی|چیٹس تلاش کریں…|حالیہ|سائن اپ|لاگ اِن","tr":"Yeni sohbet|Oluştur|Kodlama|Stüdyo|Crew|Devir|Sohbetlerde ara…|Son kullanılanlar|Kaydol|Giriş yap","vi":"Trò chuyện mới|Xây dựng|Lập trình|Studio|Crew|Bàn giao|Tìm cuộc trò chuyện…|Gần đây|Đăng ký|Đăng nhập","it":"Nuova chat|Crea|Programmazione|Studio|Crew|Passaggio|Cerca chat…|Recenti|Registrati|Accedi","ko":"새 채팅|만들기|코딩|스튜디오|Crew|인계|채팅 검색…|최근|가입하기|로그인","ta":"புதிய அரட்டை|உருவாக்கு|நிரலாக்கம்|ஃஸ்டூடியோ|Crew|கைமாற்று|அரட்டைகளைத் தேடு…|சமீபத்தியவை|பதிவு செய்|உள்நுழை"})</script><!-- BUILD:WORDS:END -->
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.8dfed7bb2ecc.js" defer integrity="sha384-z4w0s9OKly0tCTmD60YtnZDh9ru5cz7od0GZpyV3qbtwEbTT4L2GAIjshIYKRUdT" data-amv-app></script>
+<script src="/app.04e5807008f1.js" defer integrity="sha384-LZmTR7Qa4HOEsheHQwphx3TKJRc0AmnxVv1iS7i5Js0bRUfFQmVXI/sAqTn8niiU" data-amv-app></script>
 <script>(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

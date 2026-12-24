@@ -190,7 +190,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     document.body.classList.add('ws-on');
     document.body.classList.toggle('ws-studio', p === 'studio');
     const crumb = document.getElementById('nav-crumb');
-    if (crumb) { crumb.replaceChildren(el('span', 'nav-crumb-sep', '›'), el('span', 'nav-crumb-t', tr(PLACE[p].name))); }
+    if (crumb) crumb.replaceChildren(el('span', 'nav-crumb-t', tr(PLACE[p].name)));
     /* The AMV name is the other way back (owner, Dec 10). */
     const brand = document.getElementById('app-brand');
     if (brand && !brand._ws) {
@@ -824,7 +824,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
      use it. */
   const PLANS = { free: 'Free', pro: 'Pro', elite: 'Elite', ultra: 'Ultra' };
   window._wsModelText = function(o){
-    const v = o.value, m = (typeof MODELS !== 'undefined' && MODELS[v]) || {}, n = String(m.label || v).replace('AMV ', '');
+    const v = o.value, m = (typeof MODELS !== 'undefined' && MODELS[v]) || {}, n = v === 'auto' ? tr('Auto') : String(m.label || v).replace('AMV ', '');
     let tail;
     try { tail = !o.disabled ? tr(_modelOutcomeLabel(v)) : !_teamAllowsModel(v) ? tr('off for your team') : PLANS[m.rec] ? tr('on {0}').split('{0}').join(PLANS[m.rec]) : tr('on a paid plan'); }
     catch (e) { tail = ''; }
@@ -923,7 +923,6 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const plus = el('button', 'dvi-plus st-plus'); plus.type = 'button'; plus.setAttribute('aria-label', tr('Add a design')); plus.title = tr('Add a design');
       plus.appendChild(svg(IC.add, 16)); plus.addEventListener('click', () => { if (typeof _studioAddPrompt === 'function') _studioAddPrompt(); });
       const model = document.getElementById('studio-model-c');
-      if (model) [...model.options].forEach(o => { o.text = window._wsModelText(o).full; });
       go.textContent = ''; go.className = 'dev-send st-send'; go.setAttribute('aria-label', tr('Apply change')); go.title = tr('Apply change'); go.appendChild(svg(IC.send, 15));
       /* Point at a part of the design, then say what to change about it. */
       const aim = el('button', 'dvi-plus st-aim'); aim.type = 'button'; aim.id = 'st-aim';
@@ -987,8 +986,36 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       aim.addEventListener('click', offTune); ed.addEventListener('click', offTune);
       row.append(plus, aim, ed, tn); if (model) row.append(model); row.append(go);
       wrap.appendChild(row);
+      if (model) fitEngine(row, model);
     }
     drawChip();
+  };
+  /* THE ENGINE'S WORDS TAKE THE ROOM THE ROW HAS (Dec 24). Beside an open
+     preview the row was wider than its box: the round buttons were pressed
+     into ovals, and once the usage ring stood there Send was pushed over the
+     edge and cut off. The buttons keep their size now; the engine says its
+     words whole where they fit and its name alone where they do not. Its list
+     always says them whole - "on Pro" is why an engine cannot be chosen. */
+  const fitEngine = (row, sel) => {
+    const pen = document.createElement('canvas').getContext('2d');
+    const words = (k) => [...sel.options].forEach(o => { const t = window._wsModelText(o)[k]; if (o.text !== t) o.text = t; });
+    const fit = () => {
+      const o = sel.options[sel.selectedIndex]; if (!o || !row.clientWidth) return;
+      const cs = getComputedStyle(sel), t = window._wsModelText(o), gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      pen.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      const wide = (x) => Math.ceil(pen.measureText(x).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2);
+      const room = [...row.children].reduce((n, c) => c === sel || !c.offsetWidth ? n : n - c.offsetWidth - gap, row.clientWidth);
+      const k = wide(t.full) <= room ? 'full' : 'short';
+      words(k); sel.title = t.full;
+      sel.style.setProperty('width', Math.max(0, Math.min(room, wide(t[k]))) + 'px', 'important');
+    };
+    ['pointerdown', 'keydown'].forEach(e => sel.addEventListener(e, () => words('full')));
+    ['change', 'blur'].forEach(e => sel.addEventListener(e, fit));
+    /* The row when the preview opens or closes; the choice itself when the
+       ring arrives beside it. */
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(fit)); ro.observe(row); ro.observe(sel); }
+    try { document.fonts.ready.then(fit); } catch (e) { /* no font loading to wait for */ }
+    fit();
   };
   const postFrame = (m) => { const f = document.getElementById('studio-frame'); try { if (f && f.contentWindow) f.contentWindow.postMessage(m, '*'); } catch (e) {} };
   /* ADJUSTING (Dec 12: the leading design tool's generated sliders). The
@@ -1633,7 +1660,9 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
   function buildLog(log){
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
     if (!a) return;
-    const hist = Array.isArray(a.history) ? a.history : [];
+    /* A design saved with its page and no record of versions is one version:
+       "Designing…" under a finished page would be said for ever. */
+    const hist = Array.isArray(a.history) && a.history.length ? a.history : a.html ? [{ brief: a.brief, html: a.html }] : [];
     const ask = (t) => log.appendChild(el('div', 'st-u', t));
     const say = (t) => { const d = el('div', 'st-said', t); d.setAttribute('data-no-i18n', ''); log.appendChild(d); return d; };
     const small = (t, cls) => { const d = el('div', 'st-note' + (cls ? ' ' + cls : ''), t); d.setAttribute('role', 'status'); log.appendChild(d); return d; };
@@ -1757,8 +1786,6 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     st.textContent = `
 .ws-missing{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);color:var(--tx);font-size:var(--t-base)}
 .ws-kept{margin:0 0 var(--sp-2);color:var(--mu);font-size:var(--t-sm)}
-#ws-side{flex-direction:column;width:var(--sbw);min-width:var(--sbw);height:100%;padding:var(--sp-3) var(--sp-2);gap:var(--sp-4);border-inline-end:1px solid var(--bd);background:var(--bg);overflow-y:auto;box-sizing:border-box}
-body.ws-side-cl #ws-side{display:none!important}
 .ws-nav{display:flex;flex-direction:column;gap:2px}
 .ws-nav-i{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;font-size:var(--t-base);text-align:start;cursor:pointer}
 .ws-nav-i svg{flex:none;width:16px;height:16px;color:var(--mu)}
@@ -1782,9 +1809,6 @@ body.ws-side-cl #ws-side{display:none!important}
 @media (hover:none){.ws-rec-m{opacity:1}}
 .ws-rec-row:hover .ws-rec-i,.ws-rec-row.on .ws-rec-i{color:var(--tx)}
 .ws-rec-m{width:28px!important;height:28px!important}
-.nav-crumb{align-items:center;gap:var(--sp-2);margin-inline-start:var(--sp-1);font-size:var(--t-md);color:var(--tx)}
-.nav-crumb-sep{color:var(--dim)}
-.nav-crumb-t{font-family:var(--fdisplay);font-weight:500}
 body.ws-on #app-brand{cursor:pointer;border-radius:var(--r-sm)}
 body.ws-on #app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.ws-on #nav-title{display:none}
@@ -1856,8 +1880,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:hover{background:var(--s2);color:var(--tx)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aim{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx :is(.st-plus,.st-aim){display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aim[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip{display:flex;align-items:center;gap:var(--sp-2);align-self:flex-start;max-width:100%;margin-bottom:var(--sp-2);padding-block:2px;padding-inline:10px 4px;border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s2);font-size:var(--t-sm);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip[hidden]{display:none}
@@ -1884,7 +1907,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{min-height:44px}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r input{height:44px!important;min-height:44px!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{width:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{display:grid!important;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;margin-inline-start:auto!important}
-@media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{min-height:44px;min-width:44px}}
+@media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx :is(.dev-tx-b,.dev-tx-act){min-height:44px;min-width:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{flex-wrap:nowrap!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-bar-l{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:var(--sp-2);flex:1 1 auto;min-width:0}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-bar-r{flex:none}
@@ -1916,7 +1939,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{margin-bottom:var(--sp-4)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea{width:100%;box-sizing:border-box;min-height:44px;max-height:180px;padding:var(--sp-1) var(--sp-1)!important;border:0!important;background:none!important;color:var(--tx);font:inherit;font-size:var(--t-md);resize:none;box-shadow:none!important;outline:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row select{min-height:30px;max-width:220px;padding:0 var(--sp-2)!important;border:0!important;border-radius:var(--r-sm);background:none!important;color:var(--mu)!important;font:inherit;font-size:var(--t-sm)!important;box-shadow:none!important;appearance:none;-webkit-appearance:none;cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row select{flex:0 1 auto;min-width:0;min-height:30px;padding:0 var(--sp-2)!important;text-overflow:ellipsis;border:0!important;border-radius:var(--r-sm);background:none!important;color:var(--mu)!important;font:inherit;font-size:var(--t-sm)!important;box-shadow:none!important;appearance:none;-webkit-appearance:none;cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row select:hover{background:var(--s2);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{margin-inline-start:auto}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{box-sizing:border-box;height:48px!important;min-height:48px!important}
@@ -1976,9 +1999,8 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar.dev-tx-folded.dev-tx-shown .dev-tx-row select{width:auto!important;text-align:start}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more{width:44px;height:44px}}
 /* One bar height across the page (owner, Dec 11: the bars sat too tall): AMV's
-   top bar, the session header and the result panel's bar are all 48px, so
-   their lines meet. */
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav{height:48px!important;min-height:48px!important}
+   top bar (LAYER A599), the session header and the result panel's bar are all
+   48px, so their lines meet. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar{box-sizing:border-box;height:48px!important;min-height:48px!important;padding-top:0!important;padding-bottom:0!important;align-items:center}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-rb{box-sizing:border-box;height:48px!important;min-height:48px!important}
 @media (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-rb .rb-tabs{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-rb{justify-content:flex-end}}
@@ -1988,17 +2010,12 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .bld-sv .dsn-wrap > .build-head{margin:auto 0!important}
 .ws-q input,.ws-q input:focus{min-height:0!important;height:38px;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
 @media (max-width:720px){
-  #ws-side{position:fixed;top:var(--nav-h);bottom:0;inset-inline-start:0;z-index:60;width:min(300px,86vw);min-width:0;transform:translateX(-102%);transition:transform .2s var(--ease);box-shadow:var(--sh-lg)}
-  html[dir="rtl"] #ws-side{transform:translateX(102%)}
-  html body.ws-side-open #ws-side{transform:none}
-  body.ws-side-cl #ws-side{display:flex!important}
   .ws-lib{padding:var(--sp-4) var(--sp-4) var(--sp-8)}
   .ws-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--sp-4)}
   .ws-nav-i,.ws-rec-i{min-height:44px}
   .ws-rec-m,.ws-card-m{width:44px;height:44px}
   .ws-seg-b{width:44px;height:40px}
   .ws-sel select,.ws-new{min-height:44px}
-  .nav-crumb-sep{display:none}
 }
 /* THE BOX YOU TYPE IN (owner, Dec 13: "no 90-degree angles, a bit smaller, and it expands as you type"). One line to start, round, quiet; it grows with what is typed up to a limit and then scrolls. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input.dev-input-v2{border:1px solid var(--bd)!important;border-radius:24px!important;background:var(--s2)!important;box-shadow:none!important;padding-block:10px 8px!important;padding-inline:14px 10px!important;gap:0!important}
@@ -2006,9 +2023,14 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-msg{min-height:26px!important;height:26px;max-height:200px!important;padding:2px 0!important;line-height:1.5!important;font-size:var(--t-lg)!important;overflow-y:auto;resize:none!important;border:0!important;background:none!important;box-shadow:none!important;outline:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-bar{margin-top:6px!important}
 @media (max-width:720px),(pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-msg{min-height:44px!important;padding:10px 0!important}}
+@media (max-width:720px),(pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row{gap:2px}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row > button{width:44px!important;height:44px!important;min-height:44px!important}}
+/* Seven controls of 44px and the engine's name: a little more room beside the
+   preview on a touch screen, and upright, where there is none, the usage ring
+   (it is in chat and in Usage too) makes way for the name. */
+@media (pointer:coarse) and (min-width:761px) and (max-width:1000px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx.st-open .st-box-row .usage-mark{display:none}}
 @media (pointer:fine) and (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box .dvi-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-plus{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-refine-go,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dev-send,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-send{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .build-head .ws-for{max-width:560px;margin:var(--sp-2) auto 0;color:var(--mu);font-family:var(--fn);font-size:var(--t-md);line-height:1.5;text-align:center}
-@media (prefers-reduced-motion:reduce){#ws-side,.ws-thumb{transition:none}}
+@media (prefers-reduced-motion:reduce){.ws-thumb{transition:none}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-list .dev-tree{width:100%!important;max-width:none!important;border-inline-end:0!important;background:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-list .dev-code-main{display:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-file .dev-tree{display:none!important}
@@ -2046,6 +2068,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{display:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx.st-open{grid-template-columns:minmax(320px,360px) minmax(0,1fr)!important}
 }
+@media (pointer:coarse) and (min-width:1001px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx.st-open{grid-template-columns:minmax(360px,420px) minmax(0,1fr)!important}}
 @media (min-width:761px) and (max-width:1000px){
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar .bld-home,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .bld-home{font-size:0!important;gap:0!important;padding:0 var(--sp-2)!important}
 }
