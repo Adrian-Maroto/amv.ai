@@ -673,7 +673,10 @@ section('Handing somebody a file works the same way everywhere (AMV-D007)');
   ok(helpers === 1, 'and there is exactly one download helper to keep correct', helpers);
 }
 
-ok(errors.length === 0, 'no console errors while opening every Build state', errors.slice(0, 3));
+/* "make the heading bigger", typed above, is run as a program where a program belongs, and it is not one. That is the
+   program's own error, said beside it; Safari's engine also reports a worker's error on the page that started it. */
+const ours = errors.filter(e => !/^Unexpected identifier 'the'/.test(String(e)));
+ok(ours.length === 0, 'no console errors while opening every Build state', ours.slice(0, 3));
 await app.close();
 if (report('the-build-surfaces-keep-every-control') > 0) process.exitCode = 1;
 done();

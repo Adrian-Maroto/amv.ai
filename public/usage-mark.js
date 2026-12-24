@@ -80,8 +80,9 @@
     }));
     /* The first ring asks the server; after that it follows the page's count.
        One that could not be read is asked for again after a pause, not each
-       time something is drawn (the side bar's own does the same). */
-    if (on) { if (last()) paint(last()); else if (Date.now() - _srvUsageTry > 30000) refresh(false); }
+       time something is drawn (the side bar's own does the same); a question
+       already on its way is joined, never asked twice. */
+    if (on) { if (last()) paint(last()); else if (_srvUsageP || Date.now() - _srvUsageTry > 30000) refresh(false); }
   }
   function paint(d){
     let top = null;

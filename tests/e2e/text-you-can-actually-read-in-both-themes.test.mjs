@@ -104,6 +104,14 @@ const collect = (page, tab) => page.evaluate(t => {
   return out;
 }, tab);
 
+/* COLOURS ARE READ AT REST. The page fades from one theme to the other, and a pause of a fixed length is
+   not the end of a fade on a busy machine: read in the middle of one, white text on white is what there is.
+   Each fade is put at its end, which is the colour somebody reads. */
+const atRest = (page) => page.evaluate(() => new Promise(done => requestAnimationFrame(() => {
+  document.getAnimations().forEach(a => { if (a instanceof CSSTransition) a.finish(); });
+  requestAnimationFrame(done);
+})));
+
 const measure = async (page, theme) => {
   await page.evaluate(t => document.body.classList.toggle('light', t === 'light'), theme);
   await page.waitForTimeout(400);
@@ -147,6 +155,7 @@ const measure = async (page, theme) => {
       });
       await page.waitForTimeout(250);
     }
+    await atRest(page);
     for (const x of await collect(page, tab)) {
       const bg = flatten(x.stack); if (!bg) continue;
       const fg0 = parseColor(x.fg); if (!fg0) continue;
