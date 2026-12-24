@@ -1,9 +1,12 @@
 /* What a change took out that a suite still names: node scripts/dev/gone.mjs [from] [to]
    Functions, top-level names and ids that stood in the source at `from` and stand nowhere in it at `to`
    (default: origin/main and the working tree), with every suite that still uses one. Six suites were red on
-   GitHub over names a clean-up had removed (Dec 24, LESSONS 818): this asks before the push. */
+   GitHub over names a clean-up had removed (Dec 24, LESSONS 818): this asks before the push.
+   And the suites that cut a function out of the source by its name while that function changed: what it calls
+   now has to stand beside it there, so those are to be run before the push as well. */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { functionSource } from '../../tests/lib/source.mjs';
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 29 });
 const [from = 'origin/main', to = ''] = process.argv.slice(2);
 const isSrc = (f) => /^(src|bridge|cli|sdk|scripts)\/.*\.(m?js|html)$|^(index\.html|styles\.css|build\.mjs)$/.test(f) && !/^scripts\/dev\/gone/.test(f);
@@ -20,4 +23,14 @@ for (const g of gone) for (const [f, s] of suites) if (has(s, g)) {
   const L = s.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => has(l, g));
   n++; console.log(f + ':' + L[0][0] + '  ' + g + '   ' + L[0][1].trim().slice(0, 130));
 }
+const body = (s, n) => { try { return functionSource(s, n) || ''; } catch (e) { return ''; } };
+const cut = suites.filter(([, s]) => /\b(fns|functionSource|fnSource)\(/.test(s)), run = new Map();
+for (const f of changed) {
+  const old = read(from, f), cur = read(to, f);
+  for (const [, n] of cur.matchAll(/(?:^|\n)\s*(?:async\s+)?function\*?\s+([\w$]+)/g)) {
+    const who = cut.filter(([, s]) => s.includes("'" + n + "'") || s.includes('"' + n + '"')); if (!who.length) continue;
+    if (body(old, n) !== body(cur, n)) for (const [t] of who) run.set(t, (run.get(t) || new Set()).add(n));
+  }
+}
+for (const [t, ns] of run) console.log('run ' + t + '   it cuts out ' + [...ns].join(', '));
 console.log(gone.length + ' names gone, ' + n + ' places in the suites still use one');

@@ -18024,3 +18024,11 @@ a file still being read - dropped a message in silence when another chat was ope
 **Rule:** `node scripts/dev/gone.mjs` before a push that takes something out: it lists every suite that still uses a name the
 change removed. What a message might need is read while it is being written; only somebody who has something there waits for it.
 What was sent goes to the place it was sent in, whatever is on screen by then.
+
+## 819 (Dec 24) - the second push was red for something the first rule could not see
+
+The fix for the six went to GitHub with the suites that touch it, and came back red in two others. One cuts `sendMsg` out of
+the source and runs it alone: the function now called a new helper that did not stand beside it there. The other read the list
+of waiting messages in the same blink as the press, before the small file that draws it had arrived - true on a quick machine.
+**Rule:** all Worker suites before every push, also before the push that only repairs the last one (703 says it; it holds twice).
+`gone.mjs` now names the suites that cut out a function that changed. A suite waits for the thing it reads, never for luck.
