@@ -131,9 +131,11 @@ section('When the server refuses, the chat stops with the server’s reset time'
   const before = asked;
   await say('one more');
   ok(asked === before, 'the engine was not asked', asked - before);
-  const card = await page.evaluate(() => { const m = getMsgs().find(x => x._quota); return m ? m._resetAt : 0; });
+  await page.waitForFunction(() => quotaLocked() && window._wq && _wq.all().length, null, { timeout: 10000 }).catch(() => {});
+  const out = await page.evaluate(() => ({ at: _quotaLockUntil, waits: [...document.querySelectorAll('#chat-q .wq-w')].map(e => e.textContent), says: (document.querySelector('#chat-q .wq-s') || {}).textContent }));
   const midnight = (() => { const n = new Date(); return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1); })();
-  ok(card === midnight, 'the out-of-usage card counts down to the server’s own reset, the next UTC midnight', [card, midnight]);
+  ok(out.at === midnight, 'it counts down to the server’s own reset, the next UTC midnight', [out.at, midnight]);
+  ok(out.waits.join() === 'one more' && out.says === 'Sent when your usage is back.', 'and the message waits for it over the box', out);
 }
 
 section('Opening Usage fetches its screen, and it draws the server\u2019s meters');

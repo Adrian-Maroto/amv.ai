@@ -54,9 +54,9 @@ function renderCodeView(){
 
       <div id="dev-proj"></div>
       <div id="ctx-dev"></div>
+      <div class="wq" id="dev-queue" hidden></div>
       <div class="dev-input dev-input-v2">
         <select id="dev-lang" class="lab-sel" style="display:none"><option value="js">JavaScript</option><option value="python">Python</option></select>
-        <div class="dvq" id="dev-queue" hidden></div>
         <div class="bx-files" data-bxf="dev" hidden></div>
         <textarea id="dev-msg" rows="1" placeholder="Describe what to build\u2026"></textarea>
         <div class="dvp" id="dev-paste-offer" hidden></div>
@@ -86,11 +86,11 @@ function renderCodeView(){
   vc.querySelectorAll('#dev-hero-chips [data-dq]').forEach(c=>on(c,'click',()=>{
     const t=$('dev-msg'); if(t){ t.value=c.dataset.dq; t.focus(); t.style.height='auto'; t.style.height=Math.min(t.scrollHeight,140)+'px'; }
   }));
-  _devRenderQueue();
+  _waitDraw(); if(quotaLocked()) _renderQuotaNotice();
   _devRenderLog();
   _devRenderProject();
   const ta=$('dev-msg');
-  on(ta,'input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,140)+'px';
+  on(ta,'input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,140)+'px'; _devSendAfter();
     /* The offer goes away as soon as what it describes does. */
     if(!_looksLikeCode(ta.value)){ const h=$('dev-paste-offer'); if(h && !h.hidden){ h.innerHTML=''; h.hidden=true; } }
   });
@@ -98,7 +98,8 @@ function renderCodeView(){
      clipboard - which is also the only way it works for drag-and-drop and
      for a middle-click paste. */
   on(ta,'paste',()=>{ setTimeout(()=>_devOfferPaste(ta.value), 0); });
-  on(ta,'keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); _devSend(); } });
+  /* An Enter that confirms a character belongs to the input method, as in chat. */
+  on(ta,'keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); _devSend(); } });
   on($('dev-send'),'click',_devSend);
   /* Settings folds the three choices (changes, engine, effort) into one
      control: three dropdowns in a row read as a form before anything is typed. */
@@ -107,18 +108,7 @@ function renderCodeView(){
     const open=bar.classList.toggle('opts-open');
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  /* Whichever turn is running. The agent's stop lands between steps; the
-     in-browser one lands between continuations. Both say so on the busy line
-     rather than appearing to do nothing until the current piece of work is
-     over, because a Stop with no acknowledgement gets pressed again. */
-  on($('dev-stop'),'click',()=>{
-    _DEV.stop=true;
-    /* And the round in the air: named to the server, then cut (_aiStopLink). */
-    try{ if(_DEV.ctrl) _DEV.ctrl.abort(); }catch(e){}
-    try{ if(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running) _agentStop(); }catch(e){}
-    try{ _devBusy(true,'Stopping'); }catch(e){}
-    try{ _devRenderQueue(); }catch(e){}
-  });
+  on($('dev-stop'),'click',_devStop);
   /* The two composer decisions that are not the message itself. Both persist,
      because somebody who has said "just apply it" once should not have to say
      it again every time they open Build. */

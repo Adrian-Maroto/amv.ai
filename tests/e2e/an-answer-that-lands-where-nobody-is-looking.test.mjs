@@ -28,6 +28,7 @@ import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ apiBase: '' });
+await app.page.evaluate(() => _loadAdmin());   // the owner's cards are in the owner's file
 const { page, errors } = app;
 const BASE = 'https://amv-e2e.workers.dev';
 

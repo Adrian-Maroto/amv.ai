@@ -136,7 +136,8 @@ function _sessHasContent(kind, snap){
   return false;
 }
 /* Written down: the one place a workspace becomes a saved session. */
-function _sessSave(kind){
+/* `hold`: the first words of a request that waits (waiting.js). A project it belongs to is there from then on, with nothing in it yet. Returns its id. */
+function _sessSave(kind, hold){
   /* FILES MADE WHERE THE PROJECT'S OWN ARE NOT ARE A PROJECT OF THEIR OWN
      (found Dec 21). Its files are on another device and only the conversation
      is here; saved over it, one new file would be the newest copy of the whole
@@ -147,8 +148,8 @@ function _sessSave(kind){
     _DEV.projectRef=null; _DEV.filesAt=''; _activeSession.dev='';
     toast(T('Saved as a separate project, so the one on your other device is not changed.'),'info',7000);
   }
-  const snap=_sessSnapshot(kind);
-  if(!_sessHasContent(kind, snap)) return;
+  const snap=_sessSnapshot(kind), bare=!_sessHasContent(kind, snap);
+  if(bare && !hold) return;
   let id=_activeSession[kind];
   let rec=id ? _SESSIONS.find(s=>s.id===id) : null;
   if(!rec){
@@ -158,7 +159,7 @@ function _sessSave(kind){
     _activeSession[kind]=id;
   }
   rec.state=snap;
-  rec.title=rec.userTitle||_sessTitleFor(kind, snap, rec.title);
+  rec.title=rec.userTitle||(bare ? String(hold).slice(0,42) : _sessTitleFor(kind, snap, rec.title));
   rec.updated=Date.now();
   /* A project past a megabyte goes to the device's project store, so what puts
      it there is fetched before it is saved: saved without it, one repository
@@ -167,6 +168,7 @@ function _sessSave(kind){
   else _persistSessions();
   if(kind==='dev') _devOlderKeep(id);
   try{ renderHist(); }catch(e){}
+  return id;
 }
 function _sessTouch(kind){
   if(!SESSION_KINDS[kind]) return;
@@ -288,7 +290,7 @@ const _TOOL_DEFAULTS = {
          projectRef:null, filesAt:'', older:null, kept:0, opening:null,
          deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[], gh:null, fromDesign:null,
          handoff:null, dirHandle:null, usingWorkspace:false, busy:false,
-         compact:null, atHome:false, queue:[], stop:false, ctrl:null,
+         compact:null, atHome:false, stop:false, ctrl:null,
          problems:[], turnStartedAt:0, turnEndedAt:0, turnNote:null, assets:{}, assetsFor:'' },
   /* `atHome` is the same view intent Dev declares above and Studio below, and
      Lab is the one of the three that did not have it until the sidebar's Build
@@ -479,7 +481,17 @@ function _projDrop(gone){
     };
   });
 }
+/* A project whose only request waited to be sent and was taken out: there is nothing in it to keep. */
+function _sessBare(id){
+  const s=_SESSIONS.find(x=>x&&x.id===id); if(!s || _waits(id)) return;
+  if(_sessHasContent(s.kind, _activeSession[s.kind]===id ? _sessSnapshot(s.kind) : s.state)) return;
+  try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.bare', e); }
+  _SESSIONS=_SESSIONS.filter(x=>x!==s); if(_activeSession[s.kind]===id) _activeSession[s.kind]='';
+  _persistSessions(); renderHist();
+}
 function _sessDelete(id){
+  /* What waits to be sent in it goes with it. */
+  const had=_SESSIONS.find(s=>s.id===id); _waitDrop(id); ((had&&had.state&&had.state.artifacts)||[]).forEach(a=>{ if(a){ _waitDrop(a.id); _studioStop(a.id); } });
   /* Remembered as deleted, so another device's copy cannot bring it back. */
   try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.forget', e); }
   _SESSIONS = _SESSIONS.filter(s=>s.id!==id);
@@ -2617,6 +2629,8 @@ function eraseDeviceData(email){
   let removed = 0;
   /* Your files are in their own database, not in localStorage. */
   try{ _libErase(who); }catch(e){}
+  /* And the files of messages that waited to be sent (waiting.js). */
+  try{ if(window._wq) window._wq.forget(); indexedDB.deleteDatabase('amv_waiting:'+who); }catch(e){ console.warn('[AMV] what waited could not be erased', e); }
   /* And so are the sign-ins AMV's browser kept for you (web-live.js). The
      key goes first - without it what is left can never be read - then every
      record of this account's. Other accounts on the device keep theirs. */
@@ -3030,7 +3044,7 @@ function newChat(){
    one press (the sidebar binds its buttons in two places). */
 function openFreshChat(){
   const c=(S.convs||[]).find(x=>x&&x.id===S.cur);
-  if(c && !(c.msgs||[]).length && !c.wsId && !c.temp){ setTab('chat'); return; }
+  if(c && !(c.msgs||[]).length && !c.wsId && !c.temp && !_waits(c.id)){ setTab('chat'); return; }
   newChat();
 }
 try{ window.openFreshChat=openFreshChat; }catch(e){}
@@ -3051,7 +3065,7 @@ function _openingChatId(convs){
   if(want && convs.some(c=>c&&c.id===want)) return want;
   /* A blank chat already saved is reused, so opening AMV ten times does not
      leave ten empty chats behind. */
-  const blank=convs.find(c=>c && !(c.msgs||[]).length && !c.wsId && !c.temp);
+  const blank=convs.find(c=>c && !(c.msgs||[]).length && !c.wsId && !c.temp && !_waits(c.id));
   if(blank) return blank.id;
   const c=newConvObj(); convs.unshift(c); return c.id;
 }

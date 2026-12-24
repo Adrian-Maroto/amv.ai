@@ -761,8 +761,8 @@ function _studioRead(resp){
 }
 /* A long page is finished rather than cut off: past one answer's length the
    engine is handed what it wrote and carries on. */
-async function _studioAsk(prompt, sys, a){
-  const o={ max_tokens:16000, model:_sectionModel('design') }, kept=_boxKept.get(a); if(kept) o.files=await _boxBlocks(kept);
+async function _studioAsk(prompt, sys, a, signal){
+  const o={ max_tokens:16000, model:_sectionModel('design'), signal }, kept=_boxKept.get(a); if(kept) o.files=await _boxBlocks(kept);
   const out=await aiComplete(prompt, sys, o);
   return /<html[\s>]/i.test(out) && !/<\/html>/i.test(out) ? aiCompleteLong(prompt, sys, Object.assign({ resume:out, maxRounds:4 }, o)) : out;
 }
@@ -786,17 +786,56 @@ function _studioTake(a, ask, resp){
 }
 /* Research F074, F083: made-up figures are labelled, and motion stops for people who ask. */
 const _STUDIO_HONEST='Label any figures, prices, names or chart data you invent as sample data where they appear. Any motion stops under prefers-reduced-motion. ';
+/* ONE REQUEST AT A TIME FOR ONE DESIGN; another design goes alongside it. What is sent meanwhile, or while the
+   allowance is used up, waits over the box (src/chat/waiting.js). */
+const _STUDIO_RUN=new Map();   // design id -> { ask, ctrl, stopped }
+function _studioBusy(id){ return _STUDIO_RUN.has(id); }
+function _studioStop(id){ const t=_STUDIO_RUN.get(id||_STUDIO.activeId); if(t && !t.stopped){ t.stopped=true; t.ctrl.abort(); } }
+/* What was asked, with no new version: stopped, or it did not go through. */
+function _studioSaid(a, ask, said){
+  a.history.push({ brief:ask, html:'', ts:Date.now(), said });
+  if(_STUDIO.artifacts.indexOf(a)>=0) _sessTouch('studio'); else _studioSaveAway(a);
+}
+/* `raw` is the request as it was written, for when it has to go back and wait. */
+async function _studioTurn(a, raw, ask, status, work){
+  const t={ ask, ctrl:new AbortController(), stopped:false }; let failed=false;
+  /* The project may have been left and opened again meanwhile: the answer goes into the design that is open now. */
+  const here=()=>_STUDIO.artifacts.find(x=>x && x.id===a.id)||a, say=(s)=>{ if(_studioIsShown(here())) _studioStatus(s); };
+  _STUDIO_RUN.set(a.id, t); say(status); _studioSendShow();
+  try{
+    const resp=await work(t.ctrl.signal); _STUDIO_RUN.delete(a.id);
+    if(t.stopped) _studioSaid(here(), ask, T('Stopped before it finished, so nothing changed.')); else _studioTake(here(), ask, resp);
+    if(t.stopped) say('');
+  }catch(err){
+    _STUDIO_RUN.delete(a.id);
+    if(t.stopped || _isAbort(err)){ _studioSaid(here(), ask, T('Stopped before it finished, so nothing changed.')); say(''); }
+    else if(_outOfUsage(err) && await _waitFile()){ say(''); window._wq.again({ where:'studio', to:a.id, text:raw.text, files:raw.files, tries:raw.tries, id:raw.id, at:raw.at }, { at:+err.resetAt||0 }); }
+    else{ failed=true; _studioSaid(here(), ask, ''); say(_errText(err)); }
+  }
+  _studioRenderArtifacts();
+  setTimeout(()=>_waitEnded('studio', a.id, { stopped:t.stopped, failed }), 0);
+}
+/* Working on this design, the button is Stop. What is typed meanwhile gets one of its own beside it. */
+function _studioSendShow(){
+  const go=$('studio-refine-go'), stop=$('studio-stop'), inp=$('studio-refine'); if(!go || !stop) return;
+  const on=_studioBusy(_STUDIO.activeId), hide=on && !((inp && inp.value.trim()) || _boxFiles.studio.length), had=document.activeElement;
+  stop.hidden=!on; go.hidden=hide;
+  if(hide && had===go) stop.focus(); else if(!on && had===stop) go.focus();
+  const say=T(on ? 'Send after this answer' : 'Apply change');
+  if(go.getAttribute('aria-label')!==say){ go.setAttribute('aria-label', say); go.title=say; }
+}
 async function _studioCreate(brief, files){
   _STUDIO.prompt=brief;
   // detect the kind of deliverable
   const type=window._studioKindPick||(/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page');
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
-  const mine=_studioNewArtifact(name, type, brief); if(files && files.length) _boxKept.set(mine, files);
+  const mine=_studioNewArtifact(name, type, brief), raw={ text:brief, files:files||[], tries:0 }; if(raw.files.length) _boxKept.set(mine, files);
+  if(quotaLocked()){ await _waitPut({ where:'studio', to:mine.id, text:brief, files:raw.files }); _studioShowCanvas(brief); return; }
   _studioShowCanvas(brief);
-  await _studioFirst(mine, brief, _boxMsg(brief, files));
+  await _studioFirst(mine, brief, _boxMsg(brief, files), raw);
 }
 /* The first version of a design - asked for again when the last try gave none. */
-async function _studioFirst(mine, brief, ask){
+async function _studioFirst(mine, brief, ask, raw){
   const type=mine.type;
   const typeGuide = type==='slides'
     ? 'Build a self-contained HTML slide deck: each slide is a full-viewport section (100vh) with keyboard arrow navigation between slides, a subtle slide counter, and a cohesive template applied across all slides. 6-10 slides with real, convincing content.'
@@ -804,22 +843,29 @@ async function _studioFirst(mine, brief, ask){
     : type==='graphic' ? 'Build a single high-impact graphic/poster as a self-contained HTML page sized like a social/print asset, with striking type and composition.'
     : 'Build a complete, multi-section responsive web page - every section finished with real convincing copy, no placeholders.';
   const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Do not ask anything before making this first version: choose sensibly, and ask after. First write your reply to the person, then the COMPLETE HTML in one ```html block.'+_REPLY_RULE+_QUALITY_UI+_userStyle();
-  try{
-    _studioStatus('Designing…');
-    _studioTake(mine, ask, await _studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, mine));
-  }catch(err){ _studioStatus(_errText(err)); }
+  await _studioTurn(mine, raw, ask, 'Designing…', (signal)=>_studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, mine, signal));
 }
-async function _studioRefine(){
-  const inp=$('studio-refine'), said=inp?inp.value.trim():''; if(!said && !_boxFiles.studio.length) return;
-  const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
-  const files=_boxGive('studio'), msg=_boxMsg(said || T('Use the attached file.'), files); if(files.length) _boxKept.set(a, files);
-  if(inp) inp.value='';
-  if(!a.html){ await _studioFirst(a, String(a.brief||'')+'\n\n'+_studioTalk(a)+'User: '+msg, msg); return; }
-  _studioStatus('Refining…');
+/* From the box, or one that waited (waiting.js), which says which design it is for. */
+async function _studioRefine(given){
+  const q=given && given.taken ? given : null, inp=$('studio-refine'), own=q ? q.files||[] : _boxFiles.studio;
+  const said=(q ? q.text : inp ? inp.value : '').trim(); if(!said && !own.length) return;
+  const a=q ? _STUDIO.artifacts.find(x=>x && x.id===q.art) : _studioActive(); if(!a){ if(!q) toast('Create a design first','error'); return; }
+  if(_studioBusy(a.id) || quotaLocked()){
+    if(q) return;
+    if(!_studioBusy(a.id)) _renderQuotaNotice();
+    const brought=own.slice(); if(!(await _waitPut({ where:'studio', to:a.id, text:said, files:brought }))) return;
+    if(inp && inp.isConnected && inp.value.trim()===said){ inp.value=''; inp.dispatchEvent(new Event('input', { bubbles:true })); }
+    brought.forEach(f=>{ const i=_boxFiles.studio.indexOf(f); if(i>=0) _boxFiles.studio.splice(i, 1); }); _boxDraw('studio');
+    return;
+  }
+  const files=q ? own : _boxGive('studio'), msg=_boxMsg(said || T('Use the attached file.'), files); if(files.length) _boxKept.set(a, files);
+  if(q) q.taken(); else if(inp) inp.value='';
+  if(!a.html && !a.brief && !a.history.length){ a.brief=said; a.name=said.slice(0,40)+(said.length>40?'…':''); }   // what was first asked for was taken out again
+  const raw={ text:said, files, tries:q ? q.tries : 0, id:q ? q.id : undefined, at:q ? q.at : undefined };
+  /* Nothing made yet: what was asked for first, and what has been said since. */
+  if(!a.html){ await _studioFirst(a, !a.history.length && said===a.brief ? a.brief : String(a.brief||'')+'\n\n'+_studioTalk(a)+'User: '+msg, msg, raw); return; }
   const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write your reply to the person, then the COMPLETE updated HTML in one ```html block. If they only asked a question, or what they want could mean very different things and a wrong guess would waste their time, reply in words alone with no code: the design then stays as it is.'+_REPLY_RULE+_userStyle();
-  try{
-    _studioTake(a, msg, await _studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, a));
-  }catch(err){ _studioStatus(_errText(err)); }
+  await _studioTurn(a, raw, msg, 'Refining…', (signal)=>_studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, a, signal));
 }
 function _studioShowCanvas(brief){
   const vc=$('vc'); if(!vc) return;
@@ -832,10 +878,12 @@ function _studioShowCanvas(brief){
       <div class="studio-arts-h">Designs in this project</div>
       <div class="studio-arts" id="studio-arts"></div>
       <button class="btn bs studio-add" id="studio-add">+ Add a design</button>
+      <div class="wq" id="studio-q" hidden></div>
       <div class="studio-refine-wrap" data-bxd="studio">
         <div class="bx-files" data-bxf="studio" hidden></div>
         <textarea id="studio-refine" placeholder="Refine it… e.g. 'make it darker', 'add a pricing section'" rows="3"></textarea>
         <button class="btn bp" id="studio-refine-go">Apply change</button>
+        <button class="dev-send dev-stop" id="studio-stop" type="button" hidden title="Stop" aria-label="Stop"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
       </div>
     </div>
     <div class="studio-stage">
@@ -877,6 +925,8 @@ function _studioShowCanvas(brief){
     _wsLibrary('studio');
   });
   on($('studio-refine-go'),'click',_studioRefine);
+  on($('studio-stop'),'click',()=>_studioStop());
+  on($('studio-refine'),'input',_studioSendShow);
   on($('studio-add'),'click',_studioAddPrompt);
   /* THE BUTTON THAT DID NOTHING BEHIND A POPUP BLOCKER (AMV-D007 step 5).
 
@@ -919,7 +969,8 @@ function _studioDownload(a){
 function _studioRenderArtifacts(){
   const el=$('studio-arts'); if(!el) return;
   el.innerHTML=_STUDIO.artifacts.map(a=>'<div class="studio-art'+(a.id===_STUDIO.activeId?' on':'')+'" data-art="'+a.id+'"><span class="studio-art-n">'+escH(a.name||'Design')+'</span></div>').join('');
-  el.querySelectorAll('[data-art]').forEach(x=>on(x,'click',()=>{ _STUDIO.activeId=x.dataset.art; const a=_studioActive(); if(a){ _studioRenderPreview(a.html); const t=$('studio-frame-t'); if(t)t.textContent=a.name; } _studioRenderArtifacts(); }));
+  el.querySelectorAll('[data-art]').forEach(x=>on(x,'click',()=>{ _STUDIO.activeId=x.dataset.art; const a=_studioActive(); if(a){ _studioRenderPreview(a.html); const t=$('studio-frame-t'); if(t)t.textContent=a.name; } _studioStatus(_studioBusy(_STUDIO.activeId) ? 'Working on it…' : ''); _studioRenderArtifacts(); }));
+  _studioSendShow(); _waitDraw(); if(quotaLocked()) _renderQuotaNotice();
 }
 function _studioAddPrompt(){
   const r=$('ovr'); if(!r) return;

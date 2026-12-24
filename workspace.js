@@ -99,6 +99,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
   const IC = {
     search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm20 20-3.5-3.5' }]],
     add: [['path', { d: 'M12 5v14M5 12h14' }]],
+    clock: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 7v5l3 2' }]],
     down: [['path', { d: 'm6 9 6 6 6-6' }]],
     pin: [['path', { d: 'M12 17v5' }], ['path', { d: 'M9 4h6l-1 6 3 3v2H7v-2l3-3z' }]],
     library: [['path', { d: 'M4 19V5M8 19V5' }], ['path', { d: 'm12 19 4-14 4 14' }]],
@@ -246,7 +247,10 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const m = el('button', 'ws-rec-m'); m.type = 'button'; m.setAttribute('aria-label', fill('More for {0}', s.title || tr('Untitled')));
       m.appendChild(svg(IC.more, 15));
       m.addEventListener('click', (e) => { e.stopPropagation(); sessMenu(m, s); });
-      row.appendChild(b); if (s.pinned) { const pin = svg(IC.pin, 13); pin.classList.add('rec-pin'); pin.removeAttribute('aria-hidden'); pin.setAttribute('role', 'img'); pin.setAttribute('aria-label', tr('Pinned')); row.appendChild(pin); } row.appendChild(m); body.appendChild(row);
+      row.appendChild(b); if (s.pinned) { const pin = svg(IC.pin, 13); pin.classList.add('rec-pin'); pin.removeAttribute('aria-hidden'); pin.setAttribute('role', 'img'); pin.setAttribute('aria-label', tr('Pinned')); row.appendChild(pin); }
+      /* Something waits to be sent in it: here, or in one of its designs. */
+      if (_waits(s.id) || ((s.state && s.state.artifacts) || []).some(a => a && _waits(a.id))) { const w = svg(IC.clock, 13); w.classList.add('rec-pin', 'rec-wait'); w.removeAttribute('aria-hidden'); w.setAttribute('role', 'img'); w.setAttribute('aria-label', tr('Something waits to be sent here')); row.appendChild(w); }
+      row.appendChild(m); body.appendChild(row);
     }
     nav.replaceChildren(list, rec);
   }
@@ -939,20 +943,13 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const chip = el('div', 'st-chip'); chip.id = 'st-chip'; chip.hidden = true;
       wrap.insertBefore(chip, ta);
       /* Just before the request leaves, the part it is about goes in front. */
-      /* What is being asked, so the conversation shows it at once. Runs
-         after the aim is put in front (registered second, both capture). */
-      wrap.addEventListener('click', (e) => {
-        if (!e.target.closest || !e.target.closest('#studio-refine-go') || !(ta.value.trim() || _boxFiles.studio.length)) return;
-        const at = typeof _studioActive === 'function' ? _studioActive() : null;
-        const n0 = _studioVersions(at), raw = _boxMsg(ta.value.trim() || tr('Use the attached file.'), _boxFiles.studio);
-        /* Read once the other capture handler has put the aimed part in front. */
-        queueMicrotask(() => { if (at) stTx.pending = { id: at.id, n: n0, text: (ta.value.trim() || raw) }; const lg = document.getElementById('st-log'); if (lg) drawLog(lg); });
-      }, true);
       wrap.addEventListener('click', (e) => {
         if (!e.target.closest || !e.target.closest('#studio-refine-go') || !stTx.target || !ta.value.trim()) return;
         ta.value = aimText(stTx.target) + ta.value.trim();
         const at = typeof _studioActive === 'function' ? _studioActive() : null, h0 = at && Array.isArray(at.history) ? at.history : [];
-        stTx.aimed = at && stTx.target.full && h0.length ? { id: at.id, ts: h0[h0.length - 1].ts, full: stTx.target.full, label: aimLabel(stTx.target) } : null;
+        /* Only a request that starts now is checked against what it was aimed at: one that waits comes after others. */
+        const now = at && !_studioBusy(at.id) && !quotaLocked();
+        stTx.aimed = now && stTx.target.full && h0.length ? { id: at.id, ts: h0[h0.length - 1].ts, full: stTx.target.full, label: aimLabel(stTx.target) } : null;
         stTx.target = null; drawChip();
       }, true);
       /* Edit text in the design itself (Dec 11). */
@@ -985,6 +982,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const offTune = () => { if (tn.getAttribute('aria-pressed') === 'true' || stTx.tune) { tn.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'tune', on: false }); closeTune(true); } };
       aim.addEventListener('click', offTune); ed.addEventListener('click', offTune);
       row.append(plus, aim, ed, tn); if (model) row.append(model); row.append(go);
+      const halt = document.getElementById('studio-stop'); if (halt) row.append(halt);
       wrap.appendChild(row);
       if (model) fitEngine(row, model);
     }
@@ -1672,10 +1670,12 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       const k = hist.findIndex(h => h.ts === am.ts);
       if (k >= 0 && hist[k + 1]) { if (hist[k + 1].html) hist[k + 1].aim = { full: am.full, label: am.label }; stTx.aimed = null; try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ } }
     }
+    /* What is being asked now is in the conversation at once, with a small working line under it. What waits is
+       not: it stands over the box (waiting.js). */
+    const run = _STUDIO_RUN.get(a.id), st = document.getElementById('studio-status'), stt = (st && st.textContent) || '';
     if (!hist.length) {
-      if (a.brief) ask(a.brief);
-      const st = document.getElementById('studio-status');
-      small((st && st.textContent) || tr('Designing…'), 'st-working');
+      if (run) { ask(run.ask); small(tr('Designing…'), 'st-working'); }
+      else if (a.brief && !_waits(a.id)) { ask(a.brief); small(stt || tr('That did not go through. Try again.'), /…$/.test(stt) ? 'st-working' : 'st-note-bad'); }
       return;
     }
     /* The words of the versions whose pages were let go come first (A083). */
@@ -1753,22 +1753,10 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
         log.appendChild(u);
       }
     });
-    /* Working on a request: it is in the conversation at once, with a small
-       working line under it, until the new version arrives. */
-    let shownWork = false;
-    if (stTx.pending && stTx.pending.id === a.id) {
-      if (_studioVersions(a) > stTx.pending.n) stTx.pending = null;
-      else {
-        const stt = document.getElementById('studio-status'), busy = stt && /…$/.test(stt.textContent || '');
-        ask(stTx.pending.text);
-        small(busy ? tr('Working on it…') : ((stt && stt.textContent) || tr('That did not go through. Try again.')), busy ? 'st-working' : 'st-note-bad');
-        if (!busy) stTx.pending = null;
-        shownWork = true;
-      }
-    }
-    const st = document.getElementById('studio-status');
-    if (st && st.textContent && !shownWork && !/…$/.test(st.textContent)) small(st.textContent, 'st-note-bad');
-    else if (st && /…$/.test(st.textContent || '') && !shownWork) small(st.textContent, 'st-working');
+    const end = hist[hist.length - 1];
+    if (run) { ask(run.ask); small(tr('Working on it…'), 'st-working'); }
+    else if (stt) small(stt, /…$/.test(stt) ? 'st-working' : 'st-note-bad');
+    else if (!end.html && !end.said) small(tr('That did not go through. Try again.'), 'st-note-bad');
   }
 
   /* Whatever changes the designs or what is being done redraws the transcript. */
@@ -1906,7 +1894,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a .st-tune-keep{border-color:var(--accent);background:var(--accent);color:#fff}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{min-height:44px}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r input{height:44px!important;min-height:44px!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{width:44px}}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{display:grid!important;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;margin-inline-start:auto!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx :is(.st-send,#studio-stop):not([hidden]){display:grid!important;place-items:center;flex:none;width:34px;height:34px;padding:0!important;border-radius:50%!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send[hidden] + #studio-stop{margin-inline-start:auto!important}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx :is(.dev-tx-b,.dev-tx-act){min-height:44px;min-width:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{flex-wrap:nowrap!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-bar-l{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:var(--sp-2);flex:1 1 auto;min-width:0}

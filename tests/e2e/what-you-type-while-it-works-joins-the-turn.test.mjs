@@ -18,7 +18,9 @@
      sent after, never swallowed;
    - nothing is taken when there is no next round to read it;
    - the screen says where it went: "joins this turn at its next step" while
-     it waits, and their message in the conversation where it joined, escaped. */
+     it waits, and their message in the conversation where it joined, escaped;
+   - one that brought a file, or that is being changed, does not join: it goes
+     after, whole. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -103,9 +105,9 @@ section('On the Build screen: what it says while waiting, and where it joined');
 {
   const r = await page.evaluate(async () => {
     document.getElementById('ck')?.remove();
-    _setPlan('ultra'); setTab('dev');
+    _setPlan('ultra'); setTab('dev'); await _waitFile();
     await new Promise(x => setTimeout(x, 450));
-    _DEV.queue = []; _DEV.log = []; _DEV.busy = true;
+    _DEV.log = []; _DEV.busy = true;
     const bodies = [];
     let round = 0, waitingLine = '';
     window.fetchDeadline = async (_u, o) => { bodies.push(JSON.parse(o.body)); return { ok: true, status: 200, headers: { get: () => '' }, body: null }; };
@@ -143,7 +145,7 @@ section('On the Build screen: what it says while waiting, and where it joined');
       joinedText: joined ? joined.innerText : '',
       joinedImg: joined ? !!joined.querySelector('img') : null,
       xss: !!window.__xss,
-      queueLeft: _DEV.queue.length,
+      queueLeft: _wq.all().length,
       queueHidden: document.getElementById('dev-queue').hidden,
     };
   });
@@ -156,14 +158,31 @@ section('On the Build screen: what it says while waiting, and where it joined');
 
 section('Requeued words go back to the front and come off the steps');
 {
-  const r = await page.evaluate(() => {
-    _DEV.queue = ['typed later'];
-    _AGENT.steps = [{ name: 'write_file', input: { path: 'a' }, ok: true }, { name: '_joined', input: {}, ok: true, detail: 'first thought' }];
-    _agentRequeue(['first thought']);
-    return { queue: _DEV.queue.slice(), steps: _AGENT.steps.map(s => s.name) };
+  const r = await page.evaluate(async () => {
+    const to = _activeSession.dev || _sessSave('dev', 'a page'), texts = () => _wq.all().map(x => x.text); _DEV.busy = true; _AGENT.running = true;
+    await _wq.put({ where: 'dev', to, text: 'typed later', files: [] });
+    _AGENT.steps = [{ name: 'write_file', input: { path: 'a' }, ok: true }, { name: '_joined', input: {}, ok: true, detail: 'first thought' }, { name: '_joined', input: {}, ok: true, detail: 'second thought' }];
+    _agentRequeue(['first thought', 'second thought']); await new Promise(x => setTimeout(x, 150));
+    return { queue: texts(), steps: _AGENT.steps.map(s => s.name) };
   });
-  ok(JSON.stringify(r.queue) === JSON.stringify(['first thought', 'typed later']), 'ahead of anything typed since', r.queue);
+  ok(JSON.stringify(r.queue) === JSON.stringify(['first thought', 'second thought', 'typed later']), 'ahead of anything typed since, in their order', r.queue);
   ok(JSON.stringify(r.steps) === JSON.stringify(['write_file']), 'and its "You added" line is gone, because it joined nothing', r.steps);
+}
+
+section('What cannot join goes after the turn instead');
+{
+  const r = await page.evaluate(async () => {
+    const to = _activeSession.dev, say = () => document.querySelector('#dev-queue .wq-s').textContent, nap = (ms) => new Promise(x => setTimeout(x, ms));
+    _wq.all().forEach(_wq.out); await _wq.put({ where: 'dev', to, text: 'plain words', files: [] });
+    await _wq.put({ where: 'dev', to, text: 'with a file', files: [{ name: 'Prices.pdf', kind: 'pdf', b64: 'eA==' }] }); await _wq.put({ where: 'dev', to, text: 'after the file', files: [] });
+    const first = say(), joined = _wq.join(); await nap(50); const left = _wq.all().map(x => x.text), then = say(), none = _wq.join();
+    _wq.all().forEach(_wq.out); await _wq.put({ where: 'dev', to, text: 'being changed', files: [] }); document.querySelector('#dev-queue .wq-t').click(); await nap(50);
+    const editing = _wq.join(); document.querySelector('#dev-queue .wq-e').blur(); await nap(50); const done = _wq.join();
+    _DEV.busy = false; _AGENT.running = false; return { first, joined, left, then, none, editing, done };
+  });
+  ok(JSON.stringify(r.joined) === '["plain words"]' && JSON.stringify(r.left) === '["with a file","after the file"]' && !r.none.length, 'one with a file waits for the end, and nothing written after it overtakes it', r);
+  ok(/Joins this turn/.test(r.first) && r.then === 'Sent when this answer is done. Stop keeps it here.', 'and the line under it says which of the two', { first: r.first, then: r.then });
+  ok(!r.editing.length && r.done.join() === 'being changed', 'one that is being changed joins only when that is done', { editing: r.editing, done: r.done });
 }
 
 section('Nothing threw');

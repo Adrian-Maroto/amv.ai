@@ -17933,3 +17933,26 @@ Back came out a little beside the button that was pressed: boxes that are not ne
 so the place that was put right once was wrong again when they got their own.
 **Rule:** "there is nothing" is said only by an answer; until then the page keeps its name and shows the shape of what is
 coming. And a place is put right until it stands still, never against somebody who is already scrolling.
+
+## 809 (Dec 24) - somebody being quick is no reason to refuse them
+
+A message sent within a second of the last one was refused with a notice; one sent while AMV answered went into a small pile
+with one line for all of it; one sent when the usage was used up stood in the chat as a question with a card under it. Three
+answers to the same thing: AMV cannot answer yet. Now there is one list over the box, the same in chat, Coding and Studio,
+and what is in it goes by itself when it can.
+What only the real page showed: the button to send meanwhile stood there in Coding and did nothing, because a function in
+another file switched it off for as long as AMV worked; a chat with nothing in it did not show what waited, because the list
+was drawn at the end of a function that returns early for an empty chat; a project whose only request had been taken out
+again stayed behind, empty.
+**Rule:** "not yet" is kept, not refused. A new state is looked for in every place that has an opinion about the same button.
+And what stands over an empty screen is drawn before the screen is found to be empty.
+
+## 810 (Dec 24) - "in the order they were written" has to hold when the first one must wait a moment
+
+Written in two chats, four messages went out first, second, fourth, third - once in several runs. The page sends no more than
+so many in ten seconds; the third was told to wait a moment, and while it did the fourth, in the other chat, was free to go.
+Whether that happened hung on a millisecond. The same evening the clock that says "your usage is back" was up to half a
+minute late, because it was looked at every thirty seconds; and at the beginning of a day it would have been the same instant
+for everybody.
+**Rule:** an order is kept by letting nothing pass the one that waits, not by all of them being quick. A check for it makes the
+first one wait on purpose. And a time everybody shares is spread over some seconds, one timer each, never a clock that ticks.

@@ -868,71 +868,35 @@ async function _devAfterWrite(changed, stat){
 }
 try{ window._devAfterWrite=_devAfterWrite; }catch(e){}
 
-/* WHAT TO DO WITH WORDS TYPED WHILE AMV IS ALREADY WORKING.
-
-   `_devSend` opened with `if(_DEV.busy) return;`, so pressing Enter during a
-   turn did nothing at all - no send, no queue, no message, and the text left
-   sitting in the box looking like it had been sent. The one thing somebody
-   always wants to do while watching a build is say the next thing, and the
-   product's answer was silence.
-
-   A turn here can run for a minute and rewrite a project, so it is not
-   interrupted just because somebody typed. The message waits, visibly, and
-   goes the moment the turn ends. If they want it to land sooner there is a
-   button that says so - which stops the turn first, because sending a second
-   instruction into a build that is still writing files is how two turns end up
-   editing the same file with different ideas about what is in it.
-
-   A list rather than one slot: queueing a second thought must not silently
-   replace the first. */
-function _devQueue(){ if(!Array.isArray(_DEV.queue)) _DEV.queue=[]; return _DEV.queue; }
-
-function _devRenderQueue(){
-  const host=$('dev-queue'); if(!host) return;
-  const q=_devQueue(); host.hidden=!q.length;
-  /* Send now is offered ONLY when there is something that can actually be
-     stopped. The agent turn checks a flag between steps, so asking it to stop
-     means something; an in-browser turn is a single model call with nothing to
-     interrupt, and a button that quietly did nothing there would be worse than
-     no button. Where it cannot be offered the line still says what will
-     happen, which is the honest half of the same sentence. */
-  let canStop=false;
-  try{ canStop = !!(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running); }catch(e){}
-  host.innerHTML=!q.length ? '' : '<div class="dvq-head">'
-      + '<span class="dvq-n">'+q.length+' queued</span>'
-      /* An agent turn takes it at its next step (steering, Nov 25); a
-         single in-browser answer has no next step, so it goes after. */
-      + '<span class="dvq-w">'+escH(T(canStop && typeof q[0]==='string' ? 'Joins this turn at its next step' : 'Sends when this turn finishes'))+'</span>'
-      + (canStop ? '<button class="dvq-now" id="dev-queue-now" type="button">'+escH(T('Stop and send now'))+'</button>' : '')
-    + '</div>'
-    + q.map((t,i)=>'<div class="dvq-item"><span class="dvq-t">'+escH(typeof t==='string' ? t : _boxMsg(t.text, t.files))+'</span>'
-        + '<button class="dvq-x" data-dvq="'+i+'" type="button" aria-label="'+escH(T('Remove this queued message'))+'">\u2715</button></div>').join('');
-  on($('dev-queue-now'),'click',_devQueueNow);
-  host.querySelectorAll('[data-dvq]').forEach(b=>on(b,'click',()=>{
-    const i=+b.dataset.dvq; const list=_devQueue();
-    if(i>=0 && i<list.length){ list.splice(i,1); _devRenderQueue(); }
-  }));
+/* WORDS TYPED WHILE AMV IS ALREADY WORKING wait over the box (src/chat/waiting.js): a turn here can run for a
+   minute and rewrite a project, and two turns at once would edit the same files. An agent turn takes them at its
+   next step; after any other they go when it ends. */
+/* Stop, whichever turn is running. The agent's lands between steps, the in-browser one between continuations; both
+   say so on the busy line, because a Stop with no acknowledgement gets pressed again. */
+function _devStop(){
+  _DEV.stop=true;
+  /* And the round in the air: named to the server, then cut (_aiStopLink). */
+  try{ if(_DEV.ctrl) _DEV.ctrl.abort(); }catch(e){}
+  try{ if(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running) _agentStop(); }catch(e){}
+  try{ _devBusy(true,'Stopping'); }catch(e){}
+  _waitDraw();
 }
-try{ window._devRenderQueue=_devRenderQueue; }catch(e){}
-
-/* Stop what is running, then let the drain below send the first queued
-   message. Not "send alongside": a build mid-write and a new instruction are
-   two turns editing the same files. */
-function _devQueueNow(){
-  if(!_devQueue().length) return;
-  try{ if(typeof _agentStop==='function') _agentStop(); }catch(e){}
-  /* If nothing was actually running, stopping changes nothing and the drain
-     would never fire - so ask for it directly. */
-  if(!_DEV.busy) _devDrainQueue();
+/* While it works, the button is Stop. What is typed meanwhile gets one of its own beside it. */
+function _devSendAfter(){
+  const send=$('dev-send'), stop=$('dev-stop'), ta=$('dev-msg'); if(!send || !stop) return;
+  const on=!stop.hidden, say=T(on ? 'Send after this answer' : 'Build');
+  send.hidden=on && !((ta && ta.value.trim()) || _boxFiles.dev.length);
+  if(send.getAttribute('aria-label')!==say){ send.setAttribute('aria-label', say); send.title=on ? say : T('Build (Enter)'); }
 }
-try{ window._devQueueNow=_devQueueNow; }catch(e){}
 
 /* ONE PLACE DECIDES A TURN IS OVER.
 
-   Five call sites set `_DEV.busy=false` and cleared the busy line. A queue
-   drained from four of them is a queue that hangs on the fifth, so they all
-   go through here. */
+   Five call sites set `_DEV.busy=false` and cleared the busy line. What waits,
+   told by four of them, would hang on the fifth, so they all go through here. */
 function _devIdle(){
+  /* How it ended decides whether what waits goes now or is held: after a Stop, a computer that went away and an error it is held. */
+  const last=(_DEV.log||[])[(_DEV.log||[]).length-1]||{}, id=_activeSession.dev||'';
+  const how={ stopped:_DEV.stop===true || /^(stopped|disconnected)$/.test(last.why||''), failed:!!last._snag };
   _DEV.busy=false;
   _DEV.stop=false;
   try{ _devBusy(false); }catch(e){}
@@ -940,42 +904,38 @@ function _devIdle(){
      it is going, and taking it down under a live agent turn would leave Stop
      unavailable for the one turn that most needs it. */
   try{ if(!(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running)) _devShowStop(false); }catch(e){}
-  _devDrainQueue();
+  setTimeout(()=>_waitEnded('dev', id, how), 0);
 }
 try{ window._devIdle=_devIdle; }catch(e){}
 
-function _devDrainQueue(){
-  const q=_devQueue();
-  if(!q.length || _DEV.busy) return;
-  /* TAKEN OFF THE QUEUE ONLY WHEN IT IS SENT (Build 20 audit B20-C07). It
-     used to be shifted off first and handed over through the composer box -
-     so with the composer not on screen (another tab, the home view) the
-     instruction was removed and never run. Now it is passed to _devSend
-     directly, a tick later, and leaves the queue in the same step it starts. */
-  setTimeout(()=>{
-    try{
-      if(_DEV.busy || !q.length) return;
-      const next=q.shift();
-      _devRenderQueue();
-      _devSend(next);
-    }catch(e){}
-  }, 0);
+/* Refused because the allowance ran out, with nothing done: the request goes back to what waits, whole. */
+async function _devRefused(err, mine, text, files, given){
+  if(!_outOfUsage(err) || _DEV.log[_DEV.log.length-1]!==mine || !(await _waitFile())) return false;
+  _DEV.log.pop();
+  const to=_sessSave('dev', text || T('Use the attached file.')) || _activeSession.dev || '', q=given && given.taken ? given : {};
+  window._wq.again({ where:'dev', to, text, files, tries:q.tries|0, id:q.id, at:q.at }, { at:+err.resetAt||0 });
+  _devRenderLog(); return true;
 }
-try{ window._devDrainQueue=_devDrainQueue; }catch(e){}
 
 async function _devSend(given){
   const ta=$('dev-msg');
-  /* Words, or words with the files that came with them. */
-  const fromQueue = typeof given === 'string' || !!(given && Array.isArray(given.files));
-  const said = (typeof given === 'string' ? given : fromQueue ? given.text : ta ? ta.value : '').trim(), files = fromQueue ? given.files || [] : _boxGive('dev');
-  if(!said && !files.length) return;
-  if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
-  if(_DEV.busy){
-    /* Queued, not dropped. See _devQueue above. */
-    _devQueue().push(files.length ? { text:said, files } : said);
-    _devRenderQueue();
+  /* Words, or words with the files that came with them. One that waited (waiting.js) is told when it is taken. */
+  const own = typeof given === 'string' || !!(given && Array.isArray(given.files)), waited = !!(given && given.taken);
+  const said = (typeof given === 'string' ? given : own ? given.text : ta ? ta.value : '').trim();
+  if(!said && !(own ? given.files || [] : _boxFiles.dev).length) return;
+  if(_DEV.busy || quotaLocked()){
+    if(waited) return;
+    if(!_DEV.busy) _renderQuotaNotice();
+    const brought = own ? given.files || [] : _boxFiles.dev.slice(), to = _activeSession.dev || _sessSave('dev', said || T('Use the attached file.'));
+    if(!(await _waitPut({ where:'dev', to, text:said, files:brought })) || own) return;
+    if(ta && ta.isConnected && ta.value.trim() === said){ ta.value=''; ta.style.height='auto'; ta.dispatchEvent(new Event('input', { bubbles:true })); }
+    brought.forEach(f => { const i=_boxFiles.dev.indexOf(f); if(i>=0) _boxFiles.dev.splice(i, 1); });
+    _boxDraw('dev');
     return;
   }
+  const files = own ? given.files || [] : _boxGive('dev');
+  if(!own && ta){ ta.value=''; ta.style.height='auto'; }
+  if(waited) given.taken();
   const msg=_boxMsg(said || T('Use the attached file.'), files);
   /* Cleared at the START of a turn, not the end: a Stop pressed during the
      previous one must not silently cancel this one. */
@@ -1009,9 +969,11 @@ async function _devSend(given){
   if(_agentReady()){
     try{ await _devSendAgent(msg, stat, blocks); }
     catch(err){
-      _DEV.log.push({role:'ai',text:'',_snag:_errText(err),
-                     _snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')});
-      _devRenderLog();
+      if(!(await _devRefused(err, mine, said, files, given))){
+        _DEV.log.push({role:'ai',text:'',_snag:_errText(err),
+                       _snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')});
+        _devRenderLog();
+      }
       try{ _agentSetRunning(false); }catch(e){}
     }
     if(stat) stat.textContent='';
@@ -1179,7 +1141,11 @@ async function _devSend(given){
       if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
     } else { if(stat) stat.textContent=''; }
     _DEV.log.push(entry); _devRenderLog();
-  }catch(err){ if(_gone()) return; _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); if(stat) stat.textContent=''; }
+  }catch(err){
+    if(_gone()) return;
+    if(!(await _devRefused(err, mine, said, files, given))){ _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); }
+    if(stat) stat.textContent='';
+  }
   if(_gone()) return;
   _devIdle();
 }

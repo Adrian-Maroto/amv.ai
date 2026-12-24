@@ -3615,8 +3615,12 @@ function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
 function _turnEnd(cid){
   const k = _turnKey(cid), t = _TURNS.get(k);
   _TURNS.delete(k); _turnsSync();
-  /* A message sent while it answered goes now (_chatQDrain, 05-ui-blocks.js). */
-  if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(typeof _chatQDrain === 'function') _chatQDrain(cid, stopped); }catch(e){ console.warn('[AMV] a queued message could not be sent', e); } }, 0); }
+  /* What was written while it answered goes now, or is held (src/chat/waiting.js). */
+  if(t){ const stopped = !!t.stopped; setTimeout(() => {
+    if(typeof _waitEnded !== 'function' || _TURNS.has(k)) return;
+    const c = (S.convs||[]).find(x => x && x.id === cid), m = c && c.msgs && c.msgs[c.msgs.length-1];
+    _waitEnded('chat', cid, { stopped, failed: !!(m && m._error) });
+  }, 0); }
   /* A task's answer arriving is its second counted step (AMV21-56). */
   if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(window._tkOnTurnEnd) window._tkOnTurnEnd(cid, stopped); }catch(e){ /* a count, never a reason to stop anything */ } }, 0); }
 }
@@ -3641,6 +3645,12 @@ function _syncSendButton(){
   snd.disabled=false;
   if(_busyHere()){ snd.classList.add('stop'); snd.title=T('Stop generating'); snd.setAttribute('aria-label',T('Stop generating')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
   else { snd.classList.remove('stop'); snd.title=T('Send'); snd.setAttribute('aria-label',T('Send message')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'; }
+  _syncSendAfter();
+}
+/* While it answers, the round button is Stop. What is typed meanwhile gets a button of its own beside it. */
+function _syncSendAfter(){
+  const b=$('snd-q'), ta=$('mta');
+  if(b) b.hidden=!(_busyHere() && ((ta && ta.value.trim()) || S.att));
 }
 function _onBusyChange(now, was){
   // swap the send button to a Stop control while generating
@@ -4371,8 +4381,9 @@ function _srvUsageRefresh(force){
 
 /* ── Out-of-usage lock ─────────────────────────
    When usage runs out (locally-tracked window OR a server quota_day/month),
-   the chat stops: sends are blocked, a notice with a LIVE countdown shows in
-   the composer, and everything unlocks automatically the moment usage resets. */
+   nothing is asked of the engine: a notice with a LIVE countdown stands over the
+   box, which stays open - what is written goes into the list there
+   (src/chat/waiting.js) and is sent the moment usage resets. */
 /* BEING LOCKED AND KNOWING WHEN IT LIFTS ARE TWO DIFFERENT FACTS.
 
    They were one variable. `_quotaLockUntil` was both "are we locked" and
@@ -4386,12 +4397,20 @@ function _srvUsageRefresh(force){
    Split, so an unknown reset is a state the code can hold: locked, with no
    countdown, showing what the server actually said. The auto-unlock only fires
    against a reset time somebody real supplied. */
-let _quotaLockUntil=0, _quotaLocked=false, _quotaMsg='', _quotaTimer=null;
-function quotaLock(resetAt, serverMsg){
+let _quotaLockUntil=0, _quotaLocked=false, _quotaMsg='', _quotaTimer=null, _quotaExact=0;
+/* Why: the refusal's code, and what may be done with the extra usage on the balance ('ask', 'stop' or none). */
+let _quotaWhy=null;
+let _creditBack=0;   // when this page came back from paying for extra usage (_checkPayReturn)
+function quotaLock(resetAt, serverMsg, err){
   _quotaLocked=true;
   _quotaLockUntil=Math.max(_quotaLockUntil, +resetAt||0);
   if(serverMsg) _quotaMsg=String(serverMsg);
+  if(err) _quotaWhy={ code:String(err.code||''), held:(err.credit&&err.credit.held)||'', short:!!(err.credit&&err.credit.short) };
   _renderQuotaNotice();
+  if(window._wq) window._wq.limited();
+  /* To the second when the reset is near: what waits goes then, not up to half a minute later. */
+  clearTimeout(_quotaExact); const left=_quotaLockUntil-Date.now();
+  if(left>0 && left<864e5) _quotaExact=setTimeout(()=>{ if(_quotaLocked && !quotaLocked()) quotaUnlock(); }, left+250);
   if(!_quotaTimer){
     _quotaTimer=setInterval(()=>{
       /* Only a KNOWN reset can expire. Without this guard an unknown one (0)
@@ -4407,11 +4426,13 @@ function quotaLock(resetAt, serverMsg){
   }
 }
 function quotaUnlock(quiet){
-  _quotaLockUntil=0; _quotaLocked=false; _quotaMsg='';
+  const day=!quiet && !!_quotaWhy && _quotaWhy.code==='quota_day';   // everybody's day begins at the same moment
+  _quotaLockUntil=0; _quotaLocked=false; _quotaMsg=''; _quotaWhy=null; clearTimeout(_quotaExact);
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
-  const ta=$('mta'); if(ta){ ta.disabled=false; if(ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; } }
-  if(!quiet) toast(T('Your usage has reset. You can go on.'),'success',3500);
+  const ta=_boxHere(); if(ta && ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; }
+  if(!quiet) toast(T(window._wq && window._wq.goes() ? 'Your usage is back. Sending what waited.' : 'Your usage has reset. You can go on.'),'success',3500);
+  if(window._wq) window._wq.free(day);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
@@ -4427,28 +4448,44 @@ function _boxHint(ta,en){
   const was=ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder;
   ta.dataset.i18nPhSrc=ta._i18nPhSrc=ta._i18nKey=en; ta.placeholder=T(en); return was;
 }
+/* A REQUEST REFUSED BECAUSE THE ALLOWANCE RAN OUT, in Coding or Studio: every screen is told, and the
+   request goes back to what waits. False when it was refused for something else. */
+function _outOfUsage(err){
+  if(!err || !/^(quota_(day|month|window)|family_cap)$/.test(err.code||'')) return false;
+  quotaLock(+err.resetAt||0, err.message, err); return true;
+}
+/* The box on screen: chat's, Coding's or Studio's. */
+function _boxHere(){ return $('mta')||$('dev-msg')||$('studio-refine'); }
 function _renderQuotaNotice(){
-  const cia=$('cia'); if(!cia) return;
+  const at=$('chat-q')||$('dev-queue')||$('studio-q'); if(!at) return;
   let n=$('quota-notice');
   if(!n){
     n=document.createElement('div');
     n.id='quota-notice'; n.className='quota-notice';
-    cia.insertBefore(n, cia.firstChild);
+    at.parentNode.insertBefore(n, at);
   }
   /* A countdown only when there is something to count down to. Otherwise the
      server's own sentence, which is what it was written for. */
-  const known=_quotaLockUntil>Date.now();
-  const say=known
+  const known=_quotaLockUntil>Date.now(), why=_quotaWhy||{}, via=why.code==='quota_month' ? _planVia() : '';
+  const when=known
     ? _resetsHTML(_quotaLockUntil,'You\u2019re out of usage. It resets in {0}.','You\u2019re out of usage. It resets on {0}.')
     : escH(T('You\u2019re out of usage for now.')+' '+T(_quotaMsg||'Your allowance returns at the start of your next billing period.'));
-  n.innerHTML='<span class="quota-notice-dot"></span><span>'+say+'</span>'+(_planTop()
-    ? '<button class="quota-notice-up" data-dact="_creditOpen">'+escH(T('Add extra usage'))+'</button>'
-    : '<button class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
-  const ta=$('mta');
-  if(ta && !ta.disabled){
-    ta.disabled=true; ta.dataset.ph=_boxHint(ta,'Out of usage');
-  }
+  /* A cap somebody else set, or an allowance shared with others, is said as that. A cap cannot be bought past. */
+  const cap=why.code==='family_cap' && _quotaMsg;
+  const say=cap ? escH(T(_quotaMsg))
+    : (via ? escH(T(via==='team' ? 'Your team has used its whole allowance. Its owner can add more.' : 'Your family has used its whole allowance.'))+' ' : '')+when
+      +(why.short ? ' '+escH(T('Your extra usage balance does not cover this message.')) : why.held==='stop' ? ' '+escH(T('You have extra usage, but it is set never to be used. You can change that in Plan & billing.')) : '');
+  const html='<span>'+say+'</span>'+(cap ? ''
+    : why.held==='ask' && $('chat-q') ? '<button type="button" class="quota-notice-up" data-dact="creditUse">'+escH(T('Use extra usage'))+'</button>'
+    : _planTop() || why.held || why.short ? '<button type="button" class="quota-notice-up" data-dact="_creditOpen">'+escH(T('Add extra usage'))+'</button>'
+    : '<button type="button" class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
+  if(n._said!==html){ n._said=html; n.innerHTML=html; }   // drawn again only when it says something else, so its button keeps the keyboard
+  /* The box stays open: what is written now waits in the list. */
+  const ta=_boxHere();
+  if(ta && !ta.dataset.ph) ta.dataset.ph=_boxHint(ta,'Write now. It waits here until your usage is back.');
 }
+/* The person's yes to paying for what waits from their extra usage: it goes at once. */
+function creditUse(){ _creditConsentGive(_quotaLockUntil); quotaUnlock(true); }
 try{ window.quotaLock=quotaLock; window.quotaLocked=quotaLocked; }catch(e){}
 
 /* Budget guard for multi-step runs (autonomous, autoDebug). Each step/iteration
@@ -5411,7 +5448,8 @@ function _sessHasContent(kind, snap){
   return false;
 }
 /* Written down: the one place a workspace becomes a saved session. */
-function _sessSave(kind){
+/* `hold`: the first words of a request that waits (waiting.js). A project it belongs to is there from then on, with nothing in it yet. Returns its id. */
+function _sessSave(kind, hold){
   /* FILES MADE WHERE THE PROJECT'S OWN ARE NOT ARE A PROJECT OF THEIR OWN
      (found Dec 21). Its files are on another device and only the conversation
      is here; saved over it, one new file would be the newest copy of the whole
@@ -5422,8 +5460,8 @@ function _sessSave(kind){
     _DEV.projectRef=null; _DEV.filesAt=''; _activeSession.dev='';
     toast(T('Saved as a separate project, so the one on your other device is not changed.'),'info',7000);
   }
-  const snap=_sessSnapshot(kind);
-  if(!_sessHasContent(kind, snap)) return;
+  const snap=_sessSnapshot(kind), bare=!_sessHasContent(kind, snap);
+  if(bare && !hold) return;
   let id=_activeSession[kind];
   let rec=id ? _SESSIONS.find(s=>s.id===id) : null;
   if(!rec){
@@ -5433,7 +5471,7 @@ function _sessSave(kind){
     _activeSession[kind]=id;
   }
   rec.state=snap;
-  rec.title=rec.userTitle||_sessTitleFor(kind, snap, rec.title);
+  rec.title=rec.userTitle||(bare ? String(hold).slice(0,42) : _sessTitleFor(kind, snap, rec.title));
   rec.updated=Date.now();
   /* A project past a megabyte goes to the device's project store, so what puts
      it there is fetched before it is saved: saved without it, one repository
@@ -5442,6 +5480,7 @@ function _sessSave(kind){
   else _persistSessions();
   if(kind==='dev') _devOlderKeep(id);
   try{ renderHist(); }catch(e){}
+  return id;
 }
 function _sessTouch(kind){
   if(!SESSION_KINDS[kind]) return;
@@ -5563,7 +5602,7 @@ const _TOOL_DEFAULTS = {
          projectRef:null, filesAt:'', older:null, kept:0, opening:null,
          deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[], gh:null, fromDesign:null,
          handoff:null, dirHandle:null, usingWorkspace:false, busy:false,
-         compact:null, atHome:false, queue:[], stop:false, ctrl:null,
+         compact:null, atHome:false, stop:false, ctrl:null,
          problems:[], turnStartedAt:0, turnEndedAt:0, turnNote:null, assets:{}, assetsFor:'' },
   /* `atHome` is the same view intent Dev declares above and Studio below, and
      Lab is the one of the three that did not have it until the sidebar's Build
@@ -5754,7 +5793,17 @@ function _projDrop(gone){
     };
   });
 }
+/* A project whose only request waited to be sent and was taken out: there is nothing in it to keep. */
+function _sessBare(id){
+  const s=_SESSIONS.find(x=>x&&x.id===id); if(!s || _waits(id)) return;
+  if(_sessHasContent(s.kind, _activeSession[s.kind]===id ? _sessSnapshot(s.kind) : s.state)) return;
+  try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.bare', e); }
+  _SESSIONS=_SESSIONS.filter(x=>x!==s); if(_activeSession[s.kind]===id) _activeSession[s.kind]='';
+  _persistSessions(); renderHist();
+}
 function _sessDelete(id){
+  /* What waits to be sent in it goes with it. */
+  const had=_SESSIONS.find(s=>s.id===id); _waitDrop(id); ((had&&had.state&&had.state.artifacts)||[]).forEach(a=>{ if(a){ _waitDrop(a.id); _studioStop(a.id); } });
   /* Remembered as deleted, so another device's copy cannot bring it back. */
   try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.forget', e); }
   _SESSIONS = _SESSIONS.filter(s=>s.id!==id);
@@ -7892,6 +7941,8 @@ function eraseDeviceData(email){
   let removed = 0;
   /* Your files are in their own database, not in localStorage. */
   try{ _libErase(who); }catch(e){}
+  /* And the files of messages that waited to be sent (waiting.js). */
+  try{ if(window._wq) window._wq.forget(); indexedDB.deleteDatabase('amv_waiting:'+who); }catch(e){ console.warn('[AMV] what waited could not be erased', e); }
   /* And so are the sign-ins AMV's browser kept for you (web-live.js). The
      key goes first - without it what is left can never be read - then every
      record of this account's. Other accounts on the device keep theirs. */
@@ -8305,7 +8356,7 @@ function newChat(){
    one press (the sidebar binds its buttons in two places). */
 function openFreshChat(){
   const c=(S.convs||[]).find(x=>x&&x.id===S.cur);
-  if(c && !(c.msgs||[]).length && !c.wsId && !c.temp){ setTab('chat'); return; }
+  if(c && !(c.msgs||[]).length && !c.wsId && !c.temp && !_waits(c.id)){ setTab('chat'); return; }
   newChat();
 }
 try{ window.openFreshChat=openFreshChat; }catch(e){}
@@ -8326,7 +8377,7 @@ function _openingChatId(convs){
   if(want && convs.some(c=>c&&c.id===want)) return want;
   /* A blank chat already saved is reused, so opening AMV ten times does not
      leave ten empty chats behind. */
-  const blank=convs.find(c=>c && !(c.msgs||[]).length && !c.wsId && !c.temp);
+  const blank=convs.find(c=>c && !(c.msgs||[]).length && !c.wsId && !c.temp && !_waits(c.id));
   if(blank) return blank.id;
   const c=newConvObj(); convs.unshift(c); return c.id;
 }
@@ -8674,6 +8725,7 @@ async function purgeConv(id){
   if(!c || c.gone) return;
   const yes = await showConfirmAsync(T('Delete this chat for good? This cannot be undone.'));
   if(!yes) return;
+  _waitDrop(id);
   _CONV_SHELF = _CONV_SHELF.map(x => x && x.id === id ? _convTomb(x) : x);
   _shelfChanged();
 }
@@ -8682,6 +8734,7 @@ async function emptyTrash(){
   if(!n) return;
   const yes = await showConfirmAsync(T('Delete the') + ' ' + n + ' ' + (n === 1 ? T('chat in Trash for good?') : T('chats in Trash for good?')) + ' ' + T('This cannot be undone.'));
   if(!yes) return;
+  _CONV_SHELF.forEach(x => { if(x && x.trashed && !x.gone) _waitDrop(x.id); });
   _CONV_SHELF = _CONV_SHELF.map(x => x && x.trashed && !x.gone ? _convTomb(x) : x);
   _shelfChanged();
 }
@@ -8753,6 +8806,7 @@ function startTempChat(){
 }
 /* Leaving a temporary chat ends it. Called wherever another chat is opened. */
 function _leaveTempChats(keepId){
+  (S.convs || []).forEach(c => { if(c && c.temp && c.id !== keepId) _waitDrop(c.id); });
   if((S.convs || []).some(c => c && c.temp && c.id !== keepId))
     S.convs = S.convs.filter(c => c && (!c.temp || c.id === keepId));
 }
@@ -10592,22 +10646,26 @@ function _longParts(text){
   return out;
 }
 
-async function _readLongMessage(text){
-  const parts = _longParts(text);
-  const n = parts.length, chars = text.length.toLocaleString(_loc());
+/* Whether a message this long can be read, and whether the person wants it read: it uses several messages of the allowance. */
+async function _longAsk(text){
+  const n = _longParts(text).length, chars = text.length.toLocaleString(_loc());
   if(n > LONG_MSG_MAX_PARTS){
     toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())
       + '). Send it in pieces, or attach it as files. Nothing was sent.', 'error', 9000);
-    return null;
+    return false;
   }
   if(!(window.AMV_API && AMV_API.live)){
     toast('That message is ' + chars + ' characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', 'error', 9000);
-    return null;
+    return false;
   }
-  const yes = await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
+  return !!(await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
     + 'AMV will read it in ' + n + ' parts, take faithful notes on each, and answer from those notes and the exact end of your message. '
-    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?');
-  if(!yes) return null;
+    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?'));
+}
+/* `asked`: the person said yes when it was put into what waits. */
+async function _readLongMessage(text, asked){
+  if(!asked && !(await _longAsk(text))) return null;
+  const parts = _longParts(text), n = parts.length, chars = text.length.toLocaleString(_loc());
 
   const head = text.slice(0, 1500), tail = text.slice(-1500);
   const notes = [];
@@ -10711,50 +10769,54 @@ function _longSourceTool(input, conv){
 }
 try{ window._longSourceTool = _longSourceTool; window._longKeep = _longKeep; window._LONG_KEEP = _LONG_KEEP; }catch(e){}
 
-/* A MESSAGE SENT WHILE THE CHAT IS ANSWERING WAITS ITS TURN (Nov 30).
-
-   The leading assistant's web chat takes a message sent mid-answer and holds
-   it for when the answer finishes (its "queue"), rather than ignoring it; AMV
-   ignored it, leaving the words in the box as if they had gone. Now it is
-   held per chat, shown above the box with a way to take it back, and sent the
-   moment that chat's answer finishes - even if the person has gone to another
-   chat meanwhile. A Stop is a change of course, so after one nothing queued is
-   sent: it goes back into the box, to be sent or changed. A message with an
-   attachment is not queued; it stays in the box, as before. */
-const _chatQ = new Map();   // chat id -> [text, ...]
-function _chatQOf(cid){ const k = _turnKey(cid); if(!_chatQ.has(k)) _chatQ.set(k, []); return _chatQ.get(k); }
-function _chatQRender(){
-  const host = $('chat-q'); if(!host) return;
-  const q = _chatQ.get(_turnKey(S.cur)) || [];
-  host.replaceChildren();
-  host.hidden = !q.length;
-  if(!q.length) return;
-  /* Built from nodes, not markup: what is shown is what somebody typed. */
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
-  const head = el('div', 'dvq-head'); head.appendChild(el('span', 'dvq-w', T('Sends when this answer finishes')));
-  host.appendChild(head);
-  q.forEach((t, i) => {
-    const row = el('div', 'dvq-item'); row.appendChild(el('span', 'dvq-t', t));
-    const x = el('button', 'dvq-x', '\u2715'); x.type = 'button'; x.setAttribute('aria-label', T('Remove this queued message'));
-    on(x, 'click', () => { const list = _chatQ.get(_turnKey(S.cur)) || []; if(i < list.length){ list.splice(i, 1); _chatQRender(); } });
-    row.appendChild(x); host.appendChild(row);
-  });
-}
-/* Called when a chat's turn ends (_turnEnd, 02-state.js). */
-function _chatQDrain(cid, stopped){
-  const k = _turnKey(cid), q = _chatQ.get(k);
-  if(!q || !q.length || _TURNS.has(k)) return;
-  if(stopped){
-    if(S.cur === cid){
-      const ta = $('mta');
-      if(ta){ ta.value = q.join('\n\n') + (ta.value.trim() ? '\n\n' + ta.value : ''); try{ fitChatComposer(ta); }catch(e){} }
-      _chatQ.delete(k); _chatQRender();
+/* WHAT WAITS TO BE SENT is one list over the box of chat, Coding and Studio (src/chat/waiting.js, fetched when
+   the page is idle, or at once when something waits already). These are its doors. */
+const _waitFile = () => _lazyLoad('waiting.js', () => !!window._wq);
+let _waitSeen = null;   // before that file is here: what this account's keys say, read once
+function _waitRead(){
+  const who = _scopeKey(''); if(_waitSeen && _waitSeen.who === who) return _waitSeen;
+  _waitSeen = { who, first: new Map() };
+  try{
+    const p = _scopeKey('amv_wait_');
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i); if(!k || !k.startsWith(p)) continue;
+      for(const x of (JSON.parse(localStorage.getItem(k)) || {}).items || []) if(x && !_waitSeen.first.has(x.to)) _waitSeen.first.set(x.to, x.text || (x.names || []).join(', '));
     }
-    return;
-  }
-  const next = q.shift(); if(!q.length) _chatQ.delete(k);
-  _chatQRender();
-  sendMsg({ _queued: { text: next, conv: cid } });
+  }catch(e){ console.warn('[AMV] what waits could not be read', e); }
+  if(_waitSeen.first.size) _waitFile();
+  return _waitSeen;
+}
+/* The first words waiting in a chat, a project or a design; '' when nothing is. */
+function _waits(id){ return window._wq ? window._wq.first(id) : _waitRead().first.get(id) || ''; }
+async function _waitPut(x){
+  if(await _waitFile()){ await window._wq.put(x); return true; }
+  toast(T('That could not be loaded. Check your connection and try again.'), 'error', 5000); return false;
+}
+function _waitDraw(){ if(window._wq) window._wq.draw(); else _waitRead(); }
+function _waitEnded(where, id, how){ if(window._wq) window._wq.ended(where, id, how); }
+function _waitDrop(id){ if(window._wq) window._wq.drop(id); else if(_waits(id)) _waitFile().then(ok => { if(ok) window._wq.drop(id); }); }
+/* From chat's box into the list: the words, the file, how deep to research and the plan that was approved. What
+   is too long to be answered in one go is asked about now, while the person is here to say yes. */
+let _waitTaking = false;
+async function _waitFromBox(ta, plan, after){
+  if(_waitTaking) return;
+  const text = ta.value.trim(), att = S.att, c = _ensureConv(); if(!text && !att) return;
+  _waitTaking = true;
+  try{
+    const whole = !att ? text : /^(imgs?|pdf)$/.test(att.kind) ? '' : _fileText(att) + '\n\nUser: ' + text;
+    if(_tokScript(whole) > LONG_MSG_DIRECT_TOKENS && !(await _longAsk(whole))) return;
+    if(!(await _waitPut({ where:'chat', to:c.id, text, files:att ? [att] : [], depth:S._researchDepth || '', plan:plan || '', temp:!!c.temp, after }))) return;
+    if(S.cur === c.id){
+      if(ta.isConnected && ta.value.trim() === text){ ta.value = ''; fitChatComposer(ta); clearTimeout(_draftTimer); _draftClear(); }
+      if(att && S.att === att){ S.att = null; const ab = $('ab2'); if(ab) ab.style.display = 'none'; }
+    }
+    _syncSendAfter();
+  }finally{ _waitTaking = false; }
+}
+/* An answer asked for again while nothing is left to pay for it: said, and nothing on screen changes. */
+function _outNow(){
+  if(!quotaLocked()) return false;
+  _renderQuotaNotice(); toast(T('You\u2019re out of usage for now.'), 'info', 3500); return true;
 }
 /* The reprimand the local pace check used to write into a chat as an answer
    (before AMV21-119). Saved chats still hold some; they are not the
@@ -10778,22 +10840,11 @@ async function sendMsg(_opts) {
   if(_qd && (_TURNS.has(_turnKey(_qd.conv)) || !(S.convs||[]).some(c => c && c.id === _qd.conv))) return;
   /* One answer at a time in a chat; another chat answers alongside it
      (_TURNS, 02-state.js). Sent here meanwhile, it waits its turn. */
-  if(!_qd && _busyHere() && !_opts._continueTools){
-    if(_given) return;
-    const t = ta.value.trim();
-    if(t && !S.att){
-      _chatQOf(S.cur).push(t);
-      ta.value = ''; try{ fitChatComposer(ta); }catch(e){}
-      try{ clearTimeout(_draftTimer); }catch(e){}
-      try{ _draftClear(); }catch(e){}
-      _chatQRender();
-    }
-    return;
-  }
+  if(!_qd && _busyHere() && !_opts._continueTools){ if(!_given) await _waitFromBox(ta); return; }
   const txt = _opts._continueTools ? '' : ta.value.trim();
   /* A task picked on the Tasks screen is counted when it is sent (AMV21-56). */
   try{ if(txt && window._tkOnSend) window._tkOnSend(txt); }catch(e){}
-  const att = (_opts._continueTools || _qd || _opts._noAtt) ? null : S.att;
+  const att = _qd ? _qd.att : (_opts._continueTools || _opts._noAtt) ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
      (shopping.js, build 16 audit AG-04). Continuing a tool round is the same
      request. */
@@ -10807,37 +10858,40 @@ async function sendMsg(_opts) {
     try{ openAuth('signup', T('Create a free account to start chatting.')); }catch(e){}
     return;
   }
-  // Out-of-usage: the chat stops here - BEFORE any routing or
-  // clearing, so nothing is consumed and the user's text stays in the box.
+  // Out of usage: nothing is asked of the engine - BEFORE any routing or clearing. What was
+  // written goes into the list over the box, with its file, and is sent when usage is back.
+  let _out = false;
   try{
-    if(quotaLocked()){ _renderQuotaNotice(); return; }
-    if(typeof AMVUsage!=='undefined' && !_usageServerOwned()){
-      const _qst=AMVUsage.status();
-      if(_qst.remaining<=0){
-        quotaLock(_qst.resetsAt);
-        const _qm=getMsgs();
-        if(!_qm.some(m=>m._quota)){ _qm.push({r:'a',c:'',_quota:true,_resetAt:_qst.resetsAt}); setMsgs(_qm); renderChatMsgs(); }
-        return;
-      }
+    if(!quotaLocked() && typeof AMVUsage!=='undefined' && !_usageServerOwned()){
+      const _st=AMVUsage.status(); if(_st.remaining<=0) quotaLock(_st.resetsAt);
     }
-  }catch(e){}
+    _out = quotaLocked();
+  }catch(e){ console.warn('[AMV] the allowance could not be read', e); }
+  if(_out){
+    _renderQuotaNotice();
+    if(!_qd && !_given && !_opts._continueTools) await _waitFromBox(ta, _opts._plan);
+    return;
+  }
   /* THE LOCAL PACE CHECK IS A STATUS, NOT A REPLY (Build 21 audit AMV21-119).
      It used to run after the box was cleared and wrote "Hold on." into the
      chat as an assistant answer - so the model read its own reprimand next
      turn and the typed message was gone. It runs here, before anything is
-     consumed: the text stays in the box (a queued or form message is tried
-     again when the wait is over), the notice says how long, and nothing
-     enters the conversation. */
+     consumed, and nothing enters the conversation: what is sent too soon after
+     the last one waits its moment over the box and goes by itself (Dec 24). A
+     form is tried again when the wait is over, and the notice says how long. */
   if(!_opts._continueTools){
     const _g0 = AEGIS.check();
     if(!_g0.ok){
       AEGIS.log('ratelimit_block',{reason:_g0.reason});
+      const _ms = _g0.retryMs > 0 ? _g0.retryMs + 50 : 0;
+      if(_qd){ if(_ms) _qd.later(_ms); return; }
+      if(_ms && !_given && !(_opts._plan == null && /^(deep|max)$/.test(S._researchDepth))){ await _waitFromBox(ta, _opts._plan, Date.now() + _ms); return; }
       const _secs = (_g0.retryMs != null && _g0.retryMs > 0) ? Math.max(1, Math.ceil(_g0.retryMs/1000)) : null;
       const _msg = _secs != null
-        ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_secs+' s. '+((_qd||_given) ? T('It will be sent then.') : T('Your message is still in the box.'))
+        ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_secs+' s. '+(_given ? T('It will be sent then.') : T('Your message is still in the box.'))
         : T(_g0.reason)+' '+T('Your message is still in the box.');
       if(typeof toast==='function') toast(_msg,'info',Math.min(8000, Math.max(3500, (_g0.retryMs||0)+500)));
-      if((_qd || _given) && _secs != null){ setTimeout(() => { try{ sendMsg(_opts); }catch(e){} }, _g0.retryMs + 50); }
+      if(_given && _secs != null){ setTimeout(() => { try{ sendMsg(_opts); }catch(e){} }, _g0.retryMs + 50); }
       return;
     }
   }
@@ -10862,7 +10916,7 @@ async function sendMsg(_opts) {
   }
   /* Kept for next time, unless this chat is temporary. Not awaited: the
      message does not wait on the shelf. */
-  if(att){ _libKeep(att).catch(()=>{}); }
+  if(att && !(_qd && _qd.temp)){ _libKeep(att).catch(()=>{}); }
 
   /* THE CHAT THIS WAS SENT IN, FIXED BEFORE ANYTHING IS AWAITED (Build 20
      audit B20-C06). Routing and reading a long message both wait; a person
@@ -10899,11 +10953,22 @@ async function sendMsg(_opts) {
     return true;
   };
   if(_originGone()) return;
+  /* What asked for this message may say it was sent: it is in the chat now (or done by the router). */
+  const _took = (m) => {
+    const c = _ownConv(); if(_opts._raw && c) _opts._raw.to = c.id;
+    if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(c, m ? m.length - 1 : -1); }catch(e){ console.warn('[AMV] what asked for this message was not told it was sent', e); } }
+  };
+  /* The message as it was written, for when it is refused because the allowance ran out (_callAITurn): it goes
+     back to what waits, whole. One that waited brings how deep to research with it. */
+  if(_qd) _opts._depth = _qd.depth;
+  if(!_given && !_opts._continueTools) _opts._raw = Object.assign({ where:'chat', to:_sentIn, text:txt, files:att ? [att] : [], plan:_opts._plan || '' },
+    _qd ? { depth:_qd.depth, temp:_qd.temp, made:_qd.made, id:_qd.id, at:_qd.at, tries:_qd.tries } : { depth:S._researchDepth || '', temp:!!(_ownConv() || {}).temp });
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
-  if(!att && !_given){
+  // One that waited is routed only where the person can see it happen.
+  if(!att && !_given && (!_qd || (S.cur === _qd.conv && S.tab === 'chat'))){
     const routed=await _routeChatIntent(txt);
-    if(routed) return;
+    if(routed){ _took(null); return; }
     if(_originGone()) return;
   }
 
@@ -10915,19 +10980,19 @@ async function sendMsg(_opts) {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
-        d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
+        d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt}); _took(msgs2);
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
-      await _callAI(msgs2); return;
+      await _callAI(msgs2, _opts); return;
     } else if(att.kind==='img') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
-      msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
+      msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt}); _took(msgs2);
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
-      await _callAI(msgs2); return;
+      await _callAI(msgs2, _opts); return;
     } else if(att.kind==='pdf') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
-      msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
+      msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'}); _took(msgs2);
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
-      await _callAI(msgs2); return;
+      await _callAI(msgs2, _opts); return;
     } else {
       /* The whole file, not its first 20,000 characters. That cut was silent
          to the person - the model saw "[truncated]", they saw their file - so
@@ -10942,10 +11007,12 @@ async function sendMsg(_opts) {
   const _planned = !att && _opts._plan;
   if(_planned) apiContent = display = txt + '\n\n' + _opts._plan;
 
-  if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
+  /* Read in parts before, and then refused: the reading was paid for once. */
+  if(_qd && _qd.made){ apiContent=_qd.made.c; display=_qd.made.d; }
+  else if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
     let read=null;
     const _longOriginal = apiContent;
-    try{ read=await _readLongMessage(apiContent); }
+    try{ read=await _readLongMessage(apiContent, !!_qd); }
     catch(e){
       _restoreDraft();
       _logErr('longRead', e);
@@ -10964,6 +11031,7 @@ async function sendMsg(_opts) {
        would fill the space every other chat is saved in. */
     if(!att && display.length>LONG_MSG_SHOWN)
       display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString(_loc())+' more characters - read in '+read.parts+' parts]';
+    if(_opts._raw) _opts._raw.made={ c:apiContent, d:display };
   }
 
   if(_originGone()) return;
@@ -10973,9 +11041,7 @@ async function sendMsg(_opts) {
     const _um = {r:'u',c:apiContent,d:display}; if(_planned) _um.dtxt = txt;
     /* An archive's restart point is kept with the message (B23-08). */
     if(att && att.arc){ _um.arc = att.arc; const f = window.amvArchiveSent; if(f) f(att.arc); }
-    msgs.push(_um);
-    /* The turn exists now: what asked for it may say it was sent. */
-    if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
+    msgs.push(_um); _took(msgs);
   }
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
@@ -11128,8 +11194,10 @@ async function _callAI(msgs, _opts) {
   finally{
     if(!nested){ try{
       const last = (msgs||[]).slice(-1)[0];
-      _doneMailFinish({ stopped: !!_T.stopped, failed: !!(last && last._error) });
-      if(!_T.stopped && last && last.r === 'a' && !last._error) _upnAnswered();
+      /* Put back to wait: nothing was answered, and nothing is done yet. */
+      const back = !!(_opts && _opts._back);
+      _doneMailFinish({ stopped: !!_T.stopped || back, failed: !!(last && last._error) });
+      if(!_T.stopped && !back && last && last.r === 'a' && !last._error) _upnAnswered();
     }catch(e){} }
   }
 }
@@ -11150,7 +11218,7 @@ function _sysWorkspace(){
    for them. Only the files for the language on screen. */
 const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); for (const f of ['Source Serif 4', 'JetBrains Mono']) document.fonts.load("1em '" + f + "'", x).catch(() => {}); } catch (e) {} };
 let _idleAs = null;
-const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
+const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); _waitFile(); } };
 function _idleSoon(){ return window.requestIdleCallback ? requestIdleCallback(_idleFetch, { timeout: 4000 }) : setTimeout(_idleFetch, 1500); }
 _idleSoon();
 async function _callAITurn(msgs, _opts) {
@@ -11163,6 +11231,15 @@ async function _callAITurn(msgs, _opts) {
   const _turnConv = (typeof _convOwning === 'function' ? _convOwning(msgs) : null);
   const _turnConvId = _turnConv ? _turnConv.id : S.cur;
   const _T = _turnBegin(_turnConvId);
+  /* How deep to research goes with the message it was asked for, through its tool rounds too. */
+  const _depth = _opts._depth != null ? _opts._depth : (S._researchDepth || '');
+  /* REFUSED BECAUSE THE ALLOWANCE RAN OUT, with nothing answered: the message goes back to what waits, whole,
+     instead of standing in the chat with a card under it (Dec 24). */
+  const _toWait = async (at) => {
+    const n = (msgs[msgs.length-1] || {}).r === 'a' ? 2 : 1, u = msgs[msgs.length-n];
+    if(!_opts._raw || !u || u.r !== 'u' || !(await _waitFile())) return false;
+    msgs.splice(-n, n); _opts._back = true; setMsgs(msgs); window._wq.again(_opts._raw, { at }); return true;
+  };
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
@@ -11195,7 +11272,7 @@ async function _callAITurn(msgs, _opts) {
   // Out-of-usage: the chat stops. Show one quota card with a
   // live reset countdown, lock the composer, and never stack duplicates.
   try{
-    if(quotaLocked()){ _turnEnd(_turnConvId); _renderQuotaNotice(); return; }
+    if(quotaLocked()){ await _toWait(_quotaLockUntil); _turnEnd(_turnConvId); _renderQuotaNotice(); renderChatMsgs(); renderHist(); return; }
     if(typeof AMVUsage!=='undefined' && !_usageServerOwned()){
       const st=AMVUsage.status();
       if(st.remaining <= 0){
@@ -11245,7 +11322,7 @@ async function _callAITurn(msgs, _opts) {
                 : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture'
                 /* Research asked for, from an engine that cannot search: the
                    same choice, rather than a report written from memory. */
-                : (!mdl.caps.webSearch && S._researchDepth) ? 'research' : '';
+                : (!mdl.caps.webSearch && _depth) ? 'research' : '';
     if(_miss){
       msgs.push({ r:'a', c:'', _capMiss:{ need:_miss, engine:mdl.label || mdl.model } });
       setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
@@ -11336,7 +11413,7 @@ async function _callAITurn(msgs, _opts) {
   /* Research mode is an explicit request for depth, so its budget comes from the
      tier the person chose rather than from whichever engine got routed; an
      ordinary turn uses the budget the engine declares (_webBudgetFor). */
-  const _webBudget = _webBudgetFor(_routeKey, S._researchDepth);
+  const _webBudget = _webBudgetFor(_routeKey, _depth);
   const _webMaxUses = _webBudget.uses;
   const _webSearchOn = _webMaxUses > 0;
 
@@ -11544,7 +11621,8 @@ async function _callAITurn(msgs, _opts) {
              - the server's sentence - instead of a number it made up. */
           /* Credit is waiting and the person asked to be asked: ask, and on a
              yes send the same request again, carrying their consent. */
-          if(err.credit && err.credit.held==='ask' && !_opts?._creditAsked){
+          /* One that goes by itself is never paid for from extra usage without a yes: it waits, and the notice offers it. */
+          if(err.credit && err.credit.held==='ask' && !_opts?._creditAsked && !(_opts._queued && _opts._queued.auto)){
             if(await _creditAsk(err)){
               try{ const p=JSON.parse(_payload); p.amv=Object.assign({}, p.amv||{}, { useCredit:true }); _payload=JSON.stringify(p); }catch(e){}
               _opts = Object.assign({}, _opts||{}, { _creditAsked:true });
@@ -11554,7 +11632,10 @@ async function _callAITurn(msgs, _opts) {
           const resetAt = +err.resetAt || 0;
           /* The best engine's week is not the account's: everything else still
              works, so the composer is not locked for it. */
-          if(srvCode!=='quota_top_week') quotaLock(resetAt, srvMsg);
+          if(srvCode!=='quota_top_week') quotaLock(resetAt, srvMsg, err);
+          if(srvCode!=='quota_top_week' && await _toWait(resetAt)){
+            _turnEnd(_turnConvId); renderChatMsgs(); renderHist(); _recordUsageOnce(); return;
+          }
           msgs[streamIdx]={r:'a',c:'',_quota:true,_resetAt:resetAt,
                            _quotaCode:srvCode,_quotaMsg:srvMsg,_creditShort:!!(err.credit&&err.credit.short),
                            _creditHeld:(err.credit&&err.credit.held)||''};
@@ -11664,7 +11745,7 @@ async function _callAITurn(msgs, _opts) {
     // Live research tracking - real searches and real sources, surfaced as they happen.
     /* The question it is researching, so "Keep watching this" opens on it (AMV21-80). */
     const _rq=(()=>{ for(let i=msgs.length-1;i>=0;i--){ const u=msgs[i]; if(u&&u.r==='u') return String(u.dtxt||(typeof u.c==='string'?u.c:'')||u.d||'').replace(/\s+/g,' ').trim().slice(0,400); } return ''; })();
-    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'', q:_rq };
+    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:_depth, q:_rq };
     const _srvSearch={};   // stream index -> the search being started there, until its query is complete
     const _srvFetch={};    // stream index -> a page being opened there, until its address is complete
     const _fetchUrl={};    // tool_use id -> the address it opened: a failed result does not repeat it
@@ -12044,7 +12125,7 @@ async function _callAITurn(msgs, _opts) {
          audit AMV21-39). The continuation named no chat, so it resolved the
          one on screen: switching chats while a tool ran sent the follow-up
          with the other chat's history. It now carries its own. */
-      return sendMsg({ _continueTools:true, _conv:_turnConvId, _round:_round + 1 });
+      return sendMsg({ _continueTools:true, _conv:_turnConvId, _round:_round + 1, _depth });
     }
     /* The model asked for another tool and the per-turn budget is spent. The
        branch above simply did not run, so the request vanished: the person got
@@ -12335,6 +12416,7 @@ function _rewriteOpen(anchor){
   try{ menu.querySelector('[data-rwa]').focus(); }catch(e){}
 }
 function retryLastAI(){
+  if(_outNow()) return;
   const msgs=getMsgs();
   while(msgs.length && msgs[msgs.length-1].r==='a') msgs.pop();
   if(!msgs.length) return;
@@ -12396,6 +12478,7 @@ function _verSwitchHTML(m, i){
 }
 
 async function regenerateMsg() {
+  if(_outNow()) return;
   const msgs=getMsgs();
   if(!msgs.length) return;
   /* The answer being replaced is kept as a version of this turn. */
@@ -12409,6 +12492,7 @@ async function regenerateMsg() {
 }
 
 async function editMsg(idx) {
+  if(_outNow()) return;
   const msgs=getMsgs();
   const msg=msgs[idx];
   if(!msg||msg.r!=='u') return;
@@ -12488,8 +12572,8 @@ function renderChatView() {
         '<button type="button" class="cv-mode" id="cv-study" data-dact="toggleStudyMode" aria-pressed="false" aria-label="'+escH(T('Study mode'))+'" title="'+escH(T('Study mode'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></button></div>'+
       '<div id="cm" data-no-i18n></div>'+
       '<div id="cia">'+
-        /* What was sent while this chat was answering (_chatQ). */
-        '<div id="chat-q" class="dvq" hidden aria-live="polite"></div>'+
+        /* What waits to be sent here (src/chat/waiting.js). */
+        '<div id="chat-q" class="wq" hidden></div>'+
         '<div id="cib">'+
           '<div id="ab2"><div id="ac"></div></div>'+
           '<textarea id="mta" data-i18n-ph placeholder="Ask anything" aria-label="'+escH(T('Message AMV'))+'" rows="1"></textarea>'+
@@ -12515,6 +12599,9 @@ function renderChatView() {
                 '<span class="inp-model-dot" style="background:'+mdl.color+'"></span>'+
                 '<span>'+mdl.label+'</span>'+
                 '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>'+
+              '</button>'+
+              '<button id="snd-q" type="button" hidden title="'+escH(T('Send after this answer'))+'" aria-label="'+escH(T('Send after this answer'))+'">'+
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'+
               '</button>'+
               '<button id="snd" type="button" aria-label="'+escH(T(_busyHere()?'Stop generating':'Send message'))+'">'+
                 '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'+
@@ -12858,7 +12945,7 @@ function bindChatEvents() {
      confirming Enter after composition has formally ended. */
   on(ta,'keydown',e=>{ if(e.isComposing||e.keyCode===229) return; if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();sendMsg();return;} if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} });
   on(ta,'input',()=>{
-    fitChatComposer(ta);
+    fitChatComposer(ta); _syncSendAfter();
     /* Debounced: a keystroke is not worth a write, and losing the last 400ms of
        typing is not the failure this is here to prevent. */
     try{ clearTimeout(_draftTimer); }catch(e){}
@@ -12866,6 +12953,7 @@ function bindChatEvents() {
   });
   _draftRestore();
   on($('snd'),'click',()=>{ if(_busyHere()) stopGenerating(); else sendMsg(); });
+  on($('snd-q'),'click',()=>sendMsg());
   // All message action buttons via delegation (avoids inline onclick quote escaping)
   on($('cm'),'click',e=>{
     const btn=e.target.closest('[data-action]');
@@ -13675,6 +13763,7 @@ function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
   const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur; _artStay();
+  _waitDraw(); if(quotaLocked()) _renderQuotaNotice();   // over the box, in a chat that is still empty too
   try{ _syncModelBtn(); _cvModesPaint(); _briefChip(); }catch(e){}
   const msgs=getMsgs();
   /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
@@ -14019,7 +14108,6 @@ function renderChatMsgs() {
   cm.scrollTop = _keepPlace ? _keepTop : cm.scrollHeight;
   _cmJumpSync();
   try{ _syncSendButton(); }catch(e){}
-  try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
   _piecesRender(cm);
   _codeRender(cm);
@@ -14415,6 +14503,8 @@ function _voiceModeListen(){
 async function _voiceModeSend(text){
   _voiceSetState('thinking', text);
   try{ await sendMsg(); }catch(e){}
+  /* Out of usage: what was said waits over the box, and there is no answer to read out. */
+  if(quotaLocked()){ if(_voiceMode) toggleVoiceMode(); return; }
   // wait for the assistant reply to finish, then speak it and resume listening
   let tries=0;
   const check=()=>{
@@ -14542,6 +14632,7 @@ function _boxDraw(box){
   const l = _boxFiles[box], html = l.map((f, i) => '<span class="bx-f"' + (f.kind ? '' : ' aria-busy="true"') + '>' + _attCardHTML(f.name, f.kind ? f.sub : T('Reading\u2026'), f.kind === 'pdf' ? 'pdf' : '')
     + '<button type="button" class="bx-x" data-dact="boxDrop" data-darg="' + box + '|' + i + '" aria-label="' + escH(_tf('Remove {0}', f.name)) + '">\u2715</button></span>').join('');
   document.querySelectorAll('[data-bxf="' + box + '"]').forEach(h => { h.hidden = !l.length; h.innerHTML = html; });
+  if(box === 'dev') _devSendAfter(); else if(box === 'studio') _studioSendShow();
 }
 function boxDrop(arg){ const [box, i] = String(arg).split('|'); _boxFiles[box].splice(+i, 1); _boxDraw(box); }
 function boxPick(box){ const i = boxPick.i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.onchange = () => _boxTake(box, i.files); i.click(); }
@@ -14649,6 +14740,7 @@ function _attIsSheet(att){
 }
 function showAttChip(){
   if(!S.att) return;
+  _syncSendAfter();
   const ab2=$('ab2'),ac=$('ac');
   if(!ab2||!ac) return;
   /* Photos are shown as photos: a row of thumbnails, each with its own remove. */
@@ -14868,7 +14960,7 @@ try{ window.setHistHeader=setHistHeader; }catch(e){}
    blank chat is not a Recent, the heading appeared and vanished on every load
    and the list jumped 48px under the person reading it. */
 function _recentConvs(){
-  return (Array.isArray(S.convs)?S.convs:[]).filter(c=>c && (c.msgs||[]).length);
+  return (Array.isArray(S.convs)?S.convs:[]).filter(c=>c && ((c.msgs||[]).length || _waits(c.id)));
 }
 function _histHasRows(){
   return _recentConvs().length>0 || (Array.isArray(_SESSIONS) && _SESSIONS.length>0);
@@ -14885,6 +14977,7 @@ function _recentsFlip(key){ saveStr(key, loadStr(key)==='1' ? '' : '1'); }
 function recentsFold(){ _recentsFlip('amv_recents_shut'); renderHist(); }
 /* A pinned one is on top of the same list; this is what says why. */
 function _pinMark(){ return '<svg class="rec-pin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'+escH(T('Pinned'))+'"><path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/></svg>'; }
+function _waitMark(){ return '<svg class="rec-pin rec-wait" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'+escH(T('Something waits to be sent here'))+'"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'; }
 try{ window.recentsFold=recentsFold; }catch(e){}
 function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
@@ -14925,7 +15018,7 @@ function renderHist(){
     return;
   }
   /* Newest first; chats with no timestamp keep their order. */
-  const convTime=(c)=>c._t||c.updated||c.ts||0;
+  const convTime=(c)=>c._t||c.updated||c.ts||c.created||0;
   const chatRows=convs.map(c=>({type:'conv', t:convTime(c), c}));
   if(convs.some(c=>convTime(c)>0)) chatRows.sort((a,b)=>(b.t||0)-(a.t||0));
   /* PINNED ON TOP (owner, Dec 15: "pin, not star - a pinned one shows above
@@ -14933,10 +15026,12 @@ function renderHist(){
      saved changes shape. */
   chatRows.sort((a,b)=>(b.c.starred?1:0)-(a.c.starred?1:0));
 
+  /* A chat whose first message still waits is called by it. */
+  const nameOf=(cv)=>(!(cv.msgs||[]).length && _waits(cv.id).slice(0,80)) || cv.title;
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
-      '<span class="hit"'+_ownAttr(cv.title)+'>'+escH(cv.title||'New Conversation')+'</span>'+
-      (cv.starred?_pinMark():'')+
+      '<span class="hit"'+_ownAttr(nameOf(cv))+'>'+escH(nameOf(cv)||'New Conversation')+'</span>'+
+      (cv.starred?_pinMark():'')+(_waits(cv.id)?_waitMark():'')+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
@@ -21544,6 +21639,7 @@ function _checkPayReturn(){
        not claim an amount the return address cannot know. */
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
+      _creditBack=Date.now(); if(window._wq) window._wq.look();   // what waits is offered it as soon as it is there
       toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
       return;
     }
@@ -26877,8 +26973,8 @@ function _studioRead(resp){
 }
 /* A long page is finished rather than cut off: past one answer's length the
    engine is handed what it wrote and carries on. */
-async function _studioAsk(prompt, sys, a){
-  const o={ max_tokens:16000, model:_sectionModel('design') }, kept=_boxKept.get(a); if(kept) o.files=await _boxBlocks(kept);
+async function _studioAsk(prompt, sys, a, signal){
+  const o={ max_tokens:16000, model:_sectionModel('design'), signal }, kept=_boxKept.get(a); if(kept) o.files=await _boxBlocks(kept);
   const out=await aiComplete(prompt, sys, o);
   return /<html[\s>]/i.test(out) && !/<\/html>/i.test(out) ? aiCompleteLong(prompt, sys, Object.assign({ resume:out, maxRounds:4 }, o)) : out;
 }
@@ -26902,17 +26998,56 @@ function _studioTake(a, ask, resp){
 }
 /* Research F074, F083: made-up figures are labelled, and motion stops for people who ask. */
 const _STUDIO_HONEST='Label any figures, prices, names or chart data you invent as sample data where they appear. Any motion stops under prefers-reduced-motion. ';
+/* ONE REQUEST AT A TIME FOR ONE DESIGN; another design goes alongside it. What is sent meanwhile, or while the
+   allowance is used up, waits over the box (src/chat/waiting.js). */
+const _STUDIO_RUN=new Map();   // design id -> { ask, ctrl, stopped }
+function _studioBusy(id){ return _STUDIO_RUN.has(id); }
+function _studioStop(id){ const t=_STUDIO_RUN.get(id||_STUDIO.activeId); if(t && !t.stopped){ t.stopped=true; t.ctrl.abort(); } }
+/* What was asked, with no new version: stopped, or it did not go through. */
+function _studioSaid(a, ask, said){
+  a.history.push({ brief:ask, html:'', ts:Date.now(), said });
+  if(_STUDIO.artifacts.indexOf(a)>=0) _sessTouch('studio'); else _studioSaveAway(a);
+}
+/* `raw` is the request as it was written, for when it has to go back and wait. */
+async function _studioTurn(a, raw, ask, status, work){
+  const t={ ask, ctrl:new AbortController(), stopped:false }; let failed=false;
+  /* The project may have been left and opened again meanwhile: the answer goes into the design that is open now. */
+  const here=()=>_STUDIO.artifacts.find(x=>x && x.id===a.id)||a, say=(s)=>{ if(_studioIsShown(here())) _studioStatus(s); };
+  _STUDIO_RUN.set(a.id, t); say(status); _studioSendShow();
+  try{
+    const resp=await work(t.ctrl.signal); _STUDIO_RUN.delete(a.id);
+    if(t.stopped) _studioSaid(here(), ask, T('Stopped before it finished, so nothing changed.')); else _studioTake(here(), ask, resp);
+    if(t.stopped) say('');
+  }catch(err){
+    _STUDIO_RUN.delete(a.id);
+    if(t.stopped || _isAbort(err)){ _studioSaid(here(), ask, T('Stopped before it finished, so nothing changed.')); say(''); }
+    else if(_outOfUsage(err) && await _waitFile()){ say(''); window._wq.again({ where:'studio', to:a.id, text:raw.text, files:raw.files, tries:raw.tries, id:raw.id, at:raw.at }, { at:+err.resetAt||0 }); }
+    else{ failed=true; _studioSaid(here(), ask, ''); say(_errText(err)); }
+  }
+  _studioRenderArtifacts();
+  setTimeout(()=>_waitEnded('studio', a.id, { stopped:t.stopped, failed }), 0);
+}
+/* Working on this design, the button is Stop. What is typed meanwhile gets one of its own beside it. */
+function _studioSendShow(){
+  const go=$('studio-refine-go'), stop=$('studio-stop'), inp=$('studio-refine'); if(!go || !stop) return;
+  const on=_studioBusy(_STUDIO.activeId), hide=on && !((inp && inp.value.trim()) || _boxFiles.studio.length), had=document.activeElement;
+  stop.hidden=!on; go.hidden=hide;
+  if(hide && had===go) stop.focus(); else if(!on && had===stop) go.focus();
+  const say=T(on ? 'Send after this answer' : 'Apply change');
+  if(go.getAttribute('aria-label')!==say){ go.setAttribute('aria-label', say); go.title=say; }
+}
 async function _studioCreate(brief, files){
   _STUDIO.prompt=brief;
   // detect the kind of deliverable
   const type=window._studioKindPick||(/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page');
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
-  const mine=_studioNewArtifact(name, type, brief); if(files && files.length) _boxKept.set(mine, files);
+  const mine=_studioNewArtifact(name, type, brief), raw={ text:brief, files:files||[], tries:0 }; if(raw.files.length) _boxKept.set(mine, files);
+  if(quotaLocked()){ await _waitPut({ where:'studio', to:mine.id, text:brief, files:raw.files }); _studioShowCanvas(brief); return; }
   _studioShowCanvas(brief);
-  await _studioFirst(mine, brief, _boxMsg(brief, files));
+  await _studioFirst(mine, brief, _boxMsg(brief, files), raw);
 }
 /* The first version of a design - asked for again when the last try gave none. */
-async function _studioFirst(mine, brief, ask){
+async function _studioFirst(mine, brief, ask, raw){
   const type=mine.type;
   const typeGuide = type==='slides'
     ? 'Build a self-contained HTML slide deck: each slide is a full-viewport section (100vh) with keyboard arrow navigation between slides, a subtle slide counter, and a cohesive template applied across all slides. 6-10 slides with real, convincing content.'
@@ -26920,22 +27055,29 @@ async function _studioFirst(mine, brief, ask){
     : type==='graphic' ? 'Build a single high-impact graphic/poster as a self-contained HTML page sized like a social/print asset, with striking type and composition.'
     : 'Build a complete, multi-section responsive web page - every section finished with real convincing copy, no placeholders.';
   const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Do not ask anything before making this first version: choose sensibly, and ask after. First write your reply to the person, then the COMPLETE HTML in one ```html block.'+_REPLY_RULE+_QUALITY_UI+_userStyle();
-  try{
-    _studioStatus('Designing…');
-    _studioTake(mine, ask, await _studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, mine));
-  }catch(err){ _studioStatus(_errText(err)); }
+  await _studioTurn(mine, raw, ask, 'Designing…', (signal)=>_studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, mine, signal));
 }
-async function _studioRefine(){
-  const inp=$('studio-refine'), said=inp?inp.value.trim():''; if(!said && !_boxFiles.studio.length) return;
-  const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
-  const files=_boxGive('studio'), msg=_boxMsg(said || T('Use the attached file.'), files); if(files.length) _boxKept.set(a, files);
-  if(inp) inp.value='';
-  if(!a.html){ await _studioFirst(a, String(a.brief||'')+'\n\n'+_studioTalk(a)+'User: '+msg, msg); return; }
-  _studioStatus('Refining…');
+/* From the box, or one that waited (waiting.js), which says which design it is for. */
+async function _studioRefine(given){
+  const q=given && given.taken ? given : null, inp=$('studio-refine'), own=q ? q.files||[] : _boxFiles.studio;
+  const said=(q ? q.text : inp ? inp.value : '').trim(); if(!said && !own.length) return;
+  const a=q ? _STUDIO.artifacts.find(x=>x && x.id===q.art) : _studioActive(); if(!a){ if(!q) toast('Create a design first','error'); return; }
+  if(_studioBusy(a.id) || quotaLocked()){
+    if(q) return;
+    if(!_studioBusy(a.id)) _renderQuotaNotice();
+    const brought=own.slice(); if(!(await _waitPut({ where:'studio', to:a.id, text:said, files:brought }))) return;
+    if(inp && inp.isConnected && inp.value.trim()===said){ inp.value=''; inp.dispatchEvent(new Event('input', { bubbles:true })); }
+    brought.forEach(f=>{ const i=_boxFiles.studio.indexOf(f); if(i>=0) _boxFiles.studio.splice(i, 1); }); _boxDraw('studio');
+    return;
+  }
+  const files=q ? own : _boxGive('studio'), msg=_boxMsg(said || T('Use the attached file.'), files); if(files.length) _boxKept.set(a, files);
+  if(q) q.taken(); else if(inp) inp.value='';
+  if(!a.html && !a.brief && !a.history.length){ a.brief=said; a.name=said.slice(0,40)+(said.length>40?'…':''); }   // what was first asked for was taken out again
+  const raw={ text:said, files, tries:q ? q.tries : 0, id:q ? q.id : undefined, at:q ? q.at : undefined };
+  /* Nothing made yet: what was asked for first, and what has been said since. */
+  if(!a.html){ await _studioFirst(a, !a.history.length && said===a.brief ? a.brief : String(a.brief||'')+'\n\n'+_studioTalk(a)+'User: '+msg, msg, raw); return; }
   const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write your reply to the person, then the COMPLETE updated HTML in one ```html block. If they only asked a question, or what they want could mean very different things and a wrong guess would waste their time, reply in words alone with no code: the design then stays as it is.'+_REPLY_RULE+_userStyle();
-  try{
-    _studioTake(a, msg, await _studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, a));
-  }catch(err){ _studioStatus(_errText(err)); }
+  await _studioTurn(a, raw, msg, 'Refining…', (signal)=>_studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, a, signal));
 }
 function _studioShowCanvas(brief){
   const vc=$('vc'); if(!vc) return;
@@ -26948,10 +27090,12 @@ function _studioShowCanvas(brief){
       <div class="studio-arts-h">Designs in this project</div>
       <div class="studio-arts" id="studio-arts"></div>
       <button class="btn bs studio-add" id="studio-add">+ Add a design</button>
+      <div class="wq" id="studio-q" hidden></div>
       <div class="studio-refine-wrap" data-bxd="studio">
         <div class="bx-files" data-bxf="studio" hidden></div>
         <textarea id="studio-refine" placeholder="Refine it… e.g. 'make it darker', 'add a pricing section'" rows="3"></textarea>
         <button class="btn bp" id="studio-refine-go">Apply change</button>
+        <button class="dev-send dev-stop" id="studio-stop" type="button" hidden title="Stop" aria-label="Stop"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
       </div>
     </div>
     <div class="studio-stage">
@@ -26993,6 +27137,8 @@ function _studioShowCanvas(brief){
     _wsLibrary('studio');
   });
   on($('studio-refine-go'),'click',_studioRefine);
+  on($('studio-stop'),'click',()=>_studioStop());
+  on($('studio-refine'),'input',_studioSendShow);
   on($('studio-add'),'click',_studioAddPrompt);
   /* THE BUTTON THAT DID NOTHING BEHIND A POPUP BLOCKER (AMV-D007 step 5).
 
@@ -27035,7 +27181,8 @@ function _studioDownload(a){
 function _studioRenderArtifacts(){
   const el=$('studio-arts'); if(!el) return;
   el.innerHTML=_STUDIO.artifacts.map(a=>'<div class="studio-art'+(a.id===_STUDIO.activeId?' on':'')+'" data-art="'+a.id+'"><span class="studio-art-n">'+escH(a.name||'Design')+'</span></div>').join('');
-  el.querySelectorAll('[data-art]').forEach(x=>on(x,'click',()=>{ _STUDIO.activeId=x.dataset.art; const a=_studioActive(); if(a){ _studioRenderPreview(a.html); const t=$('studio-frame-t'); if(t)t.textContent=a.name; } _studioRenderArtifacts(); }));
+  el.querySelectorAll('[data-art]').forEach(x=>on(x,'click',()=>{ _STUDIO.activeId=x.dataset.art; const a=_studioActive(); if(a){ _studioRenderPreview(a.html); const t=$('studio-frame-t'); if(t)t.textContent=a.name; } _studioStatus(_studioBusy(_STUDIO.activeId) ? 'Working on it…' : ''); _studioRenderArtifacts(); }));
+  _studioSendShow(); _waitDraw(); if(quotaLocked()) _renderQuotaNotice();
 }
 function _studioAddPrompt(){
   const r=$('ovr'); if(!r) return;
@@ -28127,71 +28274,35 @@ async function _devAfterWrite(changed, stat){
 }
 try{ window._devAfterWrite=_devAfterWrite; }catch(e){}
 
-/* WHAT TO DO WITH WORDS TYPED WHILE AMV IS ALREADY WORKING.
-
-   `_devSend` opened with `if(_DEV.busy) return;`, so pressing Enter during a
-   turn did nothing at all - no send, no queue, no message, and the text left
-   sitting in the box looking like it had been sent. The one thing somebody
-   always wants to do while watching a build is say the next thing, and the
-   product's answer was silence.
-
-   A turn here can run for a minute and rewrite a project, so it is not
-   interrupted just because somebody typed. The message waits, visibly, and
-   goes the moment the turn ends. If they want it to land sooner there is a
-   button that says so - which stops the turn first, because sending a second
-   instruction into a build that is still writing files is how two turns end up
-   editing the same file with different ideas about what is in it.
-
-   A list rather than one slot: queueing a second thought must not silently
-   replace the first. */
-function _devQueue(){ if(!Array.isArray(_DEV.queue)) _DEV.queue=[]; return _DEV.queue; }
-
-function _devRenderQueue(){
-  const host=$('dev-queue'); if(!host) return;
-  const q=_devQueue(); host.hidden=!q.length;
-  /* Send now is offered ONLY when there is something that can actually be
-     stopped. The agent turn checks a flag between steps, so asking it to stop
-     means something; an in-browser turn is a single model call with nothing to
-     interrupt, and a button that quietly did nothing there would be worse than
-     no button. Where it cannot be offered the line still says what will
-     happen, which is the honest half of the same sentence. */
-  let canStop=false;
-  try{ canStop = !!(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running); }catch(e){}
-  host.innerHTML=!q.length ? '' : '<div class="dvq-head">'
-      + '<span class="dvq-n">'+q.length+' queued</span>'
-      /* An agent turn takes it at its next step (steering, Nov 25); a
-         single in-browser answer has no next step, so it goes after. */
-      + '<span class="dvq-w">'+escH(T(canStop && typeof q[0]==='string' ? 'Joins this turn at its next step' : 'Sends when this turn finishes'))+'</span>'
-      + (canStop ? '<button class="dvq-now" id="dev-queue-now" type="button">'+escH(T('Stop and send now'))+'</button>' : '')
-    + '</div>'
-    + q.map((t,i)=>'<div class="dvq-item"><span class="dvq-t">'+escH(typeof t==='string' ? t : _boxMsg(t.text, t.files))+'</span>'
-        + '<button class="dvq-x" data-dvq="'+i+'" type="button" aria-label="'+escH(T('Remove this queued message'))+'">\u2715</button></div>').join('');
-  on($('dev-queue-now'),'click',_devQueueNow);
-  host.querySelectorAll('[data-dvq]').forEach(b=>on(b,'click',()=>{
-    const i=+b.dataset.dvq; const list=_devQueue();
-    if(i>=0 && i<list.length){ list.splice(i,1); _devRenderQueue(); }
-  }));
+/* WORDS TYPED WHILE AMV IS ALREADY WORKING wait over the box (src/chat/waiting.js): a turn here can run for a
+   minute and rewrite a project, and two turns at once would edit the same files. An agent turn takes them at its
+   next step; after any other they go when it ends. */
+/* Stop, whichever turn is running. The agent's lands between steps, the in-browser one between continuations; both
+   say so on the busy line, because a Stop with no acknowledgement gets pressed again. */
+function _devStop(){
+  _DEV.stop=true;
+  /* And the round in the air: named to the server, then cut (_aiStopLink). */
+  try{ if(_DEV.ctrl) _DEV.ctrl.abort(); }catch(e){}
+  try{ if(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running) _agentStop(); }catch(e){}
+  try{ _devBusy(true,'Stopping'); }catch(e){}
+  _waitDraw();
 }
-try{ window._devRenderQueue=_devRenderQueue; }catch(e){}
-
-/* Stop what is running, then let the drain below send the first queued
-   message. Not "send alongside": a build mid-write and a new instruction are
-   two turns editing the same files. */
-function _devQueueNow(){
-  if(!_devQueue().length) return;
-  try{ if(typeof _agentStop==='function') _agentStop(); }catch(e){}
-  /* If nothing was actually running, stopping changes nothing and the drain
-     would never fire - so ask for it directly. */
-  if(!_DEV.busy) _devDrainQueue();
+/* While it works, the button is Stop. What is typed meanwhile gets one of its own beside it. */
+function _devSendAfter(){
+  const send=$('dev-send'), stop=$('dev-stop'), ta=$('dev-msg'); if(!send || !stop) return;
+  const on=!stop.hidden, say=T(on ? 'Send after this answer' : 'Build');
+  send.hidden=on && !((ta && ta.value.trim()) || _boxFiles.dev.length);
+  if(send.getAttribute('aria-label')!==say){ send.setAttribute('aria-label', say); send.title=on ? say : T('Build (Enter)'); }
 }
-try{ window._devQueueNow=_devQueueNow; }catch(e){}
 
 /* ONE PLACE DECIDES A TURN IS OVER.
 
-   Five call sites set `_DEV.busy=false` and cleared the busy line. A queue
-   drained from four of them is a queue that hangs on the fifth, so they all
-   go through here. */
+   Five call sites set `_DEV.busy=false` and cleared the busy line. What waits,
+   told by four of them, would hang on the fifth, so they all go through here. */
 function _devIdle(){
+  /* How it ended decides whether what waits goes now or is held: after a Stop, a computer that went away and an error it is held. */
+  const last=(_DEV.log||[])[(_DEV.log||[]).length-1]||{}, id=_activeSession.dev||'';
+  const how={ stopped:_DEV.stop===true || /^(stopped|disconnected)$/.test(last.why||''), failed:!!last._snag };
   _DEV.busy=false;
   _DEV.stop=false;
   try{ _devBusy(false); }catch(e){}
@@ -28199,42 +28310,38 @@ function _devIdle(){
      it is going, and taking it down under a live agent turn would leave Stop
      unavailable for the one turn that most needs it. */
   try{ if(!(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running)) _devShowStop(false); }catch(e){}
-  _devDrainQueue();
+  setTimeout(()=>_waitEnded('dev', id, how), 0);
 }
 try{ window._devIdle=_devIdle; }catch(e){}
 
-function _devDrainQueue(){
-  const q=_devQueue();
-  if(!q.length || _DEV.busy) return;
-  /* TAKEN OFF THE QUEUE ONLY WHEN IT IS SENT (Build 20 audit B20-C07). It
-     used to be shifted off first and handed over through the composer box -
-     so with the composer not on screen (another tab, the home view) the
-     instruction was removed and never run. Now it is passed to _devSend
-     directly, a tick later, and leaves the queue in the same step it starts. */
-  setTimeout(()=>{
-    try{
-      if(_DEV.busy || !q.length) return;
-      const next=q.shift();
-      _devRenderQueue();
-      _devSend(next);
-    }catch(e){}
-  }, 0);
+/* Refused because the allowance ran out, with nothing done: the request goes back to what waits, whole. */
+async function _devRefused(err, mine, text, files, given){
+  if(!_outOfUsage(err) || _DEV.log[_DEV.log.length-1]!==mine || !(await _waitFile())) return false;
+  _DEV.log.pop();
+  const to=_sessSave('dev', text || T('Use the attached file.')) || _activeSession.dev || '', q=given && given.taken ? given : {};
+  window._wq.again({ where:'dev', to, text, files, tries:q.tries|0, id:q.id, at:q.at }, { at:+err.resetAt||0 });
+  _devRenderLog(); return true;
 }
-try{ window._devDrainQueue=_devDrainQueue; }catch(e){}
 
 async function _devSend(given){
   const ta=$('dev-msg');
-  /* Words, or words with the files that came with them. */
-  const fromQueue = typeof given === 'string' || !!(given && Array.isArray(given.files));
-  const said = (typeof given === 'string' ? given : fromQueue ? given.text : ta ? ta.value : '').trim(), files = fromQueue ? given.files || [] : _boxGive('dev');
-  if(!said && !files.length) return;
-  if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
-  if(_DEV.busy){
-    /* Queued, not dropped. See _devQueue above. */
-    _devQueue().push(files.length ? { text:said, files } : said);
-    _devRenderQueue();
+  /* Words, or words with the files that came with them. One that waited (waiting.js) is told when it is taken. */
+  const own = typeof given === 'string' || !!(given && Array.isArray(given.files)), waited = !!(given && given.taken);
+  const said = (typeof given === 'string' ? given : own ? given.text : ta ? ta.value : '').trim();
+  if(!said && !(own ? given.files || [] : _boxFiles.dev).length) return;
+  if(_DEV.busy || quotaLocked()){
+    if(waited) return;
+    if(!_DEV.busy) _renderQuotaNotice();
+    const brought = own ? given.files || [] : _boxFiles.dev.slice(), to = _activeSession.dev || _sessSave('dev', said || T('Use the attached file.'));
+    if(!(await _waitPut({ where:'dev', to, text:said, files:brought })) || own) return;
+    if(ta && ta.isConnected && ta.value.trim() === said){ ta.value=''; ta.style.height='auto'; ta.dispatchEvent(new Event('input', { bubbles:true })); }
+    brought.forEach(f => { const i=_boxFiles.dev.indexOf(f); if(i>=0) _boxFiles.dev.splice(i, 1); });
+    _boxDraw('dev');
     return;
   }
+  const files = own ? given.files || [] : _boxGive('dev');
+  if(!own && ta){ ta.value=''; ta.style.height='auto'; }
+  if(waited) given.taken();
   const msg=_boxMsg(said || T('Use the attached file.'), files);
   /* Cleared at the START of a turn, not the end: a Stop pressed during the
      previous one must not silently cancel this one. */
@@ -28268,9 +28375,11 @@ async function _devSend(given){
   if(_agentReady()){
     try{ await _devSendAgent(msg, stat, blocks); }
     catch(err){
-      _DEV.log.push({role:'ai',text:'',_snag:_errText(err),
-                     _snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')});
-      _devRenderLog();
+      if(!(await _devRefused(err, mine, said, files, given))){
+        _DEV.log.push({role:'ai',text:'',_snag:_errText(err),
+                       _snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')});
+        _devRenderLog();
+      }
       try{ _agentSetRunning(false); }catch(e){}
     }
     if(stat) stat.textContent='';
@@ -28438,7 +28547,11 @@ async function _devSend(given){
       if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
     } else { if(stat) stat.textContent=''; }
     _DEV.log.push(entry); _devRenderLog();
-  }catch(err){ if(_gone()) return; _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); if(stat) stat.textContent=''; }
+  }catch(err){
+    if(_gone()) return;
+    if(!(await _devRefused(err, mine, said, files, given))){ _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); }
+    if(stat) stat.textContent='';
+  }
   if(_gone()) return;
   _devIdle();
 }
@@ -31025,180 +31138,6 @@ const _KNOWN_SET_PANES=['about','account','api','apikeys','appearance','backend'
   'capabilities','dashboard','family','integrations','investing','invite','language','platform',
   'privacy','projects','security','skills','spending','teamset','usage','widget'];
 
-/* AMV-089: money owed to sellers. A withdrawal used to zero a seller's balance
-   and write a record nothing ever read - so this is the first screen that can
-   see it, and the only place it can be settled. It leads the dashboard because
-   an unpaid payout is a liability, not a statistic. */
-function _payoutCardHTML(){
-  return '<div class="ss2" id="fd-payouts"><h3>Payouts owed</h3>'+
-    '<div class="fd-loading">Checking what is owed\u2026</div></div>';
-}
-async function _loadPayouts(){
-  const host=$('fd-payouts'); if(!host) return;
-  const base=apiBase()||'';
-  const tok=($('fd-token')&&$('fd-token').value||'').trim()||((typeof _adminToken==='function')?_adminToken():'');
-  if(!base||!tok){ host.innerHTML='<h3>Payouts owed</h3><div class="fd-empty">Enter your admin token to see money owed to sellers.</div>'; return; }
-  try{
-    const r=await fetchDeadline(base.replace(/\/$/,'')+'/admin/payouts',{headers:{'Authorization':'Bearer '+tok}},15000);
-    const d=await r.json().catch(()=>({}));
-    if(r.status===403) _forgetRejectedAdminToken();
-    if(!r.ok||!d.ok){ host.innerHTML='<h3>Payouts owed</h3><div class="fd-empty">'+(r.status===403?'That admin token was rejected. Enter the current one to try again.':'Could not load payouts.')+'</div>'; return; }
-    _payoutsPaint(host, d);
-  }catch(e){ host.innerHTML='<h3>Payouts owed</h3><div class="fd-empty">Could not reach the backend, so this would be out of date.</div>'; }
-}
-function _payoutsPaint(host, d){
-  const money=n=>'$'+(+n||0).toFixed(2);
-  /* The QUEUE, not the ledger. Payouts AMV cleared by itself are not what
-     somebody has to read - showing them here would rebuild the inbox this was
-     built to empty, and a queue nobody finishes is one where the dangerous
-     rows get the same glance as the rest. What is shown is what has a reason
-     against it, WITH the reason, so the operator is deciding rather than
-     guessing. */
-  const pending=(d.needsReview||(d.payouts||[]).filter(p=>(p.status||'pending')==='pending'));
-  const rows=pending.map(p=>
-    '<div class="po-row" data-po="'+escH(p.id)+'">'+
-      '<div class="po-main"><div class="po-who">'+escH(p.seller||'')+'</div>'+
-        '<div class="po-dest">'+escH(p.destination||'no destination given')+'</div></div>'+
-      '<div class="po-amt">'+money(p.amount)+
-        ((p.reasons&&p.reasons.length)
-          ? '<span class="po-why">'+escH(p.reasons.join(' \u00b7 '))+'</span>'
-          : '')+'</div>'+
-      '<div class="po-acts">'+
-        '<button class="btn bs" type="button" data-po-paid="'+escH(p.id)+'">Mark paid</button>'+
-        '<button class="btn bs" type="button" data-po-rej="'+escH(p.id)+'">Reject</button>'+
-      '</div>'+
-    '</div>').join('');
-  const auto=+d.approvedCount||0;
-  host.innerHTML='<h3>Payouts</h3>'+
-    '<div class="po-total'+(d.owed>0?' owe':'')+'">'+money(d.owed)+' owed'+'<span class="po-sub">US dollars \u00b7 all time \u00b7 as of '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC</span>'+
-      '<span class="po-sub">'+money(d.paidTotal)+' paid out so far'+
-        (d.reservePct?' \u00b7 '+Math.round(d.reservePct*100)+'% of every sale held '+(d.reserveDays||120)+' days against late disputes':'')+
-      '</span></div>'+
-    /* The number that says whether this is working: how much cleared without
-       anybody reading it. If that figure is not most of them, the thresholds
-       are wrong and the queue is about to become an inbox again. */
-    '<div class="po-auto">'+auto+' cleared automatically ('+money(d.approvedTotal||0)+')'+
-      '<span class="po-sub">under $'+(d.autoMaxUSD||100)+', clean history, identity verified past $'+(d.kycThresholdUSD||600)+'</span></div>'+
-    '<div class="po-qh">'+pending.length+' need'+(pending.length===1?'s':'')+' you</div>'+
-    (rows||'<div class="fd-empty">Nothing is waiting on you.</div>')+
-    '<div class="po-say" id="po-say" role="status" aria-live="polite"></div>'+
-    '<div class="po-fine">Rejecting returns the money to the seller\u2019s balance. Marking paid does not send anything - do that with your payment provider first.</div>';
-  /* Rejecting CREDITS the seller's wallet, so sending it twice pays the same
-     money out twice. The buttons stayed live for the whole round trip, which
-     makes a double-click the ordinary way to do it by accident rather than an
-     exotic race. Locked here AND on the server - this only stops the accident,
-     the server is what makes it impossible. */
-  let _poBusy=false;
-  const settle=async(id,status)=>{
-    if(_poBusy) return;
-    const say=$('po-say');
-    const what = status==='paid'
-      ? 'Mark this payout as already sent? It does not transfer anything - confirm you have paid it.'
-      : 'Reject this payout and return the money to the seller\u2019s balance?';
-    if(!await _askDestructive(status==='paid' ? 'Mark this payout as already sent?' : 'Reject this payout?',
-        what, status==='paid' ? 'Mark as sent' : 'Reject payout')) return;
-    _poBusy=true;
-    const btns=[...host.querySelectorAll('[data-po-paid],[data-po-rej]')];
-    btns.forEach(b=>{ b.disabled=true; });
-    if(say) say.textContent='Working\u2026';
-    const base=apiBase()||'';
-    const tok=($('fd-token')&&$('fd-token').value||'').trim()||((typeof _adminToken==='function')?_adminToken():'');
-    try{
-      const r=await fetchDeadline(base.replace(/\/$/,'')+'/admin/payouts/mark',{
-        method:'POST', headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},
-        body:JSON.stringify({ id, status })},15000);
-      const d2=await r.json().catch(()=>({}));
-      if(!r.ok||!d2.ok){ if(say) say.textContent = d2.error || 'That did not go through - nothing was changed.'; return; }
-      if(say) say.textContent = status==='paid' ? 'Marked paid.' : 'Rejected, and the money is back with the seller.';
-      _loadPayouts();
-    }catch(e){ if(say) say.textContent='Could not reach the backend - nothing was changed.'; }
-    finally{
-      _poBusy=false;
-      /* Re-enable only the ones still on screen: a successful settle repaints
-         the card, and these nodes are gone. */
-      btns.forEach(b=>{ if(b.isConnected) b.disabled=false; });
-    }
-  };
-  host.querySelectorAll('[data-po-paid]').forEach(b=>on(b,'click',()=>settle(b.dataset.poPaid,'paid')));
-  host.querySelectorAll('[data-po-rej]').forEach(b=>on(b,'click',()=>settle(b.dataset.poRej,'rejected')));
-}
-try{ window._loadPayouts=_loadPayouts; }catch(e){}
-
-
-/* AMV-081: the weekly digest, on the one screen that already holds the admin
-   token. Preview shows exactly what would be sent; sending is a separate,
-   explicit action because it puts a message in someone's inbox. */
-function _digestCardHTML(){
-  return '<div class="ss2" style="margin-top:16px"><h3>Weekly digest</h3>'+
-    '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:-4px 0 12px">'+
-      'These figures are emailed to the owner once a week, with the change since the week before. '+
-      'It needs OWNER_EMAIL and an email provider configured on the Worker.</p>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-      '<button class="btn bs" id="fd-digest-preview" type="button" style="font-size:var(--t-sm)">Preview this week</button>'+
-      '<button class="btn bs" id="fd-digest-send" type="button" style="font-size:var(--t-sm)">Send it now</button>'+
-    '</div>'+
-    '<div id="fd-digest-out" class="fd-digest-out" role="status" aria-live="polite"></div>'+
-  '</div>';
-}
-function _wireDigestCard(){
-  /* RESOLVED WHEN IT IS WRITTEN TO, FOR THE SAME REASON THE TOKEN IS.
-
-     This captured the output node once, when the card was wired. The business
-     tab re-renders itself with `el.innerHTML = ...` - on a stats refresh, or
-     on leaving and coming back - which detaches that node and puts a fresh
-     empty one in its place. A preview in flight across a re-render then wrote
-     its answer into the detached one: the request succeeded, the digest was
-     built, and it landed somewhere no longer on the page. From the outside the
-     button did nothing at all.
-
-     The comment two lines down was already careful about exactly this for the
-     admin token, and this element had the same problem and no guard. */
-  const say = (t, kind) => {
-    const out = $('fd-digest-out');
-    if(out){ out.className = 'fd-digest-out' + (kind ? ' ' + kind : ''); out.textContent = t; }
-  };
-  /* Read at click time, not captured when the card was built - the operator may
-     correct the token after this card exists. */
-  const call = async (qs) => {
-    const base = apiBase()||'';
-    const tok = ($('fd-token') && $('fd-token').value || '').trim()
-      || ((typeof _adminToken==='function') ? _adminToken() : '');
-    if(!base) throw new Error('connect your backend first');
-    if(!tok) throw new Error('enter your admin token above');
-    const r = await fetchDeadline(base.replace(/\/$/,'')+'/admin/digest'+qs,
-      { headers:{ 'Authorization':'Bearer '+tok } }, 20000);
-    const d = await r.json().catch(()=>({}));
-    if(!r.ok) throw new Error(d.error || ('failed ('+r.status+')'));
-    return d;
-  };
-  on($('fd-digest-preview'),'click', async ()=>{
-    say('Loading\u2026');
-    try{
-      const d = await call('');
-      // The plain-text version IS what gets sent, so showing it is not a mock-up.
-      say(d.subject + '\n\n' + d.text);
-    }catch(e){ say('Could not build the digest: ' + e.message, 'bad'); }
-  });
-  on($('fd-digest-send'),'click', async ()=>{
-    /* Outward-facing: it puts mail in someone's inbox, so it is confirmed. */
-    if(!await _askDestructive('Email this week\u2019s digest to the owner now?',
-        'It goes to the owner\u2019s inbox immediately. Mail that has been sent cannot be recalled.',
-        'Send it')) return;
-    say('Sending\u2026');
-    try{
-      const d = await call('?send=1');
-      say(d.sent ? 'Sent to the owner.' : ('Not sent: ' + (d.reason || 'unknown')), d.sent ? 'good' : 'bad');
-    }catch(e){ say('Could not send: ' + e.message, 'bad'); }
-  });
-}
-
-/* AMV-088: say when the per-account lists below are a sample. Reading them as
-   totals is the mistake this exists to prevent. */
-function _scanNoteHTML(d){
-  const sc = d && d.scan;
-  if(!sc || !sc.truncated) return '';
-  return '<div class="fd-scan">'+escH(sc.note||'')+'</div>';
-}
 
 
 // Leave settings and go back where you came from - the last screen that was
@@ -31483,8 +31422,6 @@ function _widgetFormLoad(){
   return _widgetFormP;
 }
 
-/* Ask the server what is configured. Needs the admin token, because the shape
-   of a deployment is operator information. */
 /* A REJECTED TOKEN IS DROPPED, EVERYWHERE IT IS KEPT.
 
    Platform stats already did this. Go-live status, payouts and reports did
@@ -31497,158 +31434,6 @@ function _forgetRejectedAdminToken(){
   try{ const f=$('fd-token'); if(f) f.value=''; }catch(e){}
 }
 try{ window._forgetRejectedAdminToken=_forgetRejectedAdminToken; }catch(e){}
-async function _loadReadiness(note){
-  const host = $('golive-body'); if(!host) return;
-  const base = apiBase()||'';
-  const tok = ($('fd-token') && $('fd-token').value || '').trim()
-    || ((typeof _adminToken==='function') ? _adminToken() : '');
-  if(!base){ host.innerHTML = '<div class="gl-note">Connect your backend first (Settings \u2192 Live / Backend) and this reads your real configuration.</div>'; return; }
-  if(!tok){
-    /* Ask right here rather than sending the operator to another screen. This
-       is the page they are on at the exact moment they are pasting secrets. */
-    host.innerHTML =
-      (note ? '<div class="gl-note" role="alert">'+escH(note)+'</div>' : '')+
-      '<div class="gl-note">Your admin token reads this from the Worker. It is kept in memory for this tab only.</div>'+
-      '<div class="adm-tokrow" style="margin-top:10px">'+
-        '<label class="sr-only" for="gl-tok">Admin token</label>'+
-        '<input id="gl-tok" type="password" autocomplete="new-password" class="inp" placeholder="Admin token">'+
-        '<button class="btn bp" id="gl-tok-go" type="button">Check</button>'+
-      '</div>';
-    const go = () => {
-      const v = ($('gl-tok') && $('gl-tok').value || '').trim();
-      if(!v) return;
-      try{ if(typeof _setAdminToken==='function') _setAdminToken(v); }catch(e){}
-      _loadReadiness();
-    };
-    on($('gl-tok-go'),'click',go);
-    on($('gl-tok'),'keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
-    return;
-  }
-  try{
-    const r = await fetchDeadline(base.replace(/\/$/,'')+'/admin/readiness', { headers:{ 'Authorization':'Bearer '+tok } }, 15000);
-    const d = await r.json().catch(()=>({}));
-    if(r.status===403){
-      _forgetRejectedAdminToken();
-      return _loadReadiness('That admin token was rejected. Paste the current value of ADMIN_TOKEN from Cloudflare - exactly, with no quotes or spaces.');
-    }
-    if(!r.ok || !d.ok){ host.innerHTML = '<div class="gl-note">'+escH(d.error||'Could not read your configuration.')+'</div>'; return; }
-    host.innerHTML = _readinessHTML(d) +
-      /* One real send, and the provider's own answer (adminEmailTest): the only
-         way to tell an unverified sender from a spam folder. */
-      /* Any address, not only the owner's: Gmail taking it says nothing about
-         Outlook, Yahoo or iCloud, which check more - so each can be tried. */
-      '<div class="gl-note gl-mailtest">'+
-        '<label class="sr-only" for="gl-mailto">Send the test to</label>'+
-        '<input id="gl-mailto" class="fp-in" type="email" autocomplete="email" placeholder="Any address - leave empty for yours">'+
-        '<button class="btn bs" id="gl-mailtest" type="button">Send a test email</button>'+
-      '</div>'+
-      '<div id="gl-mailsay" class="gl-how" role="status" aria-live="polite"></div>'+
-      /* The logs carry u_… for every address (adminAuditPid). To follow one
-         person through them, the owner asks here; the lookup is itself on the
-         record, under the pseudonym. */
-      '<div class="gl-note gl-mailtest">'+
-        '<label class="sr-only" for="gl-pidq">Address to find in the logs</label>'+
-        '<input id="gl-pidq" class="fp-in" type="email" autocomplete="off" placeholder="An address, to find its lines in the logs">'+
-        '<button class="btn bs" id="gl-pidgo" type="button">Find in the logs</button>'+
-      '</div>'+
-      '<div id="gl-pidsay" class="gl-how" role="status" aria-live="polite"></div>';
-    on($('gl-mailtest'),'click',async()=>{
-      const say=$('gl-mailsay'); if(say) say.textContent='Sending\u2026';
-      const to=(($('gl-mailto')||{}).value||'').trim();
-      try{
-        const r=await fetchDeadline(base.replace(/\/$/,'')+'/admin/email-test',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(to?{to}:{})},20000);
-        const x=await r.json().catch(()=>({}));
-        let t = x.ok ? ('Sent to '+x.to+'. '+(x.hint||'')) : ((x.hint||x.error||'Not sent.')+(x.provider?' The provider said: '+x.provider:''));
-        /* What Outlook, Hotmail and Yahoo look for on the sending domain. */
-        const b=x.inboxes;
-        if(b){
-          const mark=v=>v===true?'\u2713':(v===false?'missing':'could not check');
-          t+='\nEvery-inbox check for '+x.domain+': SPF '+mark(b.spf)+', DKIM '+mark(b.dkim)+', DMARC '+mark(b.dmarc)+'.';
-          if(x.fixes && x.fixes.length) t+='\nTo fix: '+x.fixes.join('\n');
-          else if(b.spf&&b.dkim&&b.dmarc) t+='\nAll three in place: every major inbox accepts it.';
-        }
-        if(say) say.textContent=t;
-      }catch(e){ if(say) say.textContent='Could not reach your Worker.'; }
-    });
-    on($('gl-pidgo'),'click',async()=>{
-      const say=$('gl-pidsay'); const email=(($('gl-pidq')||{}).value||'').trim();
-      if(!email){ if(say) say.textContent='Type the address first.'; return; }
-      if(say) say.textContent='Looking up\u2026';
-      try{
-        const r=await fetchDeadline(base.replace(/\/$/,'')+'/admin/audit/pid',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({email})},15000);
-        const x=await r.json().catch(()=>({}));
-        if(say) say.textContent = x.ok && x.pid
-          ? ('In the logs this person is '+x.pid+'. Search Workers Logs for it. (Keyed by '+x.keyedBy+'; this lookup is on the record.)')
-          : (x.error||'Could not look that up.');
-      }catch(e){ if(say) say.textContent='Could not reach your Worker.'; }
-    });
-  }catch(e){
-    host.innerHTML = '<div class="gl-note">Could not reach your Worker, so this would be out of date. It will load when you are back online.</div>';
-  }
-}
-try{ window._loadReadiness=_loadReadiness; }catch(e){}
-
-function _readinessHTML(d){
-  const rows = (list) => (list||[]).map(i =>
-    '<div class="gl-row '+(i.on?'gl-done':(i.blocking?'gl-block':''))+'">'+
-      '<span class="gl-ic">'+(i.on?'\u2713':'\u25CB')+'</span>'+
-      '<div class="gl-body">'+
-        '<div class="gl-label">'+escH(i.name)+
-          (i.on?' <span class="gl-tag">live</span>'
-              :' <span class="gl-tag '+(i.blocking||(i.problem&&!i.tag)?'req':'off')+'">'+escH(i.tag||(i.problem?'refused':(i.blocking?'required':'not set up')))+'</span>')+
-        '</div>'+
-        /* Set, and still not working: the provider's own words, ahead of
-           the description, because they are the thing to act on. */
-        (i.problem?'<div class="gl-how gl-problem" role="status">'+escH(i.problem)+'</div>':'')+
-        '<div class="gl-how">'+escH(i.turnsOn)+'</div>'+
-        (i.on?'':'<code class="gl-cmd">'+escH(i.how)+'</code>')+
-      '</div>'+
-    '</div>').join('');
-  /* GROUPED, BECAUSE THIRTY-SIX ROWS IN ONE COLUMN IS A WALL.
-
-     The screen used to carry sixteen and read as a list. Every capability the
-     Worker can actually switch on has a row now, and an undivided list that
-     long is one somebody scrolls past rather than reads - so the money rows,
-     the delivery rows and the sign-in rows each get their own heading.
-
-     The server sends the heading order, because it is the server that decides
-     which group each row belongs to. A group the server names but sends no
-     rows for is skipped rather than rendered empty, and any row whose group
-     this browser does not recognise still appears under its own heading rather
-     than being dropped - a row that renders in the wrong place is a smaller
-     failure than a capability that silently is not on the screen at all. */
-  const grouped = (list) => {
-    const byGroup = new Map();
-    (list||[]).forEach(i => {
-      const g = i.group || 'Other';
-      if(!byGroup.has(g)) byGroup.set(g, []);
-      byGroup.get(g).push(i);
-    });
-    const order = (d.groupOrder||[]).slice();
-    byGroup.forEach((_, g) => { if(order.indexOf(g)<0) order.push(g); });
-    return order.filter(g => byGroup.has(g)).map(g =>
-      '<div class="gl-sec">'+escH(g)+'</div>'+rows(byGroup.get(g))).join('');
-  };
-  /* Knobs with working defaults. Reported as "using the default" rather than
-     as off, because a red row for a deployment behaving exactly as intended is
-     how a screen full of red teaches somebody to stop reading it. The VALUE is
-     never shown - a spend ceiling is not a secret, but a screen that prints one
-     env var's value is one that will print the next one's. */
-  const tune = (d.tuning||[]).map(t =>
-    '<div class="gl-tune">'+
-      '<div class="gl-label">'+escH(t.name)+
-        ' <span class="gl-tag '+(t.set?'':'off')+'">'+(t.set?'set':'default')+'</span></div>'+
-      '<div class="gl-how">'+escH(t.effect)+'</div>'+
-      '<code class="gl-cmd">wrangler secret put '+escH(t.env)+'</code>'+
-    '</div>').join('');
-  const s = d.summary || {};
-  return '<div class="gl-verdict '+(s.blockingMissing?'bad':'good')+'">'+escH(s.verdict||'')+
-           ' <span class="gl-count">'+(s.on||0)+' of '+(s.total||0)+' configured</span></div>'+
-         grouped(d.items)+
-         '<div class="gl-sec">Storage bindings</div>'+
-         rows(d.storage)+
-         (tune ? '<div class="gl-sec">Settings with a working default</div>'+tune : '');
-}
 
 /* === INTEGRATIONS: real Connect flow (OAuth-style, no key pasting) ===
    Each integration's Connect button starts the provider's own approval flow.
@@ -37074,6 +36859,8 @@ async function _aiError(res){
   try{
     if(d && d.code) err.code = d.code;
     if(d && d.minPlan) err.minPlan = d.minPlan;
+    if(d && d.resetAt) err.resetAt = +d.resetAt;
+    if(d && d.credit) err.credit = d.credit;
     err.status = res.status;
   }catch(e){}
   return err;
@@ -45462,8 +45249,6 @@ function _devBusy(on, label){
   el.hidden = !on;
   const t = el.querySelector('.dvi-busy-t');
   if(t) t.textContent = on ? (label || 'Building') : '';
-  const send = document.getElementById('dev-send');
-  if(send) send.disabled = !!on;
   /* A turn that ends is checked against the running app (code-view.js). */
   if(on) _DEV.turnStartedAt = Date.now();
   if(!on){ try{ if(window._devAfterTurn) window._devAfterTurn(); }catch(e){ console.error('AMV: the after-turn check failed', e); } }
@@ -48166,9 +47951,9 @@ function _devShowStop(on){
      focus was actually on the one being hidden: stealing it from a textarea
      somebody is still typing in would be its own bug. */
   const hadFocus = document.activeElement;
-  if(send) send.hidden = !!on;
   if(stop) stop.hidden = !on;
-  if(on && stop && hadFocus === send){ try{ stop.focus(); }catch(e){} }
+  if(send) _devSendAfter();   // hidden behind Stop, unless something is typed to send after it
+  if(on && stop && send && send.hidden && hadFocus === send){ try{ stop.focus(); }catch(e){} }
   if(!on && send && hadFocus === stop){ try{ send.focus(); }catch(e){} }
 }
 try{ window._devShowStop=_devShowStop; }catch(e){}
@@ -48391,14 +48176,7 @@ async function _devSendAgent(msg, stat, files){
       beforeEnd: _agentBeforeEnd,
       /* What was typed while this runs joins it at the next step (steering),
          rather than waiting for the whole job to end. */
-      steer: () => {
-        const q = (typeof _devQueue === 'function') ? _devQueue() : [];
-        /* One with a file waits for a turn of its own, and so does what was typed after it. */
-        const till = q.findIndex(t => typeof t !== 'string'), took = q.splice(0, till < 0 ? q.length : till);
-        if(!took.length) return [];
-        try{ _devRenderQueue(); }catch(e){}
-        return took;
-      },
+      steer: () => window._wq ? window._wq.join() : [],
       signal: _AGENT.ctrl ? _AGENT.ctrl.signal : undefined,
       stopped: () => {
         if(_AGENT.stop) return true;
@@ -48433,6 +48211,11 @@ async function _devSendAgent(msg, stat, files){
     });
   }catch(err){
     _agentRequeue(err && err.unanswered);
+    /* Refused before anything was done, because the allowance ran out: no answer stands here, the request waits (_devSend). */
+    if(_outOfUsage(err) && !_AGENT.steps.length && !_AGENT.said.length){
+      const i = _DEV.log.indexOf(entry); if(i >= 0) _DEV.log.splice(i, 1);
+      _agentFinish(entry); throw err;
+    }
     /* The steps already taken are real and stay on the screen with their own
        changelist. An error at round nine does not un-write round three. */
     entry._snag = _errText(err);
@@ -48447,21 +48230,19 @@ async function _devSendAgent(msg, stat, files){
   _agentFinish(entry);
 }
 /* Handed in, never read: stopped or cut off before the next round. It goes
-   back to the FRONT of the queue, ahead of anything typed since, and its
+   back to the FRONT of what waits, ahead of anything typed since, and its
    "you added" line comes off the log, because it did not join anything. */
 function _agentRequeue(texts){
   if(!Array.isArray(texts) || !texts.length) return;
   try{
-    const q = _devQueue();
-    q.unshift(...texts);
+    if(window._wq) window._wq.unjoin(texts);
     for(const t of texts){
       for(let i = _AGENT.steps.length - 1; i >= 0; i--){
         const s = _AGENT.steps[i];
         if(s && s.name === '_joined' && s.detail === t){ _AGENT.steps.splice(i, 1); break; }
       }
     }
-    _devRenderQueue();
-  }catch(e){}
+  }catch(e){ console.warn('[AMV] what was not read could not be put back', e); }
 }
 try{ window._agentRequeue=_agentRequeue; }catch(e){}
 

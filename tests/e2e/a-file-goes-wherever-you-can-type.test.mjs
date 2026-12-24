@@ -51,7 +51,7 @@ part('Coding: a PDF goes with the request, a file of code into the project', asy
   ok(handed(E).includes('pdf:the price list'), 'the next request can still be about it', handed(E).map(t => t.slice(0, 60)));
   const g = all.gate(); E.next({ text: HTML, hold: g.free }, { text: HTML }); await page.fill('#dev-msg', 'and a footer'); await page.evaluate(() => { _devSend(); }); await page.waitForFunction(() => _DEV.busy);
   await paste(v, '#dev-msg', [['Terms.pdf', 'application/pdf', '%PDF-1.4 the terms']]); await read(v, 'dev'); await page.fill('#dev-msg', 'then a page with these terms'); await page.evaluate(() => { _devSend(); });
-  const wait = await page.innerText('#dev-queue'), n = E.asked.length; g.open(); await page.waitForFunction(() => !_DEV.busy && !_devQueue().length && _DEV.log.some(l => l.role === 'user' && /these terms/.test(l.text)), null, { timeout: 20000 });
+  const wait = await page.innerText('#dev-queue'), n = E.asked.length; g.open(); await page.waitForFunction(() => !_DEV.busy && !window._wq.all().length && _DEV.log.some(l => l.role === 'user' && /these terms/.test(l.text)), null, { timeout: 20000 });
   ok(/then a page with these terms/.test(wait) && /Terms\.pdf/.test(wait) && E.asked.length === n + 1 && handed(E).includes('pdf:the terms'), 'sent while AMV is busy, the file waits with its words and goes with them', { wait, n: E.asked.length - n, handed: handed(E).map(t => t.slice(0, 60)) });
   await paste(v, '#dev-msg', [1, 2, 3, 4, 5, 6].map(n => ['Page ' + n + '.pdf', 'application/pdf', '%PDF-1.4 x'])); await read(v, 'dev');
   ok((await shown(v, 'dev')).length === 5 && /Not attached: Page 6\.pdf/.test(await toasts(v)), 'the sixth is named, not dropped in silence', await toasts(v));

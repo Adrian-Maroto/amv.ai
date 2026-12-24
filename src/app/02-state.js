@@ -136,8 +136,12 @@ function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
 function _turnEnd(cid){
   const k = _turnKey(cid), t = _TURNS.get(k);
   _TURNS.delete(k); _turnsSync();
-  /* A message sent while it answered goes now (_chatQDrain, 05-ui-blocks.js). */
-  if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(typeof _chatQDrain === 'function') _chatQDrain(cid, stopped); }catch(e){ console.warn('[AMV] a queued message could not be sent', e); } }, 0); }
+  /* What was written while it answered goes now, or is held (src/chat/waiting.js). */
+  if(t){ const stopped = !!t.stopped; setTimeout(() => {
+    if(typeof _waitEnded !== 'function' || _TURNS.has(k)) return;
+    const c = (S.convs||[]).find(x => x && x.id === cid), m = c && c.msgs && c.msgs[c.msgs.length-1];
+    _waitEnded('chat', cid, { stopped, failed: !!(m && m._error) });
+  }, 0); }
   /* A task's answer arriving is its second counted step (AMV21-56). */
   if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(window._tkOnTurnEnd) window._tkOnTurnEnd(cid, stopped); }catch(e){ /* a count, never a reason to stop anything */ } }, 0); }
 }
@@ -162,6 +166,12 @@ function _syncSendButton(){
   snd.disabled=false;
   if(_busyHere()){ snd.classList.add('stop'); snd.title=T('Stop generating'); snd.setAttribute('aria-label',T('Stop generating')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
   else { snd.classList.remove('stop'); snd.title=T('Send'); snd.setAttribute('aria-label',T('Send message')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'; }
+  _syncSendAfter();
+}
+/* While it answers, the round button is Stop. What is typed meanwhile gets a button of its own beside it. */
+function _syncSendAfter(){
+  const b=$('snd-q'), ta=$('mta');
+  if(b) b.hidden=!(_busyHere() && ((ta && ta.value.trim()) || S.att));
 }
 function _onBusyChange(now, was){
   // swap the send button to a Stop control while generating
@@ -892,8 +902,9 @@ function _srvUsageRefresh(force){
 
 /* ── Out-of-usage lock ─────────────────────────
    When usage runs out (locally-tracked window OR a server quota_day/month),
-   the chat stops: sends are blocked, a notice with a LIVE countdown shows in
-   the composer, and everything unlocks automatically the moment usage resets. */
+   nothing is asked of the engine: a notice with a LIVE countdown stands over the
+   box, which stays open - what is written goes into the list there
+   (src/chat/waiting.js) and is sent the moment usage resets. */
 /* BEING LOCKED AND KNOWING WHEN IT LIFTS ARE TWO DIFFERENT FACTS.
 
    They were one variable. `_quotaLockUntil` was both "are we locked" and
@@ -907,12 +918,20 @@ function _srvUsageRefresh(force){
    Split, so an unknown reset is a state the code can hold: locked, with no
    countdown, showing what the server actually said. The auto-unlock only fires
    against a reset time somebody real supplied. */
-let _quotaLockUntil=0, _quotaLocked=false, _quotaMsg='', _quotaTimer=null;
-function quotaLock(resetAt, serverMsg){
+let _quotaLockUntil=0, _quotaLocked=false, _quotaMsg='', _quotaTimer=null, _quotaExact=0;
+/* Why: the refusal's code, and what may be done with the extra usage on the balance ('ask', 'stop' or none). */
+let _quotaWhy=null;
+let _creditBack=0;   // when this page came back from paying for extra usage (_checkPayReturn)
+function quotaLock(resetAt, serverMsg, err){
   _quotaLocked=true;
   _quotaLockUntil=Math.max(_quotaLockUntil, +resetAt||0);
   if(serverMsg) _quotaMsg=String(serverMsg);
+  if(err) _quotaWhy={ code:String(err.code||''), held:(err.credit&&err.credit.held)||'', short:!!(err.credit&&err.credit.short) };
   _renderQuotaNotice();
+  if(window._wq) window._wq.limited();
+  /* To the second when the reset is near: what waits goes then, not up to half a minute later. */
+  clearTimeout(_quotaExact); const left=_quotaLockUntil-Date.now();
+  if(left>0 && left<864e5) _quotaExact=setTimeout(()=>{ if(_quotaLocked && !quotaLocked()) quotaUnlock(); }, left+250);
   if(!_quotaTimer){
     _quotaTimer=setInterval(()=>{
       /* Only a KNOWN reset can expire. Without this guard an unknown one (0)
@@ -928,11 +947,13 @@ function quotaLock(resetAt, serverMsg){
   }
 }
 function quotaUnlock(quiet){
-  _quotaLockUntil=0; _quotaLocked=false; _quotaMsg='';
+  const day=!quiet && !!_quotaWhy && _quotaWhy.code==='quota_day';   // everybody's day begins at the same moment
+  _quotaLockUntil=0; _quotaLocked=false; _quotaMsg=''; _quotaWhy=null; clearTimeout(_quotaExact);
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
-  const ta=$('mta'); if(ta){ ta.disabled=false; if(ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; } }
-  if(!quiet) toast(T('Your usage has reset. You can go on.'),'success',3500);
+  const ta=_boxHere(); if(ta && ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; }
+  if(!quiet) toast(T(window._wq && window._wq.goes() ? 'Your usage is back. Sending what waited.' : 'Your usage has reset. You can go on.'),'success',3500);
+  if(window._wq) window._wq.free(day);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
@@ -948,28 +969,44 @@ function _boxHint(ta,en){
   const was=ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder;
   ta.dataset.i18nPhSrc=ta._i18nPhSrc=ta._i18nKey=en; ta.placeholder=T(en); return was;
 }
+/* A REQUEST REFUSED BECAUSE THE ALLOWANCE RAN OUT, in Coding or Studio: every screen is told, and the
+   request goes back to what waits. False when it was refused for something else. */
+function _outOfUsage(err){
+  if(!err || !/^(quota_(day|month|window)|family_cap)$/.test(err.code||'')) return false;
+  quotaLock(+err.resetAt||0, err.message, err); return true;
+}
+/* The box on screen: chat's, Coding's or Studio's. */
+function _boxHere(){ return $('mta')||$('dev-msg')||$('studio-refine'); }
 function _renderQuotaNotice(){
-  const cia=$('cia'); if(!cia) return;
+  const at=$('chat-q')||$('dev-queue')||$('studio-q'); if(!at) return;
   let n=$('quota-notice');
   if(!n){
     n=document.createElement('div');
     n.id='quota-notice'; n.className='quota-notice';
-    cia.insertBefore(n, cia.firstChild);
+    at.parentNode.insertBefore(n, at);
   }
   /* A countdown only when there is something to count down to. Otherwise the
      server's own sentence, which is what it was written for. */
-  const known=_quotaLockUntil>Date.now();
-  const say=known
+  const known=_quotaLockUntil>Date.now(), why=_quotaWhy||{}, via=why.code==='quota_month' ? _planVia() : '';
+  const when=known
     ? _resetsHTML(_quotaLockUntil,'You\u2019re out of usage. It resets in {0}.','You\u2019re out of usage. It resets on {0}.')
     : escH(T('You\u2019re out of usage for now.')+' '+T(_quotaMsg||'Your allowance returns at the start of your next billing period.'));
-  n.innerHTML='<span class="quota-notice-dot"></span><span>'+say+'</span>'+(_planTop()
-    ? '<button class="quota-notice-up" data-dact="_creditOpen">'+escH(T('Add extra usage'))+'</button>'
-    : '<button class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
-  const ta=$('mta');
-  if(ta && !ta.disabled){
-    ta.disabled=true; ta.dataset.ph=_boxHint(ta,'Out of usage');
-  }
+  /* A cap somebody else set, or an allowance shared with others, is said as that. A cap cannot be bought past. */
+  const cap=why.code==='family_cap' && _quotaMsg;
+  const say=cap ? escH(T(_quotaMsg))
+    : (via ? escH(T(via==='team' ? 'Your team has used its whole allowance. Its owner can add more.' : 'Your family has used its whole allowance.'))+' ' : '')+when
+      +(why.short ? ' '+escH(T('Your extra usage balance does not cover this message.')) : why.held==='stop' ? ' '+escH(T('You have extra usage, but it is set never to be used. You can change that in Plan & billing.')) : '');
+  const html='<span>'+say+'</span>'+(cap ? ''
+    : why.held==='ask' && $('chat-q') ? '<button type="button" class="quota-notice-up" data-dact="creditUse">'+escH(T('Use extra usage'))+'</button>'
+    : _planTop() || why.held || why.short ? '<button type="button" class="quota-notice-up" data-dact="_creditOpen">'+escH(T('Add extra usage'))+'</button>'
+    : '<button type="button" class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
+  if(n._said!==html){ n._said=html; n.innerHTML=html; }   // drawn again only when it says something else, so its button keeps the keyboard
+  /* The box stays open: what is written now waits in the list. */
+  const ta=_boxHere();
+  if(ta && !ta.dataset.ph) ta.dataset.ph=_boxHint(ta,'Write now. It waits here until your usage is back.');
 }
+/* The person's yes to paying for what waits from their extra usage: it goes at once. */
+function creditUse(){ _creditConsentGive(_quotaLockUntil); quotaUnlock(true); }
 try{ window.quotaLock=quotaLock; window.quotaLocked=quotaLocked; }catch(e){}
 
 /* Budget guard for multi-step runs (autonomous, autoDebug). Each step/iteration

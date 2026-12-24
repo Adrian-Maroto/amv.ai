@@ -198,6 +198,8 @@ function _lvEndTurn(){
     const sent = sendMsg();
     _lvFollow();
     try{ await sent; }catch(e){}
+    /* Out of usage: what was said waits over the box, and no answer is coming to read out. */
+    if(LV.on && quotaLocked()) _liveVoiceStop();
   };
   if(rec && rec.state !== 'inactive'){ rec.onstop = done; try{ rec.stop(); }catch(e){ done(); } }
   else done();

@@ -806,9 +806,19 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     but still fix it."
 63. **(Done Dec 24.) The window a job opens in looks professional.** "I still don't like how it looks when you click on a
     job ... it has to look so much cleaner, so much nicer."
-64. **Messages sent while AMV cannot answer yet are kept and answered.** "I'm queuing messages for when my
+64. **(Done Dec 24.) Messages sent while AMV cannot answer yet are kept and answered.** "I'm queuing messages for when my
     limits reset, and I know that you're going to read these. How does AMV do that? What if I stop? How do
     I add things to the queue?"
+    **What was built.** One small list over the box, the same in chat, Coding and Studio. How to add: write and press
+    Enter, while AMV answers or while the usage is used up - with files, how deep to research and an approved plan. Each
+    can be changed (press the words), sent now (it stops the answer and goes first) or taken out. They go one after the
+    other, in the order written, by themselves: after the answer they waited for, and at the moment the usage is back,
+    also when AMV was closed and is opened again within a day. **Stop keeps them:** they stand there until somebody
+    presses Send, and what is written after that goes at once; the same after an answer that failed. A refused message is
+    no longer a question in the chat with a card under it, it goes back into the list whole. A message sent a moment too
+    soon after the last one is not refused any more. Extra usage is never spent on one that goes by itself without a yes.
+    Studio got its Stop, and a second design can be made while the first is on its way. One limit, said plainly: AMV
+    has to be open somewhere - a message is sent by the page, not by the server.
 65. **(Done Dec 24.) Crew's box is a conversation.** Typing is the main way in, more than picking a job. No set questions:
     you say what you want, AMV answers like an AI, recognises what it is and what it will need, takes a
     PDF, asks for what is missing, and when it all sounds right you press Run and see it.

@@ -343,9 +343,9 @@ function _devShowStop(on){
      focus was actually on the one being hidden: stealing it from a textarea
      somebody is still typing in would be its own bug. */
   const hadFocus = document.activeElement;
-  if(send) send.hidden = !!on;
   if(stop) stop.hidden = !on;
-  if(on && stop && hadFocus === send){ try{ stop.focus(); }catch(e){} }
+  if(send) _devSendAfter();   // hidden behind Stop, unless something is typed to send after it
+  if(on && stop && send && send.hidden && hadFocus === send){ try{ stop.focus(); }catch(e){} }
   if(!on && send && hadFocus === stop){ try{ send.focus(); }catch(e){} }
 }
 try{ window._devShowStop=_devShowStop; }catch(e){}
@@ -568,14 +568,7 @@ async function _devSendAgent(msg, stat, files){
       beforeEnd: _agentBeforeEnd,
       /* What was typed while this runs joins it at the next step (steering),
          rather than waiting for the whole job to end. */
-      steer: () => {
-        const q = (typeof _devQueue === 'function') ? _devQueue() : [];
-        /* One with a file waits for a turn of its own, and so does what was typed after it. */
-        const till = q.findIndex(t => typeof t !== 'string'), took = q.splice(0, till < 0 ? q.length : till);
-        if(!took.length) return [];
-        try{ _devRenderQueue(); }catch(e){}
-        return took;
-      },
+      steer: () => window._wq ? window._wq.join() : [],
       signal: _AGENT.ctrl ? _AGENT.ctrl.signal : undefined,
       stopped: () => {
         if(_AGENT.stop) return true;
@@ -610,6 +603,11 @@ async function _devSendAgent(msg, stat, files){
     });
   }catch(err){
     _agentRequeue(err && err.unanswered);
+    /* Refused before anything was done, because the allowance ran out: no answer stands here, the request waits (_devSend). */
+    if(_outOfUsage(err) && !_AGENT.steps.length && !_AGENT.said.length){
+      const i = _DEV.log.indexOf(entry); if(i >= 0) _DEV.log.splice(i, 1);
+      _agentFinish(entry); throw err;
+    }
     /* The steps already taken are real and stay on the screen with their own
        changelist. An error at round nine does not un-write round three. */
     entry._snag = _errText(err);
@@ -624,21 +622,19 @@ async function _devSendAgent(msg, stat, files){
   _agentFinish(entry);
 }
 /* Handed in, never read: stopped or cut off before the next round. It goes
-   back to the FRONT of the queue, ahead of anything typed since, and its
+   back to the FRONT of what waits, ahead of anything typed since, and its
    "you added" line comes off the log, because it did not join anything. */
 function _agentRequeue(texts){
   if(!Array.isArray(texts) || !texts.length) return;
   try{
-    const q = _devQueue();
-    q.unshift(...texts);
+    if(window._wq) window._wq.unjoin(texts);
     for(const t of texts){
       for(let i = _AGENT.steps.length - 1; i >= 0; i--){
         const s = _AGENT.steps[i];
         if(s && s.name === '_joined' && s.detail === t){ _AGENT.steps.splice(i, 1); break; }
       }
     }
-    _devRenderQueue();
-  }catch(e){}
+  }catch(e){ console.warn('[AMV] what was not read could not be put back', e); }
 }
 try{ window._agentRequeue=_agentRequeue; }catch(e){}
 

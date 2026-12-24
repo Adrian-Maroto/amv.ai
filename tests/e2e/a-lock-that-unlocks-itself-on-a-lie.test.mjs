@@ -16,7 +16,12 @@
 
    And `family_cap` was not even in the list of quota codes, so a child who hit
    the limit their PARENT set got the generic error card with a Retry button:
-   the one action that cannot work, offered instead of the true one. */
+   the one action that cannot work, offered instead of the true one.
+
+   Since Dec 24 the box stays open while the allowance is used up: what is sent
+   then stands over it and goes when the usage is back (waiting.js). With a
+   reset nobody knows, it must not go by itself either - the same lie, told to
+   the engine. */
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { bootApp } from '../lib/harness.mjs';
 import { readFileSync } from 'fs';
@@ -66,8 +71,8 @@ try {
     ok(!/minute|hour/.test(st.notice), 'so no fabricated duration reaches the screen', st.notice);
     ok(/billing cycle|next month/i.test(st.notice),
        'it repeats what the server actually said instead', st.notice);
-    ok(st.disabled === true, 'the composer is closed');
-    ok(/out of usage/i.test(st.ph) && !/reset|\d/.test(st.ph), 'and says why, rather than counting', st.ph);
+    ok(st.disabled === false, 'the box stays open', st.disabled);
+    ok(/waits here until your usage is back/i.test(st.ph) && !/reset|\d/.test(st.ph), 'and says what happens to what is written, rather than counting', st.ph);
   }
 
   section('And it does not let itself back in');
@@ -81,14 +86,18 @@ try {
       /* Run the tick the interval runs, rather than waiting 30 seconds for it:
          the behaviour under test is the condition, not the delay. */
       const before = quotaLocked();
-      for (let i = 0; i < 3; i++) { _renderQuotaNotice(); }
-      return { before, after: quotaLocked(),
-               noticeStillThere: !!document.getElementById('quota-notice'),
-               disabled: document.getElementById('mta').disabled };
+      const was = _callAI; let calls = 0; _callAI = async () => { calls++; };
+      await _waitFile(); newChat(); document.getElementById('mta').value = 'What is left of my budget?'; await sendMsg();
+      for (let i = 0; i < 3; i++) { _renderQuotaNotice(); _wq.draw(); await new Promise(r => setTimeout(r, 150)); }
+      const q = document.getElementById('chat-q'), st = { before, after: quotaLocked(), calls,
+               noticeStillThere: !!document.getElementById('quota-notice'), row: q.querySelector('.wq-w').textContent,
+               says: q.querySelector('.wq-s').textContent, go: q.querySelector('.wq-go').textContent };
+      _callAI = was; _wq.all().forEach(_wq.out); return st;
     });
     ok(st.before === true && st.after === true, 'still locked after the ticks', st);
     ok(st.noticeStillThere === true, 'the notice stays up', st.noticeStillThere);
-    ok(st.disabled === true, 'and the composer stays closed', st.disabled);
+    ok(st.calls === 0 && /budget/.test(st.row) && st.says === 'Kept here until your usage is back.', 'what was sent meanwhile is kept, and not sent on a guess', st);
+    ok(st.go === 'Send', 'the person can say when to try', st.go);
   }
 
   section('A known reset really does expire, or the lock would be permanent');

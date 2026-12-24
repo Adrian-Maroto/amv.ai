@@ -269,6 +269,7 @@ function emitSandbox() {
   writeFileSync('research-plan.js', readFileSync('src/research/research-plan.js'));
   /* What a chat is called, fetched with the first message. */
   writeFileSync('titles.js', readFileSync('src/chat/titles.js'));
+  writeFileSync('waiting.js', readFileSync('src/chat/waiting.js'));
   /* The trip planner and the file task panel, fetched when one is opened. */
   writeFileSync('trip-task.js', readFileSync('src/tasks/trip-task.js'));
   /* The Help center's questions, fetched when Help is opened. */
@@ -1417,6 +1418,7 @@ const PUBLISH = [
   'art-versions.js',       // the earlier and later versions of a side-panel page or file in the chat (CHAT-AUDIT row 64)
   'research-plan.js',      // deep research's plan card, fetched when deep research is sent
   'titles.js',             // what a chat is called, fetched with the first message
+  'waiting.js',            // the messages that wait to be sent, over the box of chat, Coding and Studio
   'trip-task.js',          // the trip planner and the file task panel, fetched when one is opened
   'embed.js',              // the widget's chat panel, fetched inside a site's widget frame
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened

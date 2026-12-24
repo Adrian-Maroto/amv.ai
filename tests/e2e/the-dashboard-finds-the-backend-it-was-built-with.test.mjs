@@ -84,7 +84,7 @@ section('The controls that went dead now ask the resolver');
     return i < 0 ? '' : text.slice(i, i + 1600);
   };
   const CONTROLS = [
-    ['12-handoff.js', 'async function _loadReadiness', 'the go-live status panel'],
+    ['../admin/admin.js', 'async function _loadReadiness', 'the go-live status panel'],
     /* Drawn by the Settings panes, which are fetched when Settings opens. */
     ['../settings/settings-panes.js', 'const loadStats=async()=>', "the founder dashboard's Load stats"],
     ['../admin/admin.js', 'async function _admFetchStats', 'the admin stats surface'],

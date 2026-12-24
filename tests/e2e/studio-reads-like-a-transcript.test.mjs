@@ -69,7 +69,7 @@ section('The box asks for a change, and Enter sends it');
   });
   ok(r.ph === 'Describe a change to this design' && r.box, 'the box at the bottom asks for a change', r.ph);
   ok(/four/.test(r.html) && r.last === 'Make the heading bigger', 'Enter sends it, and the request joins the transcript', r);
-  ok(r.row[0] === 'dvi-plus' && r.row.includes('studio-model-c') && r.row[r.row.length - 1] === 'studio-refine-go', '+ for another design, the engine, then send', r.row);
+  ok(r.row[0] === 'dvi-plus' && r.row.includes('studio-model-c') && r.row.slice(-2).join() === 'studio-refine-go,studio-stop', '+ for another design, the engine, then send, with Stop in its place while it works', r.row);
 }
 
 section('Download and GitHub act on the designs');

@@ -1060,6 +1060,7 @@ function _checkPayReturn(){
        not claim an amount the return address cannot know. */
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
+      _creditBack=Date.now(); if(window._wq) window._wq.look();   // what waits is offered it as soon as it is there
       toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
       return;
     }

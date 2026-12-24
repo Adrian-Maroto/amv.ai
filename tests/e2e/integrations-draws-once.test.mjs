@@ -30,7 +30,7 @@ const frames = () => p.evaluate(async () => {
   const seen = [], one = (t) => { const s = document.querySelector('#int-catalog [data-topic="' + t + '"]'); return s ? s.querySelectorAll('.cnl-row').length + (s.querySelector('.cnl-more') ? '+' : '') : 'none'; };
   setTab('integrations');
   for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
-    const now = document.querySelector('#vc .vi-conn[aria-busy]') ? 'its shape' : 'email ' + one('email') + ', files ' + one('files') + ', ' + document.querySelectorAll('#int-catalog .cnl-row').length + ' in all';
+    const now = document.querySelector('#vc .vi-conn[aria-busy]') ? 'its shape' : 'email ' + one('email') + ', files ' + one('files') + ', ' + document.querySelectorAll('#int-catalog .cnl-row').length + ' in all' + (document.querySelector('#conn-sec:not([hidden])') ? ', yours above it' : '');
     if (seen[seen.length - 1] !== now) seen.push(now);
     await new Promise(r => requestAnimationFrame(r));
   }
@@ -50,6 +50,20 @@ section('Opened again: the list in the first frame, and it is the same one');
   ok(seen.length === 1 && whole(seen[0]), 'nothing is waited for and nothing changes', seen);
   const nf = await p.evaluate(() => document.querySelectorAll('#int-catalog .int-card[data-cc], #int-catalog .int-ph').length);
   ok(nf === 0, 'and no country service or placeholder is added to Connections', nf);
+}
+
+section('What this account has connected is still on its way: the shape stands until it is here, then all of it at once');
+{
+  /* Everything above is in the browser already, so it never waits. Here the server takes a third of a second,
+     the way it does on a refresh. */
+  await p.evaluate(() => {
+    setTab('chat'); _clWait = 0; _connTried = ''; _connState = { state: 'idle', data: null, err: '' };
+    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+    AMV_API.connectList = async () => { await new Promise(r => setTimeout(r, 350)); return { ok: true, configured: true, providers: [], items: [{ id: 'c1', provider: 'google', name: 'Google', account: 'sam@example.com', scopes: ['calendar.read'], at: Date.now() }] }; };
+  });
+  const seen = await frames();
+  ok(seen.length === 2 && seen[0] === 'its shape' && whole((seen[1] || '').replace(', yours above it', '')), 'its shape, then the list, and nothing after it', seen);
+  ok(/, yours above it$/.test(seen[1] || ''), 'with what is connected already standing in it', seen);
 }
 
 section('Tasks too: its list in the frame it opens, no Loading line first');

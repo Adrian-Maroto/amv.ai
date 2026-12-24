@@ -77,8 +77,12 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
    out. Suite: `a-job-worth-running-once-is-not-offered`. A ready-made job now sends its name (`title`).
 3. **(Done Dec 24.) 61:** Connections, See more: one plain list on a page of its own, the country in brackets behind the name, only
    category titles, more as you scroll, sixty to seventy a country, every one really connectable.
-4. **64:** messages sent while AMV is busy or the limit is reached are kept, shown, editable, and answered in order
-   when it can; what Stop does to them is said.
+4. **(Done Dec 24.) 64:** messages sent while AMV is busy or the limit is reached are kept, shown, editable, and answered in order
+   when it can; what Stop does to them is said. One list, `src/chat/waiting.js` (`window._wq`), for chat, Coding and Studio;
+   its doors in the page are the `_wait...` functions (05-ui-blocks.js). Suites: `a-message-sent-meanwhile-waits-and-goes`,
+   `what-waits-goes-when-usage-is-back`, `coding-and-studio-keep-what-you-send`, all with the real server
+   (`tests/lib/waiting.mjs`). Not decided, the owner's: Coding and Studio cannot spend extra usage that is set to "ask
+   me first" - only chat asks and carries the yes.
 5. **28:** what is still only in English, in 17 languages (`scripts/dev/english-only.json`), and the 429 country jobs
    (`CC_CREW`) with a translated title over an English description.
 6. **11:** German says "Sie" everywhere (about 470 sentences and `76-email-words.js`); approve the critical ones again.
@@ -93,7 +97,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 - `scripts/dev/README.md` has the helpers. The loop: quick check (`npm run check:fast`), the suites that touch the
   change, commit, `pushrun.sh`, `watch.sh` in the background, and only that green commit goes to `main` with `tomain.sh`. Never
   the complete check on this machine while working. After `main`: read its run, then `node scripts/live-behind.mjs`.
-- A new CSS layer goes at the end (last: A603). Next lesson: 809. New sentences: 17 languages, and
+- A new CSS layer goes at the end (last: A604). Next lesson: 811. New sentences: 17 languages, and
   `node scripts/i18n-approve.mjs` for sign-in, money and privacy after reading them.
 - Never force-push. Never let CI retry a failed suite by itself. No pull request unless asked. No other company's
   name, no model name and no co-author lines in the product, the docs or a commit. No image or video generation.

@@ -52,6 +52,7 @@ async function purgeConv(id){
   if(!c || c.gone) return;
   const yes = await showConfirmAsync(T('Delete this chat for good? This cannot be undone.'));
   if(!yes) return;
+  _waitDrop(id);
   _CONV_SHELF = _CONV_SHELF.map(x => x && x.id === id ? _convTomb(x) : x);
   _shelfChanged();
 }
@@ -60,6 +61,7 @@ async function emptyTrash(){
   if(!n) return;
   const yes = await showConfirmAsync(T('Delete the') + ' ' + n + ' ' + (n === 1 ? T('chat in Trash for good?') : T('chats in Trash for good?')) + ' ' + T('This cannot be undone.'));
   if(!yes) return;
+  _CONV_SHELF.forEach(x => { if(x && x.trashed && !x.gone) _waitDrop(x.id); });
   _CONV_SHELF = _CONV_SHELF.map(x => x && x.trashed && !x.gone ? _convTomb(x) : x);
   _shelfChanged();
 }
@@ -131,6 +133,7 @@ function startTempChat(){
 }
 /* Leaving a temporary chat ends it. Called wherever another chat is opened. */
 function _leaveTempChats(keepId){
+  (S.convs || []).forEach(c => { if(c && c.temp && c.id !== keepId) _waitDrop(c.id); });
   if((S.convs || []).some(c => c && c.temp && c.id !== keepId))
     S.convs = S.convs.filter(c => c && (!c.temp || c.id === keepId));
 }

@@ -79,7 +79,7 @@ section('Whose allowance it is, when it comes back, and in whose language');
   for (const l of ['es', 'ar', 'ja']) {
     const all = [await say(l, 'free', '', { in: 2 * H - 30000, _quotaCode: 'quota_day' }), await say(l, 'pro', '', { _creditShort: true, _quotaMsg: 'You’ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.' }), await say(l, 'team', 'team', { in: 9 * 24 * H, _quotaCode: 'quota_month' }), await say(l, 'family', 'family', { _quotaCode: 'family_cap', _quotaMsg: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.' })];
     ok(all.every(x => !EN.test(x.t + x.note + x.ph)), l + ': no English left in the card, the notice or the box', all.map(x => x.t + ' / ' + x.note).filter(x => EN.test(x)));
-    const T2 = await page.evaluate(() => [T('Out of usage'), T('Ask anything')]); ok(all.every(x => x.ph === T2[0] && x.after === T2[1]), l + ': the closed box says so, and asks again when it opens', all.map(x => [x.ph, x.after]));
+    const T2 = await page.evaluate(() => [T('Write now. It waits here until your usage is back.'), T('Ask anything')]); ok(all.every(x => x.ph === T2[0] && x.after === T2[1]), l + ': the box says what happens to what is written now, and asks again when usage is back', all.map(x => [x.ph, x.after]));
     if (l === 'ar') ok(/ساعة و59 دقيقة/.test(all[0].t), 'the hours and minutes joined as the language joins them', all[0].t);
   }
   await page.evaluate(async () => { saveStr('amv_lang', 'en'); _translateUI(); saveStr('amv_plan_via', ''); await new Promise(r => setTimeout(r, 300)); });

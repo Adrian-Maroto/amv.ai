@@ -8,14 +8,16 @@
      { hold: g.free }                             its words are out, and its end waits until g.open()
      { status: 529, type: 'overloaded_error' }    or it refuses
      E.asked                                      every request it was sent, read
+     makeEngine(.., { aside: (body) => ({ text: '...' }) })   answers what AMV asks beside the talk (a title, what to
+                                                  remember) apart, so it takes nothing of what was written: E.aside
    Asked for more than was written, it says so, and a suite that did not expect that sees it. */
-export function makeEngine(outbound, { who = () => undefined, match = /^https:\/\/model\.example/ } = {}) {
+export function makeEngine(outbound, { who = () => undefined, match = /^https:\/\/model\.example/, aside = () => null } = {}) {
   const lanes = new Map(), enc = new TextEncoder(); let ids = 0;
-  const lane = (of) => { if (!lanes.has(of)) lanes.set(of, { plans: [], asked: [] }); return lanes.get(of); };
+  const lane = (of) => { if (!lanes.has(of)) lanes.set(of, { plans: [], asked: [], aside: [] }); return lanes.get(of); };
   const ev = (type, d) => enc.encode('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...d }) + '\n\n');
   outbound.on(match, async (_u, o) => {
-    const body = JSON.parse(String(o.body || '{}')), { plans, asked } = lane(who()); asked.push(body);
-    let p = plans.shift() || { text: 'Nothing was written for this.' }; if (typeof p === 'function') p = await p(body);
+    const body = JSON.parse(String(o.body || '{}')), { plans, asked, aside: beside } = lane(who()), small = aside(body); (small ? beside : asked).push(body);
+    let p = small || plans.shift() || { text: 'Nothing was written for this.' }; if (typeof p === 'function') p = await p(body);
     if (p.status) return new Response(JSON.stringify({ type: 'error', error: { type: p.type || 'api_error', message: p.message || 'No.' } }), { status: p.status, headers: { 'Content-Type': 'application/json' } });
     const on = new ReadableStream({
       async start(c) {
@@ -38,7 +40,7 @@ export function makeEngine(outbound, { who = () => undefined, match = /^https:\/
     return new Response(on, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
   });
   return {
-    of(whom) { const l = lane(whom); return { asked: l.asked, next(...p) { l.plans.push(...p); }, get left() { return l.plans.length; } }; },
+    of(whom) { const l = lane(whom); return { asked: l.asked, aside: l.aside, next(...p) { l.plans.push(...p); }, get left() { return l.plans.length; } }; },
     /* Something to wait behind. */
     gate() { let open; const free = new Promise(r => { open = r; }); return { free, open: () => open() }; },
   };

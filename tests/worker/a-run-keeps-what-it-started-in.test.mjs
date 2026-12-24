@@ -34,9 +34,11 @@ function sessions(extra = {}) {
     _DEV: { log: A.state.log.slice(), project: Object.assign({}, A.state.project), curCode: 'A saved', deploySlug: 'site-a', lastHTML: '<p>A</p>', name: 'A', busy: false, stop: false },
     _LAB: {}, _STUDIO: { artifacts: [] }, _LAB_DEFAULT_CODE: '', _rid: () => String(++seq), _persistSessions: () => {}, _sessTitleFor: () => 't',
     renderHist: () => {}, _logErr: (w, e) => { throw e; }, _tombAdd: () => {},
+    /* What waits to be sent in a project (waiting.js) goes with it, and so does a design still being made in it. */
+    _waits: () => '', _waitDrop: (id) => { c.dropped.push(id); }, _studioStop: () => {}, dropped: [],
     /* The device's project store (big-project.js) is not part of this. */
     DEV_TURNS: 40, DEV_TURNS_MAX: 120, _devTurnN: m => (m && m.gap) || 1, _devChars: () => 0, _devOlderKeep: () => {}, _devReadBack: () => {}, _projDrop: () => {}, setTab: (t) => { c.S.tab = t; }, toasts: [],
-    _TOOL_DEFAULTS: { dev: { log: [], project: {}, activePath: '', curCode: '', curLang: '', deploySlug: '', deployedOnce: false, lastHTML: '', name: '', busy: false, queue: [], stop: false, ctrl: null },
+    _TOOL_DEFAULTS: { dev: { log: [], project: {}, activePath: '', curCode: '', curLang: '', deploySlug: '', deployedOnce: false, lastHTML: '', name: '', busy: false, stop: false, ctrl: null },
                       lab: { code: '', files: [], chat: [], busy: false, deploySlug: '' }, studio: { artifacts: [], activeId: '', prompt: '' } },
     ...extra });
   c.toast = (m) => c.toasts.push(m);
@@ -71,6 +73,7 @@ section('A deleted session is not saved back (L20-03)');
   run(c, "_sessDelete('A')"); fire(); run(c, "_sessFlush('dev')");
   ok(!c._SESSIONS.some(s => s.state && s.state.curCode === 'A saved'), 'neither the pending save nor a later one brings it back', c._SESSIONS.map(s => s.id));
   ok(c._DEV.curCode === '' && c._DEV.log.length === 0, 'and the workspace no longer holds it', c._DEV.curCode);
+  ok(c.dropped.join() === 'A', 'and nothing that waited to be sent in it is left', c.dropped);
 }
 
 section('Another build cannot be opened under a running one (B20-C08)');
@@ -126,9 +129,11 @@ function studio() {
   const pending = [];
   const c = ctx({ _rid: () => Math.random().toString(36).slice(2), _sessTouch: () => {}, _persistSessions: () => {}, _studioShowCanvas: () => {}, _studioStatus: () => {},
     _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _DNA: {} /* the page's DNA; a design remembers its token version from it */, _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '', _STUDIO_HONEST: '', _REPLY_RULE: '', _studioMade: () => '', _studioSaveAway: () => {}, DSN_VERSIONS: 30, DSN_CHARS: 400000, DSN_WORDS: 400,
+    /* Nothing waits and nobody is out of usage here (waiting.js, 02-state.js). */
+    _STUDIO_RUN: new Map(), quotaLocked: () => false, _outOfUsage: () => false, _isAbort: () => false, _waitEnded: () => {}, _studioSendShow: () => {},
     extractCode: (s) => s, $: () => ({ value: 'refine it' }), _boxFiles: { studio: [] }, _boxGive: () => [], _boxMsg: (t) => t, _boxKept: new WeakMap(), _boxBlocks: async () => [], _errText: (e) => String(e), _STUDIO: { artifacts: [], activeId: '', prompt: '' },
     aiComplete: (prompt) => new Promise(resolve => pending.push(resolve)) });
-  run(c, fns('_studioActive', '_studioNewArtifact', '_studioTrim', '_studioSetHTML', '_studioIsShown', '_studioRead', '_studioAsk', '_studioTalk', '_studioTake', '_studioFirst', '_studioCreate', '_studioRefine'));
+  run(c, fns('_studioActive', '_studioNewArtifact', '_studioTrim', '_studioSetHTML', '_studioIsShown', '_studioRead', '_studioAsk', '_studioTalk', '_studioTake', '_studioBusy', '_studioSaid', '_studioTurn', '_studioFirst', '_studioCreate', '_studioRefine'));
   return { c, pending };
 }
 section('Two designs started together each get their own (B20-C01)');
@@ -216,18 +221,8 @@ section('Debug and Run Agents replace the editor only with a whole, current file
 }
 
 /* ── Build ────────────────────────────────────────────────────────────── */
-section('A queued instruction leaves the queue only when it is sent (B20-C07)');
-{
-  const c = ctx({ _DEV: { queue: ['next instruction'], busy: false }, $: () => null, _devRenderQueue: () => {} });
-  run(c, 'const sent=[]; async function _devSend(m){ sent.push(m); }');
-  run(c, fns('_devQueue', '_devDrainQueue'));
-  run(c, '_devDrainQueue()'); await tick();
-  ok(run(c, 'sent.length') === 1 && run(c, 'sent[0]') === 'next instruction', 'with no composer on screen, it is still sent', run(c, 'sent'));
-  ok(c._DEV.queue.length === 0, 'and then, only then, it is off the queue', c._DEV.queue);
-  /* A build that starts between the drain and the send keeps it queued. */
-  run(c, "_DEV.queue.push('second'); _devDrainQueue(); _DEV.busy = true;"); await tick();
-  ok(run(c, 'sent.length') === 1 && c._DEV.queue.length === 1 && c._DEV.queue[0] === 'second', 'busy again before it went: it waits in the queue', c._DEV.queue);
-}
+/* A queued instruction leaves the queue only when it is sent (B20-C07): the queue is a list of its own now
+   (waiting.js) and is driven in the browser - what-you-type-while-it-works-is-not-thrown-away. */
 
 section('A long generation says when it ran out of room (B20-C09)');
 {

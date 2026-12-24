@@ -120,6 +120,8 @@ async function _aiError(res){
   try{
     if(d && d.code) err.code = d.code;
     if(d && d.minPlan) err.minPlan = d.minPlan;
+    if(d && d.resetAt) err.resetAt = +d.resetAt;
+    if(d && d.credit) err.credit = d.credit;
     err.status = res.status;
   }catch(e){}
   return err;

@@ -738,7 +738,7 @@ function _renderSetPaneInner0(only, into){
            stats body, so the pane's own delayed reload rebuilt it and wiped a
            preview the operator was in the middle of reading. */
         const dh=$('fd-digest-host');
-        if(dh && !dh.firstChild){ dh.innerHTML=_payoutCardHTML()+_reportsCardHTML()+_digestCardHTML(); _wireDigestCard(); _loadPayouts(); _loadReports(); }
+        if(dh && !dh.firstChild) _loadAdmin().then(ok=>{ if(!dh.isConnected || dh.firstChild) return; dh.innerHTML=(ok ? window._payoutCardHTML() : '')+_reportsCardHTML()+(ok ? window._digestCardHTML() : ''); if(ok){ window._wireDigestCard(); window._loadPayouts(); } _loadReports(); });
         body.querySelectorAll('[data-fd-tell]').forEach(b=>on(b,'click',async()=>{
           const name=b.dataset.fdName, n=+b.dataset.fdN||0;
           if(!await showConfirmAsync('Email the '+n+' '+(n===1?'person':'people')+' who asked for '+name+' that it connects now?\n\nEach of them gets one email, once.')) return;
@@ -946,7 +946,7 @@ function _renderSetPaneInner0(only, into){
         '<p style="font-size:var(--t-sm);color:var(--mu);margin:-4px 0 14px;line-height:1.6">Read from your Worker, not guessed here. Each line says what it turns on and how to set it. Values are never shown - only whether a secret exists.</p>'+
         '<div class="golive" id="golive-body"><div class="fd-loading">Checking your deployment\u2026</div></div>'+
       '</div>';
-    setTimeout(_loadReadiness, 0);
+    _loadAdmin().then(ok=>{ const h=$('golive-body'); if(ok) window._loadReadiness(); else if(h) h.innerHTML='<div class="gl-note">'+escH(T('That could not be loaded. Check your connection and try again.'))+'</div>'; });
     on($('save-stripe'),'click',()=>{
       const sp=$('s-sp')?.value.trim(),se=$('s-se')?.value.trim(),portal=$('s-portal')?.value.trim();
       if(sp!==undefined){S.sp=sp;saveStr('amv_sp',sp);}if(se!==undefined){S.se=se;saveStr('amv_se',se);}
@@ -3331,3 +3331,10 @@ async function _exportUserData(){
   }catch(e){ _logErr('exportData',e); if(typeof toast==='function') toast('Couldn\u2019t export right now. Please try again.','error'); }
 }
 try{ window._exportUserData=_exportUserData; }catch(e){}
+/* AMV-088: say when the per-account lists below are a sample. Reading them as
+   totals is the mistake this exists to prevent. */
+function _scanNoteHTML(d){
+  const sc = d && d.scan;
+  if(!sc || !sc.truncated) return '';
+  return '<div class="fd-scan">'+escH(sc.note||'')+'</div>';
+}

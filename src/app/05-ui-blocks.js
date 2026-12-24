@@ -942,22 +942,26 @@ function _longParts(text){
   return out;
 }
 
-async function _readLongMessage(text){
-  const parts = _longParts(text);
-  const n = parts.length, chars = text.length.toLocaleString(_loc());
+/* Whether a message this long can be read, and whether the person wants it read: it uses several messages of the allowance. */
+async function _longAsk(text){
+  const n = _longParts(text).length, chars = text.length.toLocaleString(_loc());
   if(n > LONG_MSG_MAX_PARTS){
     toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())
       + '). Send it in pieces, or attach it as files. Nothing was sent.', 'error', 9000);
-    return null;
+    return false;
   }
   if(!(window.AMV_API && AMV_API.live)){
     toast('That message is ' + chars + ' characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', 'error', 9000);
-    return null;
+    return false;
   }
-  const yes = await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
+  return !!(await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
     + 'AMV will read it in ' + n + ' parts, take faithful notes on each, and answer from those notes and the exact end of your message. '
-    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?');
-  if(!yes) return null;
+    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?'));
+}
+/* `asked`: the person said yes when it was put into what waits. */
+async function _readLongMessage(text, asked){
+  if(!asked && !(await _longAsk(text))) return null;
+  const parts = _longParts(text), n = parts.length, chars = text.length.toLocaleString(_loc());
 
   const head = text.slice(0, 1500), tail = text.slice(-1500);
   const notes = [];
@@ -1061,50 +1065,54 @@ function _longSourceTool(input, conv){
 }
 try{ window._longSourceTool = _longSourceTool; window._longKeep = _longKeep; window._LONG_KEEP = _LONG_KEEP; }catch(e){}
 
-/* A MESSAGE SENT WHILE THE CHAT IS ANSWERING WAITS ITS TURN (Nov 30).
-
-   The leading assistant's web chat takes a message sent mid-answer and holds
-   it for when the answer finishes (its "queue"), rather than ignoring it; AMV
-   ignored it, leaving the words in the box as if they had gone. Now it is
-   held per chat, shown above the box with a way to take it back, and sent the
-   moment that chat's answer finishes - even if the person has gone to another
-   chat meanwhile. A Stop is a change of course, so after one nothing queued is
-   sent: it goes back into the box, to be sent or changed. A message with an
-   attachment is not queued; it stays in the box, as before. */
-const _chatQ = new Map();   // chat id -> [text, ...]
-function _chatQOf(cid){ const k = _turnKey(cid); if(!_chatQ.has(k)) _chatQ.set(k, []); return _chatQ.get(k); }
-function _chatQRender(){
-  const host = $('chat-q'); if(!host) return;
-  const q = _chatQ.get(_turnKey(S.cur)) || [];
-  host.replaceChildren();
-  host.hidden = !q.length;
-  if(!q.length) return;
-  /* Built from nodes, not markup: what is shown is what somebody typed. */
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
-  const head = el('div', 'dvq-head'); head.appendChild(el('span', 'dvq-w', T('Sends when this answer finishes')));
-  host.appendChild(head);
-  q.forEach((t, i) => {
-    const row = el('div', 'dvq-item'); row.appendChild(el('span', 'dvq-t', t));
-    const x = el('button', 'dvq-x', '\u2715'); x.type = 'button'; x.setAttribute('aria-label', T('Remove this queued message'));
-    on(x, 'click', () => { const list = _chatQ.get(_turnKey(S.cur)) || []; if(i < list.length){ list.splice(i, 1); _chatQRender(); } });
-    row.appendChild(x); host.appendChild(row);
-  });
-}
-/* Called when a chat's turn ends (_turnEnd, 02-state.js). */
-function _chatQDrain(cid, stopped){
-  const k = _turnKey(cid), q = _chatQ.get(k);
-  if(!q || !q.length || _TURNS.has(k)) return;
-  if(stopped){
-    if(S.cur === cid){
-      const ta = $('mta');
-      if(ta){ ta.value = q.join('\n\n') + (ta.value.trim() ? '\n\n' + ta.value : ''); try{ fitChatComposer(ta); }catch(e){} }
-      _chatQ.delete(k); _chatQRender();
+/* WHAT WAITS TO BE SENT is one list over the box of chat, Coding and Studio (src/chat/waiting.js, fetched when
+   the page is idle, or at once when something waits already). These are its doors. */
+const _waitFile = () => _lazyLoad('waiting.js', () => !!window._wq);
+let _waitSeen = null;   // before that file is here: what this account's keys say, read once
+function _waitRead(){
+  const who = _scopeKey(''); if(_waitSeen && _waitSeen.who === who) return _waitSeen;
+  _waitSeen = { who, first: new Map() };
+  try{
+    const p = _scopeKey('amv_wait_');
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i); if(!k || !k.startsWith(p)) continue;
+      for(const x of (JSON.parse(localStorage.getItem(k)) || {}).items || []) if(x && !_waitSeen.first.has(x.to)) _waitSeen.first.set(x.to, x.text || (x.names || []).join(', '));
     }
-    return;
-  }
-  const next = q.shift(); if(!q.length) _chatQ.delete(k);
-  _chatQRender();
-  sendMsg({ _queued: { text: next, conv: cid } });
+  }catch(e){ console.warn('[AMV] what waits could not be read', e); }
+  if(_waitSeen.first.size) _waitFile();
+  return _waitSeen;
+}
+/* The first words waiting in a chat, a project or a design; '' when nothing is. */
+function _waits(id){ return window._wq ? window._wq.first(id) : _waitRead().first.get(id) || ''; }
+async function _waitPut(x){
+  if(await _waitFile()){ await window._wq.put(x); return true; }
+  toast(T('That could not be loaded. Check your connection and try again.'), 'error', 5000); return false;
+}
+function _waitDraw(){ if(window._wq) window._wq.draw(); else _waitRead(); }
+function _waitEnded(where, id, how){ if(window._wq) window._wq.ended(where, id, how); }
+function _waitDrop(id){ if(window._wq) window._wq.drop(id); else if(_waits(id)) _waitFile().then(ok => { if(ok) window._wq.drop(id); }); }
+/* From chat's box into the list: the words, the file, how deep to research and the plan that was approved. What
+   is too long to be answered in one go is asked about now, while the person is here to say yes. */
+let _waitTaking = false;
+async function _waitFromBox(ta, plan, after){
+  if(_waitTaking) return;
+  const text = ta.value.trim(), att = S.att, c = _ensureConv(); if(!text && !att) return;
+  _waitTaking = true;
+  try{
+    const whole = !att ? text : /^(imgs?|pdf)$/.test(att.kind) ? '' : _fileText(att) + '\n\nUser: ' + text;
+    if(_tokScript(whole) > LONG_MSG_DIRECT_TOKENS && !(await _longAsk(whole))) return;
+    if(!(await _waitPut({ where:'chat', to:c.id, text, files:att ? [att] : [], depth:S._researchDepth || '', plan:plan || '', temp:!!c.temp, after }))) return;
+    if(S.cur === c.id){
+      if(ta.isConnected && ta.value.trim() === text){ ta.value = ''; fitChatComposer(ta); clearTimeout(_draftTimer); _draftClear(); }
+      if(att && S.att === att){ S.att = null; const ab = $('ab2'); if(ab) ab.style.display = 'none'; }
+    }
+    _syncSendAfter();
+  }finally{ _waitTaking = false; }
+}
+/* An answer asked for again while nothing is left to pay for it: said, and nothing on screen changes. */
+function _outNow(){
+  if(!quotaLocked()) return false;
+  _renderQuotaNotice(); toast(T('You\u2019re out of usage for now.'), 'info', 3500); return true;
 }
 /* The reprimand the local pace check used to write into a chat as an answer
    (before AMV21-119). Saved chats still hold some; they are not the
@@ -1128,22 +1136,11 @@ async function sendMsg(_opts) {
   if(_qd && (_TURNS.has(_turnKey(_qd.conv)) || !(S.convs||[]).some(c => c && c.id === _qd.conv))) return;
   /* One answer at a time in a chat; another chat answers alongside it
      (_TURNS, 02-state.js). Sent here meanwhile, it waits its turn. */
-  if(!_qd && _busyHere() && !_opts._continueTools){
-    if(_given) return;
-    const t = ta.value.trim();
-    if(t && !S.att){
-      _chatQOf(S.cur).push(t);
-      ta.value = ''; try{ fitChatComposer(ta); }catch(e){}
-      try{ clearTimeout(_draftTimer); }catch(e){}
-      try{ _draftClear(); }catch(e){}
-      _chatQRender();
-    }
-    return;
-  }
+  if(!_qd && _busyHere() && !_opts._continueTools){ if(!_given) await _waitFromBox(ta); return; }
   const txt = _opts._continueTools ? '' : ta.value.trim();
   /* A task picked on the Tasks screen is counted when it is sent (AMV21-56). */
   try{ if(txt && window._tkOnSend) window._tkOnSend(txt); }catch(e){}
-  const att = (_opts._continueTools || _qd || _opts._noAtt) ? null : S.att;
+  const att = _qd ? _qd.att : (_opts._continueTools || _opts._noAtt) ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
      (shopping.js, build 16 audit AG-04). Continuing a tool round is the same
      request. */
@@ -1157,37 +1154,40 @@ async function sendMsg(_opts) {
     try{ openAuth('signup', T('Create a free account to start chatting.')); }catch(e){}
     return;
   }
-  // Out-of-usage: the chat stops here - BEFORE any routing or
-  // clearing, so nothing is consumed and the user's text stays in the box.
+  // Out of usage: nothing is asked of the engine - BEFORE any routing or clearing. What was
+  // written goes into the list over the box, with its file, and is sent when usage is back.
+  let _out = false;
   try{
-    if(quotaLocked()){ _renderQuotaNotice(); return; }
-    if(typeof AMVUsage!=='undefined' && !_usageServerOwned()){
-      const _qst=AMVUsage.status();
-      if(_qst.remaining<=0){
-        quotaLock(_qst.resetsAt);
-        const _qm=getMsgs();
-        if(!_qm.some(m=>m._quota)){ _qm.push({r:'a',c:'',_quota:true,_resetAt:_qst.resetsAt}); setMsgs(_qm); renderChatMsgs(); }
-        return;
-      }
+    if(!quotaLocked() && typeof AMVUsage!=='undefined' && !_usageServerOwned()){
+      const _st=AMVUsage.status(); if(_st.remaining<=0) quotaLock(_st.resetsAt);
     }
-  }catch(e){}
+    _out = quotaLocked();
+  }catch(e){ console.warn('[AMV] the allowance could not be read', e); }
+  if(_out){
+    _renderQuotaNotice();
+    if(!_qd && !_given && !_opts._continueTools) await _waitFromBox(ta, _opts._plan);
+    return;
+  }
   /* THE LOCAL PACE CHECK IS A STATUS, NOT A REPLY (Build 21 audit AMV21-119).
      It used to run after the box was cleared and wrote "Hold on." into the
      chat as an assistant answer - so the model read its own reprimand next
      turn and the typed message was gone. It runs here, before anything is
-     consumed: the text stays in the box (a queued or form message is tried
-     again when the wait is over), the notice says how long, and nothing
-     enters the conversation. */
+     consumed, and nothing enters the conversation: what is sent too soon after
+     the last one waits its moment over the box and goes by itself (Dec 24). A
+     form is tried again when the wait is over, and the notice says how long. */
   if(!_opts._continueTools){
     const _g0 = AEGIS.check();
     if(!_g0.ok){
       AEGIS.log('ratelimit_block',{reason:_g0.reason});
+      const _ms = _g0.retryMs > 0 ? _g0.retryMs + 50 : 0;
+      if(_qd){ if(_ms) _qd.later(_ms); return; }
+      if(_ms && !_given && !(_opts._plan == null && /^(deep|max)$/.test(S._researchDepth))){ await _waitFromBox(ta, _opts._plan, Date.now() + _ms); return; }
       const _secs = (_g0.retryMs != null && _g0.retryMs > 0) ? Math.max(1, Math.ceil(_g0.retryMs/1000)) : null;
       const _msg = _secs != null
-        ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_secs+' s. '+((_qd||_given) ? T('It will be sent then.') : T('Your message is still in the box.'))
+        ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_secs+' s. '+(_given ? T('It will be sent then.') : T('Your message is still in the box.'))
         : T(_g0.reason)+' '+T('Your message is still in the box.');
       if(typeof toast==='function') toast(_msg,'info',Math.min(8000, Math.max(3500, (_g0.retryMs||0)+500)));
-      if((_qd || _given) && _secs != null){ setTimeout(() => { try{ sendMsg(_opts); }catch(e){} }, _g0.retryMs + 50); }
+      if(_given && _secs != null){ setTimeout(() => { try{ sendMsg(_opts); }catch(e){} }, _g0.retryMs + 50); }
       return;
     }
   }
@@ -1212,7 +1212,7 @@ async function sendMsg(_opts) {
   }
   /* Kept for next time, unless this chat is temporary. Not awaited: the
      message does not wait on the shelf. */
-  if(att){ _libKeep(att).catch(()=>{}); }
+  if(att && !(_qd && _qd.temp)){ _libKeep(att).catch(()=>{}); }
 
   /* THE CHAT THIS WAS SENT IN, FIXED BEFORE ANYTHING IS AWAITED (Build 20
      audit B20-C06). Routing and reading a long message both wait; a person
@@ -1249,11 +1249,22 @@ async function sendMsg(_opts) {
     return true;
   };
   if(_originGone()) return;
+  /* What asked for this message may say it was sent: it is in the chat now (or done by the router). */
+  const _took = (m) => {
+    const c = _ownConv(); if(_opts._raw && c) _opts._raw.to = c.id;
+    if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(c, m ? m.length - 1 : -1); }catch(e){ console.warn('[AMV] what asked for this message was not told it was sent', e); } }
+  };
+  /* The message as it was written, for when it is refused because the allowance ran out (_callAITurn): it goes
+     back to what waits, whole. One that waited brings how deep to research with it. */
+  if(_qd) _opts._depth = _qd.depth;
+  if(!_given && !_opts._continueTools) _opts._raw = Object.assign({ where:'chat', to:_sentIn, text:txt, files:att ? [att] : [], plan:_opts._plan || '' },
+    _qd ? { depth:_qd.depth, temp:_qd.temp, made:_qd.made, id:_qd.id, at:_qd.at, tries:_qd.tries } : { depth:S._researchDepth || '', temp:!!(_ownConv() || {}).temp });
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
-  if(!att && !_given){
+  // One that waited is routed only where the person can see it happen.
+  if(!att && !_given && (!_qd || (S.cur === _qd.conv && S.tab === 'chat'))){
     const routed=await _routeChatIntent(txt);
-    if(routed) return;
+    if(routed){ _took(null); return; }
     if(_originGone()) return;
   }
 
@@ -1265,19 +1276,19 @@ async function sendMsg(_opts) {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
-        d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
+        d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt}); _took(msgs2);
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
-      await _callAI(msgs2); return;
+      await _callAI(msgs2, _opts); return;
     } else if(att.kind==='img') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
-      msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
+      msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt}); _took(msgs2);
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
-      await _callAI(msgs2); return;
+      await _callAI(msgs2, _opts); return;
     } else if(att.kind==='pdf') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
-      msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
+      msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'}); _took(msgs2);
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
-      await _callAI(msgs2); return;
+      await _callAI(msgs2, _opts); return;
     } else {
       /* The whole file, not its first 20,000 characters. That cut was silent
          to the person - the model saw "[truncated]", they saw their file - so
@@ -1292,10 +1303,12 @@ async function sendMsg(_opts) {
   const _planned = !att && _opts._plan;
   if(_planned) apiContent = display = txt + '\n\n' + _opts._plan;
 
-  if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
+  /* Read in parts before, and then refused: the reading was paid for once. */
+  if(_qd && _qd.made){ apiContent=_qd.made.c; display=_qd.made.d; }
+  else if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
     let read=null;
     const _longOriginal = apiContent;
-    try{ read=await _readLongMessage(apiContent); }
+    try{ read=await _readLongMessage(apiContent, !!_qd); }
     catch(e){
       _restoreDraft();
       _logErr('longRead', e);
@@ -1314,6 +1327,7 @@ async function sendMsg(_opts) {
        would fill the space every other chat is saved in. */
     if(!att && display.length>LONG_MSG_SHOWN)
       display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString(_loc())+' more characters - read in '+read.parts+' parts]';
+    if(_opts._raw) _opts._raw.made={ c:apiContent, d:display };
   }
 
   if(_originGone()) return;
@@ -1323,9 +1337,7 @@ async function sendMsg(_opts) {
     const _um = {r:'u',c:apiContent,d:display}; if(_planned) _um.dtxt = txt;
     /* An archive's restart point is kept with the message (B23-08). */
     if(att && att.arc){ _um.arc = att.arc; const f = window.amvArchiveSent; if(f) f(att.arc); }
-    msgs.push(_um);
-    /* The turn exists now: what asked for it may say it was sent. */
-    if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
+    msgs.push(_um); _took(msgs);
   }
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
@@ -1478,8 +1490,10 @@ async function _callAI(msgs, _opts) {
   finally{
     if(!nested){ try{
       const last = (msgs||[]).slice(-1)[0];
-      _doneMailFinish({ stopped: !!_T.stopped, failed: !!(last && last._error) });
-      if(!_T.stopped && last && last.r === 'a' && !last._error) _upnAnswered();
+      /* Put back to wait: nothing was answered, and nothing is done yet. */
+      const back = !!(_opts && _opts._back);
+      _doneMailFinish({ stopped: !!_T.stopped || back, failed: !!(last && last._error) });
+      if(!_T.stopped && !back && last && last.r === 'a' && !last._error) _upnAnswered();
     }catch(e){} }
   }
 }
@@ -1500,7 +1514,7 @@ function _sysWorkspace(){
    for them. Only the files for the language on screen. */
 const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); for (const f of ['Source Serif 4', 'JetBrains Mono']) document.fonts.load("1em '" + f + "'", x).catch(() => {}); } catch (e) {} };
 let _idleAs = null;
-const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
+const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); _waitFile(); } };
 function _idleSoon(){ return window.requestIdleCallback ? requestIdleCallback(_idleFetch, { timeout: 4000 }) : setTimeout(_idleFetch, 1500); }
 _idleSoon();
 async function _callAITurn(msgs, _opts) {
@@ -1513,6 +1527,15 @@ async function _callAITurn(msgs, _opts) {
   const _turnConv = (typeof _convOwning === 'function' ? _convOwning(msgs) : null);
   const _turnConvId = _turnConv ? _turnConv.id : S.cur;
   const _T = _turnBegin(_turnConvId);
+  /* How deep to research goes with the message it was asked for, through its tool rounds too. */
+  const _depth = _opts._depth != null ? _opts._depth : (S._researchDepth || '');
+  /* REFUSED BECAUSE THE ALLOWANCE RAN OUT, with nothing answered: the message goes back to what waits, whole,
+     instead of standing in the chat with a card under it (Dec 24). */
+  const _toWait = async (at) => {
+    const n = (msgs[msgs.length-1] || {}).r === 'a' ? 2 : 1, u = msgs[msgs.length-n];
+    if(!_opts._raw || !u || u.r !== 'u' || !(await _waitFile())) return false;
+    msgs.splice(-n, n); _opts._back = true; setMsgs(msgs); window._wq.again(_opts._raw, { at }); return true;
+  };
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
@@ -1545,7 +1568,7 @@ async function _callAITurn(msgs, _opts) {
   // Out-of-usage: the chat stops. Show one quota card with a
   // live reset countdown, lock the composer, and never stack duplicates.
   try{
-    if(quotaLocked()){ _turnEnd(_turnConvId); _renderQuotaNotice(); return; }
+    if(quotaLocked()){ await _toWait(_quotaLockUntil); _turnEnd(_turnConvId); _renderQuotaNotice(); renderChatMsgs(); renderHist(); return; }
     if(typeof AMVUsage!=='undefined' && !_usageServerOwned()){
       const st=AMVUsage.status();
       if(st.remaining <= 0){
@@ -1595,7 +1618,7 @@ async function _callAITurn(msgs, _opts) {
                 : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture'
                 /* Research asked for, from an engine that cannot search: the
                    same choice, rather than a report written from memory. */
-                : (!mdl.caps.webSearch && S._researchDepth) ? 'research' : '';
+                : (!mdl.caps.webSearch && _depth) ? 'research' : '';
     if(_miss){
       msgs.push({ r:'a', c:'', _capMiss:{ need:_miss, engine:mdl.label || mdl.model } });
       setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
@@ -1686,7 +1709,7 @@ async function _callAITurn(msgs, _opts) {
   /* Research mode is an explicit request for depth, so its budget comes from the
      tier the person chose rather than from whichever engine got routed; an
      ordinary turn uses the budget the engine declares (_webBudgetFor). */
-  const _webBudget = _webBudgetFor(_routeKey, S._researchDepth);
+  const _webBudget = _webBudgetFor(_routeKey, _depth);
   const _webMaxUses = _webBudget.uses;
   const _webSearchOn = _webMaxUses > 0;
 
@@ -1894,7 +1917,8 @@ async function _callAITurn(msgs, _opts) {
              - the server's sentence - instead of a number it made up. */
           /* Credit is waiting and the person asked to be asked: ask, and on a
              yes send the same request again, carrying their consent. */
-          if(err.credit && err.credit.held==='ask' && !_opts?._creditAsked){
+          /* One that goes by itself is never paid for from extra usage without a yes: it waits, and the notice offers it. */
+          if(err.credit && err.credit.held==='ask' && !_opts?._creditAsked && !(_opts._queued && _opts._queued.auto)){
             if(await _creditAsk(err)){
               try{ const p=JSON.parse(_payload); p.amv=Object.assign({}, p.amv||{}, { useCredit:true }); _payload=JSON.stringify(p); }catch(e){}
               _opts = Object.assign({}, _opts||{}, { _creditAsked:true });
@@ -1904,7 +1928,10 @@ async function _callAITurn(msgs, _opts) {
           const resetAt = +err.resetAt || 0;
           /* The best engine's week is not the account's: everything else still
              works, so the composer is not locked for it. */
-          if(srvCode!=='quota_top_week') quotaLock(resetAt, srvMsg);
+          if(srvCode!=='quota_top_week') quotaLock(resetAt, srvMsg, err);
+          if(srvCode!=='quota_top_week' && await _toWait(resetAt)){
+            _turnEnd(_turnConvId); renderChatMsgs(); renderHist(); _recordUsageOnce(); return;
+          }
           msgs[streamIdx]={r:'a',c:'',_quota:true,_resetAt:resetAt,
                            _quotaCode:srvCode,_quotaMsg:srvMsg,_creditShort:!!(err.credit&&err.credit.short),
                            _creditHeld:(err.credit&&err.credit.held)||''};
@@ -2014,7 +2041,7 @@ async function _callAITurn(msgs, _opts) {
     // Live research tracking - real searches and real sources, surfaced as they happen.
     /* The question it is researching, so "Keep watching this" opens on it (AMV21-80). */
     const _rq=(()=>{ for(let i=msgs.length-1;i>=0;i--){ const u=msgs[i]; if(u&&u.r==='u') return String(u.dtxt||(typeof u.c==='string'?u.c:'')||u.d||'').replace(/\s+/g,' ').trim().slice(0,400); } return ''; })();
-    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'', q:_rq };
+    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:_depth, q:_rq };
     const _srvSearch={};   // stream index -> the search being started there, until its query is complete
     const _srvFetch={};    // stream index -> a page being opened there, until its address is complete
     const _fetchUrl={};    // tool_use id -> the address it opened: a failed result does not repeat it
@@ -2394,7 +2421,7 @@ async function _callAITurn(msgs, _opts) {
          audit AMV21-39). The continuation named no chat, so it resolved the
          one on screen: switching chats while a tool ran sent the follow-up
          with the other chat's history. It now carries its own. */
-      return sendMsg({ _continueTools:true, _conv:_turnConvId, _round:_round + 1 });
+      return sendMsg({ _continueTools:true, _conv:_turnConvId, _round:_round + 1, _depth });
     }
     /* The model asked for another tool and the per-turn budget is spent. The
        branch above simply did not run, so the request vanished: the person got
@@ -2685,6 +2712,7 @@ function _rewriteOpen(anchor){
   try{ menu.querySelector('[data-rwa]').focus(); }catch(e){}
 }
 function retryLastAI(){
+  if(_outNow()) return;
   const msgs=getMsgs();
   while(msgs.length && msgs[msgs.length-1].r==='a') msgs.pop();
   if(!msgs.length) return;
@@ -2746,6 +2774,7 @@ function _verSwitchHTML(m, i){
 }
 
 async function regenerateMsg() {
+  if(_outNow()) return;
   const msgs=getMsgs();
   if(!msgs.length) return;
   /* The answer being replaced is kept as a version of this turn. */
@@ -2759,6 +2788,7 @@ async function regenerateMsg() {
 }
 
 async function editMsg(idx) {
+  if(_outNow()) return;
   const msgs=getMsgs();
   const msg=msgs[idx];
   if(!msg||msg.r!=='u') return;
@@ -2838,8 +2868,8 @@ function renderChatView() {
         '<button type="button" class="cv-mode" id="cv-study" data-dact="toggleStudyMode" aria-pressed="false" aria-label="'+escH(T('Study mode'))+'" title="'+escH(T('Study mode'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></button></div>'+
       '<div id="cm" data-no-i18n></div>'+
       '<div id="cia">'+
-        /* What was sent while this chat was answering (_chatQ). */
-        '<div id="chat-q" class="dvq" hidden aria-live="polite"></div>'+
+        /* What waits to be sent here (src/chat/waiting.js). */
+        '<div id="chat-q" class="wq" hidden></div>'+
         '<div id="cib">'+
           '<div id="ab2"><div id="ac"></div></div>'+
           '<textarea id="mta" data-i18n-ph placeholder="Ask anything" aria-label="'+escH(T('Message AMV'))+'" rows="1"></textarea>'+
@@ -2865,6 +2895,9 @@ function renderChatView() {
                 '<span class="inp-model-dot" style="background:'+mdl.color+'"></span>'+
                 '<span>'+mdl.label+'</span>'+
                 '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>'+
+              '</button>'+
+              '<button id="snd-q" type="button" hidden title="'+escH(T('Send after this answer'))+'" aria-label="'+escH(T('Send after this answer'))+'">'+
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'+
               '</button>'+
               '<button id="snd" type="button" aria-label="'+escH(T(_busyHere()?'Stop generating':'Send message'))+'">'+
                 '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'+
@@ -3208,7 +3241,7 @@ function bindChatEvents() {
      confirming Enter after composition has formally ended. */
   on(ta,'keydown',e=>{ if(e.isComposing||e.keyCode===229) return; if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();sendMsg();return;} if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} });
   on(ta,'input',()=>{
-    fitChatComposer(ta);
+    fitChatComposer(ta); _syncSendAfter();
     /* Debounced: a keystroke is not worth a write, and losing the last 400ms of
        typing is not the failure this is here to prevent. */
     try{ clearTimeout(_draftTimer); }catch(e){}
@@ -3216,6 +3249,7 @@ function bindChatEvents() {
   });
   _draftRestore();
   on($('snd'),'click',()=>{ if(_busyHere()) stopGenerating(); else sendMsg(); });
+  on($('snd-q'),'click',()=>sendMsg());
   // All message action buttons via delegation (avoids inline onclick quote escaping)
   on($('cm'),'click',e=>{
     const btn=e.target.closest('[data-action]');
@@ -4025,6 +4059,7 @@ function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
   const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur; _artStay();
+  _waitDraw(); if(quotaLocked()) _renderQuotaNotice();   // over the box, in a chat that is still empty too
   try{ _syncModelBtn(); _cvModesPaint(); _briefChip(); }catch(e){}
   const msgs=getMsgs();
   /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
@@ -4369,7 +4404,6 @@ function renderChatMsgs() {
   cm.scrollTop = _keepPlace ? _keepTop : cm.scrollHeight;
   _cmJumpSync();
   try{ _syncSendButton(); }catch(e){}
-  try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
   _piecesRender(cm);
   _codeRender(cm);
@@ -4765,6 +4799,8 @@ function _voiceModeListen(){
 async function _voiceModeSend(text){
   _voiceSetState('thinking', text);
   try{ await sendMsg(); }catch(e){}
+  /* Out of usage: what was said waits over the box, and there is no answer to read out. */
+  if(quotaLocked()){ if(_voiceMode) toggleVoiceMode(); return; }
   // wait for the assistant reply to finish, then speak it and resume listening
   let tries=0;
   const check=()=>{
@@ -4892,6 +4928,7 @@ function _boxDraw(box){
   const l = _boxFiles[box], html = l.map((f, i) => '<span class="bx-f"' + (f.kind ? '' : ' aria-busy="true"') + '>' + _attCardHTML(f.name, f.kind ? f.sub : T('Reading\u2026'), f.kind === 'pdf' ? 'pdf' : '')
     + '<button type="button" class="bx-x" data-dact="boxDrop" data-darg="' + box + '|' + i + '" aria-label="' + escH(_tf('Remove {0}', f.name)) + '">\u2715</button></span>').join('');
   document.querySelectorAll('[data-bxf="' + box + '"]').forEach(h => { h.hidden = !l.length; h.innerHTML = html; });
+  if(box === 'dev') _devSendAfter(); else if(box === 'studio') _studioSendShow();
 }
 function boxDrop(arg){ const [box, i] = String(arg).split('|'); _boxFiles[box].splice(+i, 1); _boxDraw(box); }
 function boxPick(box){ const i = boxPick.i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.onchange = () => _boxTake(box, i.files); i.click(); }
@@ -4999,6 +5036,7 @@ function _attIsSheet(att){
 }
 function showAttChip(){
   if(!S.att) return;
+  _syncSendAfter();
   const ab2=$('ab2'),ac=$('ac');
   if(!ab2||!ac) return;
   /* Photos are shown as photos: a row of thumbnails, each with its own remove. */
@@ -5218,7 +5256,7 @@ try{ window.setHistHeader=setHistHeader; }catch(e){}
    blank chat is not a Recent, the heading appeared and vanished on every load
    and the list jumped 48px under the person reading it. */
 function _recentConvs(){
-  return (Array.isArray(S.convs)?S.convs:[]).filter(c=>c && (c.msgs||[]).length);
+  return (Array.isArray(S.convs)?S.convs:[]).filter(c=>c && ((c.msgs||[]).length || _waits(c.id)));
 }
 function _histHasRows(){
   return _recentConvs().length>0 || (Array.isArray(_SESSIONS) && _SESSIONS.length>0);
@@ -5235,6 +5273,7 @@ function _recentsFlip(key){ saveStr(key, loadStr(key)==='1' ? '' : '1'); }
 function recentsFold(){ _recentsFlip('amv_recents_shut'); renderHist(); }
 /* A pinned one is on top of the same list; this is what says why. */
 function _pinMark(){ return '<svg class="rec-pin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'+escH(T('Pinned'))+'"><path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/></svg>'; }
+function _waitMark(){ return '<svg class="rec-pin rec-wait" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'+escH(T('Something waits to be sent here'))+'"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'; }
 try{ window.recentsFold=recentsFold; }catch(e){}
 function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
@@ -5275,7 +5314,7 @@ function renderHist(){
     return;
   }
   /* Newest first; chats with no timestamp keep their order. */
-  const convTime=(c)=>c._t||c.updated||c.ts||0;
+  const convTime=(c)=>c._t||c.updated||c.ts||c.created||0;
   const chatRows=convs.map(c=>({type:'conv', t:convTime(c), c}));
   if(convs.some(c=>convTime(c)>0)) chatRows.sort((a,b)=>(b.t||0)-(a.t||0));
   /* PINNED ON TOP (owner, Dec 15: "pin, not star - a pinned one shows above
@@ -5283,10 +5322,12 @@ function renderHist(){
      saved changes shape. */
   chatRows.sort((a,b)=>(b.c.starred?1:0)-(a.c.starred?1:0));
 
+  /* A chat whose first message still waits is called by it. */
+  const nameOf=(cv)=>(!(cv.msgs||[]).length && _waits(cv.id).slice(0,80)) || cv.title;
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
-      '<span class="hit"'+_ownAttr(cv.title)+'>'+escH(cv.title||'New Conversation')+'</span>'+
-      (cv.starred?_pinMark():'')+
+      '<span class="hit"'+_ownAttr(nameOf(cv))+'>'+escH(nameOf(cv)||'New Conversation')+'</span>'+
+      (cv.starred?_pinMark():'')+(_waits(cv.id)?_waitMark():'')+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+

@@ -3167,15 +3167,13 @@ svg[stroke]{stroke-linecap:round;stroke-linejoin:round}
 .es-icon-svg svg,
 .st-trust-ic svg{vector-effect:non-scaling-stroke}
 
-/* ── Out-of-usage notice (composer lock) ── */
+/* ── Out-of-usage notice, over the box ── */
 .quota-notice{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);color:var(--mu);
   padding:8px 14px;margin-bottom:8px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md)}
 .quota-notice b{color:var(--tx);font-variant-numeric:tabular-nums}
-.quota-notice-dot{width:7px;height:7px;border-radius:50%;background:var(--gold,#f5a623);flex-shrink:0}
 .quota-notice-up{margin-inline-start:auto;background:var(--accent-fill);color:#fff;border:none;border-radius:var(--r-sm);
   padding:5px 12px;font-size:var(--t-sm);font-weight:500;cursor:pointer;font-family:inherit;flex-shrink:0}
 .quota-notice-up:hover{filter:brightness(1.07)}
-#mta:disabled{opacity:.55;cursor:not-allowed}
 
 /* File-type icons render as aligned SVG (not emoji) */
 .file-ic-svg{vertical-align:-2px;color:var(--mu)}
@@ -12157,66 +12155,6 @@ p.bill-leave-s{
   }
 }
 
-/* ============================================================
-   LAYER A226 - what you typed while AMV was still working
-   ------------------------------------------------------------
-   `_devSend` used to begin `if(_DEV.busy) return;`, so pressing Enter during a
-   build did nothing: no send, no queue, no message, and the words left sitting
-   in the box looking like they had gone. Saying the next thing while watching
-   a build is the most ordinary thing there is to do on this screen.
-
-   The queue sits ABOVE the composer rather than below it, because it is about
-   to become the conversation - it reads in the direction the messages flow.
-   Muted, bordered, quiet: it is a waiting room, not a result.
-   ============================================================ */
-.dvq{
-  display:flex; flex-direction:column; gap:var(--sp-2);
-  margin:0 0 var(--sp-2);
-  padding:var(--sp-3);
-  border:1px solid var(--bdl); border-radius:var(--r-md);
-  background:var(--s2);
-}
-.dvq-head{ display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; }
-.dvq-n{ font-size:var(--t-xs); font-weight:500; color:var(--tx); }
-.dvq-w{ font-size:var(--t-xs); color:var(--mu); flex:1 1 auto; min-width:0; }
-.dvq-now{
-  font-size:var(--t-xs); font-weight:500;
-  color:var(--accent-txt, var(--accent));
-  background:none; border:0; cursor:pointer; padding:var(--sp-1) var(--sp-2);
-  border-radius:var(--r-sm);
-}
-.dvq-now:hover{ background:var(--accent-soft); }
-.dvq-item{
-  display:flex; align-items:flex-start; gap:var(--sp-2);
-  font-size:var(--t-sm); color:var(--mu); line-height:1.45;
-}
-/* The words somebody typed, kept readable: wrapped, never clipped, and bounded
-   so a pasted essay cannot push the composer off the screen. */
-.dvq-t{
-  flex:1 1 auto; min-width:0;
-  white-space:pre-wrap; overflow-wrap:anywhere;
-  max-height:4.4em; overflow:auto;
-}
-.dvq-x{
-  flex:0 0 auto; background:none; border:0; cursor:pointer;
-  color:var(--dim); font-size:var(--t-sm); line-height:1;
-  padding:var(--sp-1); border-radius:var(--r-sm);
-}
-.dvq-x:hover{ color:var(--tx); background:var(--s3); }
-/* THE LAYOUT RULE BEAT `hidden`, SO THE EMPTY QUEUE WAS ON THE SCREEN.
-
-   `.dvq` sets a display, and any display beats the user-agent's
-   `[hidden]{display:none}` because an author rule outranks it. The slot is
-   rendered empty and marked hidden until something is queued, so this was a
-   blank bordered strip sitting above the composer on every Dev screen. Stated
-   here rather than by giving up the display, because the element genuinely
-   needs one when it IS shown. */
-.dvq[hidden]{ display:none; }
-@media(hover:none){
-  .dvq-now, .dvq-x{ min-height:44px; min-width:44px;
-    display:inline-flex; align-items:center; justify-content:center; }
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    LAYER A227 - monthly or yearly, before the money moves
    ───────────────────────────────────────────────────────────────────────────
@@ -18057,7 +17995,7 @@ body .vi .sf input[type="text"]{border:1px solid var(--ds-hair2)!important;borde
 /* ── LAYER A576 - Whose plan it is, and what running out says (Dec 22) ── */
 .bill-own{margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-lg);color:var(--tx);font-size:var(--t-base);line-height:1.5;text-wrap:pretty}
 .bill-dot.late{background:var(--gold)}
-.quota-notice > span:not(.quota-notice-dot){min-width:0;line-height:1.45}
+.quota-notice > span{min-width:0;line-height:1.45}
 .quota-notice-up{flex:none}
 /* The card's buttons shared one line however narrow it was, so on a phone each was
    squeezed until its words broke in the middle. They take another line. */
@@ -18977,3 +18915,45 @@ body.light .cv-form{ background:var(--s1); }
 .cpk-wait{ margin-block:0 var(--sp-3); margin-inline:var(--sp-5); font-size:var(--t-sm); line-height:1.5; color:var(--mu); }
 .cpk-wait[hidden]{ display:none; }
 @media (max-width:760px),(pointer:coarse){ .cnp-back{ min-height:44px; } }
+
+/* ========== LAYER A604 (Dec 24): what waits to be sent stands over the box ==========
+   One quiet panel for chat, Coding and Studio (src/chat/waiting.js): the words, one line that says when they go,
+   and what can be done with each. The box under it stays open. */
+.wq{ margin:0 0 var(--sp-2); padding:var(--sp-1) var(--sp-1) var(--sp-3); border-radius:var(--r-xl); background:var(--s2); }
+.wq[hidden]{ display:none; }
+/* As wide as the box it stands over, in Coding and Studio too, where the box keeps its distance from the edges. */
+:is(#dev-queue,#studio-q),.quota-notice:has(+ :is(#dev-queue,#studio-q)){ box-sizing:border-box; width:100%; max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important; margin-inline:auto; }
+.wq-l{ list-style:none; margin:0; padding:0; max-height:32vh; overflow-y:auto; overscroll-behavior:contain; }
+.wq-row{ display:flex; align-items:center; gap:var(--sp-1); min-height:40px; border-radius:var(--r-lg); }
+.wq-t{ flex:1 1 auto; min-width:0; padding:var(--sp-2) var(--sp-3); border:0; border-radius:var(--r-lg); background:none; color:var(--tx); font:400 var(--t-md)/1.45 var(--fn); text-align:start; cursor:text; }
+.wq-t:hover{ background:var(--s3); }
+.wq-t:disabled{ cursor:default; background:none; }
+.wq-w{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; }
+.wq-f{ display:block; margin-top:2px; font-size:var(--t-sm); color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wq-go{ flex:none; height:32px; padding:0 var(--sp-3); border:0; border-radius:var(--r-pill); background:none; color:var(--tx); font:500 var(--t-base)/1 var(--fn); cursor:pointer; }
+.wq-go:hover{ background:var(--s3); }
+.wq-x{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; margin-inline-end:var(--sp-1); padding:0; border:0; border-radius:50%; background:none; color:var(--mu); cursor:pointer; }
+.wq-x:hover{ background:var(--s3); color:var(--tx); }
+.wq :is(.wq-t,.wq-go,.wq-x):focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.wq-e{ flex:1 1 auto; box-sizing:border-box; min-width:0; min-height:40px; margin:0; padding:var(--sp-2) var(--sp-3); border:1px solid var(--bdl); border-radius:var(--r-lg); background:var(--bg); color:var(--tx); font:400 var(--t-md)/1.45 var(--fn); resize:none; outline:none; }
+.wq-s{ margin:var(--sp-1) 0 0; padding:0 var(--sp-3); font-size:var(--t-sm); line-height:1.45; color:var(--mu); }
+.wq-going{ opacity:.6; }
+.quota-notice{ border:0; border-radius:var(--r-xl); padding-block:var(--sp-2); padding-inline:var(--sp-4) var(--sp-2); min-height:44px; box-sizing:border-box; }
+/* While it answers, the round button is Stop; what is typed meanwhile has one of its own beside it. */
+#cib #snd-q{ grid-column:6; grid-row:2; justify-self:end; width:40px; height:40px; margin-inline-end:48px; padding:0; border:0; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--s3); color:var(--tx); cursor:pointer; }
+#cib #snd-q[hidden]{ display:none; }
+#cib #snd-q:hover{ background:var(--s4); }
+#cib #snd-q:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+#cib #snd{ justify-self:end; }
+#cib.cib-tall #snd-q{ grid-row:3; }
+.dev-shell .dev-input-v2 .dvi-bar:has(#dev-stop:not([hidden])) #dev-send{ margin-inline-end:52px!important; }
+.rec-wait{ color:var(--mu); }
+:root:not(#_a):not(#_b) #vc .st-box #studio-stop{ background:var(--accent-fill)!important; color:#fff!important; border:0!important; }
+:root:not(#_a):not(#_b) #vc .st-box #studio-stop:hover{ background:var(--accent-d)!important; }
+@media (max-width:760px),(pointer:coarse){
+  .wq-row{ min-height:44px; }
+  .wq-t,.wq-e{ min-height:44px; }
+  .wq-go{ height:44px; }
+  .wq-x{ width:44px; height:44px; margin-inline-end:0; }
+  #cib #snd-q{ width:44px; height:44px; margin-inline-end:52px; }
+}

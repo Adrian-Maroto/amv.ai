@@ -6,8 +6,10 @@
      on it; "Use it" sends that same message on credit and it is answered;
      the message after does not ask again - the yes holds until the limit
      comes back;
-     on "Never use it", the out-of-usage card says the credit is there and
-     set never to be used;
+     after "Not now" the message waits over the box (waiting.js, Dec 24), and
+     the line above it offers the credit: one press and it goes;
+     on "Never use it", that line says the credit is there and set never to be
+     used;
      and the choice is made in the Extra usage panel, which shows what the
      server saved. */
 import { bootLive, makeEnv, makeOutbound } from '../lib/live-backend.mjs';
@@ -113,28 +115,30 @@ section('Saying "Not now" sends nothing');
   await page.waitForSelector('#modal-cancel', { timeout: 10000 }).catch(() => {});
   await page.click('#modal-cancel').catch(() => {});
   await settle();
-  const last = await page.evaluate(() => { const m = getMsgs(); return m[m.length - 1]; });
-  ok(asked === before && spent() === b0 && last && last._quota, 'nothing sent, nothing spent, and the out-of-usage card instead', { asked: asked - before, quota: last && last._quota });
-  const btn = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-action="credit-use"]')].pop(); return b ? b.textContent : ''; });
-  ok(btn === 'Use extra usage', 'the card offers the credit that is waiting, not another purchase', btn);
-  /* A person reads the card first; the page also refuses more than four
-     requests in ten seconds (burstMax), and this run has sent several. */
-  await page.waitForTimeout(10500);
-  await page.click('[data-action="credit-use"]');
+  await page.waitForFunction(() => window._wq && _wq.all().length === 1, null, { timeout: 10000 }).catch(() => {});
+  const r = await page.evaluate(() => ({ waits: [...document.querySelectorAll('#chat-q .wq-w')].map(e => e.textContent), inChat: getMsgs().some(m => m.c === 'not this one' || m._quota) }));
+  ok(asked === before && spent() === b0 && r.waits.join() === 'not this one' && !r.inChat, 'nothing sent, nothing spent, and the message waits over the box', { asked: asked - before, r });
+  const btn = await page.evaluate(() => (document.querySelector('#quota-notice button') || {}).textContent || '');
+  ok(btn === 'Use extra usage', 'the line above it offers the credit that is there, not another purchase', btn);
+  await page.click('#quota-notice button');
+  /* The page sends at most four requests in ten seconds (burstMax), and this run has sent several: it goes when it may. */
+  await page.waitForFunction(() => { const m = getMsgs(); return !_wq.all().length && /Answered on credit/.test((m[m.length - 1] || {}).c || ''); }, null, { timeout: 25000 }).catch(() => {});
   await settle();
   const after = await page.evaluate(() => { const m = getMsgs(); return m[m.length - 1]; });
-  ok(asked === before + 1 && spent() > b0 && after && /Answered on credit/.test(after.c || ''), 'changing their mind sends the same message on credit', { asked: asked - before });
+  ok(asked === before + 1 && spent() > b0 && after && /Answered on credit/.test(after.c || ''), 'changing their mind sends the same message on credit', { asked: asked - before, after: after && after.c });
 }
 
-section('Never use it: the card says the credit is there and set aside');
+section('Never use it: it says the credit is there and set aside');
 {
   ok(await setMode('stop') === 'stop', 'set to never');
   await page.evaluate(() => { _creditConsent = null; try { quotaUnlock(); } catch (e) {} });
   const before = asked;
   await say('one more');
   await settle();
-  const card = await page.evaluate(() => { const c = [...document.querySelectorAll('.quota-card')].pop(); return c ? c.textContent : ''; });
-  ok(asked === before && /set never to be used/.test(card) && /Plan & billing/.test(card), 'refused, and the card says why and where to change it', card.slice(0, 240));
+  await page.waitForFunction(() => /set never to be used/.test((document.getElementById('quota-notice') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  const r = await page.evaluate(() => ({ note: (document.getElementById('quota-notice') || {}).textContent || '', waits: [...document.querySelectorAll('#chat-q .wq-w')].map(e => e.textContent) }));
+  ok(asked === before && /set never to be used/.test(r.note) && /Plan & billing/.test(r.note), 'refused, and it says why and where to change it', r.note.slice(0, 240));
+  ok(r.waits.join() === 'one more', 'the message is kept', r.waits);
 }
 
 section('The choice is made in the Extra usage panel, and shows what was saved');

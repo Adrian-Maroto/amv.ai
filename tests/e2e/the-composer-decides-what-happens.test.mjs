@@ -309,7 +309,7 @@ section('The turn really sends the effort and shows it is working');
   });
   ok(!shown.on.hidden && /Building/.test(shown.on.text),
      'working says so in words, not only with a spinner', shown.on);
-  ok(shown.on.sendOff, 'and send is held while it runs, so a turn cannot be doubled', shown.on.sendOff);
+  ok(!shown.on.sendOff, 'and send still takes the next request, which waits its turn (what-you-type-while-it-works-is-not-thrown-away)', shown.on.sendOff);
   ok(shown.offHidden && shown.sendBack, 'and both come back afterwards', shown);
 }
 
