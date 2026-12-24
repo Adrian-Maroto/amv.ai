@@ -884,12 +884,11 @@ function _longParts(text){
 async function _longAsk(text){
   const n = _longParts(text).length, chars = text.length.toLocaleString(_loc());
   if(n > LONG_MSG_MAX_PARTS){
-    toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())
-      + '). Send it in pieces, or attach it as files. Nothing was sent.', 'error', 9000);
+    toast(_tf('That is {0} characters - more than AMV reads in one message (about {1}). Send it in pieces, or attach it as files. Nothing was sent.', chars, (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())), 'error', 9000);
     return false;
   }
   if(!(window.AMV_API && AMV_API.live)){
-    toast('That message is ' + chars + ' characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', 'error', 9000);
+    toast(_tf('That message is {0} characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', chars), 'error', 9000);
     return false;
   }
   return !!(await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
@@ -1609,7 +1608,7 @@ async function _callAITurn(msgs, _opts) {
       const _said=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
       const _tone=_detectChatTone(typeof _said.c==='string'?_said.c:(_said.d||''));
       if(_tone && typeof _setChatTone==='function' && _setChatTone(_tone, _turnConv)){
-        toast('This chat will stay '+_tone+'. A new chat starts fresh.','success',4000);
+        toast(_tf('This chat will stay {0}. A new chat starts fresh.', _tone),'success',4000);
       }
     }
   }catch(e){}
@@ -3057,7 +3056,7 @@ function showModelPicker(){
          something that still would not work. */
       if(!_teamAllowsModel(item.dataset.mk)){
         menu.remove();
-        toast('Your team has turned off '+MODELS[item.dataset.mk].label+'. Ask your team\u2019s owner or an admin to allow it in Team.','info',6000);
+        toast(_tf('Your team has turned off {0}. Ask your team’s owner or an admin to allow it in Team.', MODELS[item.dataset.mk].label),'info',6000);
         return;
       }
       if(!_planAllowsModel(item.dataset.mk)){
@@ -3995,7 +3994,7 @@ function _announceChatTurn(msgs){
     if(streaming && !_srLastStreaming) announce('AMV is answering');
     else if(!streaming && _srLastStreaming){
       const t = (last && typeof last.c==='string') ? last.c.trim() : '';
-      announce(t ? 'AMV answered. ' + t : 'AMV finished answering');
+      announce(t ? _tf('AMV answered. {0}', t) : 'AMV finished answering');
     }
     _srLastStreaming = streaming;
   }catch(e){}
@@ -4472,7 +4471,7 @@ function _amvBeginRec(){
     _isRecording=false;
     if(btn) btn.classList.remove('rec');
   };
-  _voiceRec.onerror=e=>{ _isRecording=false; if(btn) btn.classList.remove('rec'); toast('Voice error: '+e.error,'error'); };
+  _voiceRec.onerror=e=>{ _isRecording=false; if(btn) btn.classList.remove('rec'); toast(_tf('Voice error: {0}', e.error),'error'); };
   _voiceRec.start();
 }
 
@@ -5262,7 +5261,7 @@ function renderHist(){
   area.hidden=_recentsHead($('hist-fold'), 'amv_recents_shut', !!(search || S.starFilter));
   if(!convs.length){
     area.innerHTML = search
-      ? '<div class="nh">No results for &ldquo;'+escH(search)+'&rdquo;</div>'
+      ? '<div class="nh">'+_tf('No results for “{0}”', escH(search))+'</div>'
       : S.starFilter
       ? emptyState({svg:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',title:'No starred chats yet',sub:'Star a conversation to keep it close - they\u2019ll gather here for quick access.'})
       /* Nothing at all, the way the chat products people use show an empty

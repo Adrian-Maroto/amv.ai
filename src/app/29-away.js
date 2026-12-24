@@ -112,9 +112,7 @@ function awayShare(id){
         : 'This makes a link with the whole result packed inside it - nothing is stored on a server. '
           + 'Nothing is created until you press the button below.') + '</p>' +
       '<div class="away-share-warn">' +
-        '<b>Read it first.</b> This ran against your own accounts, so the text below may name people, ' +
-        'amounts, messages or dates you would not want in public. ' +
-        (hosted
+        '<b>Read it first.</b> '+T('This ran against your own accounts, so the text below may name people, amounts, messages or dates you would not want in public.')+' '+T(hosted
           ? 'A link can be revoked later; a copy somebody already took cannot.'
           : 'This kind of link carries the text itself, so there is nothing to revoke - '
             + 'anyone you send it to keeps it, and so does anyone they send it to.') +

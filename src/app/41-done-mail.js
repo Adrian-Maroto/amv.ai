@@ -74,7 +74,7 @@ function _doneMailAsk(){
   on($('done-ask-yes'), 'click', async () => {
     const r = await _doneMailSet(true);
     _doneMailAskClose();
-    if(r.ok) toast('AMV will email ' + (S.user && S.user.email) + ' when long work finishes while you are away. Change it in Settings → Account.', 'success', 5000);
+    if(r.ok) toast(_tf('AMV will email {0} when long work finishes while you are away. Change it in Settings → Account.', S.user && S.user.email), 'success', 5000);
     else toast(r.why, 'info', 5000);
   });
 }

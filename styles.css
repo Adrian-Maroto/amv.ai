@@ -934,33 +934,9 @@ input,textarea,select{font-family:var(--fn);}
 #lab-code{min-height:420px;font-size:var(--t-base)}
 
 /* === Task detail panel === */
-.tp-ov{align-items:flex-start;padding:6vh 16px;overflow-y:auto}
 .tp-modal{width:min(620px,96vw);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-3xl);overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
-.tp-head{display:flex;align-items:flex-start;justify-content:space-between;padding:22px 26px 16px;border-bottom:1px solid var(--bd)}
-.tp-title{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-xl);margin:4px 0 0;color:var(--tx)}
 .tp-x{background:none;border:none;color:var(--mu);font-size:var(--t-lg);cursor:pointer;padding:4px 8px;border-radius:var(--r-sm)}
 .tp-x:hover{background:var(--s3);color:var(--tx)}
-.tp-body{padding:22px 26px 24px}
-.tp-file{display:flex;align-items:center;gap:6px;font-size:var(--t-base);color:var(--tx);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);padding:9px 12px;margin-bottom:16px}
-.tp-file span{color:var(--mu);font-size:var(--t-sm)}
-.tp-f{display:flex;flex-direction:column;gap:7px;font-size:var(--t-sm);color:var(--mu);margin-bottom:16px}
-.tp-f span{font-weight:500}
-.tp-f textarea,.tp-f select{background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-md);padding:11px 12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md);outline:none;resize:none}
-.tp-f textarea:focus,.tp-f select:focus{border-color:var(--accent-txt)}
-.tp-recur{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:18px}
-.tp-recur .tp-f{margin-bottom:0}
-.tp-recur-note{font-size:var(--t-sm);color:var(--accent-txt);margin-top:9px;line-height:1.45}
-.tp-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.tp-hint{font-size:var(--t-sm);color:var(--dim)}
-.tp-planning{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:var(--t-md);padding:24px 0}
-.tp-result{font-size:var(--t-md);line-height:1.65;color:var(--tx)}
-.tp-result h2{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-xl);margin:18px 0 8px}
-.tp-result table{width:100%;border-collapse:collapse;margin:10px 0;font-size:var(--t-base)}
-.tp-result th,.tp-result td{border:1px solid var(--bd);padding:8px 10px;text-align:start}
-.tp-result th{background:var(--s2)}
-.tp-result pre{background:#16130f;padding:12px;border-radius:var(--r-sm);overflow-x:auto;font-size:var(--t-sm)}
-.tp-actions2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--bd)}
-.tp-sched{font-size:var(--t-base);color:var(--grn-txt);font-weight:500}
 .tp-err{color:#ff9b94;font-size:var(--t-md);line-height:1.6;padding:18px;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);border-radius:var(--r-lg)}
 
 /* === Cowork autonomous runner === */
@@ -1272,8 +1248,6 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 /* settings nav active: hairline accent only */
 .sn-btn.on{background:var(--surface)!important}
 /* trip/task result tables and panels: hairline */
-.tp-recur,.tp-result{border-color:var(--hair)!important}
-.tp-recur{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important}
 /* scheduler controls quiet */
 
 
@@ -6989,11 +6963,7 @@ html.framed-out body.framed-stop{visibility:visible}
    overflows past the scrollable edge; with overflow-y it means every dialog is
    reachable at every height. One rule, because this was never one modal's bug -
    `.ov` is the backdrop for most of the forty-five, and the others were only
-   fine because they happened to be short.
-
-   Cowork already solved this for itself with `.tp-ov` (flex-start + auto), and
-   it measured as reachable before this change. It stays that way: a more
-   specific rule and the same intent. */
+   fine because they happened to be short. */
 .ov{ overflow-y:auto; align-items:safe center; }
 /* Older engines ignore `safe center` and keep plain centring, so they get the
    start alignment that is always reachable rather than the trap. */
@@ -17640,7 +17610,7 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 #ovr :is(.fp-modal,.setpick-modal,.ob[style*="max-width:4"],#modal-box){ --dlg-w:var(--dlg-sm); }
 #ovr :is(.ob.wide,.tp-modal,.ml-modal,.err-modal){ --dlg-w:var(--dlg-lg); }
 #ovr :is(.pc-modal,.upg-modal,.cv-modal){ --dlg-w:var(--dlg-xl); }
-#ovr :is(.ob,.share-modal,.ml-modal,.tp-modal,.rw-modal,.wn-modal,.cp-modal,.pc-modal,.upg-modal) :is(h2,.share-title,.tp-title):first-of-type{ font-size:var(--t-xl)!important; font-weight:500!important; line-height:1.3; letter-spacing:-.01em; padding-inline-end:44px; text-wrap:balance; }
+#ovr :is(.ob,.share-modal,.ml-modal,.tp-modal,.rw-modal,.wn-modal,.cp-modal,.pc-modal,.upg-modal) :is(h2,.share-title):first-of-type{ font-size:var(--t-xl)!important; font-weight:500!important; line-height:1.3; letter-spacing:-.01em; padding-inline-end:44px; text-wrap:balance; }
 #ovr :is(.ob,.share-modal,.ml-modal,.tp-modal) :is(.ob-sub,.share-sub,.opt-desc,.mu){ max-width:66ch; }
 #ovr :is(.share-actions,.ml-foot,.dlg-foot){ display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2); }
 

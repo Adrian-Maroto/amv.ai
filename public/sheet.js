@@ -554,7 +554,7 @@ function sortBy(c){
   st.grid = out; st.sorted = { c, d }; st.dups = null;
   paint();
   const pinned = g.length - 1 - free.length;
-  note(pinned ? pinned + ' ' + t(pinned === 1 ? 'row with formulas that use other rows stayed in place.' : 'rows with formulas that use other rows stayed in place.') : '');
+  note(pinned ? t('Rows whose formulas use other rows stayed in place: {0}.').replace('{0}', pinned) : '');
 }
 
 function findDups(){
@@ -568,10 +568,10 @@ function findDups(){
   st.dups = dups;
   paint();
   if(!dups.size){ note(t('No duplicate rows.')); return; }
-  note(dups.size + ' ' + t(dups.size === 1 ? 'row repeats an earlier row (highlighted).' : 'rows repeat an earlier row (highlighted).'), { label: t('Remove them'), run: () => {
+  note(t('Rows that repeat an earlier one (highlighted): {0}.').replace('{0}', dups.size), { label: t('Remove them'), run: () => {
     snapshot();
     st.grid = st.grid.filter((_, r) => !dups.has(r));
-    st.dups = null; paint(); note(dups.size + ' ' + t('duplicate rows removed. Undo brings them back.'));
+    st.dups = null; paint(); note(t('Rows removed: {0}. Undo brings them back.').replace('{0}', dups.size));
   } });
 }
 
@@ -757,7 +757,7 @@ async function ask(query){
           if(f){ const to = rev.at.has(f.r) ? rev.at.get(f.r) : Math.min(f.r, st.grid.length - 1); focusCell(Math.min(f.c, width() - 1), to); } });
         $('sh-discard').addEventListener('click', () => { pending = null; res.textContent = t('Discarded. The table is unchanged.'); });
       }
-    } else if(res){ res.textContent = String(reply || '') + (cut ? '\n\n' + t('(AMV read the first') + ' ' + cut + ' ' + t('rows of this table.)') : ''); }
+    } else if(res){ res.textContent = String(reply || '') + (cut ? '\n\n' + t('AMV read the first {0} rows of this table.').replace('{0}', cut) : ''); }
     const inp = $('sheet-inp'); if(inp) inp.value = '';
   }catch(e){
     if(res){ res.hidden = false; res.textContent = t('That question could not be answered:') + ' ' + ((e && e.message) || e); }

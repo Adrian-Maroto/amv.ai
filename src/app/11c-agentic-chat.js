@@ -623,7 +623,7 @@ async function _delegateRun(input, onStatus, ctx){
             r.out = r.state === 'ok' ? String(out) : 'The worker returned nothing.';
           }catch(e){
             r.state = 'bad';
-            r.out = (signal && signal.aborted) ? 'Stopped.' : 'Failed: ' + String((e && e.message) || 'no answer');
+            r.out = (signal && signal.aborted) ? 'Stopped.' : _tf('Failed: {0}', String((e && e.message) || 'no answer'));
           }
         })().finally(() => { running--; done++; say(); pump(); });
       }

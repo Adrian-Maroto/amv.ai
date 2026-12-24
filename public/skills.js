@@ -188,6 +188,9 @@ function _skillHistory(pane, id){
 }
 try{ window._renderSkillsPane=_renderSkillsPane; }catch(e){}
 
+/* What AMV's own kits say, in the reader's language: their starter prompts go into the box
+   as the person's own words. A package somebody else made is theirs, word for word. */
+const _plSaid=(pkg, text)=>pkg && pkg.preset && !pkg.third ? T(text) : text;
 /* PLUGINS - one package of skills, starter prompts and the apps they work
    with, added in one step and removed in one step.
 
@@ -416,10 +419,10 @@ function _plAsk(pkg, meta){
     + '<button class="oc" id="pla-x" aria-label="' + escH(T('Close')) + '">&#215;</button>'
     + '<h2 id="pla-t">' + escH(T('Add') + ' “' + pkg.name + '”?') + '</h2>'
     + '<p class="ob-sub">' + escH(by) + (pkg.desc ? ' ' + escH(pkg.desc) : '') + '</p>'
-    + (pkg.skills.length ? '<h3 class="pl-h">' + escH(pkg.skills.length + ' ' + T(pkg.skills.length === 1 ? 'skill - instructions AMV will follow' : 'skills - instructions AMV will follow')) + '</h3>'
-      + pkg.skills.map(s => '<details class="pl-item" open><summary><b>' + escH(s.name) + '</b> <span class="pl-mode">' + escH(mode(s)) + '</span></summary><pre class="skill-hist-t">' + escH(s.instr) + '</pre></details>').join('') : '')
-    + (pkg.prompts.length ? '<h3 class="pl-h">' + escH(pkg.prompts.length + ' ' + T(pkg.prompts.length === 1 ? 'starter prompt' : 'starter prompts')) + '</h3>'
-      + pkg.prompts.map(p => '<details class="pl-item"><summary>' + escH(p.title) + '</summary><pre class="skill-hist-t">' + escH(p.text) + '</pre></details>').join('') : '')
+    + (pkg.skills.length ? '<h3 class="pl-h">' + escH(T('Skills - instructions AMV will follow') + ' (' + pkg.skills.length + ')') + '</h3>'
+      + pkg.skills.map(s => '<details class="pl-item" open><summary><b>' + escH(_plSaid(pkg, s.name)) + '</b> <span class="pl-mode">' + escH(mode(s)) + '</span></summary><pre class="skill-hist-t">' + escH(s.instr) + '</pre></details>').join('') : '')
+    + (pkg.prompts.length ? '<h3 class="pl-h">' + escH(T('Starter prompts') + ' (' + pkg.prompts.length + ')') + '</h3>'
+      + pkg.prompts.map(p => '<details class="pl-item"><summary>' + escH(_plSaid(pkg, p.title)) + '</summary><pre class="skill-hist-t">' + escH(_plSaid(pkg, p.text)) + '</pre></details>').join('') : '')
     + (pkg.jobs.length ? '<h3 class="pl-h">' + escH(pkg.jobs.length + ' ' + T(pkg.jobs.length === 1 ? 'background job you can set up' : 'background jobs you can set up')) + '</h3>'
       + pkg.jobs.map(j => '<details class="pl-item"><summary>' + escH(j.title) + ' <span class="pl-mode">' + escH(_plJobWhen(j)) + '</span></summary><pre class="skill-hist-t">' + escH(j.detail) + '</pre></details>').join('')
       + '<p class="pl-note">' + escH(T('Nothing is scheduled by adding the plugin. Each job starts only when you press Set up on it, and every result waits for your approval.')) + '</p>' : '')
@@ -583,7 +586,7 @@ function _pluginsPane(host){
     + '<details class="pl-in"><summary>' + escH(T('What is in it')) + '</summary>'
       + (p.desc ? '<p class="skill-desc">' + escH(p.desc) + '</p>' : '')
       + p.skills.map(s => '<div class="skill-hist"><div class="skill-hist-h">' + escH(s.name) + ' · ' + escH(mode(s)) + (s.mode === 'auto' ? ': ' + escH(s.when) : '') + '</div><pre class="skill-hist-t">' + escH(s.instr) + '</pre></div>').join('')
-      + p.prompts.map((x, i) => '<div class="pl-pr"><span>' + escH(x.title) + '</span><button type="button" class="skill-link" data-pl-use="' + escH(p.id) + '" data-i="' + i + '">' + escH(T('Use')) + '</button></div>').join('')
+      + p.prompts.map((x, i) => '<div class="pl-pr"><span>' + escH(_plSaid(p, x.title)) + '</span><button type="button" class="skill-link" data-pl-use="' + escH(p.id) + '" data-i="' + i + '">' + escH(T('Use')) + '</button></div>').join('')
       + (p.jobs || []).map((j, i) => '<div class="pl-pr"><span>' + escH(j.title) + ' <span class="pl-mode">' + escH(_plJobWhen(j)) + '</span></span>'
           + (p.setUp && p.setUp[i] ? '<button type="button" class="skill-link" data-dact="setTab" data-darg="crew">' + escH(T('Set up - see it in Crew')) + '</button>'
              : '<button type="button" class="skill-link" data-pl-job="' + escH(p.id) + '" data-i="' + i + '">' + escH(T('Set up')) + '</button>') + '</div>').join('')
@@ -607,7 +610,7 @@ function _pluginsPane(host){
   host.querySelectorAll('[data-pl-on]').forEach(cb => on(cb, 'change', function(){ _pluginSetOn(this.getAttribute('data-pl-on'), this.checked); redraw(); }));
   host.querySelectorAll('[data-pl-del]').forEach(b => on(b, 'click', async () => { await _pluginRemove(b.getAttribute('data-pl-del')); redraw(); }));
   host.querySelectorAll('[data-pl-exp]').forEach(b => on(b, 'click', () => { const p = _plLive().find(a => a.id === b.getAttribute('data-pl-exp')); if(p) _plDownload(_plPackage(p)); }));
-  host.querySelectorAll('[data-pl-use]').forEach(b => on(b, 'click', () => { const p = _plLive().find(a => a.id === b.getAttribute('data-pl-use')); const x = p && p.prompts[+b.getAttribute('data-i')]; if(x) _plUse(x.text); }));
+  host.querySelectorAll('[data-pl-use]').forEach(b => on(b, 'click', () => { const p = _plLive().find(a => a.id === b.getAttribute('data-pl-use')); const x = p && p.prompts[+b.getAttribute('data-i')]; if(x) _plUse(_plSaid(p, x.text)); }));
   host.querySelectorAll('[data-pl-job]').forEach(b => on(b, 'click', async () => {
     b.disabled = true;
     if(await _plJobSetup(b.getAttribute('data-pl-job'), +b.getAttribute('data-i'))) redraw(); else b.disabled = false;

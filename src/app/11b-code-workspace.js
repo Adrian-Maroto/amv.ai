@@ -22,7 +22,7 @@ function _devProgress(p){
   try{
     const el=$('dev-prev-s'); if(!el) return;
     if(p.round>1 || p.truncated){
-      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines'+(p.round>1?' \u00b7 pass '+p.round:'')+'</span>';
+      el.innerHTML='<span class="dev-gen">'+_tf('Writing… {0} lines', p.lines.toLocaleString(_loc()))+'</span>';
     } else {
       el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines</span>';
     }
@@ -184,7 +184,7 @@ function _devShowActive(){
     +'<span class="dev-code-saved" id="dev-code-saved" role="status" aria-live="polite"></span>'
     +'<button class="dev-copy" data-code="'+encodeURIComponent(f.content)+'">'+escH(T('Copy'))+'</button></div>'
     +'<textarea class="dev-code-ed" id="dev-code-ed" spellcheck="false" autocapitalize="off" autocorrect="off"'
-    +' aria-label="'+escH(p)+' - editable"></textarea></div>';
+    +' aria-label="'+_tf('{0} - editable', escH(p))+'"></textarea></div>';
   const ed=$('dev-code-ed');
   /* Set as a VALUE, never as markup: this is somebody's file and it is very
      often HTML. */
@@ -265,7 +265,7 @@ function _showDeployed(url, title, wasUpdate){
   ovr.innerHTML=
     '<div class="share-modal deploy-modal">'+
       '<div class="deploy-live"><span class="deploy-dot"></span>'+(wasUpdate?'Updated':'Live')+'</div>'+
-      '<div class="share-title">'+escH(title)+' is live</div>'+
+      '<div class="share-title">'+_tf('{0} is live', escH(title))+'</div>'+
       '<p class="share-sub">Anyone with this link can open it - it\u2019s hosted, not a temporary preview. Deploying again updates this same URL.</p>'+
       '<div class="share-link-row"><input id="dep-url" class="inp" readonly value="'+escH(url)+'"><button class="btn bp" id="dep-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
@@ -290,7 +290,7 @@ async function openMySites(){
   try{ const d=await _deployApi('/deploy/list',{}); sites=d.sites||[]; }
   catch(e){
     ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div>'+
-      '<p class="share-sub">'+(e.message==='not-connected'?'Connect the AMV engine in Settings to publish sites.':escH(e.message))+'</p>'+
+      '<p class="share-sub">'+(e.message==='not-connected'?'AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.':escH(e.message))+'</p>'+
       '<div class="share-actions"><button class="btn bs" id="ms-close">Close</button></div></div>';
     on($('ms-close'),'click',closeOvr); return;
   }
@@ -311,7 +311,7 @@ async function openMySites(){
   ovr.querySelectorAll('[data-del]').forEach(b=>on(b,'click',async()=>{
     b.disabled=true; b.textContent='\u2026';
     try{ await _deployApi('/deploy/delete',{slug:b.dataset.del}); toast('Site taken down.','success',3000); openMySites(); }
-    catch(e){ toast('Could not delete: '+e.message,'error',4000); b.disabled=false; b.textContent='Delete'; }
+    catch(e){ toast(_tf('Could not delete: {0}', e.message),'error',4000); b.disabled=false; b.textContent='Delete'; }
   }));
   on($('ms-close'),'click',closeOvr);
 }
@@ -327,7 +327,7 @@ async function openErrors(){
 
   if(!(window.AMV_API && AMV_API.live)){
     ovr.innerHTML='<div class="share-modal err-modal"><div class="share-title">Errors</div>'+
-      '<p class="share-sub">Connect the AMV engine in Settings to collect error reports.</p>'+
+      '<p class="share-sub">AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.</p>'+
       '<div class="share-actions"><button class="btn bs" id="er-x">Close</button></div></div>';
     on($('er-x'),'click',closeOvr); return;
   }
@@ -630,8 +630,7 @@ function _devPaintPreview(){
   }
   let files=[]; try{ files=_devProjectFiles(); }catch(e){}
   pb.innerHTML = window._wsPreviewWhy ? '<div class="lab-placeholder">'+escH(window._wsPreviewWhy)+'</div>' : files.length
-    ? '<div class="lab-placeholder">There is no web page in these '+files.length+' file'+(files.length>1?'s':'')
-      +', so there is nothing for a browser to draw. Run them and the output appears here.</div>'
+    ? '<div class="lab-placeholder">'+T('There is no web page in these files, so there is nothing for a browser to draw. Run them and the output appears here.')+'</div>'
     : '<div class="lab-placeholder">Your live result appears here.</div>';
   return false;
 }
@@ -760,7 +759,7 @@ function _devRenderLog(){
        did not pass, or changes waiting to be applied. */
     let fold='';
     if(m.code) fold+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">'+escH(T('Copy'))+'</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
-    if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
+    if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?_tf('✓ ran ({0}ms)', m.run.ms):'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
     /* The changelist goes last, under whatever was said about the change,
        which is the order somebody reads it in: what happened, then what
        moved, then the way back. */
@@ -1000,7 +999,7 @@ async function _devSend(given){
       const d=await _deployApi('/deploy',{ html, title, slug:_DEV.deploySlug||undefined });
       if(_gone()) return;
       _DEV.deploySlug=d.slug;
-      _DEV.log.push({role:'ai',text:'Published it. It\u2019s live at **'+d.url+'** - anyone with the link can open it. Deploying again updates this same URL.'});
+      _DEV.log.push({role:'ai',text:_tf('Published it. It’s live at **{0}** - anyone with the link can open it. Deploying again updates this same URL.', d.url)});
       _devRenderLog();
       if(stat) stat.textContent='live';
       try{ _showDeployed(d.url, title, false); }catch(e){}
@@ -1011,8 +1010,8 @@ async function _devSend(given){
       const why = isPlan
         ? String(e.message||'Publishing to a live URL is part of Elite.')
         : e.message==='not-connected'
-          ? 'Connect the AMV engine in Settings and I can publish this to a live URL.'
-          : 'Couldn\u2019t publish: '+e.message;
+          ? 'AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.'
+          : _tf('Couldn’t publish: {0}', e.message);
       _DEV.log.push({ role:'ai', text:why,
                       html: isPlan ? _planUpsellCardHTML('Publishing is part of Elite', why) : '' });
       _devRenderLog();
@@ -1138,7 +1137,7 @@ async function _devSend(given){
       const run=await runCode(code,_DEV.lang,s=>{ if(stat) stat.textContent=s; });
       entry.run=run; entry.where=window._devWhereNow&&window._devWhereNow(); _DEV.curRun=run;
       _devShowResult(code,_DEV.lang,run);
-      if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
+      if(stat) stat.textContent=run.ok?_tf('✓ ran ({0}ms)', run.ms):'✗ error';
     } else { if(stat) stat.textContent=''; }
     _DEV.log.push(entry); _devRenderLog();
   }catch(err){

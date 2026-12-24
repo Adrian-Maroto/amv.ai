@@ -3474,7 +3474,7 @@ function refuseSecrets(text, whereFor){
         .then(go => { if(go && typeof _mcGoConnect === 'function') _mcGoConnect(); })
         .catch(() => {});
     } else if(typeof toast === 'function'){
-      toast('AMV will not store ' + what + '. Nothing was saved. Remove it and try again.', 'error', 9000);
+      toast(_tf('AMV will not store {0}. Nothing was saved. Remove it and try again.', what), 'error', 9000);
     }
   }catch(_e){}
   return false;
@@ -4508,7 +4508,7 @@ function _budgetGuard(estPerStep){
     // need room for at least one more step; warn/stop if under that
     if(s.remaining < estPerStep){
       return { ok:false, remaining:s.remaining,
-        reason:'You\u2019re out of usage for this window. It resets in '+AMVUsage.resetLabel()+'. Upgrade for more, or try again after the reset.' };
+        reason:_tf('You’re out of usage for this window. It resets in {0}. Upgrade for more, or try again after the reset.', AMVUsage.resetLabel()) };
     }
     return { ok:true, remaining:s.remaining };
   }catch(e){ return {ok:true}; }  // never block on a guard error
@@ -5000,7 +5000,7 @@ window.aegisExport=aegisExport; window.aegisClear=aegisClear;
 // Map raw API/network failures to clear, actionable messages
 function aegisErrorMessage(status, raw){
   const r=(raw||'').toLowerCase();
-  if(status===402||(r.includes('plan')&&r.includes('requires'))) return (raw||'This model needs a higher plan.')+'  →  Open Settings → Plan & billing to upgrade.';
+  if(status===402||(r.includes('plan')&&r.includes('requires'))) return _tf('{0}  →  Open Settings → Plan & billing to upgrade.', T(raw||'This model needs a higher plan.'));
   if(r.includes('daily usage limit')) return 'You’ve hit today’s usage limit. It resets at midnight UTC - or upgrade your plan for much more.';
   if(r.includes('monthly usage limit')) return 'You’ve reached this month’s usage. Upgrade your plan for more room to run.';
   /* Kept as a fallback for callers with no code to go on. The sentence the
@@ -10570,12 +10570,11 @@ function _longParts(text){
 async function _longAsk(text){
   const n = _longParts(text).length, chars = text.length.toLocaleString(_loc());
   if(n > LONG_MSG_MAX_PARTS){
-    toast('That is ' + chars + ' characters - more than AMV reads in one message (about ' + (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())
-      + '). Send it in pieces, or attach it as files. Nothing was sent.', 'error', 9000);
+    toast(_tf('That is {0} characters - more than AMV reads in one message (about {1}). Send it in pieces, or attach it as files. Nothing was sent.', chars, (LONG_MSG_MAX_PARTS * LONG_MSG_PART).toLocaleString(_loc())), 'error', 9000);
     return false;
   }
   if(!(window.AMV_API && AMV_API.live)){
-    toast('That message is ' + chars + ' characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', 'error', 9000);
+    toast(_tf('That message is {0} characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', chars), 'error', 9000);
     return false;
   }
   return !!(await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
@@ -11295,7 +11294,7 @@ async function _callAITurn(msgs, _opts) {
       const _said=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
       const _tone=_detectChatTone(typeof _said.c==='string'?_said.c:(_said.d||''));
       if(_tone && typeof _setChatTone==='function' && _setChatTone(_tone, _turnConv)){
-        toast('This chat will stay '+_tone+'. A new chat starts fresh.','success',4000);
+        toast(_tf('This chat will stay {0}. A new chat starts fresh.', _tone),'success',4000);
       }
     }
   }catch(e){}
@@ -12743,7 +12742,7 @@ function showModelPicker(){
          something that still would not work. */
       if(!_teamAllowsModel(item.dataset.mk)){
         menu.remove();
-        toast('Your team has turned off '+MODELS[item.dataset.mk].label+'. Ask your team\u2019s owner or an admin to allow it in Team.','info',6000);
+        toast(_tf('Your team has turned off {0}. Ask your team’s owner or an admin to allow it in Team.', MODELS[item.dataset.mk].label),'info',6000);
         return;
       }
       if(!_planAllowsModel(item.dataset.mk)){
@@ -13681,7 +13680,7 @@ function _announceChatTurn(msgs){
     if(streaming && !_srLastStreaming) announce('AMV is answering');
     else if(!streaming && _srLastStreaming){
       const t = (last && typeof last.c==='string') ? last.c.trim() : '';
-      announce(t ? 'AMV answered. ' + t : 'AMV finished answering');
+      announce(t ? _tf('AMV answered. {0}', t) : 'AMV finished answering');
     }
     _srLastStreaming = streaming;
   }catch(e){}
@@ -14158,7 +14157,7 @@ function _amvBeginRec(){
     _isRecording=false;
     if(btn) btn.classList.remove('rec');
   };
-  _voiceRec.onerror=e=>{ _isRecording=false; if(btn) btn.classList.remove('rec'); toast('Voice error: '+e.error,'error'); };
+  _voiceRec.onerror=e=>{ _isRecording=false; if(btn) btn.classList.remove('rec'); toast(_tf('Voice error: {0}', e.error),'error'); };
   _voiceRec.start();
 }
 
@@ -14948,7 +14947,7 @@ function renderHist(){
   area.hidden=_recentsHead($('hist-fold'), 'amv_recents_shut', !!(search || S.starFilter));
   if(!convs.length){
     area.innerHTML = search
-      ? '<div class="nh">No results for &ldquo;'+escH(search)+'&rdquo;</div>'
+      ? '<div class="nh">'+_tf('No results for “{0}”', escH(search))+'</div>'
       : S.starFilter
       ? emptyState({svg:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',title:'No starred chats yet',sub:'Star a conversation to keep it close - they\u2019ll gather here for quick access.'})
       /* Nothing at all, the way the chat products people use show an empty
@@ -18992,7 +18991,7 @@ function _downloadFile(f){
   try{
     const a=document.createElement('a'); a.href=f.data; a.download=f.name||'download';
     document.body.appendChild(a); a.click(); a.remove();
-    toast('Downloading '+(f.name||'file'),'info',2500);
+    toast(_tf('Downloading {0}', f.name||'file'),'info',2500);
   }catch(e){ toast('Could not download file','error'); }
 }
 window._downloadFile=_downloadFile;
@@ -19320,7 +19319,7 @@ function openWorkspace(id){
   S.cur=conv.id;
   setTab('chat');
   renderHist();
-  toast('Opened project: '+(ws.name||''),'info');
+  toast(_tf('Opened project: {0}', ws.name||''),'info');
 }
 function createWorkspaceModal(){ _plansLazy('createWorkspaceModal', createWorkspaceModal, []); }
 
@@ -21109,8 +21108,7 @@ function _payNotConnected(err, host){
   if(!body || !body.isConnected) return false;
   body.innerHTML = _paySetupHTML(
     'Payments are not connected yet',
-    (err.message || 'This deployment cannot take a payment yet.') +
-    ' Nothing has been charged, and your plan has not changed.');
+    _tf('{0} Nothing has been charged, and your plan has not changed.', T(err.message || 'This deployment cannot take a payment yet.')));
   return true;
 }
 try{ window._paySetupHTML=_paySetupHTML; window._payNotConnected=_payNotConnected; }catch(e){}
@@ -21139,7 +21137,7 @@ function _payRenderMethod(method,plan,cycle){
         '<p class="pay-note">Sets up a real monthly subscription through PayPal or Venmo. Opens securely, then brings you back.</p><p class="pay-note" id="pay-pp-left" hidden></p></div>';
       /* Before it is paid: credit from the plan held now is spent at Stripe. */
       if((loadStr('amv_plan')||'free')!=='free') AMV_API._fetch('/v1/billing/left').then(r=>r.json()).then(d=>{ const p=$('pay-pp-left'); if(p && d && d.credit && d.credit.amount>0){ p.textContent=T('PayPal cannot take off what you have not used of your current plan. It stays on your account for your next payment by card.'); p.hidden=false; } }).catch(e=>_logErr('planLeft',e));
-      const go=async ()=>{ const pre=_preopenPay(); try{ const u=await AMV_API.paypalSubscribe(plan,(S.user&&S.user.email)||''); _openExternalPay(u,plan,'paypal',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('PayPal could not start: '+(e.message||'try again'),'error',4500); } };
+      const go=async ()=>{ const pre=_preopenPay(); try{ const u=await AMV_API.paypalSubscribe(plan,(S.user&&S.user.email)||''); _openExternalPay(u,plan,'paypal',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('PayPal could not start: {0}', T(e.message||'Try again.')),'error',4500); } };
       on($('pay-pp-sub'),'click',go); on($('pay-vm-sub'),'click',go);
       return;
     }
@@ -21184,7 +21182,7 @@ function _payRenderMethod(method,plan,cycle){
         const pre=_preopenPay();
         if(sb){ sb.disabled=true; sb.textContent='Opening…'; }
         try{ const u=await AMV_API.stripeCheckout(plan, (S.user&&S.user.email)||'', undefined, cycle); _openExternalPay(u,plan,'stripe',pre); }
-        catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('Stripe could not start: '+(e.message||'try again'),'error',4500); }
+        catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('Stripe could not start: {0}', T(e.message||'Try again.')),'error',4500); }
         finally{ if(sb){ sb.disabled=false; sb.textContent='Pay with Stripe →'; } }
         return;
       }
@@ -21238,14 +21236,14 @@ function _payRenderMethod(method,plan,cycle){
         + '<div class="pay-or"><span>'+escH(T('or pay by card'))+'</span></div>'
       : '')+
       '<div id="stripe-card-element" class="pay-stripe-el"></div><div id="stripe-card-errors" class="pay-err"></div>'+
-      '<button class="btn bp pay-submit" id="pay-submit">Pay $'+price+' / month</button>';
+      '<button class="btn bp pay-submit" id="pay-submit">'+_tf('Pay {0} / month', _usd(price))+'</button>';
     /* The same hosted checkout the Stripe tab opens, and the same cycle. */
     on($('pay-ap'),'click',async ()=>{
       const ab=$('pay-ap'); const pre=_preopenPay();
       if(ab){ ab.disabled=true; ab.classList.add('busy'); }
       try{ const u=await AMV_API.stripeCheckout(plan,(S.user&&S.user.email)||'', undefined, cycle);
            _openExternalPay(u,plan,'applepay',pre); }
-      catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('Apple Pay could not start: '+(e.message||'try again'),'error',4500); }
+      catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('Apple Pay could not start: {0}', T(e.message||'Try again.')),'error',4500); }
       finally{ if(ab){ ab.disabled=false; ab.classList.remove('busy'); } }
     });
     _mountStripe(pk,plan);
@@ -21261,7 +21259,7 @@ function _payRenderMethod(method,plan,cycle){
       '<p class="pay-note">Opens a secure card checkout. Your plan unlocks once payment is confirmed.</p></div>';
     on($('pay-card-go'),'click',async ()=>{
       const sb=$('pay-card-go');
-      if(liveBackend){ const pre=_preopenPay(); if(sb){sb.disabled=true;sb.textContent='Opening…';} try{ const u=await AMV_API.stripeCheckout(plan,(S.user&&S.user.email)||'', undefined, cycle); _openExternalPay(u,plan,'card',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('Card payment could not start: '+(e.message||'try again'),'error',4500);} finally{ if(sb){sb.disabled=false;sb.textContent='Pay by card →';} } return; }
+      if(liveBackend){ const pre=_preopenPay(); if(sb){sb.disabled=true;sb.textContent='Opening…';} try{ const u=await AMV_API.stripeCheckout(plan,(S.user&&S.user.email)||'', undefined, cycle); _openExternalPay(u,plan,'card',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('Card payment could not start: {0}', T(e.message||'Try again.')),'error',4500);} finally{ if(sb){sb.disabled=false;sb.textContent='Pay by card →';} } return; }
       if(link){ _openExternalPay(link,plan,'card'); }
     });
     return;
@@ -21427,7 +21425,7 @@ try{ window._applePayLikely=_applePayLikely; }catch(e){}
 async function _payCard(plan, cycle){
   cycle = _payCycle(cycle);
   const sb=$('pay-card');
-  const reset=()=>{ if(sb){sb.disabled=false;sb.textContent='Pay $'+PLANS[plan].price+' / month';} };
+  const reset=()=>{ if(sb){sb.disabled=false;sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price));} };
   if(sb){ sb.disabled=true; sb.textContent='Opening secure checkout…'; }
 
   if(!(window.AMV_API && AMV_API.live)){
@@ -21464,7 +21462,7 @@ async function handlePaymentSuccess(plan, opts){
   try{ renderBillingView(); }catch(e){}
   try{ if(typeof setTab==='function' && opts.goBilling) setTab('billing'); }catch(e){}
   const nm = (PLANS[plan] && PLANS[plan].name) || plan;
-  try{ toast(opts.simulated ? ('Test: activated '+nm+' plan') : ('You\u2019re now on '+nm+'!'), 'success', 4000); }catch(e){}
+  try{ toast(opts.simulated ? ('Test: activated '+nm+' plan') : (_tf('You’re now on {0}!', nm)), 'success', 4000); }catch(e){}
   if(!opts.simulated) journey('checkout','ok');
   try{ AEGIS.log('plan_upgrade',{plan, simulated:!!opts.simulated}); }catch(e){}
 }
@@ -21631,7 +21629,7 @@ function _checkPayReturn(){
           const ent=(d&&d.entitlement)||null;
           if(ent&&ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'){
             _setPlan(ent.plan, ent.via);
-            toast('Payment complete - welcome to '+PLANS[ent.plan].name+'!','success',5000);
+            toast(_tf('Payment complete - welcome to {0}!', PLANS[ent.plan].name),'success',5000);
             try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
             if(S.tab==='billing') renderBillingView();
           } else {
@@ -21691,7 +21689,7 @@ function _mountStripe(pk,plan){
         sb.disabled=true; sb.textContent='Processing…';
         // Create a PaymentMethod token client-side - card data goes Stripe→Stripe, never to us.
         const {paymentMethod,error}=await stripe.createPaymentMethod({type:'card',card});
-        if(error){ const el=$('stripe-card-errors'); if(el) el.textContent=error.message; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; return; }
+        if(error){ const el=$('stripe-card-errors'); if(el) el.textContent=error.message; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); return; }
         // Send ONLY the token to your backend to create the subscription.
         try{
           /* The server is what charges the card. Without one the token is
@@ -21703,7 +21701,7 @@ function _mountStripe(pk,plan){
           if(!(window.AMV_API&&AMV_API.live)){
             const el=$('stripe-card-errors');
             if(el) el.textContent='Payments are not connected on this deployment, so your card has NOT been charged. Nothing was taken.';
-            sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month';
+            sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price));
             return;
           }
           // The SERVER decides whether the plan is granted. Never assume the
@@ -21713,7 +21711,7 @@ function _mountStripe(pk,plan){
             const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
             const j=await r.json().catch(()=>({})); j._ok=r.ok; return j;
           });
-          const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; };
+          const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); };
           /* THE BANK ASKS THE PERSON TO CONFIRM (3-D Secure). The server has
              started the subscription and handed back the payment to confirm.
              This used to print "your bank needs to confirm" and stop - with
@@ -21738,7 +21736,7 @@ function _mountStripe(pk,plan){
           }
           if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
           _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
-        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
+        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }
   };
@@ -22348,7 +22346,7 @@ function _cwReadyLine(j){
   if(!names.length) return 'All connected - ready to run';
   const list = names.length === 1 ? names[0]
     : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-  return list + ' connected - ready to run';
+  return _tf('{0} connected - ready to run', list);
 }
 try{ window._cwReadyLine=_cwReadyLine; }catch(e){}
 
@@ -24321,7 +24319,7 @@ function _cwMatches(j, q){
 function _cwNoMatchHTML(){
   const q = _cwFind;
   return `<div class="cw-nomatch">
-    <div class="cw-nomatch-t">No example here says &ldquo;${escH(q)}&rdquo; - which does not mean AMV cannot do it.</div>
+    <div class="cw-nomatch-t">${_tf('No example here says “{0}” - which does not mean AMV cannot do it.', escH(q))}</div>
     <div class="cw-nomatch-d">The examples are a shelf, not the shop. Prompt it yourself: describe what you want in
       your own words and Crew works out which accounts and sites it needs.</div>
     <button class="btn bp cw-nomatch-go" data-dact="cwPromptSelf" data-darg="${escH(q)}">Prompt it yourself \u2192</button>
@@ -24860,7 +24858,7 @@ function _cwJobCard(j){
      the whole difference between a catalogue you browse nervously and one you
      press. */
   const note=miss.length
-    ? `<div class="cw-job-miss">${j.on?'Cannot run yet':'Needs'} ${miss.length} thing${miss.length===1?'':'s'}: ${escH(miss.join(', '))}. <button class="cw-job-fix" data-dact="cwConnect" data-darg="${escH(j.id)}">Connect</button></div>`
+    ? `<div class="cw-job-miss">${(j.on ? _tf('Cannot run yet. Still needed: {0}.', escH(miss.join(', '))) : _tf('Needs: {0}.', escH(miss.join(', '))))} <button class="cw-job-fix" data-dact="cwConnect" data-darg="${escH(j.id)}">Connect</button></div>`
     : (_cwNeedsReady(j)
         ? `<div class="cw-job-ready"><span class="cw-ready-dot"></span>${escH(_cwReadyLine(j))}</div>`
         : '');
@@ -24880,7 +24878,7 @@ function _cwJobCard(j){
       <span class="cw-job-see">${Array.isArray(j.sample)&&j.sample.length?'See the whole thing \u2192':'See what it does \u2192'}</span>
     </button>
     ${note}
-    <button class="cw-toggle ${j.on?'on':''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="Turn ${escH(j.title)} ${j.on?'off':'on'}"><span class="cw-knob"></span></button>
+    <button class="cw-toggle ${j.on?'on':''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="${(j.on ? _tf('Turn {0} off', escH(j.title)) : _tf('Turn {0} on', escH(j.title)))}"><span class="cw-knob"></span></button>
   </div>`;
 }
 /* Which of the two a catalogue card should be is a fact about the account, not
@@ -26428,7 +26426,7 @@ function renderDesignView(){
      twins do, against the section this surface actually sends. */
   on($('studio-model'),'change',function(){
     _setSectionModel('design', this.value);
-    toast('Design model set to '+MODELS[this.value].label,'info',2500);
+    toast(_tf('Design model set to {0}', MODELS[this.value].label),'info',2500);
   });
   on($('studio-new'),'click',()=>{
     /* SAVE BEFORE CLEARING. This called `_sessNew` - which only unbinds - and
@@ -26755,7 +26753,7 @@ function _studioShowCanvas(brief){
   try{ if(typeof _mountMobilePaneToggle==='function') _mountMobilePaneToggle('studio'); }catch(e){}
   on($('studio-model-c'),'change',function(){
     _setSectionModel('design', this.value);
-    toast('Design model set to '+MODELS[this.value].label,'info',2500);
+    toast(_tf('Design model set to {0}', MODELS[this.value].label),'info',2500);
   });
   /* LEAVE, NOT JUST SAVE - the correction Dev and Lab already had.
 
@@ -27054,7 +27052,7 @@ function _devProgress(p){
   try{
     const el=$('dev-prev-s'); if(!el) return;
     if(p.round>1 || p.truncated){
-      el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines'+(p.round>1?' \u00b7 pass '+p.round:'')+'</span>';
+      el.innerHTML='<span class="dev-gen">'+_tf('Writing… {0} lines', p.lines.toLocaleString(_loc()))+'</span>';
     } else {
       el.innerHTML='<span class="dev-gen">Writing\u2026 '+p.lines.toLocaleString(_loc())+' lines</span>';
     }
@@ -27216,7 +27214,7 @@ function _devShowActive(){
     +'<span class="dev-code-saved" id="dev-code-saved" role="status" aria-live="polite"></span>'
     +'<button class="dev-copy" data-code="'+encodeURIComponent(f.content)+'">'+escH(T('Copy'))+'</button></div>'
     +'<textarea class="dev-code-ed" id="dev-code-ed" spellcheck="false" autocapitalize="off" autocorrect="off"'
-    +' aria-label="'+escH(p)+' - editable"></textarea></div>';
+    +' aria-label="'+_tf('{0} - editable', escH(p))+'"></textarea></div>';
   const ed=$('dev-code-ed');
   /* Set as a VALUE, never as markup: this is somebody's file and it is very
      often HTML. */
@@ -27297,7 +27295,7 @@ function _showDeployed(url, title, wasUpdate){
   ovr.innerHTML=
     '<div class="share-modal deploy-modal">'+
       '<div class="deploy-live"><span class="deploy-dot"></span>'+(wasUpdate?'Updated':'Live')+'</div>'+
-      '<div class="share-title">'+escH(title)+' is live</div>'+
+      '<div class="share-title">'+_tf('{0} is live', escH(title))+'</div>'+
       '<p class="share-sub">Anyone with this link can open it - it\u2019s hosted, not a temporary preview. Deploying again updates this same URL.</p>'+
       '<div class="share-link-row"><input id="dep-url" class="inp" readonly value="'+escH(url)+'"><button class="btn bp" id="dep-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
@@ -27322,7 +27320,7 @@ async function openMySites(){
   try{ const d=await _deployApi('/deploy/list',{}); sites=d.sites||[]; }
   catch(e){
     ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div>'+
-      '<p class="share-sub">'+(e.message==='not-connected'?'Connect the AMV engine in Settings to publish sites.':escH(e.message))+'</p>'+
+      '<p class="share-sub">'+(e.message==='not-connected'?'AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.':escH(e.message))+'</p>'+
       '<div class="share-actions"><button class="btn bs" id="ms-close">Close</button></div></div>';
     on($('ms-close'),'click',closeOvr); return;
   }
@@ -27343,7 +27341,7 @@ async function openMySites(){
   ovr.querySelectorAll('[data-del]').forEach(b=>on(b,'click',async()=>{
     b.disabled=true; b.textContent='\u2026';
     try{ await _deployApi('/deploy/delete',{slug:b.dataset.del}); toast('Site taken down.','success',3000); openMySites(); }
-    catch(e){ toast('Could not delete: '+e.message,'error',4000); b.disabled=false; b.textContent='Delete'; }
+    catch(e){ toast(_tf('Could not delete: {0}', e.message),'error',4000); b.disabled=false; b.textContent='Delete'; }
   }));
   on($('ms-close'),'click',closeOvr);
 }
@@ -27359,7 +27357,7 @@ async function openErrors(){
 
   if(!(window.AMV_API && AMV_API.live)){
     ovr.innerHTML='<div class="share-modal err-modal"><div class="share-title">Errors</div>'+
-      '<p class="share-sub">Connect the AMV engine in Settings to collect error reports.</p>'+
+      '<p class="share-sub">AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.</p>'+
       '<div class="share-actions"><button class="btn bs" id="er-x">Close</button></div></div>';
     on($('er-x'),'click',closeOvr); return;
   }
@@ -27662,8 +27660,7 @@ function _devPaintPreview(){
   }
   let files=[]; try{ files=_devProjectFiles(); }catch(e){}
   pb.innerHTML = window._wsPreviewWhy ? '<div class="lab-placeholder">'+escH(window._wsPreviewWhy)+'</div>' : files.length
-    ? '<div class="lab-placeholder">There is no web page in these '+files.length+' file'+(files.length>1?'s':'')
-      +', so there is nothing for a browser to draw. Run them and the output appears here.</div>'
+    ? '<div class="lab-placeholder">'+T('There is no web page in these files, so there is nothing for a browser to draw. Run them and the output appears here.')+'</div>'
     : '<div class="lab-placeholder">Your live result appears here.</div>';
   return false;
 }
@@ -27792,7 +27789,7 @@ function _devRenderLog(){
        did not pass, or changes waiting to be applied. */
     let fold='';
     if(m.code) fold+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">'+escH(T('Copy'))+'</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
-    if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
+    if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?_tf('✓ ran ({0}ms)', m.run.ms):'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
     /* The changelist goes last, under whatever was said about the change,
        which is the order somebody reads it in: what happened, then what
        moved, then the way back. */
@@ -28032,7 +28029,7 @@ async function _devSend(given){
       const d=await _deployApi('/deploy',{ html, title, slug:_DEV.deploySlug||undefined });
       if(_gone()) return;
       _DEV.deploySlug=d.slug;
-      _DEV.log.push({role:'ai',text:'Published it. It\u2019s live at **'+d.url+'** - anyone with the link can open it. Deploying again updates this same URL.'});
+      _DEV.log.push({role:'ai',text:_tf('Published it. It’s live at **{0}** - anyone with the link can open it. Deploying again updates this same URL.', d.url)});
       _devRenderLog();
       if(stat) stat.textContent='live';
       try{ _showDeployed(d.url, title, false); }catch(e){}
@@ -28043,8 +28040,8 @@ async function _devSend(given){
       const why = isPlan
         ? String(e.message||'Publishing to a live URL is part of Elite.')
         : e.message==='not-connected'
-          ? 'Connect the AMV engine in Settings and I can publish this to a live URL.'
-          : 'Couldn\u2019t publish: '+e.message;
+          ? 'AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.'
+          : _tf('Couldn’t publish: {0}', e.message);
       _DEV.log.push({ role:'ai', text:why,
                       html: isPlan ? _planUpsellCardHTML('Publishing is part of Elite', why) : '' });
       _devRenderLog();
@@ -28170,7 +28167,7 @@ async function _devSend(given){
       const run=await runCode(code,_DEV.lang,s=>{ if(stat) stat.textContent=s; });
       entry.run=run; entry.where=window._devWhereNow&&window._devWhereNow(); _DEV.curRun=run;
       _devShowResult(code,_DEV.lang,run);
-      if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
+      if(stat) stat.textContent=run.ok?_tf('✓ ran ({0}ms)', run.ms):'✗ error';
     } else { if(stat) stat.textContent=''; }
     _DEV.log.push(entry); _devRenderLog();
   }catch(err){
@@ -28817,7 +28814,7 @@ async function _delegateRun(input, onStatus, ctx){
             r.out = r.state === 'ok' ? String(out) : 'The worker returned nothing.';
           }catch(e){
             r.state = 'bad';
-            r.out = (signal && signal.aborted) ? 'Stopped.' : 'Failed: ' + String((e && e.message) || 'no answer');
+            r.out = (signal && signal.aborted) ? 'Stopped.' : _tf('Failed: {0}', String((e && e.message) || 'no answer'));
           }
         })().finally(() => { running--; done++; say(); pump(); });
       }
@@ -30013,7 +30010,7 @@ function _ctxRenderMeter(hostId, kind){
   }
   if(filesTight){
     host.innerHTML =
-      '<div class="ctx-note-line">'+files+' of '+CTX_MAX_FILES+' files in this project.</div>';
+      '<div class="ctx-note-line">'+_tf('{0} of {1} files in this project.', files, CTX_MAX_FILES)+'</div>';
     return;
   }
   /* Summarised, and nothing is wrong. One quiet line, no number, no button:
@@ -30027,7 +30024,7 @@ async function _ctxHandoffFlow(kind){
   const r=$('ovr'); if(!r) return;
   r.innerHTML='<div class="ov"><div class="ob" style="max-width:460px">'+
     '<div style="font-size:var(--t-prose);font-weight:500;margin-bottom:6px">Carrying your context over\u2026</div>'+
-    '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6" id="ctx-step">Compressing everything important from this '+(kind==='dev'?'session':'chat')+'\u2026</div>'+
+    '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6" id="ctx-step">'+T('Putting together what matters from here…')+'</div>'+
     '<div class="ctx-bar" style="margin-top:14px"><div class="ctx-fill" id="ctx-anim" style="width:15%"></div></div>'+
   '</div></div>';
   r.classList.add('on');
@@ -30051,7 +30048,7 @@ async function _ctxHandoffFlow(kind){
     _ctxResume(h, kind, token);
   }catch(e){
     closeOvr();
-    toast('Could not build the handoff: '+e.message,'error',5000);
+    toast(_tf('Could not build the handoff: {0}', e.message),'error',5000);
   }
 }
 
@@ -30102,7 +30099,7 @@ function _ctxDownload(token, title){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url), 2000);
     toast('Handoff downloaded. Paste it into any new chat to pick up exactly where you left off.','success',5000);
-  }catch(e){ toast('Could not download: '+e.message,'error',4000); }
+  }catch(e){ toast(_tf('Could not download: {0}', e.message),'error',4000); }
 }
 try{ window._ctxDownload=_ctxDownload; }catch(e){}
 
@@ -30159,8 +30156,7 @@ function _ctxFileGuard(kind, incoming){
     if(have + n > MAX){
       const room = Math.max(0, MAX - have);
       toast(
-        'File limit reached - '+MAX+' files per '+(kind==='chat'?'conversation':'session')+'. '+
-        (room ? 'You can add '+room+' more.' : 'Start a new '+(kind==='chat'?'chat':'session')+' and carry a handoff across to keep going.'),
+        _tf('File limit reached: {0}.', MAX) + ' ' + (room ? _tf('You can add {0} more.', room) : T('Start a new one and carry a handoff across to keep going.')),
         'error', 6500
       );
       return false;
@@ -33501,7 +33497,7 @@ async function _appNotify(btn){
   if(!slug || _appNotifiedSet().has(slug)) return;
   let email=(S.user&&S.user.email)||'';
   if(!email){
-    email=await showTextPromptAsync('We’ll email you when AMV can connect to '+name+'. Your email address:');
+    email=await showTextPromptAsync(_tf('We’ll email you when AMV can connect to {0}. Your email address:', name));
     if(!email) return;
     email=String(email).trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ showError('That does not look like an email address.'); return; }
@@ -33517,7 +33513,7 @@ async function _appNotify(btn){
   catch(e){ err=String((e&&e.message)||''); }
   if(r && r.ok){
     _appMarkNotified(slug);
-    toast('You’re on the list. We’ll email you when AMV can connect to '+name+'.','success',5000);
+    toast(_tf('You’re on the list. We’ll email you when AMV can connect to {0}.', name),'success',5000);
     _paintIntegrations();
     return;
   }
@@ -34042,7 +34038,7 @@ async function _connectFinish(code, state, scope){
       toast(T('{0} is connected, but not everything AMV asked for was allowed. A job that needs the rest will ask for it.').replace('{0}', r.name || T('That account')), 'info', 10000);
     } else if(r && r.ok){
       toast(r.unattended
-        ? '\u2713 '+(r.name||'That account')+' is connected. Jobs using it now run with AMV closed.'
+        ? _tf('✓ {0} is connected. Jobs using it now run with AMV closed.', r.name||'That account')
         : (r.note || 'Connected, but only while AMV is open.'),
         r.unattended ? 'success' : 'info', r.unattended ? 5000 : 9000);
     } else {
@@ -34072,8 +34068,7 @@ const _srvWhy=m=>T(window.AMV_API&&AMV_API.live?m:'This needs AMV’s server, an
 async function connRemove(id){
   const d=_connState.data||{};
   const it=(d.items||[]).find(x=>x.id===id); if(!it) return;
-  const okd = await showConfirmAsync('Disconnect '+(it.name||it.provider)+'?\n\n'+
-    'AMV will revoke this with '+(it.name||it.provider)+' and forget it. Any job using it stops working until you connect it again.');
+  const okd = await showConfirmAsync(_tf('Disconnect {0}?\n\nAMV will revoke this with {1} and forget it. Any job using it stops working until you connect it again.', it.name||it.provider, it.name||it.provider));
   if(!okd) return;
   await _disconnectSaying(AMV_API.connectRemove(id));
   _connRefresh();
@@ -34575,7 +34570,7 @@ async function openMailConnect(preset, back){
     '<div class="ml-modal ml-card">'+
     (one ? '<input type="hidden" id="ml-prov" value="'+escH(chosen.id)+'"><p class="ml-setup ml-first" id="ml-setup"></p>'+web
          : '<label class="ml-f"><span>'+escH(T('Provider'))+'</span><select id="ml-prov">'+opts+'</select></label>'+
-    cat.providers.filter(p=>p.paused).map(p=>'<p class="mu ml-paused"><b>'+escH(p.name)+' is paused.</b> '+escH(p.paused)+'</p>').join(''))+
+    cat.providers.filter(p=>p.paused).map(p=>'<p class="mu ml-paused"><b>'+_tf('{0} is paused.', escH(p.name))+'</b> '+escH(p.paused)+'</p>').join(''))+
     '<div id="ml-custom" style="display:none">'+
       '<label class="ml-f"><span>'+escH(T('IMAP server'))+'</span><input id="ml-imap" placeholder="imap.example.com" autocomplete="off"></label>'+
       '<label class="ml-f"><span>'+escH(T('SMTP server'))+'</span><input id="ml-smtp" placeholder="smtp.example.com" autocomplete="off"></label>'+
@@ -34678,7 +34673,7 @@ async function openMailInbox(){
     r.innerHTML='';
     try{
       setTab('chat');
-      const box=$('inp'); if(box){ box.value='Summarize my inbox and tell me what needs a reply:\n'+lines.join('\n'); box.focus(); }
+      const box=$('inp'); if(box){ box.value=_tf('Summarize my inbox and tell me what needs a reply:\n{0}', lines.join('\n')); box.focus(); }
     }catch(e){}
   });
 }
@@ -34725,7 +34720,7 @@ async function openCoverage(){
       '<span>'+escH(String(c.mail.national+c.mail.global))+' providers'+
       (c.mail.names.length?' · '+escH(c.mail.names.slice(0,2).join(', ')):'')+'</span></div>'+
     '<div class="cv-l"><span class="cv-k">Daily</span>'+
-      '<span>'+escH(String(c.everyday||0))+' everyday jobs</span></div>'+
+      '<span>'+_tf('{0} everyday jobs', escH(String(c.everyday||0)))+'</span></div>'+
     '<div class="cv-l"><span class="cv-k">Jobs</span>'+
       '<span>'+escH(String((c.jobs.boards||0)+(c.jobs.global||0)))+' board'+((c.jobs.boards+(c.jobs.global||0))===1?'':'s')+
       (c.jobs.names.length?' · '+escH(c.jobs.names.slice(0,2).join(', ')):'')+'</span></div>'+
@@ -34746,15 +34741,11 @@ async function openCoverage(){
     const g=$('cv-list'); if(!g) return;
     /* An empty result says so. Showing nothing reads as the page having
        broken, and the honest answer is that AMV does not reach there yet. */
-    g.innerHTML = html || '<p class="mu">No country matches that. AMV reaches '+
-      escH(String(d.totals.countries))+' countries so far.</p>';
+    g.innerHTML = html || '<p class="mu">'+_tf('No country matches that. AMV reaches {0} countries so far.', escH(String(d.totals.countries)))+'</p>';
   };
 
   b.innerHTML=
-    '<p class="mu ml-intro">'+escH(String(d.totals.countries))+' countries across '+escH(String(d.totals.continents))+
-      ' continents. Mail works in every one of them, because '+escH(String(d.totals.mailGlobal))+
-      ' of the '+escH(String(d.totals.mailProviders))+' providers are the ones used worldwide - the rest are the '+
-      'national ones people actually have. '+escH(String(d.totals.jobBoards))+' job boards.</p>'+
+    '<p class="mu ml-intro">'+_tf('{0} countries across {1} continents. Mail works in every one of them, because {2} of the {3} providers are the ones used worldwide - the rest are the national ones people actually have. {4} job boards.', escH(String(d.totals.countries)), escH(String(d.totals.continents)), escH(String(d.totals.mailGlobal)), escH(String(d.totals.mailProviders)), escH(String(d.totals.jobBoards)))+'</p>'+
     '<label class="ml-f cv-find"><span>Find your country</span>'+
       '<input id="cv-q" type="search" autocomplete="off" placeholder="e.g. Nigeria, Brazil, ID"></label>'+
     '<div id="cv-list"></div>';
@@ -34770,8 +34761,7 @@ async function openTelegramConnect(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'tg', eyebrow:'Telegram', title:'Connect your bot', body:
     '<p class="mu ml-intro">AMV sends through a bot you own, so you can revoke it any time and the messages are not from a stranger.</p>'+
-    '<p class="ml-setup">Open Telegram, message <b>@BotFather</b>, send <b>/newbot</b>, and it gives you a token. '+
-      'Then send your new bot any message, open <b>api.telegram.org/bot&lt;your token&gt;/getUpdates</b> in a browser, and copy the <b>chat id</b> it shows.</p>'+
+    '<p class="ml-setup">'+_tf('Open Telegram, message {0}, send {1}, and it gives you a token. Then send your new bot any message, open {2} in a browser, and copy the chat id it shows.', '<b>@BotFather</b>', '<b>/newbot</b>', '<b>api.telegram.org/bot&lt;token&gt;/getUpdates</b>')+'</p>'+
     '<label class="ml-f"><span>Bot token</span><input id="tg-tok" type="password" autocomplete="new-password" placeholder="123456789:AA\u2026"></label>'+
     '<label class="ml-f"><span>Chat id</span><input id="tg-chat" autocomplete="off" placeholder="e.g. 87654321"></label>'+
     '<div class="ml-err" id="tg-err" style="display:none" role="alert"></div>'+
@@ -34862,7 +34852,7 @@ async function openEveryday(){
         ? '<div class="cv-c-h">'+escH(data.name||data.country)+' \u00b7 '+data.local.length+'</div>'+
           data.local.map(j=>row(j,true)).join('')
         : '<p class="mu">Choose a country and the ones specific to it appear here.</p>')+
-      '<div class="cv-c-h">Everywhere \u00b7 '+data.universal.length+'</div>'+
+      '<div class="cv-c-h">'+_tf('Everywhere · {0}', data.universal.length)+'</div>'+
       data.universal.map(j=>row(j,false)).join('')+
       '<div class="ml-foot"><button class="btn bp" id="ed-add"'+(chosen?'':' disabled')+'>'+
         'Add '+((chosen?data.local.length:0)+data.universal.length)+' to my Crew</button></div>';
@@ -34896,7 +34886,7 @@ async function openEveryday(){
         })));
       }catch(e){}
       r.innerHTML='';
-      toast(defs.length+' added to your Crew, all switched off until you turn them on','success');
+      toast(_tf('{0} added to your Crew, all switched off until you turn them on', defs.length),'success');
       try{ if(typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     });
   };
@@ -35481,7 +35471,7 @@ function cdirAll(q){
   const app = (typeof AMV_APP_CATS !== 'undefined') ? AMV_APP_CATS.find(c => c.q === q) : null;
   const row = CDIR_CATS.find(c => c[2] === q);
   _cdirOpen = { q, title: app ? String(app.t).replace(/&amp;/g, '&')
-                        : row ? row[1] : ('Connectors matching “' + q + '”') };
+                        : row ? row[1] : (_tf('Connectors matching “{0}”', q)) };
   renderIntegrationsView();
   _cdirToTop();
 }
@@ -37143,10 +37133,10 @@ function _debugOutcome(res){
   const firstLine = s => String(s || '').split('\n').find(l => l.trim()) || '';
   let why = '';
   if(!passed){
-    if(r.budget) why = 'it stopped because the usage budget ran out (' + (r.error || 'budget') + ')';
-    else if(r.error) why = 'the fixer failed: ' + r.error;
+    if(r.budget) why = _tf('it stopped because the usage budget ran out ({0})', r.error || 'budget');
+    else if(r.error) why = _tf('the fixer failed: {0}', r.error);
     else if(r.note === 'identical') why = 'the fixer returned the same code again, so there was nothing new to try';
-    else if(lastRun.stderr) why = 'the last run failed with: ' + firstLine(lastRun.stderr);
+    else if(lastRun.stderr) why = _tf('the last run failed with: {0}', firstLine(lastRun.stderr));
     else why = 'no attempt ran cleanly';
   }
   return {
@@ -37537,7 +37527,7 @@ function renderLabView(){
     const existing=String(codeEl.value||'').trim();
     labLoad(existing ? existing+'\n\n'+combined : combined, readable.map(f=>f.name).join(', '));
     const lines=combined.split('\n').length;
-    toast('Loaded '+readable.length+' file'+(readable.length>1?'s':'')+' \u00b7 '+lines.toLocaleString(_loc())+' lines. Pick a tool and AMV gets to work.','success',4500);
+    toast(_tf('Files loaded: {0}. Lines: {1}. Pick a tool and AMV gets to work.', readable.length, lines.toLocaleString(_loc())),'success',4500);
   };
 
   // File pills above the editor
@@ -37698,7 +37688,7 @@ function renderLabView(){
   on(langEl,'change',()=>{_LAB.lang=langEl.value; paint();});
   const labUsage=()=>{ const n=$('lab-usage-note'); if(n){ n.textContent=''; } };
   labUsage();
-  on($('lab-model'),'change',function(){ _setSectionModel('debug', this.value); labUsage(); toast('Debug model set to '+MODELS[this.value].label,'info',2500); });
+  on($('lab-model'),'change',function(){ _setSectionModel('debug', this.value); labUsage(); toast(_tf('Debug model set to {0}', MODELS[this.value].label),'info',2500); });
   on($('lab-new'),'click',()=>{
     _sessLeave('lab');      // save current work to Recents
     _sessNew('lab');
@@ -37727,21 +37717,21 @@ async function _labAnalyze(kind){
   if(_LAB.busy) return; _labBusy(true); _labStat('Analyzing\u2026');
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
-  _labOut('<div class="lab-running">Analyzing '+lines.toLocaleString(_loc())+' lines\u2026</div>');
+  _labOut('<div class="lab-running">'+_tf('Analyzing {0} lines…', lines.toLocaleString(_loc()))+'</div>');
   try{
     const out=await analyzeCodeLarge(code, _LAB.lang, kind, (i,total,merging)=>{
       if(total>1){
-        _labStat(merging?'Merging\u2026':'Section '+i+' of '+total);
+        _labStat(merging?'Merging\u2026':_tf('Section {0} of {1}', i, total));
         _labOut('<div class="lab-running">'+(merging
-          ? 'Merging findings across '+total+' sections\u2026'
-          : 'Analyzing '+lines.toLocaleString(_loc())+' lines - section '+i+' of '+total+'\u2026')+
+          ? _tf('Merging findings across {0} sections…', total)
+          : _tf('Analyzing {0} lines - section {1} of {2}…', lines.toLocaleString(_loc()), i, total))+
           '<div class="lab-prog"><div class="lab-prog-b" style="width:'+Math.round((i/total)*100)+'%"></div></div></div>');
       }
     });
     const titles={bugs:'Bugs found',smells:'Code smells',refactor:'Refactored code',security:'Security scan',tests:'Tests written',stacktrace:'Error explained'};
     _labStat('\u2713 done','ok');
     _labOut('<div class="lab-sec"><div class="lab-sec-h">'+escH(titles[kind]||kind)+
-      ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines analyzed</span></div>'+
+      ' <span class="lab-sec-sub">'+_tf('{0} lines analyzed', lines.toLocaleString(_loc()))+'</span></div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(out):'<pre class="lab-pre">'+_esc(out)+'</pre>')+'</div></div>');
   }catch(e){
     _labStat('\u2717 '+e.message,'err');
@@ -37777,7 +37767,7 @@ async function _labDebug(){
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
   _labStat('Auto-debugging\u2026');
-  _labOut('<div class="lab-running">Running '+lines.toLocaleString(_loc())+' lines, then fixing whatever breaks\u2026</div>');
+  _labOut('<div class="lab-running">'+_tf('Running {0} lines, then fixing whatever breaks…', lines.toLocaleString(_loc()))+'</div>');
   try{
     const res=await autoDebug(code, _LAB.lang, 3, (st)=>{
       _labOut('<div class="lab-running">'+escH((st&&(st.note||st.msg))||'Working\u2026')+
@@ -37794,11 +37784,11 @@ async function _labDebug(){
     _labStat(passed?'\u2713 fixed & passing':'\u2717 still failing', passed?'ok':'err');
     const explain = passed
       ? 'It ran cleanly after the fix - the version in the editor is the one that passed.'
-      : 'Could not get it to run cleanly: ' + out.why + '.'
+      : _tf('Could not get it to run cleanly: {0}.', out.why)
         /* The editor now holds a patch nobody ran. Saying "see the details
            above" over it would let somebody ship a guess believing it was the
            tested version. */
-        + (out.unverified ? '\n\nThe code now in the editor is the LAST ATTEMPTED FIX, and it has NOT been run - treat it as a suggestion, not a result.' : '');
+        + (out.unverified ? '\n\n' + T('The code now in the editor is the last attempted fix, and it has not been run. Treat it as a suggestion, not a result.') : '');
     _labOut('<div class="lab-sec'+(passed?'':' err')+'">'+
       '<div class="lab-sec-h">'+(passed?'Fixed':'Could not fully fix')+
         ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines</span></div>'+
@@ -37851,7 +37841,7 @@ async function _labDeploy(){
     return;
   }
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-    toast('Connect the AMV engine in Settings to publish a live URL.','error',5000);
+    toast('AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.','error',5000);
     return;
   }
   _labBusy(true); _labStat('Publishing\u2026');
@@ -37996,7 +37986,7 @@ async function _labAsk(){
     _labChatRender();
     _labStat(applied?'\u2713 code updated':'\u2713 done','ok');
   }catch(e){
-    _LAB.chat.push({role:'ai', text:'Couldn\u2019t do that: '+e.message});
+    _LAB.chat.push({role:'ai', text:_tf('Couldn’t do that: {0}', e.message)});
     _labChatRender();
     _labStat('\u2717 '+e.message,'err');
   }
@@ -38026,7 +38016,7 @@ async function _labRun(){
          look like an unstyled white screen. */
       if(b){ b.innerHTML=''; b.appendChild(ifr); try{ _previewSend(ifr, r.html); }catch(e){ ifr.srcdoc=r.html; } }
     } else if(r.ok){
-      _labStat('\u2713 ran in '+r.ms+'ms','ok');
+      _labStat(_tf('✓ ran in {0}ms', r.ms),'ok');
       _labOut('<div class="lab-sec"><div class="lab-sec-h">Output</div><pre class="lab-pre">'+_esc(r.stdout||'(no output)')+'</pre>'+
         (r.result?'<div class="lab-sec-h" style="margin-top:12px">Result</div><pre class="lab-pre">'+_esc(r.result)+'</pre>':'')+'</div>');
     } else {
@@ -38116,15 +38106,6 @@ async function crewRun(kind, title, opts){
 }
 window.crewRun=crewRun;
 
-
-/* THE FILE TASK PANEL lives in trip-task.js, fetched when it is opened
-   (the trip planner, which nothing opened, was deleted - owner, Dec 8): no
-   first visit opens it, and the file
-   bridge is called from outside the page by the desktop and editor
-   integrations. The names stay here so every caller still finds them. */
-function _ttRun(f){ _lazyLoad('trip-task.js', () => window._tt).then(ok => { if(ok) f(_tt); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); }); }
-function openTaskPanel(mode){ _ttRun(t => t.task(mode)); }
-function amvOpenFile(f, kind){ if(f) _ttRun(t => t.file(f, kind)); }
 
 /* ---- Automations: REAL background execution on the server ----
    These now live server-side and are executed by a cron trigger, so they run
@@ -38452,7 +38433,7 @@ async function _autoAction(id, action){
        screen that was not repainted. */
     try{ if(S.tab==='tasks') renderTasksView(); }catch(e){}
     return true;
-  }catch(e){ if(typeof toast==='function') toast('Failed: '+e.message,'error',4000); return false; }
+  }catch(e){ if(typeof toast==='function') toast(_tf('Failed: {0}', e.message),'error',4000); return false; }
 }
 async function _autoMarkRead(){
   try{ await _autoApi('/auto/read',{}); _AUTO_RESULTS.forEach(r=>r.read=true); _notifPaint(); }catch(e){}
@@ -38503,7 +38484,6 @@ try{
   window._autoCeiling=_autoCeiling; window._autoCeilingLevel=()=>_AUTO_CEILING;
   window._autoOffer=()=>_AUTO_OFFER; window._autoOfferClear=()=>{ _AUTO_OFFER = null; };
 }catch(e){}
-window.openTaskPanel=openTaskPanel; window.amvOpenFile=amvOpenFile;
 // On open: pull anything that ran in the background while you were away, if nobody has asked yet.
 setTimeout(function(){ try{ if(S.user && S.user.email) _autoOnce(); }catch(e){} }, 2000);
 // And keep it fresh while the app is open.
@@ -39379,7 +39359,7 @@ const AMVJobs = {
     this._base.forEach(b=>{ try{ if(!b.ok(profile)) out.push({key:b.key,q:b.q}); }catch(e){ out.push({key:b.key,q:b.q}); } });
     (job.asks||[]).forEach(a=>{
       const v=(profile.prefs||{})[a.key];
-      if(v===undefined||v===null||String(v).trim()==='') out.push({key:a.key, q:a.q||('The posting asks for "'+a.key+'". What should I put?')});
+      if(v===undefined||v===null||String(v).trim()==='') out.push({key:a.key, q:a.q||(_tf('The posting asks for "{0}". What should I put?', a.key))});
     });
     // de-dupe by key
     const seen={}; return out.filter(x=>seen[x.key]?false:(seen[x.key]=true));
@@ -39507,7 +39487,7 @@ const AMVJobs = {
     const c=this.cfg();
     if(!c.on) return { ok:false, reason:'Job Hunt is off. Turn it on in Crew.' };
     if(typeof _aiBackendReady==='function' && !_aiBackendReady())
-      return { ok:false, reason:'Connect the AMV engine (add your key) so I can find and tailor applications.' };
+      return { ok:false, reason:'AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.' };
     const miss=this.missingInfo({}, c);
     if(miss.length) return { ok:false, reason:'I need a few details first.', questions:miss };
     /* THE HONEST ANSWER, WHICH THIS USED TO GET WRONG.
@@ -40184,15 +40164,15 @@ const AMVVerify = {
        confirmed. */
     if(cmp.agree && (cmp.inconclusive || !(cmp.ratio > 0))){
       return { status:'insufficient', why, second, reason: cmp.reason,
-        note:'A second engine looked at ' + why + ' but could not confirm it (' + cmp.reason + '). Nothing here was double-checked.' };
+        note:T('A second engine looked at this but could not confirm it. Nothing here was double-checked.') };
     }
     return {
       status: cmp.agree ? 'agreed' : 'conflict',
       why, ratio: cmp.ratio, second,
       engine: cmp.agree ? undefined : this._verifierModel(),
       note: cmp.agree
-        ? 'Checked ' + why + ' on a second, different engine - the results agree.'
-        : 'An independent re-check of ' + why + ' did NOT match. Treat this answer as uncertain and verify before relying on it.'
+        ? T('Checked on a second, different engine - the results agree.')
+        : T('A second engine came to a different result. Treat this answer as uncertain and check it before you rely on it.')
     };
   },
 
@@ -41185,7 +41165,7 @@ const AMVCompliance = {
     const MONEY = ['spend','purchase','payout','withdraw','marketplace_sell','bank'];
     if(MONEY.indexOf(capability) >= 0){
       if(!this.ageKnown()) return 'Confirm your age before using anything that involves money.';
-      if(!this.isAdult()) return 'Money features are only available to users ' + this.ADULT_AGE + ' and over. Ask an adult to set this up on their own account.';
+      if(!this.isAdult()) return _tf('Money features are only available to users {0} and over. Ask an adult to set this up on their own account.', this.ADULT_AGE);
     }
     return null;
   },
@@ -41503,7 +41483,7 @@ async function _nextStepRun(kind, userText){
       return;
     }
     if(kind==='daily'){
-      if(typeof _scheduleTask!=='function'){ toast('Automations need the AMV engine connected.','info',5000); return; }
+      if(typeof _scheduleTask!=='function'){ toast('AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.','info',5000); return; }
       /* Deliberately NOT notify:'app'. The offer says the answer will be
          waiting "even with AMV closed" - which is only true if it reaches them
          somewhere they look while AMV is closed. _scheduleTask asks for email
@@ -41515,7 +41495,7 @@ async function _nextStepRun(kind, userText){
       // _scheduleTask already reports success or the precise reason it could not.
       if(item) setTab('tasks');
     }
-  }catch(e){ try{ toast('Could not do that: '+(e.message||'unknown'),'error',4000); }catch(_){} }
+  }catch(e){ try{ toast(_tf('Could not do that: {0}', e.message||'unknown'),'error',4000); }catch(_){} }
 }
 try{ window._nextStepFor=_nextStepFor; window._nextStepRun=_nextStepRun; window._nextStepOff=_nextStepOff; }catch(e){}
 
@@ -42116,9 +42096,7 @@ function awayShare(id){
         : 'This makes a link with the whole result packed inside it - nothing is stored on a server. '
           + 'Nothing is created until you press the button below.') + '</p>' +
       '<div class="away-share-warn">' +
-        '<b>Read it first.</b> This ran against your own accounts, so the text below may name people, ' +
-        'amounts, messages or dates you would not want in public. ' +
-        (hosted
+        '<b>Read it first.</b> '+T('This ran against your own accounts, so the text below may name people, amounts, messages or dates you would not want in public.')+' '+T(hosted
           ? 'A link can be revoked later; a copy somebody already took cannot.'
           : 'This kind of link carries the text itself, so there is nothing to revoke - '
             + 'anyone you send it to keeps it, and so does anyone they send it to.') +
@@ -43078,8 +43056,8 @@ function _devChangeCardHTML(entry){
        rests on not telling. */
     + '<span class="dvc-n" data-i18n>' + n + ' file' + (n === 1 ? '' : 's') + ' '
       + (staged ? 'to change' : 'changed') + '</span>'
-    + '<span class="dvc-add" aria-label="' + add + ' lines added">+' + add + '</span>'
-    + '<span class="dvc-del" aria-label="' + del + ' lines removed">-' + del + '</span>'
+    + '<span class="dvc-add" aria-label="' + _tf('{0} lines added', add)+'">+' + add + '</span>'
+    + '<span class="dvc-del" aria-label="' + _tf('{0} lines removed', del)+'">-' + del + '</span>'
     + (staged
         ? '<span class="dvc-acts">'
             /* THE PRODUCT'S OWN BUTTONS, not a pair forked for this card.
@@ -43377,7 +43355,7 @@ function _devVerify(changed, outcome){
   if(outcome.run){
     checks.push(outcome.run.ok
       ? { ok:true, text:'The entry script ran without error.' }
-      : { ok:false, text:'The entry script errored: ' + String(outcome.run.stderr || '').split('\n')[0].slice(0, 140) });
+      : { ok:false, text:_tf('The entry script errored: {0}', String(outcome.run.stderr || '').split('\n')[0].slice(0, 140)) });
   }
   if(outcome.saved) checks.push({ ok:true, text:'The changed files were written to your connected folder.' });
 
@@ -43461,8 +43439,8 @@ function _devOfferPaste(text){
   const name = _guessFileName(text);
   const lines = String(text).split('\n').length;
   host.hidden = false;
-  host.innerHTML = '<span class="dvp-t">That looks like ' + lines + ' lines of code.</span>'
-    + '<button class="dvp-add" type="button" id="dev-paste-add">Add as ' + escH(name) + '</button>'
+  host.innerHTML = '<span class="dvp-t">'+_tf('That looks like {0} lines of code.', lines)+'</span>'
+    + '<button class="dvp-add" type="button" id="dev-paste-add">'+_tf('Add as {0}', escH(name)) + '</button>'
     + '<button class="dvp-no" type="button" id="dev-paste-no">Send as a message</button>';
   on(document.getElementById('dev-paste-no'), 'click', () => { host.innerHTML = ''; host.hidden = true; });
   on(document.getElementById('dev-paste-add'), 'click', async () => {
@@ -43483,7 +43461,7 @@ function _devOfferPaste(text){
     try{ _devRenderTree(); }catch(e){}
     try{ _devShowActive(); }catch(e){}
     try{ _devPaintPreview(); }catch(e){}
-    try{ toast('Added ' + path + '. The preview shows it now.', 'success', 3500); }catch(e){}
+    try{ toast(_tf('Added {0}. The preview shows it now.', path), 'success', 3500); }catch(e){}
   });
 }
 try{ window._devOfferPaste=_devOfferPaste; }catch(e){}
@@ -43551,7 +43529,7 @@ async function _ghConnection(){
 }
 
 function _ghNotReadyMessage(why){
-  if(why === 'engine') return 'AMV is not connected to its engine yet, so it cannot reach your GitHub account.';
+  if(why === 'engine') return 'AMV is not connected yet';
   if(why === 'scope')  return 'Your GitHub account is connected, but not for writing code. Reconnect it under Settings, Connections and tick the permission that lets AMV push.';
   if(why === 'unconfigured') return 'GitHub is not switched on for this deployment yet, so there is nothing for you to connect to. This one is on the operator, not on you.';
   return 'Connect GitHub under Settings, Connections first. AMV holds the token on the server, never in this browser.';
@@ -43686,14 +43664,13 @@ async function _devPushToGitHubInner(paths, given, say){
   const rows = files.map(f =>
     '<li class="ghp-f"><span class="ghp-p">' + escH(f.path) + '</span>'
     + '<span class="ghp-n">' + f.content.split('\n').length + ' lines</span></li>').join('');
-  _ghModal('Push ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' to ' + repo.full + '?',
+  _ghModal(_tf('Push to {0}?', repo.full),
     '<p class="ob-sub">AMV creates a NEW branch. Your default branch is not touched, '
       + 'and nothing is merged - a pull request is how you decide that.</p>'
     + '<div class="ghp-meta"><b>' + escH(repo.full) + '</b>'
     + '<span>branch <code>' + escH(branch) + '</code> off <code>' + escH(repo.branch) + '</code></span></div>'
     + '<ul class="ghp-l">' + rows + '</ul>'
-    + '<p class="ghp-sum">' + files.length + ' file' + (files.length === 1 ? '' : 's')
-    + ', ' + total + ' lines in total.</p>'
+    + '<p class="ghp-sum">' + _tf('Files: {0}. Lines: {1}.', files.length, total)+'</p>'
     + '<div class="ghp-acts">'
       + '<button class="btn bs" id="ghp-no" type="button">Cancel</button>'
       + '<button class="btn bp" id="ghp-go" type="button">Push</button>'
@@ -43721,8 +43698,7 @@ async function _devDoPush(repo, branch, files, say){
     });
     if(stat) stat.textContent = 'pushed';
     tell({ role:'ai',
-      text:'Pushed ' + r.files + ' files to **' + r.repo + '** on branch `' + r.branch + '` ('
-        + r.commit + '). Nothing was merged - open a pull request when you want it to land.',
+      text:_tf('Pushed {0} files to **{1}** on branch `{2}` ({3}). Nothing was merged - open a pull request when you want it to land.', r.files, r.repo, r.branch, r.commit),
       gh:{ repo:r.repo, branch:r.branch, base:repo.branch, url:r.url } });
   }catch(e){
     if(stat) stat.textContent = '';
@@ -43749,7 +43725,7 @@ async function _devOpenPR(gh){
       body: 'Opened from AMV. ' + gh.branch + ' onto ' + gh.base + '.',
     });
     if(stat) stat.textContent = 'pull request open';
-    _DEV.log.push({ role:'ai', text:'Opened pull request #' + r.number + ': ' + r.url });
+    _DEV.log.push({ role:'ai', text:_tf('Opened pull request #{0}: {1}', r.number, r.url) });
     _devRenderLog();
     /* Its checks are watched by code-view.js, which Coding has loaded. */
     try{ if(window._devWatchChecks) window._devWatchChecks(gh, stat); }catch(e){ console.error('AMV: could not watch the checks', e); }
@@ -44405,7 +44381,7 @@ async function bridgeDisconnect(){
       const r = await AMV_API._fetch('/v1/computer/revoke', { method: 'POST', body: '{}', timeout: 15000 });
       const d = await r.json().catch(()=>({}));
       if(r.ok && d.revoked){ revoked = true; stopped = d.stopped || null; }
-      else why = String(d.error || ('AMV answered ' + r.status));
+      else why = String(d.error || (_tf('AMV answered {0}', r.status)));
     }catch(e){ why = 'AMV could not be reached'; }
     _bridgeForget();
     return { revoked, stopped, why, cloud: true };
@@ -44424,7 +44400,7 @@ async function bridgeDisconnect(){
          there is nothing left to revoke, which is the state being asked for. */
       if(r.ok && d.revoked) { revoked = true; stopped = d.stopped || null; }
       else if(r.status === 401) revoked = true;
-      else why = String(d.error || ('the bridge answered ' + r.status));
+      else why = String(d.error || (_tf('the bridge answered {0}', r.status)));
     }catch(e){
       why = 'the bridge could not be reached';
     }
@@ -44995,45 +44971,38 @@ function _bridgeCardHTML(){
          is asked once for the whole request, by name, before anything runs.
          A card that describes the old behaviour is worse than one that says
          nothing, because somebody reads it and stops watching. */
-      + '<p class="brg-p">AMV reads and writes files in '
-        + '<code>' + escH(BRIDGE.folder || 'your project folder') + '</code> '
-        + 'and nowhere else. Commands run there as you - the bridge prints every '
-        + 'one in its terminal. In chat AMV asks before each one. In Build it asks '
-        + 'once for the whole request, and you can stop it at any point.</p>'
+      + '<p class="brg-p">' + _tf('AMV reads and writes files in {0} and nowhere else. Commands run there as you - the bridge prints every one in its terminal. In chat AMV asks before each one. In Build it asks once for the whole request, and you can stop it at any point.',
+          '<code>' + escH(BRIDGE.folder || T('your project folder')) + '</code>') + '</p>'
       /* What commands can READ, said either way - the fence is checked by the
          bridge when it starts, and this repeats what it found. */
       + (BRIDGE.fence === 'on'
           ? '<p class="brg-p">Your SSH keys, cloud logins, token files, shell history and browser '
             + 'profiles are hidden from commands and connectors.</p>'
-          : '<p class="brg-p brg-warn"><b>Commands and connectors can read every file you can,</b> including keys and '
-            + 'logins saved in your home folder. '
-            + (BRIDGE.fence === 'off' ? 'This bridge was started with <code>--no-fence</code>.'
-              : BRIDGE.fence === 'missing' ? 'Install bubblewrap on this computer and restart the bridge to hide them.'
-              : BRIDGE.fence === 'failed' ? 'This computer would not start the fence that hides them.'
-              : 'Only ask for work you would run yourself.')
+          : '<p class="brg-p brg-warn"><b>' + T('Commands and connectors can read every file you can, including keys and logins saved in your home folder.') + '</b> '
+            + (BRIDGE.fence === 'off' ? _tf('This bridge was started with {0}.', '<code>--no-fence</code>')
+              : BRIDGE.fence === 'missing' ? T('Install bubblewrap on this computer and restart the bridge to hide them.')
+              : BRIDGE.fence === 'failed' ? T('This computer would not start the fence that hides them.')
+              : T('Only ask for work you would run yourself.'))
             + '</p>')
       /* The screen, said either way: on only when the person started the
          bridge with --computer, and if they asked and it could not start,
          what is missing. */
       + (BRIDGE.computer && BRIDGE.computer.on
-          ? '<p class="brg-p brg-warn"><b>AMV can use this screen.</b> This bridge was started with '
-            + '<code>--computer</code>, so in chat AMV can look at your screen and use the mouse and keyboard. '
-            + 'It asks before it looks, and before every click and keystroke.</p>'
-          : '<p class="brg-p">AMV cannot see or use this screen. '
-            + ({ no_display: 'This session has no screen.',
-                 wayland: 'This desktop uses Wayland; screen control needs an X11 session.',
-                 no_xdotool: 'Install xdotool and restart the bridge with <code>--computer</code> to allow it.',
-                 no_screenshot_tool: 'Install a screenshot tool (ImageMagick) and restart the bridge with <code>--computer</code> to allow it.' }
+          ? '<p class="brg-p brg-warn"><b>' + T('AMV can use this screen.') + '</b> '
+            + _tf('This bridge was started with {0}, so in chat AMV can look at your screen and use the mouse and keyboard. It asks before it looks, and before every click and keystroke.', '<code>--computer</code>') + '</p>'
+          : '<p class="brg-p">' + T('AMV cannot see or use this screen.') + ' ' + ({ no_display: T('This session has no screen.'),
+                 wayland: T('This desktop uses Wayland; screen control needs an X11 session.'),
+                 no_xdotool: _tf('Install xdotool and restart the bridge with {0} to allow it.', '<code>--computer</code>'),
+                 no_screenshot_tool: _tf('Install a screenshot tool (ImageMagick) and restart the bridge with {0} to allow it.', '<code>--computer</code>') }
                [BRIDGE.computer && BRIDGE.computer.why]
-               || 'To allow it, restart the bridge with <code>--computer</code>. It asks before every action.')
+               || _tf('To allow it, restart the bridge with {0}. It asks before every action.', '<code>--computer</code>'))
             + '</p>')
       /* What commands can see of this computer's settings, said either way:
          the default is a short allowed list with no keys or tokens, and the
          full environment is a flag somebody chose when starting the bridge. */
       + (BRIDGE.sharesEnv
-          ? '<p class="brg-p brg-warn"><b>Sharing everything.</b> This bridge was started with '
-            + '<code>--share-environment</code>, so every command and connector can read all of '
-            + 'that terminal\u2019s settings, including any keys or tokens in it.</p>'
+          ? '<p class="brg-p brg-warn"><b>' + T('Sharing everything.') + '</b> '
+            + _tf('This bridge was started with {0}, so every command and connector can read all of that terminal\u2019s settings, including any keys or tokens in it.', '<code>--share-environment</code>') + '</p>'
           : '<p class="brg-p">Commands get your program path and basic settings - none of the keys '
             + 'or tokens set in that terminal. A connector gets only the credentials you give it.</p>')
       + '<div class="brg-acts">'
@@ -45159,7 +45128,7 @@ function _neverRunWire(root){
     if(m){
       m.className = 'brg-msg';
       m.textContent = rules.length
-        ? 'Saved. AMV will never run these ' + rules.length + ' command' + (rules.length === 1 ? '' : 's') + ' on this computer.'
+        ? T('Saved. AMV will never run any of these on this computer.')
         : 'Saved. Only the bridge\u2019s own refusals apply now.';
     }
   });
@@ -45170,14 +45139,12 @@ try{ window._neverRunHTML = _neverRunHTML; window._neverRunWire = _neverRunWire;
    where this deployment runs one: an option that cannot work is not offered,
    and a plan that does not include it says which one does. */
 function _bridgeCloudRowHTML(info){
-  const mins = info.cap ? (info.used + ' of ' + info.cap + ' minutes used this month.') : '';
+  const mins = info.cap ? (_tf('{0} of {1} minutes used this month.', info.used, info.cap)) : '';
   if(!info.allowed){
-    return '<div class="brg-cloud-t"><b>No computer to hand?</b> AMV\u2019s cloud workspace runs your project on a '
-      + 'private machine in AMV\u2019s cloud. It comes with ' + escH((PLANS[info.minPlan] && PLANS[info.minPlan].name) || 'Pro') + ' and above.</div>'
+    return '<div class="brg-cloud-t"><b>No computer to hand?</b> '+_tf('AMV’s cloud workspace runs your project on a private machine in AMV’s cloud. It comes with {0} and above.', escH((PLANS[info.minPlan] && PLANS[info.minPlan].name) || 'Pro'))+'</div>'
       + '<button class="btn bs" id="brg-cloud-up" type="button">See plans</button>';
   }
-  return '<div class="brg-cloud-t"><b>No computer to hand?</b> Use AMV\u2019s cloud workspace: a private machine in '
-    + 'AMV\u2019s cloud that runs commands and keeps files while you work. ' + escH(mins) + '</div>'
+  return '<div class="brg-cloud-t"><b>No computer to hand?</b> '+_tf('Use AMV’s cloud workspace: a private machine in AMV’s cloud that runs commands and keeps files while you work. {0}', escH(mins)) + '</div>'
     + '<button class="btn bp" id="brg-cloud-go" type="button"'
       + (info.cap && info.used >= info.cap ? ' disabled' : '') + '>Use the cloud workspace</button>';
 }
@@ -45243,19 +45210,14 @@ function _bridgeWireCard(root){
       if(r.cloud){
         const s = r.stopped || {};
         toast(r.revoked
-          ? 'Disconnected from the cloud workspace.' + (s.jobs ? ' ' + s.jobs + ' command' + (s.jobs === 1 ? '' : 's') + ' stopped.' : '')
+          ? T('Disconnected from the cloud workspace.') + (s.jobs ? ' ' + _tf('Commands stopped: {0}.', s.jobs) : '')
           : 'Disconnected here. AMV could not confirm the cloud workspace stopped what it was running'
             + (r.why ? ' (' + r.why + ')' : '') + '; it stops on its own after 5 minutes.', r.revoked ? 'info' : 'warn', 7000);
       } else if(r.revoked){
         const s = r.stopped || {};
-        const extra = (s.jobs || s.servers)
-          ? ' ' + (s.jobs || 0) + ' command' + (s.jobs === 1 ? '' : 's')
-            + ' and ' + (s.servers || 0) + ' connector' + (s.servers === 1 ? '' : 's') + ' stopped.'
-          : '';
-        toast('Disconnected. The bridge ended the session on your computer.' + extra, 'info', 5000);
+        toast([T('Disconnected. The bridge ended the session on your computer.'), s.jobs ? _tf('Commands stopped: {0}.', s.jobs) : '', s.servers ? _tf('Connectors stopped: {0}.', s.servers) : ''].filter(Boolean).join(' '), 'info', 5000);
       } else {
-        toast('Disconnected here, but AMV could not reach the bridge to end the session on your computer'
-              + (r.why ? ' (' + r.why + ')' : '') + '. Close the bridge window to be sure.', 'warn', 9000);
+        toast(T('Disconnected here, but AMV could not reach the bridge to end the session on your computer. Close the bridge window to be sure.'), 'warn', 9000);
       }
     }catch(e){}
     try{ _refreshIntegrationsUI(); }catch(e){}
@@ -45272,19 +45234,19 @@ function _bridgeWireCard(root){
     if(!port) return say('Put in the port the bridge printed.', true);
     if(!code) return say('Put in the code the bridge printed.', true);
     go.disabled = true;
-    say('Looking for the bridge on port ' + port + '…');
+    say(_tf('Looking for the bridge on port {0}…', port));
     try{
       /* Checked before pairing, so "nothing is listening there" and "the code
          is wrong" are two different sentences rather than one shrug. */
       const hello = await _bridgeHello(port);
       if(!hello){
         go.disabled = false;
-        return say('Nothing is answering on port ' + port + '. Check the bridge is still running, and that the port matches what it printed.', true);
+        return say(_tf('Nothing is answering on port {0}. Check the bridge is still running, and that the port matches what it printed.', port), true);
       }
-      say('Found ' + hello.folder + '. Pairing…');
+      say(_tf('Found {0}. Pairing…', hello.folder));
       await _bridgePair(port, code);
       say('');
-      try{ toast('Connected to ' + BRIDGE.folder + '. AMV can build in that folder now.', 'success', 5000); }catch(e){}
+      try{ toast(_tf('Connected to {0}. AMV can build in that folder now.', BRIDGE.folder), 'success', 5000); }catch(e){}
       try{ _refreshIntegrationsUI(); }catch(e){}
       /* Somebody who came here to connect a service gets that service back. */
       try{ if(sessionStorage.getItem('amv_conn_after')) _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => { if(ok) window.connAfterPair(); }); }catch(e){}
@@ -45303,8 +45265,8 @@ function _bridgeWireCard(root){
           const started = await mcpStartAll();
           const bad = started.filter(r => !r.ok);
           const good = started.filter(r => r.ok);
-          if(good.length) toast(good.length + ' connector' + (good.length === 1 ? '' : 's') + ' ready.', 'success', 4000);
-          if(bad.length) toast(bad.length + ' connector' + (bad.length === 1 ? '' : 's') + ' could not start. See Connections.', 'error', 6000);
+          if(good.length) toast(_tf('Connectors ready: {0}.', good.length), 'success', 4000);
+          if(bad.length) toast(_tf('Connectors that could not start: {0}. See Connections.', bad.length), 'error', 6000);
           if(started.length) try{ _refreshIntegrationsUI(); }catch(e){}
         }catch(e){}
       }
@@ -45712,7 +45674,7 @@ try{ window._agentReady=_agentReady; }catch(e){}
 async function _agentConsent(msg){
   const folder = (BRIDGE && BRIDGE.folder) || 'your project folder';
   const ok = await _showModalAsync({
-    title: 'Let AMV work in ' + folder + '?',
+    title: _tf('Let AMV work in {0}?', folder),
     body: 'AMV will work on this by itself until it is done: reading your files, '
         + 'writing changes, and running commands like builds, tests and git inside '
         + folder + ' on this computer.\n\n'
@@ -45745,7 +45707,7 @@ async function _agentConsent(msg){
         + ((typeof mcpConsentLine === 'function' && mcpConsentLine())
             ? mcpConsentLine() + '\n\n' : '')
         + (function(){ const r = _agentRules(), n = neverRunRules().length + r.teamBlock.length + r.ask.length + r.protect.length + r.afterWrite.length + r.onFinish.length;
-            return n ? 'Your rules for this computer apply (' + n + ') - see Settings, Skills.\n\n' : ''; })()
+            return n ? _tf('Your rules for this computer apply ({0}) - see Settings, Skills.', n)+'\n\n' : ''; })()
         + 'This is for this one request: '
         + String(msg || '').slice(0, 140),
     okText: 'Let it work', cancelText: 'Not now',
@@ -45931,10 +45893,10 @@ function _agentStepsHTML(entry){
   const cmds = steps.filter(s => s.name === 'run_command').length;
   /* A summary in the words somebody would use, not a count of tool calls. */
   const bits = [];
-  if(cmds) bits.push(cmds + ' command' + (cmds === 1 ? '' : 's'));
+  if(cmds) bits.push(_tf('Commands run: {0}', cmds));
   const wrote = new Set(steps.filter(s => s.name === 'write_file').map(s => s.input.path)).size;
-  if(wrote) bits.push(wrote + ' file' + (wrote === 1 ? '' : 's') + ' written');
-  if(failed) bits.push(failed + ' that failed');
+  if(wrote) bits.push(_tf('Files written: {0}', wrote));
+  if(failed) bits.push(_tf('Failed: {0}', failed));
   return '<div class="ags">'
     + '<div class="ags-head">'
       + '<span class="ags-h" data-i18n>What AMV did on your computer</span>'
@@ -46083,16 +46045,13 @@ async function _agentToggleTurn(t, id){
   }
   try{ _devBusy(false); }catch(e){}
   if(failed){
-    try{ toast(failed + ' file' + (failed === 1 ? '' : 's') + ' could not be changed back. Your computer may have disconnected.', 'error', 6000); }catch(e){}
+    try{ toast(_tf('Files that could not be changed back: {0}. Your computer may have disconnected.', failed), 'error', 6000); }catch(e){}
     return;
   }
   if(keptTheirs.length){
     /* Named, not counted. "One file was kept" sends somebody looking; the
        path tells them where to look. */
-    try{ toast('Kept ' + keptTheirs.slice(0, 3).join(', ')
-      + (keptTheirs.length > 3 ? ' and ' + (keptTheirs.length - 3) + ' more' : '')
-      + ' - you changed ' + (keptTheirs.length === 1 ? 'it' : 'them') + ' after AMV did, so '
-      + (keptTheirs.length === 1 ? 'it was' : 'they were') + ' not deleted.', 'info', 8000); }catch(e){}
+    try{ toast(_tf('Kept because you changed it after AMV did: {0}', keptTheirs.slice(0, 3).join(', ') + (keptTheirs.length > 3 ? ' ' + _tf('and {0} more', keptTheirs.length - 3) : '')), 'info', 8000); }catch(e){}
   }
   t.undone = !t.undone;
   try{ _devRenderLog(); }catch(e){}
@@ -46228,7 +46187,7 @@ async function _devSendAgent(msg, stat, files){
           paint();
         }
         else if(ev.phase === 'waiting'){
-          try{ _devBusy(true, 'Engine busy - retrying (' + ev.attempt + ')'); }catch(e){}
+          try{ _devBusy(true, _tf('Engine busy - retrying ({0})', ev.attempt)); }catch(e){}
         }
         else if(ev.phase === 'said' && ev.text && ev.text.trim()){
           if(stat) stat.textContent = ev.text.trim().split('\n')[0].slice(0, 80);
@@ -46867,10 +46826,10 @@ function _mcpCardHTML(){
   const rows = MCP.servers.map(sv => {
     const live = MCP.live[sv.id];
     const n = live && live.tools ? live.tools.length : 0;
-    const state = !connected ? 'needs your computer'
+    const state = !connected ? T('Needs your computer')
                 : live && live.error ? live.error
-                : live ? (n + ' tool' + (n === 1 ? '' : 's') + ' ready')
-                : 'not started';
+                : live ? (_tf('Tools ready: {0}', n))
+                : T('Not started');
     const cls = live && !live.error ? ' mcp-on' : live && live.error ? ' mcp-bad' : '';
     return '<div class="mcp-row' + cls + '">'
       + '<div class="mcp-row-m">'
@@ -46932,7 +46891,7 @@ function _mcpWireCard(root){
     const id = b.dataset.mcpDel;
     try{ await _mcpStop(id); }catch(e){}
     _mcpRemove(id);
-    try{ toast('Removed the "' + id + '" connector.', 'info', 3000); }catch(e){}
+    try{ toast(_tf('Removed the "{0}" connector.', id), 'info', 3000); }catch(e){}
     try{ _refreshIntegrationsUI(); }catch(e){}
   }));
 
@@ -46947,12 +46906,12 @@ function _mcpWireCard(root){
     try{
       const realId = _mcpAdd(id, command, args, _mcpParseEnv(envLine));
       if(bridgeRunsConnectors()){
-        say('Starting ' + realId + '…');
+        say(_tf('Starting {0}…', realId));
         try{
           const live = await _mcpStart(realId);
           const n = (live.tools || []).length;
           say('');
-          toast(realId + ' is ready with ' + n + ' tool' + (n === 1 ? '' : 's') + '.', 'success', 5000);
+          toast(_tf('{0} is ready. Tools: {1}.', realId, n), 'success', 5000);
         }catch(e){
           /* Kept rather than discarded: the configuration is probably right
              and the machine is probably missing a package. Throwing the row
@@ -47047,7 +47006,7 @@ async function _rmcpFinish(code, state, iss){
 }
 async function rmcpDisconnect(slug){
   const st = _rmcpStateOf(slug), name = (st && st.name) || slug;
-  if(!await showConfirmAsync('Disconnect ' + name + '?\n\nAMV forgets the sign-in and asks ' + name + ' to revoke it. Chat can no longer use it until you connect it again.')) return;
+  if(!await showConfirmAsync(_tf('Disconnect {0}?\n\nAMV forgets the sign-in and asks {1} to revoke it. Chat can no longer use it until you connect it again.', name, name))) return;
   await _disconnectSaying(AMV_API.remoteRemove(slug));
   _rmcpForgetTools('app-' + slug);
   try{ await rmcpReload(); if(typeof _paintIntegrations === 'function') _paintIntegrations(); }catch(e){}
@@ -47195,14 +47154,13 @@ function _gamesHTML(games){
     const results = (g.state === 'revealed' && g.results && g.results.tally)
       ? Object.keys(g.results.tally).map(k => {
           const t = g.results.tally[k];
-          const top = t.top ? (escH(t.top.value) + ' (' + t.top.votes + ')') : 'no answers';
-          return '<div class="gm-r"><span>' + escH(t.text) + '</span><b>' + (t.tied ? 'tied: ' : '') + top + '</b></div>';
+          const top = t.top ? (escH(t.top.value) + ' (' + t.top.votes + ')') : T('No answers');
+          return '<div class="gm-r"><span>' + escH(t.text) + '</span><b>' + (t.tied ? _tf('Tied: {0}', top) : top) + '</b></div>';
         }).join('')
       : '';
     return '<div class="gm-card">'
       + '<div class="gm-h"><b>' + escH(g.title) + '</b><span class="gm-s">' + escH(_gameStateLabel(g)) + '</span></div>'
-      + '<div class="gm-p">' + done + ' of ' + total + ' answered'
-        + (waiting.length && g.state==='open' ? ' - waiting on ' + escH(waiting.slice(0,4).join(', ')) : '')
+      + '<div class="gm-p">' + _tf('{0} of {1} answered', done, total) + (waiting.length && g.state==='open' ? ' · ' + _tf('Waiting for {0}', escH(waiting.slice(0,4).join(', '))) : '')
       + '</div>'
       + results
       + '<div class="gm-acts">'
@@ -47487,7 +47445,7 @@ function projPanelHTML(){
     + '</li>').join('');
   return '<details class="prj"><summary class="prj-sum">'
       + '<span class="prj-h">' + escH(name) + '</span>'
-      + '<span class="prj-n">' + p.facts.length + ' thing' + (p.facts.length === 1 ? '' : 's') + ' learned</span>'
+      + '<span class="prj-n">' + _tf('Things learned: {0}', p.facts.length)+'</span>'
     + '</summary><ul class="prj-list">' + rows + '</ul>'
     + '<p class="prj-note">Learned by doing, not guessed. Remove anything that is wrong '
       + 'and AMV will stop believing it.</p></details>';
@@ -47998,7 +47956,7 @@ function _doneMailAsk(){
   on($('done-ask-yes'), 'click', async () => {
     const r = await _doneMailSet(true);
     _doneMailAskClose();
-    if(r.ok) toast('AMV will email ' + (S.user && S.user.email) + ' when long work finishes while you are away. Change it in Settings → Account.', 'success', 5000);
+    if(r.ok) toast(_tf('AMV will email {0} when long work finishes while you are away. Change it in Settings → Account.', S.user && S.user.email), 'success', 5000);
     else toast(r.why, 'info', 5000);
   });
 }
@@ -48054,14 +48012,14 @@ function _upnPoints(to){
   const n = (x) => Number(x).toLocaleString(_loc());
   if(to === 'pro') return [
     'AMV Forge - built for hard coding and long, careful work',
-    n(PLAN_MESSAGES_5H.pro) + ' messages every 5 hours, up from ' + n(PLAN_MESSAGES_5H.free),
-    'Up to ' + AUTO_MAX_BY_PLAN.pro + ' Crew jobs running on a schedule',
+    _tf('{0} messages every 5 hours, up from {1}', n(PLAN_MESSAGES_5H.pro), n(PLAN_MESSAGES_5H.free)),
+    _tf('Up to {0} Crew jobs running on a schedule', AUTO_MAX_BY_PLAN.pro),
     'Autonomous agents and the app sandbox',
   ];
   return [
     'AMV Apex - the most capable engine AMV has',
-    n(PLAN_MESSAGES_5H.elite) + ' messages every 5 hours, up from ' + n(PLAN_MESSAGES_5H.pro),
-    'Up to ' + AUTO_MAX_BY_PLAN.elite + ' Crew jobs running on a schedule',
+    _tf('{0} messages every 5 hours, up from {1}', n(PLAN_MESSAGES_5H.elite), n(PLAN_MESSAGES_5H.pro)),
+    _tf('Up to {0} Crew jobs running on a schedule', AUTO_MAX_BY_PLAN.elite),
     'Ship real apps to a live address',
   ];
 }
@@ -48099,7 +48057,7 @@ function openUpgradeNudge(){
   const ck = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   r.innerHTML = '<div class="ov upn-bg" id="upn-bg"><div class="upn" role="dialog" aria-modal="true" aria-labelledby="upn-h">' +
     '<button type="button" class="upn-x" id="upn-x" aria-label="Close">✕</button>' +
-    '<h2 class="upn-h" id="upn-h">Use ' + escH(eng.label) + ' with AMV ' + escH(P.name) + '</h2>' +
+    '<h2 class="upn-h" id="upn-h">'+_tf('Use {0} with AMV {1}', escH(eng.label), escH(P.name)) + '</h2>' +
     '<ul class="upn-pts">' + _upnPoints(o.plan).map(t => '<li>' + ck + '<span>' + escH(t) + '</span></li>').join('') + '</ul>' +
     '<div class="upn-cyc" role="group" aria-label="Billing">' +
       '<button type="button" class="upn-c' + (yearly ? '' : ' on') + '" data-upn-cycle="month" aria-pressed="' + (!yearly) + '">Monthly</button>' +
@@ -48115,8 +48073,8 @@ function openUpgradeNudge(){
   const paint = () => {
     const b = $('upn-go'); if(!b) return;
     b.textContent = cycle() === 'year'
-      ? 'Upgrade to ' + P.name + ', billed yearly'
-      : 'Upgrade to ' + P.name + ' for $' + P.price + '/month';
+      ? _tf('Upgrade to {0}, billed yearly', P.name)
+      : _tf('Upgrade to {0} for {1}/month', P.name, _usd(P.price));
   };
   paint();
   const esc = (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } };

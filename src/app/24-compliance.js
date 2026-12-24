@@ -131,7 +131,7 @@ const AMVCompliance = {
     const MONEY = ['spend','purchase','payout','withdraw','marketplace_sell','bank'];
     if(MONEY.indexOf(capability) >= 0){
       if(!this.ageKnown()) return 'Confirm your age before using anything that involves money.';
-      if(!this.isAdult()) return 'Money features are only available to users ' + this.ADULT_AGE + ' and over. Ask an adult to set this up on their own account.';
+      if(!this.isAdult()) return _tf('Money features are only available to users {0} and over. Ask an adult to set this up on their own account.', this.ADULT_AGE);
     }
     return null;
   },

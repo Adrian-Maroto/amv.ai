@@ -133,7 +133,7 @@ section('Help can be reached by topic, not only by already knowing the word (AMV
   ok(chipped.items > 0 && chipped.items < shape.items, 'a chip narrows the list', chipped.items);
   ok(chipped.groups === 1, 'and hides the headings it emptied', chipped.groups);
 
-  await page.fill('#faq-search', 'stripe');
+  await page.fill('#faq-search', 'paypal');
   const both = await state();
   ok(both.items === 0 && both.none, 'search still applies inside the chosen topic', both);
 

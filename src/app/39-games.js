@@ -65,14 +65,13 @@ function _gamesHTML(games){
     const results = (g.state === 'revealed' && g.results && g.results.tally)
       ? Object.keys(g.results.tally).map(k => {
           const t = g.results.tally[k];
-          const top = t.top ? (escH(t.top.value) + ' (' + t.top.votes + ')') : 'no answers';
-          return '<div class="gm-r"><span>' + escH(t.text) + '</span><b>' + (t.tied ? 'tied: ' : '') + top + '</b></div>';
+          const top = t.top ? (escH(t.top.value) + ' (' + t.top.votes + ')') : T('No answers');
+          return '<div class="gm-r"><span>' + escH(t.text) + '</span><b>' + (t.tied ? _tf('Tied: {0}', top) : top) + '</b></div>';
         }).join('')
       : '';
     return '<div class="gm-card">'
       + '<div class="gm-h"><b>' + escH(g.title) + '</b><span class="gm-s">' + escH(_gameStateLabel(g)) + '</span></div>'
-      + '<div class="gm-p">' + done + ' of ' + total + ' answered'
-        + (waiting.length && g.state==='open' ? ' - waiting on ' + escH(waiting.slice(0,4).join(', ')) : '')
+      + '<div class="gm-p">' + _tf('{0} of {1} answered', done, total) + (waiting.length && g.state==='open' ? ' · ' + _tf('Waiting for {0}', escH(waiting.slice(0,4).join(', '))) : '')
       + '</div>'
       + results
       + '<div class="gm-acts">'

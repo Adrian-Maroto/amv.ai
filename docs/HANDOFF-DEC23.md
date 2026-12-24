@@ -83,7 +83,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
    `what-waits-goes-when-usage-is-back`, `coding-and-studio-keep-what-you-send`, all with the real server
    (`tests/lib/waiting.mjs`). Not decided, the owner's: Coding and Studio cannot spend extra usage that is set to "ask
    me first" - only chat asks and carries the yes.
-5. **28:** what is still only in English, in 17 languages (`scripts/dev/english-only.json`), and the 429 country jobs
+5. **28:** what is still only in English, in 17 languages, and the 429 country jobs
    (`CC_CREW`) with a translated title over an English description.
 6. **11:** German says "Sie" everywhere (about 470 sentences and `76-email-words.js`); approve the critical ones again.
 7. **Audit rows** A047, A050, A165 (`docs/AUDIT-BUILD26.md`).

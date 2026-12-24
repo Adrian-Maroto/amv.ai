@@ -1881,7 +1881,7 @@ function _cwMatches(j, q){
 function _cwNoMatchHTML(){
   const q = _cwFind;
   return `<div class="cw-nomatch">
-    <div class="cw-nomatch-t">No example here says &ldquo;${escH(q)}&rdquo; - which does not mean AMV cannot do it.</div>
+    <div class="cw-nomatch-t">${_tf('No example here says “{0}” - which does not mean AMV cannot do it.', escH(q))}</div>
     <div class="cw-nomatch-d">The examples are a shelf, not the shop. Prompt it yourself: describe what you want in
       your own words and Crew works out which accounts and sites it needs.</div>
     <button class="btn bp cw-nomatch-go" data-dact="cwPromptSelf" data-darg="${escH(q)}">Prompt it yourself \u2192</button>

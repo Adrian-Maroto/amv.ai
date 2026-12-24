@@ -188,7 +188,7 @@ section('A171: a job that is missing an account says so on its own card, with Co
     const out = { miss: miss ? miss.textContent.replace(/\s+/g, ' ').trim() : '', act: fix ? fix.dataset.dact + ':' + fix.dataset.darg : '' };
     box.remove(); window._cwNeedsMissing = real; return out;
   });
-  ok(/^Cannot run yet 1 thing: Email\.|^Cannot run yet .*Email/.test(r.miss), 'the card says what it is waiting for', r.miss);
+  ok(/^Cannot run yet\. Still needed: Email\./.test(r.miss), 'the card says what it is waiting for', r.miss);
   ok(r.act === 'cwConnect:job-x', 'and Connect on that card connects for that job', r.act);
 }
 

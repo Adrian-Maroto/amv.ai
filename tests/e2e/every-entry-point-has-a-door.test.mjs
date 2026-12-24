@@ -49,13 +49,6 @@ const bundle = scripts + '\n' + shell;
    because "internal API" is the excuse this check would rot into if it were
    allowed to be a bare list of names. */
 const NOT_A_DOOR = {
-  amvOpenFile: 'the file-open bridge the desktop and editor integrations call from outside the page, so by definition nothing inside the bundle references it',
-  /* NOT A DOOR, AND SAID PLAINLY (Build 23 audit, Dec 8). It moved to
-     trip-task.js; until then it counted as reached only because its own
-     buttons named it. The file panel is reached only through the file bridge
-     above, which opens it inside trip-task.js. (The trip planner, which
-     nothing opened at all, was deleted on the owner's word, Dec 8.) */
-  openTaskPanel: 'the file task panel: opened only by the external file bridge (amvOpenFile), inside trip-task.js',
   /* THE CONSUME HALF OF A PAIR WHOSE START HALF IS LIVE.
 
      _pkceChallenge mints a verifier and stores a transaction; _pkceConsume

@@ -587,7 +587,7 @@ function _downloadFile(f){
   try{
     const a=document.createElement('a'); a.href=f.data; a.download=f.name||'download';
     document.body.appendChild(a); a.click(); a.remove();
-    toast('Downloading '+(f.name||'file'),'info',2500);
+    toast(_tf('Downloading {0}', f.name||'file'),'info',2500);
   }catch(e){ toast('Could not download file','error'); }
 }
 window._downloadFile=_downloadFile;
@@ -915,7 +915,7 @@ function openWorkspace(id){
   S.cur=conv.id;
   setTab('chat');
   renderHist();
-  toast('Opened project: '+(ws.name||''),'info');
+  toast(_tf('Opened project: {0}', ws.name||''),'info');
 }
 function createWorkspaceModal(){ _plansLazy('createWorkspaceModal', createWorkspaceModal, []); }
 

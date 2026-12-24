@@ -51,7 +51,7 @@ section('A pasted list is shown, one memory a line, before anything is added');
   }));
   ok(r.rows.join('|') === 'Lives in Madrid and works as a nurse|Is studying for the MIR exam|Has a dog called Lola|Speaks Spanish and English',
      'bullets, numbers and boxes taken off; the heading skipped', r.rows);
-  ok(/1 already known/.test(r.say) && /2 left out because they look like a password, key or card number/.test(r.say),
+  ok(/Already known: 1/.test(r.say) && /Left out, as passwords, keys and card numbers are not remembered: 2/.test(r.say),
      'the duplicate and the two secrets are counted, not added', r.say);
   ok(r.count === 1, 'and nothing has been added yet', r.count);
 }
@@ -60,7 +60,7 @@ section('Only the ticked ones go in');
 {
   await page.click('[data-memimp="2"]');   // untick the dog
   const label = await page.textContent('#mem-imp-add');
-  ok(/Add 3 memories/.test(label), 'the button follows the ticks', label);
+  ok(label === 'Add to memory (3)', 'the button follows the ticks', label);
   await page.click('#mem-imp-add');
   const mem = await page.evaluate(() => S.memory.map(m => m.text));
   ok(mem.length === 4 && mem.includes('Is studying for the MIR exam') && !mem.includes('Has a dog called Lola'),

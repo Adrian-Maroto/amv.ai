@@ -76,7 +76,7 @@ const AMVJobs = {
     this._base.forEach(b=>{ try{ if(!b.ok(profile)) out.push({key:b.key,q:b.q}); }catch(e){ out.push({key:b.key,q:b.q}); } });
     (job.asks||[]).forEach(a=>{
       const v=(profile.prefs||{})[a.key];
-      if(v===undefined||v===null||String(v).trim()==='') out.push({key:a.key, q:a.q||('The posting asks for "'+a.key+'". What should I put?')});
+      if(v===undefined||v===null||String(v).trim()==='') out.push({key:a.key, q:a.q||(_tf('The posting asks for "{0}". What should I put?', a.key))});
     });
     // de-dupe by key
     const seen={}; return out.filter(x=>seen[x.key]?false:(seen[x.key]=true));
@@ -204,7 +204,7 @@ const AMVJobs = {
     const c=this.cfg();
     if(!c.on) return { ok:false, reason:'Job Hunt is off. Turn it on in Crew.' };
     if(typeof _aiBackendReady==='function' && !_aiBackendReady())
-      return { ok:false, reason:'Connect the AMV engine (add your key) so I can find and tailor applications.' };
+      return { ok:false, reason:'AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.' };
     const miss=this.missingInfo({}, c);
     if(miss.length) return { ok:false, reason:'I need a few details first.', questions:miss };
     /* THE HONEST ANSWER, WHICH THIS USED TO GET WRONG.

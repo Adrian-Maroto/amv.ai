@@ -4,7 +4,7 @@
 - **What happened since the last handoff (Dec 8, second account):**
   - Deep research shows its plan before it runs (DETAILS 143): `src/research/research-plan.js`.
   - The owner's Build 23 audit (42 items) is being worked through. **`docs/AUDIT-B23.md` is the register: each ID's status, where it was fixed and its suite.** Read it before touching any of these areas, so nothing is done twice.
-  - Moved out of the page for weight: `titles.js` (chat names), `trip-task.js` (file task panel). The trip planner was deleted on the owner's word.
+  - Moved out of the page for weight: `titles.js` (chat names), the file task panel (deleted since, Dec 24: nothing opened it). The trip planner was deleted on the owner's word.
   - The owner approved: payment fixes (test mode only), retiring Family from new purchases, default text 16, the auto-deploy as it is.
 - **1. Overall Goal:** The owner's Dec 8 request has three parts:
   - Make the plan and payment screens look professional (done).

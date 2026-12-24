@@ -18032,3 +18032,13 @@ the source and runs it alone: the function now called a new helper that did not 
 of waiting messages in the same blink as the press, before the small file that draws it had arrived - true on a quick machine.
 **Rule:** all Worker suites before every push, also before the push that only repairs the last one (703 says it; it holds twice).
 `gone.mjs` now names the suites that cut out a function that changed. A suite waits for the thing it reads, never for luck.
+
+## 820 (Dec 24) - the answers in the Help center were English for everybody, and no check could say so
+
+Twenty-nine questions had been translated and twenty-eight of their answers had not. The check that refuses an untranslated
+sentence reads `T('…')` in the code; the answers stand in a list, and are handed to `T` as a value. My own search for English
+texts then left out everything over 600 characters, "too long to be a label" - which is what an answer is. Read closely, a third
+of them also described a Crew page that no longer exists and a menu entry that never did.
+**Rule:** words that stand in data are read as data: a suite takes the list as the page holds it and looks each one up
+(`the-help-center-answers-in-your-language`). A filter that makes a list shorter says what it left out. An answer that names a
+button is held to the button's own name, in every language.

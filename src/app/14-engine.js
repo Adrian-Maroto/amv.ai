@@ -1048,10 +1048,10 @@ function _debugOutcome(res){
   const firstLine = s => String(s || '').split('\n').find(l => l.trim()) || '';
   let why = '';
   if(!passed){
-    if(r.budget) why = 'it stopped because the usage budget ran out (' + (r.error || 'budget') + ')';
-    else if(r.error) why = 'the fixer failed: ' + r.error;
+    if(r.budget) why = _tf('it stopped because the usage budget ran out ({0})', r.error || 'budget');
+    else if(r.error) why = _tf('the fixer failed: {0}', r.error);
     else if(r.note === 'identical') why = 'the fixer returned the same code again, so there was nothing new to try';
-    else if(lastRun.stderr) why = 'the last run failed with: ' + firstLine(lastRun.stderr);
+    else if(lastRun.stderr) why = _tf('the last run failed with: {0}', firstLine(lastRun.stderr));
     else why = 'no attempt ran cleanly';
   }
   return {
@@ -1442,7 +1442,7 @@ function renderLabView(){
     const existing=String(codeEl.value||'').trim();
     labLoad(existing ? existing+'\n\n'+combined : combined, readable.map(f=>f.name).join(', '));
     const lines=combined.split('\n').length;
-    toast('Loaded '+readable.length+' file'+(readable.length>1?'s':'')+' \u00b7 '+lines.toLocaleString(_loc())+' lines. Pick a tool and AMV gets to work.','success',4500);
+    toast(_tf('Files loaded: {0}. Lines: {1}. Pick a tool and AMV gets to work.', readable.length, lines.toLocaleString(_loc())),'success',4500);
   };
 
   // File pills above the editor
@@ -1603,7 +1603,7 @@ function renderLabView(){
   on(langEl,'change',()=>{_LAB.lang=langEl.value; paint();});
   const labUsage=()=>{ const n=$('lab-usage-note'); if(n){ n.textContent=''; } };
   labUsage();
-  on($('lab-model'),'change',function(){ _setSectionModel('debug', this.value); labUsage(); toast('Debug model set to '+MODELS[this.value].label,'info',2500); });
+  on($('lab-model'),'change',function(){ _setSectionModel('debug', this.value); labUsage(); toast(_tf('Debug model set to {0}', MODELS[this.value].label),'info',2500); });
   on($('lab-new'),'click',()=>{
     _sessLeave('lab');      // save current work to Recents
     _sessNew('lab');
@@ -1632,21 +1632,21 @@ async function _labAnalyze(kind){
   if(_LAB.busy) return; _labBusy(true); _labStat('Analyzing\u2026');
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
-  _labOut('<div class="lab-running">Analyzing '+lines.toLocaleString(_loc())+' lines\u2026</div>');
+  _labOut('<div class="lab-running">'+_tf('Analyzing {0} lines…', lines.toLocaleString(_loc()))+'</div>');
   try{
     const out=await analyzeCodeLarge(code, _LAB.lang, kind, (i,total,merging)=>{
       if(total>1){
-        _labStat(merging?'Merging\u2026':'Section '+i+' of '+total);
+        _labStat(merging?'Merging\u2026':_tf('Section {0} of {1}', i, total));
         _labOut('<div class="lab-running">'+(merging
-          ? 'Merging findings across '+total+' sections\u2026'
-          : 'Analyzing '+lines.toLocaleString(_loc())+' lines - section '+i+' of '+total+'\u2026')+
+          ? _tf('Merging findings across {0} sections…', total)
+          : _tf('Analyzing {0} lines - section {1} of {2}…', lines.toLocaleString(_loc()), i, total))+
           '<div class="lab-prog"><div class="lab-prog-b" style="width:'+Math.round((i/total)*100)+'%"></div></div></div>');
       }
     });
     const titles={bugs:'Bugs found',smells:'Code smells',refactor:'Refactored code',security:'Security scan',tests:'Tests written',stacktrace:'Error explained'};
     _labStat('\u2713 done','ok');
     _labOut('<div class="lab-sec"><div class="lab-sec-h">'+escH(titles[kind]||kind)+
-      ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines analyzed</span></div>'+
+      ' <span class="lab-sec-sub">'+_tf('{0} lines analyzed', lines.toLocaleString(_loc()))+'</span></div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(out):'<pre class="lab-pre">'+_esc(out)+'</pre>')+'</div></div>');
   }catch(e){
     _labStat('\u2717 '+e.message,'err');
@@ -1682,7 +1682,7 @@ async function _labDebug(){
   const code=$('lab-code').value;
   const lines=code.split('\n').length;
   _labStat('Auto-debugging\u2026');
-  _labOut('<div class="lab-running">Running '+lines.toLocaleString(_loc())+' lines, then fixing whatever breaks\u2026</div>');
+  _labOut('<div class="lab-running">'+_tf('Running {0} lines, then fixing whatever breaks…', lines.toLocaleString(_loc()))+'</div>');
   try{
     const res=await autoDebug(code, _LAB.lang, 3, (st)=>{
       _labOut('<div class="lab-running">'+escH((st&&(st.note||st.msg))||'Working\u2026')+
@@ -1699,11 +1699,11 @@ async function _labDebug(){
     _labStat(passed?'\u2713 fixed & passing':'\u2717 still failing', passed?'ok':'err');
     const explain = passed
       ? 'It ran cleanly after the fix - the version in the editor is the one that passed.'
-      : 'Could not get it to run cleanly: ' + out.why + '.'
+      : _tf('Could not get it to run cleanly: {0}.', out.why)
         /* The editor now holds a patch nobody ran. Saying "see the details
            above" over it would let somebody ship a guess believing it was the
            tested version. */
-        + (out.unverified ? '\n\nThe code now in the editor is the LAST ATTEMPTED FIX, and it has NOT been run - treat it as a suggestion, not a result.' : '');
+        + (out.unverified ? '\n\n' + T('The code now in the editor is the last attempted fix, and it has not been run. Treat it as a suggestion, not a result.') : '');
     _labOut('<div class="lab-sec'+(passed?'':' err')+'">'+
       '<div class="lab-sec-h">'+(passed?'Fixed':'Could not fully fix')+
         ' <span class="lab-sec-sub">'+lines.toLocaleString(_loc())+' lines</span></div>'+
@@ -1756,7 +1756,7 @@ async function _labDeploy(){
     return;
   }
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-    toast('Connect the AMV engine in Settings to publish a live URL.','error',5000);
+    toast('AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.','error',5000);
     return;
   }
   _labBusy(true); _labStat('Publishing\u2026');
@@ -1901,7 +1901,7 @@ async function _labAsk(){
     _labChatRender();
     _labStat(applied?'\u2713 code updated':'\u2713 done','ok');
   }catch(e){
-    _LAB.chat.push({role:'ai', text:'Couldn\u2019t do that: '+e.message});
+    _LAB.chat.push({role:'ai', text:_tf('Couldn’t do that: {0}', e.message)});
     _labChatRender();
     _labStat('\u2717 '+e.message,'err');
   }
@@ -1931,7 +1931,7 @@ async function _labRun(){
          look like an unstyled white screen. */
       if(b){ b.innerHTML=''; b.appendChild(ifr); try{ _previewSend(ifr, r.html); }catch(e){ ifr.srcdoc=r.html; } }
     } else if(r.ok){
-      _labStat('\u2713 ran in '+r.ms+'ms','ok');
+      _labStat(_tf('✓ ran in {0}ms', r.ms),'ok');
       _labOut('<div class="lab-sec"><div class="lab-sec-h">Output</div><pre class="lab-pre">'+_esc(r.stdout||'(no output)')+'</pre>'+
         (r.result?'<div class="lab-sec-h" style="margin-top:12px">Result</div><pre class="lab-pre">'+_esc(r.result)+'</pre>':'')+'</div>');
     } else {
@@ -2021,15 +2021,6 @@ async function crewRun(kind, title, opts){
 }
 window.crewRun=crewRun;
 
-
-/* THE FILE TASK PANEL lives in trip-task.js, fetched when it is opened
-   (the trip planner, which nothing opened, was deleted - owner, Dec 8): no
-   first visit opens it, and the file
-   bridge is called from outside the page by the desktop and editor
-   integrations. The names stay here so every caller still finds them. */
-function _ttRun(f){ _lazyLoad('trip-task.js', () => window._tt).then(ok => { if(ok) f(_tt); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); }); }
-function openTaskPanel(mode){ _ttRun(t => t.task(mode)); }
-function amvOpenFile(f, kind){ if(f) _ttRun(t => t.file(f, kind)); }
 
 /* ---- Automations: REAL background execution on the server ----
    These now live server-side and are executed by a cron trigger, so they run
@@ -2357,7 +2348,7 @@ async function _autoAction(id, action){
        screen that was not repainted. */
     try{ if(S.tab==='tasks') renderTasksView(); }catch(e){}
     return true;
-  }catch(e){ if(typeof toast==='function') toast('Failed: '+e.message,'error',4000); return false; }
+  }catch(e){ if(typeof toast==='function') toast(_tf('Failed: {0}', e.message),'error',4000); return false; }
 }
 async function _autoMarkRead(){
   try{ await _autoApi('/auto/read',{}); _AUTO_RESULTS.forEach(r=>r.read=true); _notifPaint(); }catch(e){}
@@ -2408,7 +2399,6 @@ try{
   window._autoCeiling=_autoCeiling; window._autoCeilingLevel=()=>_AUTO_CEILING;
   window._autoOffer=()=>_AUTO_OFFER; window._autoOfferClear=()=>{ _AUTO_OFFER = null; };
 }catch(e){}
-window.openTaskPanel=openTaskPanel; window.amvOpenFile=amvOpenFile;
 // On open: pull anything that ran in the background while you were away, if nobody has asked yet.
 setTimeout(function(){ try{ if(S.user && S.user.email) _autoOnce(); }catch(e){} }, 2000);
 // And keep it fresh while the app is open.

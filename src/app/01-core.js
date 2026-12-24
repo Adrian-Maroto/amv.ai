@@ -3474,7 +3474,7 @@ function refuseSecrets(text, whereFor){
         .then(go => { if(go && typeof _mcGoConnect === 'function') _mcGoConnect(); })
         .catch(() => {});
     } else if(typeof toast === 'function'){
-      toast('AMV will not store ' + what + '. Nothing was saved. Remove it and try again.', 'error', 9000);
+      toast(_tf('AMV will not store {0}. Nothing was saved. Remove it and try again.', what), 'error', 9000);
     }
   }catch(_e){}
   return false;

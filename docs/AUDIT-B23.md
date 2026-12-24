@@ -48,7 +48,7 @@ decision only the owner can make; the steps are listed.
 | B23-36 | Cloud computer and workspaces unbound (P1) | Owner | deploy `cloud/` on Cloudflare Containers and bind it; costs per awake minute |
 | B23-37 | Semantic file index needs its own binding | Owner | `npx wrangler vectorize create amv-files --dimensions=1024 --metric=cosine`, uncomment `[[vectorize]]` |
 | B23-38 | No capacity measurement for 100,000 users (P1) | Owner | decide what 100,000 means (registered, daily or at once), then a staging load test |
-| B23-39 | Large cold-start transfer | Partly | 3.5KB gzipped moved out of the page (trip-task.js, charts); a device profile is still to do |
+| B23-39 | Large cold-start transfer | Partly | 3.5KB gzipped moved out of the page (charts, the file task panel, which was deleted on Dec 24); a device profile is still to do |
 | B23-40 | Live secret custody cannot be checked from the archive (P1) | Owner | rotation drill and header receipts on the live host |
 | B23-41 | Scanned and deployed container identity | Owner | build once, scan and deploy one digest (AMV21-24) |
 | B23-42 | No monitored security contact | Owner | put a monitored address in `config/security-contact.json` |

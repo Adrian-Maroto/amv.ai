@@ -92,7 +92,7 @@ function _cwJobCard(j){
      the whole difference between a catalogue you browse nervously and one you
      press. */
   const note=miss.length
-    ? `<div class="cw-job-miss">${j.on?'Cannot run yet':'Needs'} ${miss.length} thing${miss.length===1?'':'s'}: ${escH(miss.join(', '))}. <button class="cw-job-fix" data-dact="cwConnect" data-darg="${escH(j.id)}">Connect</button></div>`
+    ? `<div class="cw-job-miss">${(j.on ? _tf('Cannot run yet. Still needed: {0}.', escH(miss.join(', '))) : _tf('Needs: {0}.', escH(miss.join(', '))))} <button class="cw-job-fix" data-dact="cwConnect" data-darg="${escH(j.id)}">Connect</button></div>`
     : (_cwNeedsReady(j)
         ? `<div class="cw-job-ready"><span class="cw-ready-dot"></span>${escH(_cwReadyLine(j))}</div>`
         : '');
@@ -112,7 +112,7 @@ function _cwJobCard(j){
       <span class="cw-job-see">${Array.isArray(j.sample)&&j.sample.length?'See the whole thing \u2192':'See what it does \u2192'}</span>
     </button>
     ${note}
-    <button class="cw-toggle ${j.on?'on':''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="Turn ${escH(j.title)} ${j.on?'off':'on'}"><span class="cw-knob"></span></button>
+    <button class="cw-toggle ${j.on?'on':''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="${(j.on ? _tf('Turn {0} off', escH(j.title)) : _tf('Turn {0} on', escH(j.title)))}"><span class="cw-knob"></span></button>
   </div>`;
 }
 /* Which of the two a catalogue card should be is a fact about the account, not

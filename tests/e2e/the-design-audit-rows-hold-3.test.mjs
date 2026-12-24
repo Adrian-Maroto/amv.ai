@@ -164,7 +164,7 @@ section('A200: every dialog is one shape in one of four sizes, with a title, rea
       for (let i = 0; i < 40 && !o.querySelector(q); i++) await new Promise(x => setTimeout(x, 100)); await new Promise(x => setTimeout(x, 150));
       const d = o.querySelector(q); if (!d) { out.push({ n, none: 1 }); continue; }
       await Promise.all(d.getAnimations({ subtree: false }).map(a => a.finished.catch(() => {})));
-      const h = d.querySelector('h1,h2,.share-title,.tp-title,.wn-title'), r = d.getBoundingClientRect(), x = [...d.querySelectorAll('button')].find(b => /close|×|✕|✖/i.test((b.getAttribute('aria-label') || '') + b.textContent)), hr = document.createRange(); if (h) hr.selectNodeContents(h);
+      const h = d.querySelector('h1,h2,.share-title,.wn-title'), r = d.getBoundingClientRect(), x = [...d.querySelectorAll('button')].find(b => /close|×|✕|✖/i.test((b.getAttribute('aria-label') || '') + b.textContent)), hr = document.createRange(); if (h) hr.selectNodeContents(h);
       const a = h && hr.getBoundingClientRect(), b = x && x.getBoundingClientRect();
       out.push({ n, w: Math.round(r.width), fits: sizes.some(z => Math.abs(z - r.width) <= 2) || r.width >= innerWidth - 40, round: getComputedStyle(d).borderTopLeftRadius, title: h ? getComputedStyle(h).fontSize : '', hit: !!(a && b && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom),
         out: [...d.querySelectorAll('.btn')].filter(e => e.getClientRects().length && (e.getBoundingClientRect().right > r.right + 1 || e.getBoundingClientRect().left < r.left - 1)).length, side: document.documentElement.scrollWidth > innerWidth });

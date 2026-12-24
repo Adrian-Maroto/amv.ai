@@ -271,7 +271,6 @@ function emitSandbox() {
   writeFileSync('titles.js', readFileSync('src/chat/titles.js'));
   writeFileSync('waiting.js', readFileSync('src/chat/waiting.js'));
   /* The trip planner and the file task panel, fetched when one is opened. */
-  writeFileSync('trip-task.js', readFileSync('src/tasks/trip-task.js'));
   /* The Help center's questions, fetched when Help is opened. */
   writeFileSync('help-faqs.js', readFileSync('src/help/faqs.js'));
   /* The Terms of Service and the Privacy Policy, fetched when one is opened - and the same
@@ -1419,7 +1418,6 @@ const PUBLISH = [
   'research-plan.js',      // deep research's plan card, fetched when deep research is sent
   'titles.js',             // what a chat is called, fetched with the first message
   'waiting.js',            // the messages that wait to be sent, over the box of chat, Coding and Studio
-  'trip-task.js',          // the trip planner and the file task panel, fetched when one is opened
   'embed.js',              // the widget's chat panel, fetched inside a site's widget frame
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened
   'legal.js',              // the Terms of Service and the Privacy Policy, fetched when one is opened

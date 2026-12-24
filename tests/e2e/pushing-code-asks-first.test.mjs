@@ -69,7 +69,7 @@ section('Not connected is four different problems, and it says which');
     scope: _ghNotReadyMessage('scope'),
     unconfigured: _ghNotReadyMessage('unconfigured'),
   }));
-  ok(/engine/i.test(msgs.engine), 'no backend says so', msgs.engine.slice(0, 50));
+  ok(/^AMV is not connected yet/.test(msgs.engine), 'no backend says so', msgs.engine.slice(0, 50));
   ok(/Connect GitHub/i.test(msgs.none), 'nothing connected sends you to connect it', msgs.none.slice(0, 50));
   ok(/not for writing code|permission/i.test(msgs.scope),
      'and connected-without-the-permission is its own answer, not "not connected"',

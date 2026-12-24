@@ -577,7 +577,7 @@ function renderDesignView(){
      twins do, against the section this surface actually sends. */
   on($('studio-model'),'change',function(){
     _setSectionModel('design', this.value);
-    toast('Design model set to '+MODELS[this.value].label,'info',2500);
+    toast(_tf('Design model set to {0}', MODELS[this.value].label),'info',2500);
   });
   on($('studio-new'),'click',()=>{
     /* SAVE BEFORE CLEARING. This called `_sessNew` - which only unbinds - and
@@ -904,7 +904,7 @@ function _studioShowCanvas(brief){
   try{ if(typeof _mountMobilePaneToggle==='function') _mountMobilePaneToggle('studio'); }catch(e){}
   on($('studio-model-c'),'change',function(){
     _setSectionModel('design', this.value);
-    toast('Design model set to '+MODELS[this.value].label,'info',2500);
+    toast(_tf('Design model set to {0}', MODELS[this.value].label),'info',2500);
   });
   /* LEAVE, NOT JUST SAVE - the correction Dev and Lab already had.
 

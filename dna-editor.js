@@ -152,7 +152,7 @@ function _openDNANow(){
       <div class="dna-intro-inner">
         <div class="dna-intro-badge" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a6 6 0 0 0 6-6c0-4.9-4.5-8.6-10-8.6z"/></svg></div>
         <h3>What is Design DNA?</h3>
-        <p>It's a style guide AMV remembers and applies to everything it designs for you - so your sites, apps, decks and graphics all look like <em>they belong to the same brand</em>, automatically.</p>
+        <p>A style guide AMV remembers and applies to everything it designs for you, so your sites, apps, decks and graphics belong to the same brand.</p>
         <div class="dna-intro-points">
           <div class="dna-ip"><span class="dna-ip-n">1</span><div><b>Set your look once</b><br>Paste any color palette, pick fonts, shapes, and a vibe.</div></div>
           <div class="dna-ip"><span class="dna-ip-n">2</span><div><b>Applied everywhere</b><br>Studio, Coding and Chat all follow it when they make something you can see.</div></div>
@@ -187,7 +187,7 @@ function _openDNANow(){
   if(seen) showMain();
 }
 function closeDNA(){ const r=$('ovr'); if(r) r.innerHTML=''; }
-function _dnaFoot(){ const el=$('dna-foot-l'); if(el) el.textContent=(_DNA.colors.length)+' colors · '+_DNA.themeFamily+' · '+_DNA.theme+' theme'; }
+function _dnaFoot(){ const el=$('dna-foot-l'); if(el) el.textContent=_tf('Colors: {0}', _DNA.colors.length) + ' · ' + _DNA.themeFamily + ' · ' + T(_DNA.theme); }
 
 /* THE STORED VALUE, UNDER ITS OWN NAME (Build 21 audit AMV21-130). The
    control's id ("p:trust", "y:trust") was also used to look the value up, so
@@ -197,7 +197,7 @@ function _dnaFoot(){ const el=$('dna-foot-l'); if(el) el.textContent=(_DNA.color
    it belongs to. */
 function _sldVal(obj,key){ const k=/^[py]:/.test(key) ? key.slice(2) : key; const v=+obj[k]; return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 50; }
 function _sld(label,obj,key){ const v=_sldVal(obj,key); return `<div class="dna-slider"><div class="dna-slider-h"><span>${escH(label)}</span><span>${v}</span></div><input type="range" min="0" max="100" value="${v}" data-sld="${escH(key)}" aria-label="${escH(label)}" aria-valuetext="${v}"></div>`; }
-function _opt(key,current){ return (DNA_OPTS[key]||[]).map(o=>`<button class="dna-pill ${o===current?'on':''}" data-pill="${key}" data-val="${o}">${String(o).replace(/_/g,' ')}</button>`).join(''); }
+function _opt(key,current){ return (DNA_OPTS[key]||[]).map(o=>`<button class="dna-pill ${o===current?'on':''}" data-pill="${key}" data-val="${o}">${T(String(o).replace(/_/g,' '))}</button>`).join(''); }
 
 function _dnaRenderSection(sec){
   const c=$('dna-content'); if(!c) return;
@@ -205,7 +205,7 @@ function _dnaRenderSection(sec){
     c.innerHTML=`<div class="dna-sec-t">Identity</div><div class="dna-sec-d">What you're building and for whom. This frames every decision.</div>
       <div class="dna-field"><label>Project name</label><input aria-label="Project name" type="text" data-txt="projectName" value="${escH(_DNA.projectName)}" placeholder="e.g. Northwind Analytics"></div>
       <div class="dna-grid2">
-        <div class="dna-field"><label>Project type</label><select aria-label="Project type" data-sel="projectType">${DNA_OPTS.projectType.map(o=>`<option ${o===_DNA.projectType?'selected':''}>${o}</option>`).join('')}</select></div>
+        <div class="dna-field"><label>Project type</label><select aria-label="Project type" data-sel="projectType">${DNA_OPTS.projectType.map(o=>`<option value="${escH(o)}" ${o===_DNA.projectType?'selected':''}>${escH(T(o))}</option>`).join('')}</select></div>
         <div class="dna-field"><label>Industry</label><input aria-label="Industry" type="text" data-txt="industry" value="${escH(_DNA.industry)}" placeholder="Technology, Finance, Health…"></div>
       </div>
       <div class="dna-field"><label>Target audience</label><input aria-label="Target audience" type="text" data-txt="audience" value="${escH(_DNA.audience)}" placeholder="e.g. enterprise IT buyers, Gen-Z gamers"></div>`;
@@ -226,8 +226,8 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
         <div class="dna-preview-strip">${_DNA.colors.map(c2=>`<span style="background:${c2.hex}"></span>`).join('')}</div>
         <div class="dna-swatches" id="dna-swatches">${_DNA.colors.map((c2,i)=>`
           <div class="dna-swatch">
-            <div class="dna-swatch-c" style="background:${c2.hex}"><input type="color" aria-label="${escH(c2.role.replace(/_/g," "))} colour" value="${/^#[0-9a-f]{6}$/i.test(c2.hex)?c2.hex:'#000000'}" data-cidx="${i}"></div>
-            <div class="dna-swatch-meta"><div class="dna-swatch-role">${c2.role.replace(/_/g,' ')}</div><div class="dna-swatch-hex">${c2.hex}</div></div>
+            <div class="dna-swatch-c" style="background:${c2.hex}"><input type="color" aria-label="${escH(_tf('Color: {0}', T(c2.role.replace(/_/g," "))))}" value="${/^#[0-9a-f]{6}$/i.test(c2.hex)?c2.hex:'#000000'}" data-cidx="${i}"></div>
+            <div class="dna-swatch-meta"><div class="dna-swatch-role">${escH(T(c2.role.replace(/_/g,' ')))}</div><div class="dna-swatch-hex">${c2.hex}</div></div>
           </div>`).join('')}</div>
         <button class="dna-add-btn" id="dna-add-color">+ Add color</button>
       </div>
@@ -239,8 +239,8 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
         ${_sld('Contrast',_DNA,'contrast')}
         <div class="dna-field"><label>Temperature</label><div class="dna-pills">${['warm','cool','neutral'].map(t=>`<button class="dna-pill ${_DNA.temperature===t?'on':''}" data-pill="temperature" data-val="${t}">${t}</button>`).join('')}</div></div>
       </div>`;
-    on($('dna-extract'),'click',()=>{ const t=$('dna-paste').value; const hx=parseColorsFromText(t); if(!hx.length){ toast('No colors found in that text','error'); return; } applyPalette(hx); _dnaRenderSection('colors'); _dnaFoot(); toast('Applied '+hx.length+' colors','success'); });
-    on($('dna-extract-add'),'click',()=>{ const t=$('dna-paste').value; const hx=parseColorsFromText(t); if(!hx.length){ toast('No colors found','error'); return; } let ai=_DNA.colors.filter(c2=>c2.role.startsWith('accent')).length+1; hx.forEach(h=>{ if(!_DNA.colors.some(c2=>c2.hex===h)) _DNA.colors.push({role:'accent_'+(ai++),hex:h}); }); _saveDNA(); _dnaRenderSection('colors'); toast('Added '+hx.length+' accent colors','success'); });
+    on($('dna-extract'),'click',()=>{ const t=$('dna-paste').value; const hx=parseColorsFromText(t); if(!hx.length){ toast('No colors found in that text','error'); return; } applyPalette(hx); _dnaRenderSection('colors'); _dnaFoot(); toast(_tf('Applied {0} colors', hx.length),'success'); });
+    on($('dna-extract-add'),'click',()=>{ const t=$('dna-paste').value; const hx=parseColorsFromText(t); if(!hx.length){ toast('No colors found','error'); return; } let ai=_DNA.colors.filter(c2=>c2.role.startsWith('accent')).length+1; hx.forEach(h=>{ if(!_DNA.colors.some(c2=>c2.hex===h)) _DNA.colors.push({role:'accent_'+(ai++),hex:h}); }); _saveDNA(); _dnaRenderSection('colors'); toast(_tf('Added {0} accent colors', hx.length),'success'); });
     on($('dna-paste'),'input',()=>{ const hx=parseColorsFromText($('dna-paste').value); const e=$('dna-extracted'); if(e) e.innerHTML=hx.slice(0,40).map(h=>`<span class="dna-extracted-c"><i style="background:${h}"></i>${h}</span>`).join(''); });
     on($('dna-add-color'),'click',()=>{ _DNA.colors.push({role:'accent_'+(_DNA.colors.length),hex:'#888888'}); _saveDNA(); _dnaRenderSection('colors'); });
     c.querySelectorAll('[data-cidx]').forEach(inp=>on(inp,'input',()=>{ _DNA.colors[+inp.dataset.cidx].hex=inp.value; _DNA.paletteName=''; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); }));
@@ -249,7 +249,7 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
        reach the one route a pointer had. Native buttons now - Tab reaches
        each, Enter and Space press it, the name is read out and the one in use
        says it is pressed; focus comes back to it after the section redraws. */
-    c.querySelectorAll('[data-pal]').forEach(card=>on(card,'click',()=>{ const i=+card.dataset.pal, pal=DNA_PALETTES[i]; applyPalette(pal.colors); _DNA.paletteName=pal.name; _DNA.themeFamily=pal.name.toLowerCase().split(' ')[0]||_DNA.themeFamily; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); try{ const again=c.querySelector('[data-pal="'+i+'"]'); if(again) again.focus({preventScroll:true}); }catch(e){} toast('Applied '+pal.name,'success'); }));
+    c.querySelectorAll('[data-pal]').forEach(card=>on(card,'click',()=>{ const i=+card.dataset.pal, pal=DNA_PALETTES[i]; applyPalette(pal.colors); _DNA.paletteName=pal.name; _DNA.themeFamily=pal.name.toLowerCase().split(' ')[0]||_DNA.themeFamily; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); try{ const again=c.querySelector('[data-pal="'+i+'"]'); if(again) again.focus({preventScroll:true}); }catch(e){} toast(_tf('Applied {0}', pal.name),'success'); }));
   }
   else if(sec==='theme'){
     c.innerHTML=`<div class="dna-sec-t">Theme & family</div><div class="dna-sec-d">Choose the overall aesthetic. AMV follows the design language of these systems.</div>

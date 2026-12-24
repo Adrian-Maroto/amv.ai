@@ -852,7 +852,7 @@ function _ctxRenderMeter(hostId, kind){
   }
   if(filesTight){
     host.innerHTML =
-      '<div class="ctx-note-line">'+files+' of '+CTX_MAX_FILES+' files in this project.</div>';
+      '<div class="ctx-note-line">'+_tf('{0} of {1} files in this project.', files, CTX_MAX_FILES)+'</div>';
     return;
   }
   /* Summarised, and nothing is wrong. One quiet line, no number, no button:
@@ -866,7 +866,7 @@ async function _ctxHandoffFlow(kind){
   const r=$('ovr'); if(!r) return;
   r.innerHTML='<div class="ov"><div class="ob" style="max-width:460px">'+
     '<div style="font-size:var(--t-prose);font-weight:500;margin-bottom:6px">Carrying your context over\u2026</div>'+
-    '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6" id="ctx-step">Compressing everything important from this '+(kind==='dev'?'session':'chat')+'\u2026</div>'+
+    '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6" id="ctx-step">'+T('Putting together what matters from here…')+'</div>'+
     '<div class="ctx-bar" style="margin-top:14px"><div class="ctx-fill" id="ctx-anim" style="width:15%"></div></div>'+
   '</div></div>';
   r.classList.add('on');
@@ -890,7 +890,7 @@ async function _ctxHandoffFlow(kind){
     _ctxResume(h, kind, token);
   }catch(e){
     closeOvr();
-    toast('Could not build the handoff: '+e.message,'error',5000);
+    toast(_tf('Could not build the handoff: {0}', e.message),'error',5000);
   }
 }
 
@@ -941,7 +941,7 @@ function _ctxDownload(token, title){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url), 2000);
     toast('Handoff downloaded. Paste it into any new chat to pick up exactly where you left off.','success',5000);
-  }catch(e){ toast('Could not download: '+e.message,'error',4000); }
+  }catch(e){ toast(_tf('Could not download: {0}', e.message),'error',4000); }
 }
 try{ window._ctxDownload=_ctxDownload; }catch(e){}
 
@@ -998,8 +998,7 @@ function _ctxFileGuard(kind, incoming){
     if(have + n > MAX){
       const room = Math.max(0, MAX - have);
       toast(
-        'File limit reached - '+MAX+' files per '+(kind==='chat'?'conversation':'session')+'. '+
-        (room ? 'You can add '+room+' more.' : 'Start a new '+(kind==='chat'?'chat':'session')+' and carry a handoff across to keep going.'),
+        _tf('File limit reached: {0}.', MAX) + ' ' + (room ? _tf('You can add {0} more.', room) : T('Start a new one and carry a handoff across to keep going.')),
         'error', 6500
       );
       return false;

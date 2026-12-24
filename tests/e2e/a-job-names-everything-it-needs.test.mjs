@@ -85,7 +85,7 @@ section('Every missing thing is named, not just the first');
   });
   ok(r.missing.length === 3, 'the three it has not got are listed', JSON.stringify(r.missing));
   ok(!r.missing.includes('a calendar'), 'and the one it has is not', JSON.stringify(r.missing));
-  ok(/Needs 3 things/.test(r.card), 'the card leads with how many', r.card.slice(0, 120));
+  ok(r.card.includes('Needs: ' + r.missing.join(', ') + '.'), 'the card says what it needs, all of it', r.card.slice(0, 120));
   r.missing.forEach(m => ok(r.card.indexOf(m) > 0, 'the card names ' + m));
 }
 

@@ -104,7 +104,7 @@ async function _nextStepRun(kind, userText){
       return;
     }
     if(kind==='daily'){
-      if(typeof _scheduleTask!=='function'){ toast('Automations need the AMV engine connected.','info',5000); return; }
+      if(typeof _scheduleTask!=='function'){ toast('AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.','info',5000); return; }
       /* Deliberately NOT notify:'app'. The offer says the answer will be
          waiting "even with AMV closed" - which is only true if it reaches them
          somewhere they look while AMV is closed. _scheduleTask asks for email
@@ -116,7 +116,7 @@ async function _nextStepRun(kind, userText){
       // _scheduleTask already reports success or the precise reason it could not.
       if(item) setTab('tasks');
     }
-  }catch(e){ try{ toast('Could not do that: '+(e.message||'unknown'),'error',4000); }catch(_){} }
+  }catch(e){ try{ toast(_tf('Could not do that: {0}', e.message||'unknown'),'error',4000); }catch(_){} }
 }
 try{ window._nextStepFor=_nextStepFor; window._nextStepRun=_nextStepRun; window._nextStepOff=_nextStepOff; }catch(e){}
 

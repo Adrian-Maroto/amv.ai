@@ -93,7 +93,7 @@ function openJobHunt(focus){
     AMVJobs.save(c2);
     const miss=AMVJobs.missingInfo({}, c2);
     closeOvr();
-    if(typeof toast==='function') toast(miss.length?('Saved. Still need: '+miss.map(m=>m.key).join(', ')):'Job Hunt saved. Turn it on in Crew to start.','success');
+    if(typeof toast==='function') toast(miss.length?(_tf('Saved. Still missing: {0}', miss.map(m=>({resume:T('Your CV'),cover:T('A cover letter'),name:T('Name'),email:T('Email'),roles:T('Roles to target'),where:T('Locations'),sites:T('Where to search')})[m.key]||m.key).join(', '))):'Job Hunt saved. Turn it on in Crew to start.','success');
     try{ if(S.tab==='crew') renderCrewView(); }catch(e){}
     /* Opened from a job that needed this profile: back to that job, which
        now shows it ticked and Run where Connect was. */
@@ -163,8 +163,7 @@ async function openJobBoards(){
           (x.note?'<div class="jb-note">'+escH(x.note)+'</div>':'')+
         '</div>').join('')+'</div>';
     }).join('')+'</div>'+
-    '<div class="ml-foot"><span class="mu" style="font-size:var(--t-xs)">Up to '+escH(String(cat.dailyCap))+
-      ' applications a day, so your own address is never treated as bulk mail.</span></div>';
+    '<div class="ml-foot"><span class="mu" style="font-size:var(--t-xs)">'+_tf('Up to {0} applications a day, so your own address is never treated as bulk mail.', escH(String(cat.dailyCap)))+'</span></div>';
 }
 window.openJobBoards = openJobBoards;
 window._jhView = true;

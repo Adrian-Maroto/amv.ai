@@ -351,7 +351,7 @@ function _cwReadyLine(j){
   if(!names.length) return 'All connected - ready to run';
   const list = names.length === 1 ? names[0]
     : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-  return list + ' connected - ready to run';
+  return _tf('{0} connected - ready to run', list);
 }
 try{ window._cwReadyLine=_cwReadyLine; }catch(e){}
 

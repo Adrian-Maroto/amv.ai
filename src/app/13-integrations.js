@@ -352,7 +352,7 @@ async function _appNotify(btn){
   if(!slug || _appNotifiedSet().has(slug)) return;
   let email=(S.user&&S.user.email)||'';
   if(!email){
-    email=await showTextPromptAsync('We’ll email you when AMV can connect to '+name+'. Your email address:');
+    email=await showTextPromptAsync(_tf('We’ll email you when AMV can connect to {0}. Your email address:', name));
     if(!email) return;
     email=String(email).trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ showError('That does not look like an email address.'); return; }
@@ -368,7 +368,7 @@ async function _appNotify(btn){
   catch(e){ err=String((e&&e.message)||''); }
   if(r && r.ok){
     _appMarkNotified(slug);
-    toast('You’re on the list. We’ll email you when AMV can connect to '+name+'.','success',5000);
+    toast(_tf('You’re on the list. We’ll email you when AMV can connect to {0}.', name),'success',5000);
     _paintIntegrations();
     return;
   }
@@ -893,7 +893,7 @@ async function _connectFinish(code, state, scope){
       toast(T('{0} is connected, but not everything AMV asked for was allowed. A job that needs the rest will ask for it.').replace('{0}', r.name || T('That account')), 'info', 10000);
     } else if(r && r.ok){
       toast(r.unattended
-        ? '\u2713 '+(r.name||'That account')+' is connected. Jobs using it now run with AMV closed.'
+        ? _tf('✓ {0} is connected. Jobs using it now run with AMV closed.', r.name||'That account')
         : (r.note || 'Connected, but only while AMV is open.'),
         r.unattended ? 'success' : 'info', r.unattended ? 5000 : 9000);
     } else {
@@ -923,8 +923,7 @@ const _srvWhy=m=>T(window.AMV_API&&AMV_API.live?m:'This needs AMV’s server, an
 async function connRemove(id){
   const d=_connState.data||{};
   const it=(d.items||[]).find(x=>x.id===id); if(!it) return;
-  const okd = await showConfirmAsync('Disconnect '+(it.name||it.provider)+'?\n\n'+
-    'AMV will revoke this with '+(it.name||it.provider)+' and forget it. Any job using it stops working until you connect it again.');
+  const okd = await showConfirmAsync(_tf('Disconnect {0}?\n\nAMV will revoke this with {1} and forget it. Any job using it stops working until you connect it again.', it.name||it.provider, it.name||it.provider));
   if(!okd) return;
   await _disconnectSaying(AMV_API.connectRemove(id));
   _connRefresh();
@@ -1426,7 +1425,7 @@ async function openMailConnect(preset, back){
     '<div class="ml-modal ml-card">'+
     (one ? '<input type="hidden" id="ml-prov" value="'+escH(chosen.id)+'"><p class="ml-setup ml-first" id="ml-setup"></p>'+web
          : '<label class="ml-f"><span>'+escH(T('Provider'))+'</span><select id="ml-prov">'+opts+'</select></label>'+
-    cat.providers.filter(p=>p.paused).map(p=>'<p class="mu ml-paused"><b>'+escH(p.name)+' is paused.</b> '+escH(p.paused)+'</p>').join(''))+
+    cat.providers.filter(p=>p.paused).map(p=>'<p class="mu ml-paused"><b>'+_tf('{0} is paused.', escH(p.name))+'</b> '+escH(p.paused)+'</p>').join(''))+
     '<div id="ml-custom" style="display:none">'+
       '<label class="ml-f"><span>'+escH(T('IMAP server'))+'</span><input id="ml-imap" placeholder="imap.example.com" autocomplete="off"></label>'+
       '<label class="ml-f"><span>'+escH(T('SMTP server'))+'</span><input id="ml-smtp" placeholder="smtp.example.com" autocomplete="off"></label>'+
@@ -1529,7 +1528,7 @@ async function openMailInbox(){
     r.innerHTML='';
     try{
       setTab('chat');
-      const box=$('inp'); if(box){ box.value='Summarize my inbox and tell me what needs a reply:\n'+lines.join('\n'); box.focus(); }
+      const box=$('inp'); if(box){ box.value=_tf('Summarize my inbox and tell me what needs a reply:\n{0}', lines.join('\n')); box.focus(); }
     }catch(e){}
   });
 }
@@ -1576,7 +1575,7 @@ async function openCoverage(){
       '<span>'+escH(String(c.mail.national+c.mail.global))+' providers'+
       (c.mail.names.length?' · '+escH(c.mail.names.slice(0,2).join(', ')):'')+'</span></div>'+
     '<div class="cv-l"><span class="cv-k">Daily</span>'+
-      '<span>'+escH(String(c.everyday||0))+' everyday jobs</span></div>'+
+      '<span>'+_tf('{0} everyday jobs', escH(String(c.everyday||0)))+'</span></div>'+
     '<div class="cv-l"><span class="cv-k">Jobs</span>'+
       '<span>'+escH(String((c.jobs.boards||0)+(c.jobs.global||0)))+' board'+((c.jobs.boards+(c.jobs.global||0))===1?'':'s')+
       (c.jobs.names.length?' · '+escH(c.jobs.names.slice(0,2).join(', ')):'')+'</span></div>'+
@@ -1597,15 +1596,11 @@ async function openCoverage(){
     const g=$('cv-list'); if(!g) return;
     /* An empty result says so. Showing nothing reads as the page having
        broken, and the honest answer is that AMV does not reach there yet. */
-    g.innerHTML = html || '<p class="mu">No country matches that. AMV reaches '+
-      escH(String(d.totals.countries))+' countries so far.</p>';
+    g.innerHTML = html || '<p class="mu">'+_tf('No country matches that. AMV reaches {0} countries so far.', escH(String(d.totals.countries)))+'</p>';
   };
 
   b.innerHTML=
-    '<p class="mu ml-intro">'+escH(String(d.totals.countries))+' countries across '+escH(String(d.totals.continents))+
-      ' continents. Mail works in every one of them, because '+escH(String(d.totals.mailGlobal))+
-      ' of the '+escH(String(d.totals.mailProviders))+' providers are the ones used worldwide - the rest are the '+
-      'national ones people actually have. '+escH(String(d.totals.jobBoards))+' job boards.</p>'+
+    '<p class="mu ml-intro">'+_tf('{0} countries across {1} continents. Mail works in every one of them, because {2} of the {3} providers are the ones used worldwide - the rest are the national ones people actually have. {4} job boards.', escH(String(d.totals.countries)), escH(String(d.totals.continents)), escH(String(d.totals.mailGlobal)), escH(String(d.totals.mailProviders)), escH(String(d.totals.jobBoards)))+'</p>'+
     '<label class="ml-f cv-find"><span>Find your country</span>'+
       '<input id="cv-q" type="search" autocomplete="off" placeholder="e.g. Nigeria, Brazil, ID"></label>'+
     '<div id="cv-list"></div>';
@@ -1621,8 +1616,7 @@ async function openTelegramConnect(){
   const r=$('ovr'); if(!r) return;
   r.innerHTML=_ovShell({ id:'tg', eyebrow:'Telegram', title:'Connect your bot', body:
     '<p class="mu ml-intro">AMV sends through a bot you own, so you can revoke it any time and the messages are not from a stranger.</p>'+
-    '<p class="ml-setup">Open Telegram, message <b>@BotFather</b>, send <b>/newbot</b>, and it gives you a token. '+
-      'Then send your new bot any message, open <b>api.telegram.org/bot&lt;your token&gt;/getUpdates</b> in a browser, and copy the <b>chat id</b> it shows.</p>'+
+    '<p class="ml-setup">'+_tf('Open Telegram, message {0}, send {1}, and it gives you a token. Then send your new bot any message, open {2} in a browser, and copy the chat id it shows.', '<b>@BotFather</b>', '<b>/newbot</b>', '<b>api.telegram.org/bot&lt;token&gt;/getUpdates</b>')+'</p>'+
     '<label class="ml-f"><span>Bot token</span><input id="tg-tok" type="password" autocomplete="new-password" placeholder="123456789:AA\u2026"></label>'+
     '<label class="ml-f"><span>Chat id</span><input id="tg-chat" autocomplete="off" placeholder="e.g. 87654321"></label>'+
     '<div class="ml-err" id="tg-err" style="display:none" role="alert"></div>'+
@@ -1713,7 +1707,7 @@ async function openEveryday(){
         ? '<div class="cv-c-h">'+escH(data.name||data.country)+' \u00b7 '+data.local.length+'</div>'+
           data.local.map(j=>row(j,true)).join('')
         : '<p class="mu">Choose a country and the ones specific to it appear here.</p>')+
-      '<div class="cv-c-h">Everywhere \u00b7 '+data.universal.length+'</div>'+
+      '<div class="cv-c-h">'+_tf('Everywhere · {0}', data.universal.length)+'</div>'+
       data.universal.map(j=>row(j,false)).join('')+
       '<div class="ml-foot"><button class="btn bp" id="ed-add"'+(chosen?'':' disabled')+'>'+
         'Add '+((chosen?data.local.length:0)+data.universal.length)+' to my Crew</button></div>';
@@ -1747,7 +1741,7 @@ async function openEveryday(){
         })));
       }catch(e){}
       r.innerHTML='';
-      toast(defs.length+' added to your Crew, all switched off until you turn them on','success');
+      toast(_tf('{0} added to your Crew, all switched off until you turn them on', defs.length),'success');
       try{ if(typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     });
   };

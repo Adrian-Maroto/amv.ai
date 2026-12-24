@@ -238,7 +238,7 @@ function projPanelHTML(){
     + '</li>').join('');
   return '<details class="prj"><summary class="prj-sum">'
       + '<span class="prj-h">' + escH(name) + '</span>'
-      + '<span class="prj-n">' + p.facts.length + ' thing' + (p.facts.length === 1 ? '' : 's') + ' learned</span>'
+      + '<span class="prj-n">' + _tf('Things learned: {0}', p.facts.length)+'</span>'
     + '</summary><ul class="prj-list">' + rows + '</ul>'
     + '<p class="prj-note">Learned by doing, not guessed. Remove anything that is wrong '
       + 'and AMV will stop believing it.</p></details>';

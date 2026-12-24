@@ -17,4 +17,4 @@ Everything they write goes to `$AMV_SCRATCH` (default `/tmp/amv-dev`).
 | `gone.mjs [from] [to]` | which names a change took out that a suite still uses, and which suites cut out a function that changed (run it before the push) |
 | `css-gone.py <commit>` | which style rules of that commit are gone and still had a living name in them (run it after taking styles out) |
 | `have.mjs` | reads sentences from standard input and says which are new |
-| `english-only.json` | sentences found in the source without a translation, by file (Dec 22; some are not for people - read before translating) |
+| `said.mjs file` | which sentences of a file (one a line) are in all seventeen languages, and which are in none |

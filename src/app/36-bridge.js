@@ -116,7 +116,7 @@ async function bridgeDisconnect(){
       const r = await AMV_API._fetch('/v1/computer/revoke', { method: 'POST', body: '{}', timeout: 15000 });
       const d = await r.json().catch(()=>({}));
       if(r.ok && d.revoked){ revoked = true; stopped = d.stopped || null; }
-      else why = String(d.error || ('AMV answered ' + r.status));
+      else why = String(d.error || (_tf('AMV answered {0}', r.status)));
     }catch(e){ why = 'AMV could not be reached'; }
     _bridgeForget();
     return { revoked, stopped, why, cloud: true };
@@ -135,7 +135,7 @@ async function bridgeDisconnect(){
          there is nothing left to revoke, which is the state being asked for. */
       if(r.ok && d.revoked) { revoked = true; stopped = d.stopped || null; }
       else if(r.status === 401) revoked = true;
-      else why = String(d.error || ('the bridge answered ' + r.status));
+      else why = String(d.error || (_tf('the bridge answered {0}', r.status)));
     }catch(e){
       why = 'the bridge could not be reached';
     }
@@ -706,45 +706,38 @@ function _bridgeCardHTML(){
          is asked once for the whole request, by name, before anything runs.
          A card that describes the old behaviour is worse than one that says
          nothing, because somebody reads it and stops watching. */
-      + '<p class="brg-p">AMV reads and writes files in '
-        + '<code>' + escH(BRIDGE.folder || 'your project folder') + '</code> '
-        + 'and nowhere else. Commands run there as you - the bridge prints every '
-        + 'one in its terminal. In chat AMV asks before each one. In Build it asks '
-        + 'once for the whole request, and you can stop it at any point.</p>'
+      + '<p class="brg-p">' + _tf('AMV reads and writes files in {0} and nowhere else. Commands run there as you - the bridge prints every one in its terminal. In chat AMV asks before each one. In Build it asks once for the whole request, and you can stop it at any point.',
+          '<code>' + escH(BRIDGE.folder || T('your project folder')) + '</code>') + '</p>'
       /* What commands can READ, said either way - the fence is checked by the
          bridge when it starts, and this repeats what it found. */
       + (BRIDGE.fence === 'on'
           ? '<p class="brg-p">Your SSH keys, cloud logins, token files, shell history and browser '
             + 'profiles are hidden from commands and connectors.</p>'
-          : '<p class="brg-p brg-warn"><b>Commands and connectors can read every file you can,</b> including keys and '
-            + 'logins saved in your home folder. '
-            + (BRIDGE.fence === 'off' ? 'This bridge was started with <code>--no-fence</code>.'
-              : BRIDGE.fence === 'missing' ? 'Install bubblewrap on this computer and restart the bridge to hide them.'
-              : BRIDGE.fence === 'failed' ? 'This computer would not start the fence that hides them.'
-              : 'Only ask for work you would run yourself.')
+          : '<p class="brg-p brg-warn"><b>' + T('Commands and connectors can read every file you can, including keys and logins saved in your home folder.') + '</b> '
+            + (BRIDGE.fence === 'off' ? _tf('This bridge was started with {0}.', '<code>--no-fence</code>')
+              : BRIDGE.fence === 'missing' ? T('Install bubblewrap on this computer and restart the bridge to hide them.')
+              : BRIDGE.fence === 'failed' ? T('This computer would not start the fence that hides them.')
+              : T('Only ask for work you would run yourself.'))
             + '</p>')
       /* The screen, said either way: on only when the person started the
          bridge with --computer, and if they asked and it could not start,
          what is missing. */
       + (BRIDGE.computer && BRIDGE.computer.on
-          ? '<p class="brg-p brg-warn"><b>AMV can use this screen.</b> This bridge was started with '
-            + '<code>--computer</code>, so in chat AMV can look at your screen and use the mouse and keyboard. '
-            + 'It asks before it looks, and before every click and keystroke.</p>'
-          : '<p class="brg-p">AMV cannot see or use this screen. '
-            + ({ no_display: 'This session has no screen.',
-                 wayland: 'This desktop uses Wayland; screen control needs an X11 session.',
-                 no_xdotool: 'Install xdotool and restart the bridge with <code>--computer</code> to allow it.',
-                 no_screenshot_tool: 'Install a screenshot tool (ImageMagick) and restart the bridge with <code>--computer</code> to allow it.' }
+          ? '<p class="brg-p brg-warn"><b>' + T('AMV can use this screen.') + '</b> '
+            + _tf('This bridge was started with {0}, so in chat AMV can look at your screen and use the mouse and keyboard. It asks before it looks, and before every click and keystroke.', '<code>--computer</code>') + '</p>'
+          : '<p class="brg-p">' + T('AMV cannot see or use this screen.') + ' ' + ({ no_display: T('This session has no screen.'),
+                 wayland: T('This desktop uses Wayland; screen control needs an X11 session.'),
+                 no_xdotool: _tf('Install xdotool and restart the bridge with {0} to allow it.', '<code>--computer</code>'),
+                 no_screenshot_tool: _tf('Install a screenshot tool (ImageMagick) and restart the bridge with {0} to allow it.', '<code>--computer</code>') }
                [BRIDGE.computer && BRIDGE.computer.why]
-               || 'To allow it, restart the bridge with <code>--computer</code>. It asks before every action.')
+               || _tf('To allow it, restart the bridge with {0}. It asks before every action.', '<code>--computer</code>'))
             + '</p>')
       /* What commands can see of this computer's settings, said either way:
          the default is a short allowed list with no keys or tokens, and the
          full environment is a flag somebody chose when starting the bridge. */
       + (BRIDGE.sharesEnv
-          ? '<p class="brg-p brg-warn"><b>Sharing everything.</b> This bridge was started with '
-            + '<code>--share-environment</code>, so every command and connector can read all of '
-            + 'that terminal\u2019s settings, including any keys or tokens in it.</p>'
+          ? '<p class="brg-p brg-warn"><b>' + T('Sharing everything.') + '</b> '
+            + _tf('This bridge was started with {0}, so every command and connector can read all of that terminal\u2019s settings, including any keys or tokens in it.', '<code>--share-environment</code>') + '</p>'
           : '<p class="brg-p">Commands get your program path and basic settings - none of the keys '
             + 'or tokens set in that terminal. A connector gets only the credentials you give it.</p>')
       + '<div class="brg-acts">'
@@ -870,7 +863,7 @@ function _neverRunWire(root){
     if(m){
       m.className = 'brg-msg';
       m.textContent = rules.length
-        ? 'Saved. AMV will never run these ' + rules.length + ' command' + (rules.length === 1 ? '' : 's') + ' on this computer.'
+        ? T('Saved. AMV will never run any of these on this computer.')
         : 'Saved. Only the bridge\u2019s own refusals apply now.';
     }
   });
@@ -881,14 +874,12 @@ try{ window._neverRunHTML = _neverRunHTML; window._neverRunWire = _neverRunWire;
    where this deployment runs one: an option that cannot work is not offered,
    and a plan that does not include it says which one does. */
 function _bridgeCloudRowHTML(info){
-  const mins = info.cap ? (info.used + ' of ' + info.cap + ' minutes used this month.') : '';
+  const mins = info.cap ? (_tf('{0} of {1} minutes used this month.', info.used, info.cap)) : '';
   if(!info.allowed){
-    return '<div class="brg-cloud-t"><b>No computer to hand?</b> AMV\u2019s cloud workspace runs your project on a '
-      + 'private machine in AMV\u2019s cloud. It comes with ' + escH((PLANS[info.minPlan] && PLANS[info.minPlan].name) || 'Pro') + ' and above.</div>'
+    return '<div class="brg-cloud-t"><b>No computer to hand?</b> '+_tf('AMV’s cloud workspace runs your project on a private machine in AMV’s cloud. It comes with {0} and above.', escH((PLANS[info.minPlan] && PLANS[info.minPlan].name) || 'Pro'))+'</div>'
       + '<button class="btn bs" id="brg-cloud-up" type="button">See plans</button>';
   }
-  return '<div class="brg-cloud-t"><b>No computer to hand?</b> Use AMV\u2019s cloud workspace: a private machine in '
-    + 'AMV\u2019s cloud that runs commands and keeps files while you work. ' + escH(mins) + '</div>'
+  return '<div class="brg-cloud-t"><b>No computer to hand?</b> '+_tf('Use AMV’s cloud workspace: a private machine in AMV’s cloud that runs commands and keeps files while you work. {0}', escH(mins)) + '</div>'
     + '<button class="btn bp" id="brg-cloud-go" type="button"'
       + (info.cap && info.used >= info.cap ? ' disabled' : '') + '>Use the cloud workspace</button>';
 }
@@ -954,19 +945,14 @@ function _bridgeWireCard(root){
       if(r.cloud){
         const s = r.stopped || {};
         toast(r.revoked
-          ? 'Disconnected from the cloud workspace.' + (s.jobs ? ' ' + s.jobs + ' command' + (s.jobs === 1 ? '' : 's') + ' stopped.' : '')
+          ? T('Disconnected from the cloud workspace.') + (s.jobs ? ' ' + _tf('Commands stopped: {0}.', s.jobs) : '')
           : 'Disconnected here. AMV could not confirm the cloud workspace stopped what it was running'
             + (r.why ? ' (' + r.why + ')' : '') + '; it stops on its own after 5 minutes.', r.revoked ? 'info' : 'warn', 7000);
       } else if(r.revoked){
         const s = r.stopped || {};
-        const extra = (s.jobs || s.servers)
-          ? ' ' + (s.jobs || 0) + ' command' + (s.jobs === 1 ? '' : 's')
-            + ' and ' + (s.servers || 0) + ' connector' + (s.servers === 1 ? '' : 's') + ' stopped.'
-          : '';
-        toast('Disconnected. The bridge ended the session on your computer.' + extra, 'info', 5000);
+        toast([T('Disconnected. The bridge ended the session on your computer.'), s.jobs ? _tf('Commands stopped: {0}.', s.jobs) : '', s.servers ? _tf('Connectors stopped: {0}.', s.servers) : ''].filter(Boolean).join(' '), 'info', 5000);
       } else {
-        toast('Disconnected here, but AMV could not reach the bridge to end the session on your computer'
-              + (r.why ? ' (' + r.why + ')' : '') + '. Close the bridge window to be sure.', 'warn', 9000);
+        toast(T('Disconnected here, but AMV could not reach the bridge to end the session on your computer. Close the bridge window to be sure.'), 'warn', 9000);
       }
     }catch(e){}
     try{ _refreshIntegrationsUI(); }catch(e){}
@@ -983,19 +969,19 @@ function _bridgeWireCard(root){
     if(!port) return say('Put in the port the bridge printed.', true);
     if(!code) return say('Put in the code the bridge printed.', true);
     go.disabled = true;
-    say('Looking for the bridge on port ' + port + '…');
+    say(_tf('Looking for the bridge on port {0}…', port));
     try{
       /* Checked before pairing, so "nothing is listening there" and "the code
          is wrong" are two different sentences rather than one shrug. */
       const hello = await _bridgeHello(port);
       if(!hello){
         go.disabled = false;
-        return say('Nothing is answering on port ' + port + '. Check the bridge is still running, and that the port matches what it printed.', true);
+        return say(_tf('Nothing is answering on port {0}. Check the bridge is still running, and that the port matches what it printed.', port), true);
       }
-      say('Found ' + hello.folder + '. Pairing…');
+      say(_tf('Found {0}. Pairing…', hello.folder));
       await _bridgePair(port, code);
       say('');
-      try{ toast('Connected to ' + BRIDGE.folder + '. AMV can build in that folder now.', 'success', 5000); }catch(e){}
+      try{ toast(_tf('Connected to {0}. AMV can build in that folder now.', BRIDGE.folder), 'success', 5000); }catch(e){}
       try{ _refreshIntegrationsUI(); }catch(e){}
       /* Somebody who came here to connect a service gets that service back. */
       try{ if(sessionStorage.getItem('amv_conn_after')) _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => { if(ok) window.connAfterPair(); }); }catch(e){}
@@ -1014,8 +1000,8 @@ function _bridgeWireCard(root){
           const started = await mcpStartAll();
           const bad = started.filter(r => !r.ok);
           const good = started.filter(r => r.ok);
-          if(good.length) toast(good.length + ' connector' + (good.length === 1 ? '' : 's') + ' ready.', 'success', 4000);
-          if(bad.length) toast(bad.length + ' connector' + (bad.length === 1 ? '' : 's') + ' could not start. See Connections.', 'error', 6000);
+          if(good.length) toast(_tf('Connectors ready: {0}.', good.length), 'success', 4000);
+          if(bad.length) toast(_tf('Connectors that could not start: {0}. See Connections.', bad.length), 'error', 6000);
           if(started.length) try{ _refreshIntegrationsUI(); }catch(e){}
         }catch(e){}
       }

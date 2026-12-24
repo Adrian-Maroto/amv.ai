@@ -74,7 +74,7 @@ try{ window._agentReady=_agentReady; }catch(e){}
 async function _agentConsent(msg){
   const folder = (BRIDGE && BRIDGE.folder) || 'your project folder';
   const ok = await _showModalAsync({
-    title: 'Let AMV work in ' + folder + '?',
+    title: _tf('Let AMV work in {0}?', folder),
     body: 'AMV will work on this by itself until it is done: reading your files, '
         + 'writing changes, and running commands like builds, tests and git inside '
         + folder + ' on this computer.\n\n'
@@ -107,7 +107,7 @@ async function _agentConsent(msg){
         + ((typeof mcpConsentLine === 'function' && mcpConsentLine())
             ? mcpConsentLine() + '\n\n' : '')
         + (function(){ const r = _agentRules(), n = neverRunRules().length + r.teamBlock.length + r.ask.length + r.protect.length + r.afterWrite.length + r.onFinish.length;
-            return n ? 'Your rules for this computer apply (' + n + ') - see Settings, Skills.\n\n' : ''; })()
+            return n ? _tf('Your rules for this computer apply ({0}) - see Settings, Skills.', n)+'\n\n' : ''; })()
         + 'This is for this one request: '
         + String(msg || '').slice(0, 140),
     okText: 'Let it work', cancelText: 'Not now',
@@ -293,10 +293,10 @@ function _agentStepsHTML(entry){
   const cmds = steps.filter(s => s.name === 'run_command').length;
   /* A summary in the words somebody would use, not a count of tool calls. */
   const bits = [];
-  if(cmds) bits.push(cmds + ' command' + (cmds === 1 ? '' : 's'));
+  if(cmds) bits.push(_tf('Commands run: {0}', cmds));
   const wrote = new Set(steps.filter(s => s.name === 'write_file').map(s => s.input.path)).size;
-  if(wrote) bits.push(wrote + ' file' + (wrote === 1 ? '' : 's') + ' written');
-  if(failed) bits.push(failed + ' that failed');
+  if(wrote) bits.push(_tf('Files written: {0}', wrote));
+  if(failed) bits.push(_tf('Failed: {0}', failed));
   return '<div class="ags">'
     + '<div class="ags-head">'
       + '<span class="ags-h" data-i18n>What AMV did on your computer</span>'
@@ -445,16 +445,13 @@ async function _agentToggleTurn(t, id){
   }
   try{ _devBusy(false); }catch(e){}
   if(failed){
-    try{ toast(failed + ' file' + (failed === 1 ? '' : 's') + ' could not be changed back. Your computer may have disconnected.', 'error', 6000); }catch(e){}
+    try{ toast(_tf('Files that could not be changed back: {0}. Your computer may have disconnected.', failed), 'error', 6000); }catch(e){}
     return;
   }
   if(keptTheirs.length){
     /* Named, not counted. "One file was kept" sends somebody looking; the
        path tells them where to look. */
-    try{ toast('Kept ' + keptTheirs.slice(0, 3).join(', ')
-      + (keptTheirs.length > 3 ? ' and ' + (keptTheirs.length - 3) + ' more' : '')
-      + ' - you changed ' + (keptTheirs.length === 1 ? 'it' : 'them') + ' after AMV did, so '
-      + (keptTheirs.length === 1 ? 'it was' : 'they were') + ' not deleted.', 'info', 8000); }catch(e){}
+    try{ toast(_tf('Kept because you changed it after AMV did: {0}', keptTheirs.slice(0, 3).join(', ') + (keptTheirs.length > 3 ? ' ' + _tf('and {0} more', keptTheirs.length - 3) : '')), 'info', 8000); }catch(e){}
   }
   t.undone = !t.undone;
   try{ _devRenderLog(); }catch(e){}
@@ -590,7 +587,7 @@ async function _devSendAgent(msg, stat, files){
           paint();
         }
         else if(ev.phase === 'waiting'){
-          try{ _devBusy(true, 'Engine busy - retrying (' + ev.attempt + ')'); }catch(e){}
+          try{ _devBusy(true, _tf('Engine busy - retrying ({0})', ev.attempt)); }catch(e){}
         }
         else if(ev.phase === 'said' && ev.text && ev.text.trim()){
           if(stat) stat.textContent = ev.text.trim().split('\n')[0].slice(0, 80);

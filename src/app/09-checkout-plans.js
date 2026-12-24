@@ -606,8 +606,7 @@ function _payNotConnected(err, host){
   if(!body || !body.isConnected) return false;
   body.innerHTML = _paySetupHTML(
     'Payments are not connected yet',
-    (err.message || 'This deployment cannot take a payment yet.') +
-    ' Nothing has been charged, and your plan has not changed.');
+    _tf('{0} Nothing has been charged, and your plan has not changed.', T(err.message || 'This deployment cannot take a payment yet.')));
   return true;
 }
 try{ window._paySetupHTML=_paySetupHTML; window._payNotConnected=_payNotConnected; }catch(e){}
@@ -636,7 +635,7 @@ function _payRenderMethod(method,plan,cycle){
         '<p class="pay-note">Sets up a real monthly subscription through PayPal or Venmo. Opens securely, then brings you back.</p><p class="pay-note" id="pay-pp-left" hidden></p></div>';
       /* Before it is paid: credit from the plan held now is spent at Stripe. */
       if((loadStr('amv_plan')||'free')!=='free') AMV_API._fetch('/v1/billing/left').then(r=>r.json()).then(d=>{ const p=$('pay-pp-left'); if(p && d && d.credit && d.credit.amount>0){ p.textContent=T('PayPal cannot take off what you have not used of your current plan. It stays on your account for your next payment by card.'); p.hidden=false; } }).catch(e=>_logErr('planLeft',e));
-      const go=async ()=>{ const pre=_preopenPay(); try{ const u=await AMV_API.paypalSubscribe(plan,(S.user&&S.user.email)||''); _openExternalPay(u,plan,'paypal',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('PayPal could not start: '+(e.message||'try again'),'error',4500); } };
+      const go=async ()=>{ const pre=_preopenPay(); try{ const u=await AMV_API.paypalSubscribe(plan,(S.user&&S.user.email)||''); _openExternalPay(u,plan,'paypal',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('PayPal could not start: {0}', T(e.message||'Try again.')),'error',4500); } };
       on($('pay-pp-sub'),'click',go); on($('pay-vm-sub'),'click',go);
       return;
     }
@@ -681,7 +680,7 @@ function _payRenderMethod(method,plan,cycle){
         const pre=_preopenPay();
         if(sb){ sb.disabled=true; sb.textContent='Opening…'; }
         try{ const u=await AMV_API.stripeCheckout(plan, (S.user&&S.user.email)||'', undefined, cycle); _openExternalPay(u,plan,'stripe',pre); }
-        catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('Stripe could not start: '+(e.message||'try again'),'error',4500); }
+        catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('Stripe could not start: {0}', T(e.message||'Try again.')),'error',4500); }
         finally{ if(sb){ sb.disabled=false; sb.textContent='Pay with Stripe →'; } }
         return;
       }
@@ -735,14 +734,14 @@ function _payRenderMethod(method,plan,cycle){
         + '<div class="pay-or"><span>'+escH(T('or pay by card'))+'</span></div>'
       : '')+
       '<div id="stripe-card-element" class="pay-stripe-el"></div><div id="stripe-card-errors" class="pay-err"></div>'+
-      '<button class="btn bp pay-submit" id="pay-submit">Pay $'+price+' / month</button>';
+      '<button class="btn bp pay-submit" id="pay-submit">'+_tf('Pay {0} / month', _usd(price))+'</button>';
     /* The same hosted checkout the Stripe tab opens, and the same cycle. */
     on($('pay-ap'),'click',async ()=>{
       const ab=$('pay-ap'); const pre=_preopenPay();
       if(ab){ ab.disabled=true; ab.classList.add('busy'); }
       try{ const u=await AMV_API.stripeCheckout(plan,(S.user&&S.user.email)||'', undefined, cycle);
            _openExternalPay(u,plan,'applepay',pre); }
-      catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('Apple Pay could not start: '+(e.message||'try again'),'error',4500); }
+      catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('Apple Pay could not start: {0}', T(e.message||'Try again.')),'error',4500); }
       finally{ if(ab){ ab.disabled=false; ab.classList.remove('busy'); } }
     });
     _mountStripe(pk,plan);
@@ -758,7 +757,7 @@ function _payRenderMethod(method,plan,cycle){
       '<p class="pay-note">Opens a secure card checkout. Your plan unlocks once payment is confirmed.</p></div>';
     on($('pay-card-go'),'click',async ()=>{
       const sb=$('pay-card-go');
-      if(liveBackend){ const pre=_preopenPay(); if(sb){sb.disabled=true;sb.textContent='Opening…';} try{ const u=await AMV_API.stripeCheckout(plan,(S.user&&S.user.email)||'', undefined, cycle); _openExternalPay(u,plan,'card',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('Card payment could not start: '+(e.message||'try again'),'error',4500);} finally{ if(sb){sb.disabled=false;sb.textContent='Pay by card →';} } return; }
+      if(liveBackend){ const pre=_preopenPay(); if(sb){sb.disabled=true;sb.textContent='Opening…';} try{ const u=await AMV_API.stripeCheckout(plan,(S.user&&S.user.email)||'', undefined, cycle); _openExternalPay(u,plan,'card',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast(_tf('Card payment could not start: {0}', T(e.message||'Try again.')),'error',4500);} finally{ if(sb){sb.disabled=false;sb.textContent='Pay by card →';} } return; }
       if(link){ _openExternalPay(link,plan,'card'); }
     });
     return;
@@ -924,7 +923,7 @@ try{ window._applePayLikely=_applePayLikely; }catch(e){}
 async function _payCard(plan, cycle){
   cycle = _payCycle(cycle);
   const sb=$('pay-card');
-  const reset=()=>{ if(sb){sb.disabled=false;sb.textContent='Pay $'+PLANS[plan].price+' / month';} };
+  const reset=()=>{ if(sb){sb.disabled=false;sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price));} };
   if(sb){ sb.disabled=true; sb.textContent='Opening secure checkout…'; }
 
   if(!(window.AMV_API && AMV_API.live)){
@@ -961,7 +960,7 @@ async function handlePaymentSuccess(plan, opts){
   try{ renderBillingView(); }catch(e){}
   try{ if(typeof setTab==='function' && opts.goBilling) setTab('billing'); }catch(e){}
   const nm = (PLANS[plan] && PLANS[plan].name) || plan;
-  try{ toast(opts.simulated ? ('Test: activated '+nm+' plan') : ('You\u2019re now on '+nm+'!'), 'success', 4000); }catch(e){}
+  try{ toast(opts.simulated ? ('Test: activated '+nm+' plan') : (_tf('You’re now on {0}!', nm)), 'success', 4000); }catch(e){}
   if(!opts.simulated) journey('checkout','ok');
   try{ AEGIS.log('plan_upgrade',{plan, simulated:!!opts.simulated}); }catch(e){}
 }
@@ -1128,7 +1127,7 @@ function _checkPayReturn(){
           const ent=(d&&d.entitlement)||null;
           if(ent&&ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'){
             _setPlan(ent.plan, ent.via);
-            toast('Payment complete - welcome to '+PLANS[ent.plan].name+'!','success',5000);
+            toast(_tf('Payment complete - welcome to {0}!', PLANS[ent.plan].name),'success',5000);
             try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
             if(S.tab==='billing') renderBillingView();
           } else {
@@ -1188,7 +1187,7 @@ function _mountStripe(pk,plan){
         sb.disabled=true; sb.textContent='Processing…';
         // Create a PaymentMethod token client-side - card data goes Stripe→Stripe, never to us.
         const {paymentMethod,error}=await stripe.createPaymentMethod({type:'card',card});
-        if(error){ const el=$('stripe-card-errors'); if(el) el.textContent=error.message; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; return; }
+        if(error){ const el=$('stripe-card-errors'); if(el) el.textContent=error.message; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); return; }
         // Send ONLY the token to your backend to create the subscription.
         try{
           /* The server is what charges the card. Without one the token is
@@ -1200,7 +1199,7 @@ function _mountStripe(pk,plan){
           if(!(window.AMV_API&&AMV_API.live)){
             const el=$('stripe-card-errors');
             if(el) el.textContent='Payments are not connected on this deployment, so your card has NOT been charged. Nothing was taken.';
-            sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month';
+            sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price));
             return;
           }
           // The SERVER decides whether the plan is granted. Never assume the
@@ -1210,7 +1209,7 @@ function _mountStripe(pk,plan){
             const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
             const j=await r.json().catch(()=>({})); j._ok=r.ok; return j;
           });
-          const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; };
+          const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); };
           /* THE BANK ASKS THE PERSON TO CONFIRM (3-D Secure). The server has
              started the subscription and handed back the payment to confirm.
              This used to print "your bank needs to confirm" and stop - with
@@ -1235,7 +1234,7 @@ function _mountStripe(pk,plan){
           }
           if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
           _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
-        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
+        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }
   };

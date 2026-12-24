@@ -123,7 +123,7 @@ function renderCodeView(){
   // section model picker + live usage note
   const devUsage=()=>{ const n=$('dev-usage-note'); if(n){ n.textContent=''; } };
   devUsage();
-  on($('dev-model'),'change',function(){ _setSectionModel('code', this.value); devUsage(); toast('Code model set to '+MODELS[this.value].label,'info',2500); });
+  on($('dev-model'),'change',function(){ _setSectionModel('code', this.value); devUsage(); toast(_tf('Code model set to {0}', MODELS[this.value].label),'info',2500); });
   // Code/Preview toggle (Terminal removed - Dev is a build-and-preview surface)
   /* Selection state and aria live in _wireResultTabs now, so this only does the
      part that is Dev's: which body is on screen. */
@@ -197,11 +197,10 @@ function renderCodeView(){
         _devSetFile(f.path, f.text);
       });
       _DEV.activePath=_devEntryFile(); _devRenderTree(); _devShowActive(); const sv=$('dev-save'); if(sv) sv.style.display='';
-      _devPushSys('Project connected - '+_devProjectFiles().length+' files. I can edit any of them and save straight back.'
-        +(held.length?(' '+held.length+' file'+(held.length>1?'s were':' was')+' left out because '+(held.length>1?'they look':'it looks')+' like credentials: '+held.join(', ')+'.'):'')); _devRenderLog();
+      _devPushSys(_tf('Project connected - {0} files. I can edit any of them and save straight back.', _devProjectFiles().length)+(held.length?' '+_tf('Left out, because they look like credentials: {0}.', held.join(', ')):'')); _devRenderLog();
       toast(held.length
-        ? ('Connected - '+_devProjectFiles().length+' files. '+held.length+' left out as credentials.')
-        : ('Connected - '+_devProjectFiles().length+' files'),'success',held.length?6000:4000);
+        ? _tf('Connected. Files: {0}. Left out as credentials: {1}.', _devProjectFiles().length, held.length)
+        : _tf('Connected. Files: {0}.', _devProjectFiles().length),'success',held.length?6000:4000);
     }catch(e){ if(e.message==='cancelled') return; toast('Couldn’t open that folder. Try Files or Folder instead.','error',5000); }
   };
   /* A .zip IS OPENED HERE, ON THE DEVICE (owner, Dec 10: "I can't upload my
@@ -252,7 +251,7 @@ function renderCodeView(){
     const have=Object.keys(_DEV.project||{}).length, room=Math.max(0, CTX_MAX_FILES-have);
     const num=(n)=>Number(n).toLocaleString(_loc());
     if(!room){
-      toast('This project already has '+num(have)+' files, the most one holds. Remove some, or start a new project.','error',6500);
+      toast(_tf('This project already has {0} files, the most one holds. Remove some, or start a new project.', num(have)),'error',6500);
       return;
     }
     let chars=Object.values(_DEV.project||{}).reduce((n,f)=>n+((f&&f.content)||'').length,0);
@@ -352,9 +351,9 @@ function renderCodeView(){
   on($('dev-folderinput'),'change',async function(){ await ingestFiles(this.files); this.value=''; });
   on($('dev-save'),'click',async()=>{
     if(!AMVWorkspace.dirHandle){ let n=0; const proj=_devProjectName(); _devProjectFiles().forEach(p=>{ try{ const blob=new Blob([_DEV.project[p].content],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); // name downloads after the project so they are identifiable
-      a.download=(proj?proj+'-':'')+p.split('/').pop(); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),800); n++; }catch(e){} }); toast('Downloaded '+n+' files'+(proj?' ('+proj+')':''),'info'); return; }
+      a.download=(proj?proj+'-':'')+p.split('/').pop(); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),800); n++; }catch(e){} }); toast(_tf('Files downloaded: {0}', n),'info'); return; }
     let n=0; for(const p of _devProjectFiles()){ try{ await AMVWorkspace.writeFile(p, _DEV.project[p].content); n++; }catch(e){} }
-    toast('Saved '+n+' files to your folder','success',4000);
+    toast(_tf('Files saved to your folder: {0}', n),'success',4000);
   });
   _devRenderTree();
   if(_devProjectFiles().length){ const sv=$('dev-save'); if(sv&&AMVWorkspace.dirHandle) sv.style.display=''; _devShowActive(); }
@@ -607,7 +606,7 @@ function _deployRefusal(e, what){
     return true;
   }
   if(e && e.message === 'not-connected'){
-    toast('Connect the AMV engine in Settings to publish a live URL. You can still download '+(what||'it')+'.','error',6000);
+    toast('AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.','error',6000);
     return true;
   }
   return false;
@@ -622,7 +621,7 @@ async function _devDeploy(){
   const title=(_DEV.activePath?_DEV.activePath.split('/').pop().replace(/\.\w+$/,''):'My app')||'My app';
 
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-    toast('Connect the AMV engine in Settings to publish a live URL. You can still download the file.','error',6000);
+    toast('AMV isn\u2019t connected yet. Turn on the AMV engine in Settings to start.','error',6000);
     return;
   }
 
@@ -635,7 +634,7 @@ async function _devDeploy(){
     _DEV.deployedOnce = true;
     try{ _sessTouch('dev'); }catch(e){}
   }catch(e){
-    if(!_deployRefusal(e, 'the file')) toast('Deploy failed: '+e.message,'error',5000);
+    if(!_deployRefusal(e, 'the file')) toast(_tf('Deploy failed: {0}', e.message),'error',5000);
   }finally{
     if(btn){ btn.disabled=false; btn.innerHTML=old; }
   }
@@ -1387,7 +1386,7 @@ function _devComposerBarHTML(){
            selectable because asking for less can only reduce the bill. */
         const locked = !_devEffortAllowed(v);
         return '<option value="' + v + '"' + (v === eff ? ' selected' : '') + (locked ? ' disabled' : '') + '>'
-          + 'Effort: ' + label + (locked ? ' · ' + _DEV_EFFORT_PLAN[v] : '') + '</option>';
+          + _tf('Effort: {0}', T(label)) + (locked ? ' · ' + _DEV_EFFORT_PLAN[v] : '') + '</option>';
       }).join('');
   return '<div class="dvi-bar">'
     + '<div class="dvi-l">'

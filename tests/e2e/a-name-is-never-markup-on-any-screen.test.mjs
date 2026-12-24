@@ -32,7 +32,7 @@ const TABS = ['chat','dashboard','workspaces','memory','usage','billing','plans'
               'build:design','build:code','build:lab'];
 const MODALS = {
   openCommandPalette: [], openSharedChatsManager: [], openHandoffManager: [], crewHistory: [],
-  openTaskPanel: [], openStatusPanel: [], openShortcuts: [], openMySites: [], openFeedback: [],
+  openStatusPanel: [], openShortcuts: [], openMySites: [], openFeedback: [],
   openPlanCompare: [], openWhatsNew: [], openErrors: [], openResearchWatch: [],
 };
 

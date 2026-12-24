@@ -556,10 +556,10 @@ function _mcpCardHTML(){
   const rows = MCP.servers.map(sv => {
     const live = MCP.live[sv.id];
     const n = live && live.tools ? live.tools.length : 0;
-    const state = !connected ? 'needs your computer'
+    const state = !connected ? T('Needs your computer')
                 : live && live.error ? live.error
-                : live ? (n + ' tool' + (n === 1 ? '' : 's') + ' ready')
-                : 'not started';
+                : live ? (_tf('Tools ready: {0}', n))
+                : T('Not started');
     const cls = live && !live.error ? ' mcp-on' : live && live.error ? ' mcp-bad' : '';
     return '<div class="mcp-row' + cls + '">'
       + '<div class="mcp-row-m">'
@@ -621,7 +621,7 @@ function _mcpWireCard(root){
     const id = b.dataset.mcpDel;
     try{ await _mcpStop(id); }catch(e){}
     _mcpRemove(id);
-    try{ toast('Removed the "' + id + '" connector.', 'info', 3000); }catch(e){}
+    try{ toast(_tf('Removed the "{0}" connector.', id), 'info', 3000); }catch(e){}
     try{ _refreshIntegrationsUI(); }catch(e){}
   }));
 
@@ -636,12 +636,12 @@ function _mcpWireCard(root){
     try{
       const realId = _mcpAdd(id, command, args, _mcpParseEnv(envLine));
       if(bridgeRunsConnectors()){
-        say('Starting ' + realId + '…');
+        say(_tf('Starting {0}…', realId));
         try{
           const live = await _mcpStart(realId);
           const n = (live.tools || []).length;
           say('');
-          toast(realId + ' is ready with ' + n + ' tool' + (n === 1 ? '' : 's') + '.', 'success', 5000);
+          toast(_tf('{0} is ready. Tools: {1}.', realId, n), 'success', 5000);
         }catch(e){
           /* Kept rather than discarded: the configuration is probably right
              and the machine is probably missing a package. Throwing the row
@@ -736,7 +736,7 @@ async function _rmcpFinish(code, state, iss){
 }
 async function rmcpDisconnect(slug){
   const st = _rmcpStateOf(slug), name = (st && st.name) || slug;
-  if(!await showConfirmAsync('Disconnect ' + name + '?\n\nAMV forgets the sign-in and asks ' + name + ' to revoke it. Chat can no longer use it until you connect it again.')) return;
+  if(!await showConfirmAsync(_tf('Disconnect {0}?\n\nAMV forgets the sign-in and asks {1} to revoke it. Chat can no longer use it until you connect it again.', name, name))) return;
   await _disconnectSaying(AMV_API.remoteRemove(slug));
   _rmcpForgetTools('app-' + slug);
   try{ await rmcpReload(); if(typeof _paintIntegrations === 'function') _paintIntegrations(); }catch(e){}

@@ -566,7 +566,7 @@ function cdirAll(q){
   const app = (typeof AMV_APP_CATS !== 'undefined') ? AMV_APP_CATS.find(c => c.q === q) : null;
   const row = CDIR_CATS.find(c => c[2] === q);
   _cdirOpen = { q, title: app ? String(app.t).replace(/&amp;/g, '&')
-                        : row ? row[1] : ('Connectors matching “' + q + '”') };
+                        : row ? row[1] : (_tf('Connectors matching “{0}”', q)) };
   renderIntegrationsView();
   _cdirToTop();
 }

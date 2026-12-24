@@ -1151,7 +1151,7 @@ const _ccCrewMade = {};
    pack arriving after the first draw - makes them again. */
 const _ccCrewKey = () => { try{ const l = _lang(); return l + (_i18nPackHave(l) ? '+' : '-'); }catch(e){ return ''; } };
 const _ccAsks = (p) => { const b = [...new Set((p.match(/\[[^\]]*\]/g) || []).map(x => x.slice(1, -1)))];
-  return b.length ? { q: 'This job needs: ' + b.join(', ') + '.', ph: 'Type each one, in a sentence or a list.' } : null; };
+  return b.length ? { q: _en('This job needs: {0}.', b.join(', ')), ph: 'Type each one, in a sentence or a list.' } : null; };
 /* A job's id. A job about the entry alone is the same job in every country
    that lists it ("Microsoft results"), so its id has no country - and it is
    the id somebody's switched-on job was saved under, so it never changes. A

@@ -139,23 +139,23 @@ function _memImportReview(text){
   }
   const plan = _memImportPlan(cands);
   const skipped = [
-    plan.dup ? plan.dup + ' already known' : '',
-    plan.secret ? plan.secret + ' left out because ' + (plan.secret === 1 ? 'it looks' : 'they look') + ' like a password, key or card number' : '',
-    plan.over ? plan.over + ' over the ' + MEM_TOTAL_MAX + '-memory limit' : '',
+    plan.dup ? _tf('Already known: {0}', plan.dup) : '',
+    plan.secret ? _tf('Left out, as passwords, keys and card numbers are not remembered: {0}', plan.secret) : '',
+    plan.over ? _tf('Over the limit of {0} memories: {1}', MEM_TOTAL_MAX, plan.over) : '',
   ].filter(Boolean).join(' · ');
   if(!plan.add.length){
-    list.innerHTML = '<p class="memio-say" role="status">Nothing new to add' + (skipped ? ': ' + escH(skipped) : '') + '.</p>';
+    list.innerHTML = '<p class="memio-say" role="status">'+escH(T('Nothing new to add.') + (skipped ? ' ' + skipped : ''))+'</p>';
     return;
   }
   list.innerHTML =
-    '<p class="memio-say" role="status">' + plan.add.length + ' to add' + (skipped ? ' · ' + escH(skipped) : '') + '. Untick any you do not want.</p>'+
+    '<p class="memio-say" role="status">' + escH(_tf('To add: {0}. Untick any you do not want.', plan.add.length) + (skipped ? ' ' + skipped : ''))+'</p>'+
     '<div class="memio-list">' + plan.add.map((t, i) =>
       '<label class="memio-row"><input type="checkbox" data-memimp="' + i + '" checked><span>' + escH(t) + '</span></label>').join('') + '</div>'+
-    '<div class="memio-acts"><button class="btn bp" id="mem-imp-add" type="button">Add ' + plan.add.length + ' memor' + (plan.add.length === 1 ? 'y' : 'ies') + '</button></div>';
+    '<div class="memio-acts"><button class="btn bp" id="mem-imp-add" type="button">'+_tf('Add to memory ({0})', plan.add.length) + '</button></div>';
   const btn = $('mem-imp-add');
   const count = () => list.querySelectorAll('[data-memimp]:checked').length;
   list.querySelectorAll('[data-memimp]').forEach(b => on(b, 'change', () => {
-    const n = count(); btn.textContent = 'Add ' + n + ' memor' + (n === 1 ? 'y' : 'ies'); btn.disabled = !n;
+    const n = count(); btn.textContent = _tf('Add to memory ({0})', n); btn.disabled = !n;
   }));
   const who = _memWho();
   on(btn, 'click', () => {
@@ -167,7 +167,7 @@ function _memImportReview(text){
       return;
     }
     const n = r.added;
-    if(n) toast('Added ' + n + ' memor' + (n === 1 ? 'y' : 'ies') + '.', 'success', 3500);
+    if(n) toast(_tf('Added to memory: {0}.', n), 'success', 3500);
     renderMemoryView();
     if(r.left.length){
       /* Memory filled up since the review: what did not fit stays on screen,

@@ -1001,7 +1001,7 @@ section('A187: Help explains memory, chat history, a temporary chat and a projec
   const found = await app.page.evaluate(() => document.getElementById('vc').innerText.replace(/\s+/g, ' '));
   ok(/difference between memory, chat history, a temporary chat and a project/i.test(found), 'searching "temporary" finds the answer', found.slice(0, 200));
   const all = await app.page.evaluate(() => document.getElementById('vc').textContent.replace(/\s+/g, ' '));
-  ok(/temporary chat is not saved, does not appear in your history, and nothing from it is added to memory/i.test(all), 'and it says a temporary chat is not saved and adds nothing to memory', all.slice(0, 300));
+  ok(/temporary chat is not saved and adds nothing to memory/i.test(all), 'and it says a temporary chat is not saved and adds nothing to memory', all.slice(0, 300));
   await app.page.evaluate(() => setTab('chat'));
 }
 

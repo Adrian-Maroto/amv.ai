@@ -1026,7 +1026,7 @@ function _budgetGuard(estPerStep){
     // need room for at least one more step; warn/stop if under that
     if(s.remaining < estPerStep){
       return { ok:false, remaining:s.remaining,
-        reason:'You\u2019re out of usage for this window. It resets in '+AMVUsage.resetLabel()+'. Upgrade for more, or try again after the reset.' };
+        reason:_tf('You’re out of usage for this window. It resets in {0}. Upgrade for more, or try again after the reset.', AMVUsage.resetLabel()) };
     }
     return { ok:true, remaining:s.remaining };
   }catch(e){ return {ok:true}; }  // never block on a guard error
@@ -1518,7 +1518,7 @@ window.aegisExport=aegisExport; window.aegisClear=aegisClear;
 // Map raw API/network failures to clear, actionable messages
 function aegisErrorMessage(status, raw){
   const r=(raw||'').toLowerCase();
-  if(status===402||(r.includes('plan')&&r.includes('requires'))) return (raw||'This model needs a higher plan.')+'  →  Open Settings → Plan & billing to upgrade.';
+  if(status===402||(r.includes('plan')&&r.includes('requires'))) return _tf('{0}  →  Open Settings → Plan & billing to upgrade.', T(raw||'This model needs a higher plan.'));
   if(r.includes('daily usage limit')) return 'You’ve hit today’s usage limit. It resets at midnight UTC - or upgrade your plan for much more.';
   if(r.includes('monthly usage limit')) return 'You’ve reached this month’s usage. Upgrade your plan for more room to run.';
   /* Kept as a fallback for callers with no code to go on. The sentence the

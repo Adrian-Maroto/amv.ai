@@ -162,8 +162,8 @@ function _devChangeCardHTML(entry){
        rests on not telling. */
     + '<span class="dvc-n" data-i18n>' + n + ' file' + (n === 1 ? '' : 's') + ' '
       + (staged ? 'to change' : 'changed') + '</span>'
-    + '<span class="dvc-add" aria-label="' + add + ' lines added">+' + add + '</span>'
-    + '<span class="dvc-del" aria-label="' + del + ' lines removed">-' + del + '</span>'
+    + '<span class="dvc-add" aria-label="' + _tf('{0} lines added', add)+'">+' + add + '</span>'
+    + '<span class="dvc-del" aria-label="' + _tf('{0} lines removed', del)+'">-' + del + '</span>'
     + (staged
         ? '<span class="dvc-acts">'
             /* THE PRODUCT'S OWN BUTTONS, not a pair forked for this card.
@@ -461,7 +461,7 @@ function _devVerify(changed, outcome){
   if(outcome.run){
     checks.push(outcome.run.ok
       ? { ok:true, text:'The entry script ran without error.' }
-      : { ok:false, text:'The entry script errored: ' + String(outcome.run.stderr || '').split('\n')[0].slice(0, 140) });
+      : { ok:false, text:_tf('The entry script errored: {0}', String(outcome.run.stderr || '').split('\n')[0].slice(0, 140)) });
   }
   if(outcome.saved) checks.push({ ok:true, text:'The changed files were written to your connected folder.' });
 
@@ -545,8 +545,8 @@ function _devOfferPaste(text){
   const name = _guessFileName(text);
   const lines = String(text).split('\n').length;
   host.hidden = false;
-  host.innerHTML = '<span class="dvp-t">That looks like ' + lines + ' lines of code.</span>'
-    + '<button class="dvp-add" type="button" id="dev-paste-add">Add as ' + escH(name) + '</button>'
+  host.innerHTML = '<span class="dvp-t">'+_tf('That looks like {0} lines of code.', lines)+'</span>'
+    + '<button class="dvp-add" type="button" id="dev-paste-add">'+_tf('Add as {0}', escH(name)) + '</button>'
     + '<button class="dvp-no" type="button" id="dev-paste-no">Send as a message</button>';
   on(document.getElementById('dev-paste-no'), 'click', () => { host.innerHTML = ''; host.hidden = true; });
   on(document.getElementById('dev-paste-add'), 'click', async () => {
@@ -567,7 +567,7 @@ function _devOfferPaste(text){
     try{ _devRenderTree(); }catch(e){}
     try{ _devShowActive(); }catch(e){}
     try{ _devPaintPreview(); }catch(e){}
-    try{ toast('Added ' + path + '. The preview shows it now.', 'success', 3500); }catch(e){}
+    try{ toast(_tf('Added {0}. The preview shows it now.', path), 'success', 3500); }catch(e){}
   });
 }
 try{ window._devOfferPaste=_devOfferPaste; }catch(e){}
@@ -635,7 +635,7 @@ async function _ghConnection(){
 }
 
 function _ghNotReadyMessage(why){
-  if(why === 'engine') return 'AMV is not connected to its engine yet, so it cannot reach your GitHub account.';
+  if(why === 'engine') return 'AMV is not connected yet';
   if(why === 'scope')  return 'Your GitHub account is connected, but not for writing code. Reconnect it under Settings, Connections and tick the permission that lets AMV push.';
   if(why === 'unconfigured') return 'GitHub is not switched on for this deployment yet, so there is nothing for you to connect to. This one is on the operator, not on you.';
   return 'Connect GitHub under Settings, Connections first. AMV holds the token on the server, never in this browser.';
@@ -770,14 +770,13 @@ async function _devPushToGitHubInner(paths, given, say){
   const rows = files.map(f =>
     '<li class="ghp-f"><span class="ghp-p">' + escH(f.path) + '</span>'
     + '<span class="ghp-n">' + f.content.split('\n').length + ' lines</span></li>').join('');
-  _ghModal('Push ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' to ' + repo.full + '?',
+  _ghModal(_tf('Push to {0}?', repo.full),
     '<p class="ob-sub">AMV creates a NEW branch. Your default branch is not touched, '
       + 'and nothing is merged - a pull request is how you decide that.</p>'
     + '<div class="ghp-meta"><b>' + escH(repo.full) + '</b>'
     + '<span>branch <code>' + escH(branch) + '</code> off <code>' + escH(repo.branch) + '</code></span></div>'
     + '<ul class="ghp-l">' + rows + '</ul>'
-    + '<p class="ghp-sum">' + files.length + ' file' + (files.length === 1 ? '' : 's')
-    + ', ' + total + ' lines in total.</p>'
+    + '<p class="ghp-sum">' + _tf('Files: {0}. Lines: {1}.', files.length, total)+'</p>'
     + '<div class="ghp-acts">'
       + '<button class="btn bs" id="ghp-no" type="button">Cancel</button>'
       + '<button class="btn bp" id="ghp-go" type="button">Push</button>'
@@ -805,8 +804,7 @@ async function _devDoPush(repo, branch, files, say){
     });
     if(stat) stat.textContent = 'pushed';
     tell({ role:'ai',
-      text:'Pushed ' + r.files + ' files to **' + r.repo + '** on branch `' + r.branch + '` ('
-        + r.commit + '). Nothing was merged - open a pull request when you want it to land.',
+      text:_tf('Pushed {0} files to **{1}** on branch `{2}` ({3}). Nothing was merged - open a pull request when you want it to land.', r.files, r.repo, r.branch, r.commit),
       gh:{ repo:r.repo, branch:r.branch, base:repo.branch, url:r.url } });
   }catch(e){
     if(stat) stat.textContent = '';
@@ -833,7 +831,7 @@ async function _devOpenPR(gh){
       body: 'Opened from AMV. ' + gh.branch + ' onto ' + gh.base + '.',
     });
     if(stat) stat.textContent = 'pull request open';
-    _DEV.log.push({ role:'ai', text:'Opened pull request #' + r.number + ': ' + r.url });
+    _DEV.log.push({ role:'ai', text:_tf('Opened pull request #{0}: {1}', r.number, r.url) });
     _devRenderLog();
     /* Its checks are watched by code-view.js, which Coding has loaded. */
     try{ if(window._devWatchChecks) window._devWatchChecks(gh, stat); }catch(e){ console.error('AMV: could not watch the checks', e); }

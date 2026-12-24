@@ -159,15 +159,15 @@ const AMVVerify = {
        confirmed. */
     if(cmp.agree && (cmp.inconclusive || !(cmp.ratio > 0))){
       return { status:'insufficient', why, second, reason: cmp.reason,
-        note:'A second engine looked at ' + why + ' but could not confirm it (' + cmp.reason + '). Nothing here was double-checked.' };
+        note:T('A second engine looked at this but could not confirm it. Nothing here was double-checked.') };
     }
     return {
       status: cmp.agree ? 'agreed' : 'conflict',
       why, ratio: cmp.ratio, second,
       engine: cmp.agree ? undefined : this._verifierModel(),
       note: cmp.agree
-        ? 'Checked ' + why + ' on a second, different engine - the results agree.'
-        : 'An independent re-check of ' + why + ' did NOT match. Treat this answer as uncertain and verify before relying on it.'
+        ? T('Checked on a second, different engine - the results agree.')
+        : T('A second engine came to a different result. Treat this answer as uncertain and check it before you rely on it.')
     };
   },
 

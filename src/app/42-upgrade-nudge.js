@@ -32,14 +32,14 @@ function _upnPoints(to){
   const n = (x) => Number(x).toLocaleString(_loc());
   if(to === 'pro') return [
     'AMV Forge - built for hard coding and long, careful work',
-    n(PLAN_MESSAGES_5H.pro) + ' messages every 5 hours, up from ' + n(PLAN_MESSAGES_5H.free),
-    'Up to ' + AUTO_MAX_BY_PLAN.pro + ' Crew jobs running on a schedule',
+    _tf('{0} messages every 5 hours, up from {1}', n(PLAN_MESSAGES_5H.pro), n(PLAN_MESSAGES_5H.free)),
+    _tf('Up to {0} Crew jobs running on a schedule', AUTO_MAX_BY_PLAN.pro),
     'Autonomous agents and the app sandbox',
   ];
   return [
     'AMV Apex - the most capable engine AMV has',
-    n(PLAN_MESSAGES_5H.elite) + ' messages every 5 hours, up from ' + n(PLAN_MESSAGES_5H.pro),
-    'Up to ' + AUTO_MAX_BY_PLAN.elite + ' Crew jobs running on a schedule',
+    _tf('{0} messages every 5 hours, up from {1}', n(PLAN_MESSAGES_5H.elite), n(PLAN_MESSAGES_5H.pro)),
+    _tf('Up to {0} Crew jobs running on a schedule', AUTO_MAX_BY_PLAN.elite),
     'Ship real apps to a live address',
   ];
 }
@@ -77,7 +77,7 @@ function openUpgradeNudge(){
   const ck = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   r.innerHTML = '<div class="ov upn-bg" id="upn-bg"><div class="upn" role="dialog" aria-modal="true" aria-labelledby="upn-h">' +
     '<button type="button" class="upn-x" id="upn-x" aria-label="Close">✕</button>' +
-    '<h2 class="upn-h" id="upn-h">Use ' + escH(eng.label) + ' with AMV ' + escH(P.name) + '</h2>' +
+    '<h2 class="upn-h" id="upn-h">'+_tf('Use {0} with AMV {1}', escH(eng.label), escH(P.name)) + '</h2>' +
     '<ul class="upn-pts">' + _upnPoints(o.plan).map(t => '<li>' + ck + '<span>' + escH(t) + '</span></li>').join('') + '</ul>' +
     '<div class="upn-cyc" role="group" aria-label="Billing">' +
       '<button type="button" class="upn-c' + (yearly ? '' : ' on') + '" data-upn-cycle="month" aria-pressed="' + (!yearly) + '">Monthly</button>' +
@@ -93,8 +93,8 @@ function openUpgradeNudge(){
   const paint = () => {
     const b = $('upn-go'); if(!b) return;
     b.textContent = cycle() === 'year'
-      ? 'Upgrade to ' + P.name + ', billed yearly'
-      : 'Upgrade to ' + P.name + ' for $' + P.price + '/month';
+      ? _tf('Upgrade to {0}, billed yearly', P.name)
+      : _tf('Upgrade to {0} for {1}/month', P.name, _usd(P.price));
   };
   paint();
   const esc = (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } };

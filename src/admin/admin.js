@@ -960,7 +960,7 @@ async function _admHealthCheck(){
   const got=!!(d && d.checks);
   box.replaceChildren(...(!got ? [row('Server',false,'Did not answer'), el('adm-logtime','Asked at '+at(asked))]
     : Object.keys(d.checks).map(k=>{ const c=d.checks[k]||{};
-        return row(_ADM_PROBE[k]||k, !!c.ok, c.skipped?'Not set up':c.ok?('Answered in '+c.ms+' ms'):('Failed: '+(c.why||'no answer'))); })
+        return row(_ADM_PROBE[k]||k, !!c.ok, c.skipped?'Not set up':c.ok?('Answered in '+c.ms+' ms'):(_tf('Failed: {0}', c.why||'no answer'))); })
       .concat(el('adm-logtime',(d.ready?'Ready':'Not ready')+' - checked by the server at '+at(d.ts||asked)))));
 }
 async function _admRefundsLoad(){
