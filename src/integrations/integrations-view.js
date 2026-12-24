@@ -969,7 +969,7 @@ const _intHeadHTML = (more, page) => (page ? '<button class="cnp-back" type="but
 
 /* The page before it can be drawn: its heading and the shape of the list. */
 function _clWaiting(vc){
-  if(vc.querySelector('.vi-conn[aria-busy]')) return;
+  const on = vc.querySelector('.vi-conn'); if(on && on.hasAttribute('aria-busy')) return;
   const cat = S.connPage && _appCats().find(c => c.id === S.connPage);
   vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn" aria-busy="true">' + _intHeadHTML('', cat ? _clTitle(cat) : '')
     + '<div class="int-wait" role="status" aria-label="' + escH(T('Loading…')) + '">' + '<div class="skel"></div>'.repeat(8) + '</div></div></div>';
@@ -1011,7 +1011,7 @@ function renderIntegrationsView(){
     if(!_clOffered() && _appCats().some(c => c.id === S.connPage)) return _clWaiting(vc);
     connPageGone();
   }
-  const key = t ? t.id : '', drawn = vc.querySelector('.vi-conn[data-page]'), same = !!drawn && drawn.dataset.page === key;
+  const key = t ? t.id : '', drawn = vc.querySelector('.vi-conn'), same = !!drawn && drawn.dataset.page === key;
   const taken = _connTakePlace(), pl = taken && (taken.page || '') === key ? taken : null;
   const was = pl || (same ? _clPlace() : _NAV.popping ? _clWas.get(key) || null : null);
   if(!same || pl){ _intQ = (was && was.q) || ''; _clN = (was && was.n) || 0; }

@@ -10,7 +10,7 @@
    A box that starts nothing is the fault this page had for a year. (See more: see-more-is-a-page-of-its-own.) */
 import { offerOnPage } from '../lib/offer.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
-import { LIST, MORE, connections, inCountry, showConnections, boxes } from '../lib/connections.mjs';
+import { LIST, MORE, connections, inCountry, showConnections, boxes, ownComputer } from '../lib/connections.mjs';
 
 const app = await connections(), { page, errors } = app;
 await inCountry(page, 'ES'); await offerOnPage(page, '*', true); await showConnections(page);
@@ -106,6 +106,22 @@ section('What is connected says so');
   });
   ok(r.cal === 'on' && r.mail === 'Connect', 'a Google sign-in for the calendar is a connected calendar, and not a connected Gmail', r);
   ok(r.notion === 'on' && r.broken === 'Reconnect', 'a service’s own, and one that needs signing in again', r); ok(r.above && r.rows === 3, 'and they stand above the list, where they are let go of', r);
+}
+
+section('What opened in a window on the computer says that it opened, and never that it is connected');
+{
+  /* AMV cannot see whether somebody signed in there, so it must not say so. */
+  await ownComputer(page);
+  const row = () => page.evaluate(() => { const e = [...document.querySelectorAll('#int-catalog .cnl-row')].find(x => /^Kasa ES1\b/.test(x.querySelector('.cnl-name').textContent)); return e ? { on: !!e.querySelector('.cnl-on'), sub: e.querySelector('.cnl-sub').textContent.trim(), go: (e.querySelector('.cnl-go') || {}).textContent || '' } : null; });
+  await page.evaluate(() => _intSearch('kasa es1')); const before = await row();
+  await page.evaluate(() => [...document.querySelectorAll('#int-catalog .cnl-row')].find(x => /^Kasa ES1\b/.test(x.querySelector('.cnl-name').textContent)).querySelector('.cnl-go').click()); await page.waitForSelector('#conn-go'); await page.click('#conn-go');
+  await page.waitForFunction(() => /is open on your computer/.test((document.getElementById('conn-t') || {}).textContent || ''), null, { timeout: 8000 });
+  await page.evaluate(() => { closeOvr(); _paintIntegrations(); }); const after = await row();
+  await page.evaluate(() => { BRIDGE.token = 'tok-2'; _paintIntegrations(); }); const other = await row();
+  await page.evaluate(() => { BRIDGE.connected = false; BRIDGE.token = ''; _intSearch(''); });
+  ok(before && !before.on && before.go === 'Connect', 'before the press it is a box to connect', before);
+  ok(after && !after.on && after.sub === 'Opened on your computer' && after.go === 'Open again', 'after it, the box says it was opened there and offers to open it again', after);
+  ok(other && !other.on && other.go === 'Connect', 'and on a computer connected anew it starts from the beginning', other);
 }
 
 section('What the owner took off the page');

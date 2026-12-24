@@ -143,6 +143,11 @@ section('Browsing is not running, and the difference is said out loud');
     return { first, again: said(), same: document.getElementById('mc-cmd-result') === before, one: document.querySelectorAll('#mc-cmd-result').length };
   });
   ok(stays.first && stays.again === stays.first && stays.same && stays.one === 1, 'the page draws itself again and the answer stays under the box', stays);
+  /* Words AMV itself put into the box ("Do this") are in no saved draft: they stay as well. */
+  const words = await page.evaluate(() => {
+    const box = () => document.getElementById('mc-cmd-input'), was = box().value; box().value = 'Watch the price of the flight to Lisbon'; renderCrewView(); const now = box().value; box().value = was; return now;
+  });
+  ok(words === 'Watch the price of the flight to Lisbon', 'and what AMV wrote into the box stays in it', words);
   const other = await page.evaluate(async () => {
     const said = () => document.getElementById('mc-cmd-result').textContent.replace(/\s+/g, ' ').trim();
     S.user = { email: 'new@example.com', name: 'New' }; renderCrewView(); const gone = said();
