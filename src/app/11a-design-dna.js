@@ -178,23 +178,15 @@ function _dnaShouldApply(msgs){
 }
 window._dnaShouldApply=_dnaShouldApply;
 
-/* Task #1: tell the chat model EXACTLY which action-integrations are connected,
-   so it never claims to send an email / post to Slack / etc. when it can't. */
+/* Their own accounts: the engine is told what is connected, from the server's list
+   (_connKnown), and may say something was done only when the tool said so. */
 function _integrationStatusPrompt(){
-  try{
-    if(typeof TASK_CAPABILITIES==='undefined') return '';
-    const connected=[], missing=[];
-    TASK_CAPABILITIES.forEach(c=>{
-      (c.isConnected()?connected:missing).push(c.integration+' ('+c.api+')');
-    });
-    // de-dupe by integration name
-    const uniq=a=>[...new Set(a)];
-    let s='\n\nINTEGRATION REALITY (critical - never violate): You can only take real actions through integrations the user has actually connected. ';
-    s+= uniq(connected).length ? 'Currently CONNECTED and usable: '+uniq(connected).join(', ')+'. ' : 'The user has NOT connected any action integrations yet. ';
-    if(uniq(missing).length) s+='NOT connected: '+uniq(missing).join(', ')+'. ';
-    s+='If the user asks you to perform an action that needs an integration that is NOT connected, do NOT claim you did it. Instead, state plainly that it requires the specific API (name it) and that they need to connect it in Connections first. Be specific and honest.';
-    return s;
-  }catch(e){ return ''; }
+  let on = [];
+  try{ on = chatActionsOffered().map(t => t.name).filter(n => CHAT_ACTIONS[n].of || n.slice(0, 5) === 'bank_'); }catch(e){ console.warn('[AMV] the connected accounts could not be read', e); }
+  return '\n\nTHEIR ACCOUNTS (critical - never violate): you can read or act on this person\u2019s own accounts only with the tools in this request. '
+    + (on.length ? 'CONNECTED and usable: ' + on.join(', ') + '. ' : 'They have NOT connected a mailbox, calendar or files yet. ')
+    + 'For anything of theirs that no tool here reaches, say plainly that it is not connected and that they can connect it in Connections; never guess what is in it. AMV does not send text messages to a phone: say so, and that it can email them or notify them when something happens. '
+    + 'Say that something was sent, added or changed only when the tool said so in this conversation, and when it says AMV could not check, say that too.';
 }
 window._integrationStatusPrompt=_integrationStatusPrompt;
 

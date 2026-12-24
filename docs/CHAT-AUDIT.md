@@ -92,7 +92,7 @@ comparisons, authorised access to the other assistants) to measure or finish.
 | 39 | Pictures | In AMV, suites exist (`a-photo-from-a-phone-is-sent`, `an-engine-is-not-sent-what-it-cannot-read`). |
 | 40 | Files made | In AMV, suites exist (Office export, `a-file-you-attach-comes-back-changed`). |
 | 41 | Checking answers | Partial - arithmetic, unit conversions, table totals and weekdays checked in code under every answer (finding 17); a model check where it pays is still open. |
-| 42 | Failures | In AMV, suites exist (`a-backend-you-cannot-reach-says-so`, `a-failed-route-is-tried-another-way`). |
+| 42 | Failures | In AMV, suites exist (`a-backend-you-cannot-reach-says-so`, `chat-uses-what-you-connected`). |
 | 43 | Usage and money | In AMV, suites exist (metering, reservations, `you-can-see-where-your-usage-went`). |
 | 44 | Security | In AMV, measured by breaking it: `docs/TRUST-AUDIT.md`. |
 | 45-48 | Benchmark | Built and checked Dec 9 (finding 14). Scores: Key. Competitors: authorised access. |

@@ -80,8 +80,8 @@ section('Signed out, and somebody else signs in on the same page');
 
 section('Asked to text somebody, AMV says it does not');
 {
-  const said = await p.evaluate(() => taskRequirementMessage(analyzeTaskIntent('text me when the train is late')));
-  ok(/does not send text messages/.test(said) && /email you/.test(said) && !/API|credentials/.test(said), 'and says what it does instead', said);
+  const told = await p.evaluate(() => _integrationStatusPrompt());
+  ok(/does not send text messages/.test(told) && /it can email them or notify them/.test(told) && !/API|credentials/.test(told), 'the engine is told so, and what AMV does instead', told);
 }
 
 ok(L.errors.length === 0, 'no page errors', L.errors.slice(0, 3));

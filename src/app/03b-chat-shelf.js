@@ -32,7 +32,6 @@ function _dropLive(id){
   _autoSave(); renderHist();
   if(S.tab === 'chat'){ try{ renderChatMsgs(); }catch(e){} }
 }
-function archiveConv(id){ _shelveConv(id, 'archived'); }
 
 function restoreConv(id){
   const c = _CONV_SHELF.find(x => x && x.id === id);
@@ -111,7 +110,7 @@ function _renderChatShelf(){
     + '<h3 class="shelf-h3">' + escH(T('Trash')) + (trash.length ? ' <button type="button" class="btn mc-mini ghost shelf-empty-btn" data-dact="emptyTrash">' + escH(T('Empty Trash')) + '</button>' : '') + '</h3>'
     + (trash.length ? trash.map(c => row(c, 'trash')).join('') : '<p class="shelf-empty">' + escH(T('Trash is empty. Deleted chats wait here for 30 days.')) + '</p>');
 }
-try{ Object.assign(window, { archiveConv, restoreConv, purgeConv, emptyTrash, openChatShelf }); }catch(e){}
+try{ Object.assign(window, { restoreConv, purgeConv, emptyTrash, openChatShelf }); }catch(e){}
 
 /* ── TEMPORARY CHAT ──────────────────────────────────────────────────────────
 

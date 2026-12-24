@@ -1947,25 +1947,8 @@ window.renderLabView=renderLabView;
 
 /* ===== REAL CREW TASK EXECUTION (runs + shows result inline) ===== */
 const _CREW_RESULTS = [];
-function _crewResultsHTML(){
-  if(!_CREW_RESULTS.length) return '';
-  return '<div class="crew-results">'+_CREW_RESULTS.slice().reverse().map(r=>(
-    '<div class="crew-res '+(r.status)+'">'+
-      '<div class="crew-res-h"><span class="crew-res-ic">'+(r.status==='running'?'<span class="spin"></span>':r.status==='done'?'✓':r.status==='prepared'?'•':'✕')+'</span>'+
-        '<span class="crew-res-t">'+escH(r.title)+'</span>'+
-        '<span class="crew-res-s">'+(r.status==='running'?(r.note||'working…'):r.status==='done'?(r.note||'completed'):r.status==='prepared'?'response prepared':'needs attention')+'</span></div>'+
-      (r.body?'<div class="crew-res-body">'+(typeof md==='function'?md(r.body):escH(r.body))+'</div>':'')+
-      (r.actions?'<div class="crew-res-act">'+r.actions+'</div>':'')+
-      /* A finished result can become something the group plays. Offered only
-         when there is a body to make questions from, because a button that
-         explains why it cannot work is worse than no button. */
-      (r.status==='done'&&r.body
-        ? '<div class="crew-res-act"><button class="btn bs" data-dact="gameFromCrewResult" data-darg="'+escH(r.id)+'">Make this a game</button></div>'
-        : '')+
-    '</div>'
-  )).join('')+'</div>';
-}
-function _crewRender(){ const el=$('crew-live'); if(el) el.innerHTML=_crewResultsHTML(); }
+/* The panel these were shown in went with the old Crew screen. */
+function _crewRender(){}
 
 async function crewRun(kind, title, opts){
   opts=opts||{};

@@ -17,10 +17,11 @@ section('A crew saved from the marketplace is still in Crew, without the marketp
   await page.evaluate(() => {
     store('amv_saved_crews', [{ id: 'mk1', fromMarket: true, title: 'Weekly supplier check', seller: 'Ana', agents: [{ role: 'Reader', task: 'Read the supplier emails' }, { role: 'Writer', task: 'Write a short summary' }] }]);
     saveStr('amv_plan', 'pro');
-    window.__goal = null; window.openCoworkWith = g => { window.__goal = g; };
-    setTab('chat'); setTab('crew');
+    window.__goal = null; const goal = g => { window.__goal = g; };
+    setTab('chat'); setTab('crew'); window.__take = goal;
   });
   await page.waitForSelector('#mc-bought', { timeout: 20000 });
+  await page.evaluate(() => { window.crewConverse = window.__take; });
   const r = await page.evaluate(() => { const s = document.getElementById('mc-bought'); return { text: s.textContent.replace(/\s+/g, ' ').trim(), crew: (document.getElementById('vc') || document.body).innerText }; });
   ok(/Saved from others/.test(r.text) && /Weekly supplier check/.test(r.text) && /made by Ana/.test(r.text), 'it is there, with who made it', r.text);
   ok(!/marketplace/i.test(r.crew) && !/Owned|bought|swapped/i.test(r.text), 'and nothing on Crew names the marketplace, buying, or a swap of details', r.text);

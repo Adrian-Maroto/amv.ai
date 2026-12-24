@@ -49,8 +49,6 @@ const MIN_CHARS = 110;    // shorter than this is a shape, not a behaviour
 
 /* Duplication that is honest, each with the reason it is not a defect. */
 const ALLOWED = [
-  { why: 'every connector registers with the same literal shape - a shared factory would hide what each one declares',
-    match: /AMVConnectors\.register/ },
 ];
 
 const seen = new Map();

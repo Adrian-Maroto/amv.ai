@@ -344,45 +344,6 @@ try{
    produces code far above its one-shot ability, because the compiler is doing
    the judging and the compiler is never wrong about whether something runs. */
 
-/* Split, solve, compose. Falls back to a single accurate pass when the problem
-   does not decompose - forcing a split on something atomic makes it worse. */
-async function qDecompose(task, prompt, system, opts){
-  const o = opts || {};
-  let parts = [];
-  try{
-    const raw = await aiComplete(
-      'Break this into the smallest set of INDEPENDENT sub-questions that must each be answered '
-      + 'to answer it fully. Two to five. Each must stand alone - no sub-question may depend on '
-      + 'another\'s answer. If it does not split that way, return exactly: ATOMIC\n\n'
-      + String(prompt).slice(0, 3000),
-      'Return only a JSON array of strings, or the single token ATOMIC.',
-      Object.assign({}, o, { model: qModel('plan'), max_tokens: 700, noLang: true }));
-    const clean = String(raw || '').replace(/^```(?:json)?|```$/gm, '').trim();
-    if(!/ATOMIC/.test(clean)) parts = JSON.parse(clean);
-  }catch(e){ parts = []; }
-
-  if(!Array.isArray(parts) || parts.length < 2 || parts.length > 5)
-    return await qAccurate(task, prompt, system, o);
-
-  /* Each part gets the full accuracy ladder - computed where it can be
-     computed, agreed with itself where it cannot. */
-  const solved = [];
-  for(const part of parts.slice(0, 5)){
-    const r = await qAccurate('step', String(part), system, Object.assign({}, o, { samples: o.samples || 2 }));
-    solved.push({ q: String(part), a: (r && r.text) || '', grounded: !!(r && r.grounded) });
-  }
-
-  /* Composition is the one step that sees the whole thing, so it gets the good
-     engine - and it is told to use the answers rather than re-derive them. */
-  const composed = await qRun('final',
-    'Question:\n' + prompt + '\n\nEach part has already been worked out:\n\n'
-    + solved.map((s, i) => (i+1) + '. ' + s.q + '\n   -> ' + s.a).join('\n\n')
-    + '\n\nWrite the complete answer using these results. Do not re-derive them and do not contradict them.',
-    system, Object.assign({}, o, { refine: false, prose: true }));
-
-  return { text: composed.text, model: composed.model, decomposed: true,
-           parts: solved.length, grounded: solved.some(s => s.grounded) };
-}
 
 /* Generate code, run it, and keep fixing it with the REAL error until it works.
    Correctness here is decided by execution rather than by the engine's
@@ -423,4 +384,4 @@ async function qCode(request, lang, opts){
            reason:'This did not run cleanly after ' + attempts + ' attempts. The last error is included.' };
 }
 
-try{ window.qDecompose = qDecompose; window.qCode = qCode; }catch(e){}
+try{  window.qCode = qCode; }catch(e){}

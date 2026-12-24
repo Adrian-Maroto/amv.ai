@@ -84,7 +84,7 @@ section('Arriving at Studio any other way still shows the starting screen');
      first attempt opened the canvas on every arrival, which turns the starting
      point into something you have to escape. */
   const r = await page.evaluate(async () => {
-    buildHome(); setTab('build'); await new Promise(x => setTimeout(x, 300));
+    _STUDIO.atHome = true; _STUDIO.openWip = false; setTab('build'); await new Promise(x => setTimeout(x, 300));
     setBuildMode('design'); await new Promise(x => setTimeout(x, 400));
     return { entry: !!document.querySelector('.dsn-wrap'),
              canvas: !!document.querySelector('.studio-canvas') };

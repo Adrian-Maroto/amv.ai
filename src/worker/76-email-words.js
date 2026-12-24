@@ -25,6 +25,9 @@ function _rtlAttr(text) {
   const r = w.filter(x => _RTL_LETTER.test(x)).length / (w.length || 1);
   return r >= .5 || (r > .15 && _RTL_LETTER.test(w[0])) ? ' dir="rtl"' : '';
 }
+/* The same inside a letter that itself reads right to left: a piece in English says so too, or
+   its full stop stands at the wrong end (seen in the photographs, Dec 24). */
+const _dirIn = (text, L) => _rtlAttr(text) || (EMAIL_RTL.has(L) && /\p{L}/u.test(String(text || '')) ? ' dir="ltr"' : '');
 /* A language the page says, or nothing: what a job carries, because it runs when nobody is
    there to ask - what it emails and the letters it writes are in it (Dec 23). */
 function _langOk(said) { const s = String(said || '').toLowerCase().trim(); return EMAIL_LANGS.has(s) ? s : ''; }

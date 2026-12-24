@@ -391,12 +391,10 @@ async function _notifyNewMessage(env, { from, to, about }) {
   const item = about ? _escHtml(String(about).slice(0, 80)) : '';
   return _sendEmail_message(env, to, `${String(from || 'Someone').slice(0, 60)} sent you a message on AMV`,
     _emailShell('You have a new message',
-      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555"><b>${who}</b> sent you a message on AMV`
-      + (item ? ` about <b>${item}</b>` : '') + '.</p>'
-      + '<p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#555">Open AMV to read it and reply.</p>',
+      _emP(`<b>${who}</b> sent you a message on AMV` + (item ? ` about <b>${item}</b>` : '') + '.') + _emP('Open AMV to read it and reply.'),
       link ? { label: 'Open your messages', url: link } : null,
-      '<p style="margin:0;font-size:12px;line-height:1.6;color:#999">For your safety the message itself is not included in this email. '
-      + 'Read it in AMV, where you can see who sent it and report anything that should not be there.</p>',
+      _emP('For your safety the message itself is not included in this email. '
+      + 'Read it in AMV, where you can see who sent it and report anything that should not be there.', { quiet: true, last: true }),
       'You received this because somebody messaged you on the AMV marketplace.'),
     `${String(from || 'Someone').slice(0, 60)} sent you a message on AMV`
     + (about ? ` about "${String(about).slice(0, 80)}"` : '') + '.\n\n'

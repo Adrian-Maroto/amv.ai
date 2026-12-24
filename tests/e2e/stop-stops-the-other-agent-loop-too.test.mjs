@@ -1,37 +1,12 @@
-/* THERE ARE TWO AGENT LOOPS AND ONLY ONE OF THEM STOPPED.
+/* STOP ENDS A RUN IN THIS BROWSER, BEFORE ANYTHING ELSE ACTS.
 
-   `stop-really-stops-the-agent` covers aiAgentLoop, the turn-taking behind the
-   bridge, and its opening line names the standard: a stop flag checked before
-   every round AND before every single tool call.
+   Most jobs run on AMV's servers. One that only this browser knows is planned and run here
+   (runAutonomous), with nobody looking at it. Stop was checked once a round, above the
+   engine's answer - the long wait, and so exactly when somebody presses it - and the code
+   that answer asked for ran anyway. And with nobody there to ask, a step that would send or
+   change something is not run at all.
 
-   `runAutonomous` is the other one - the Crew run that plans a goal into steps
-   and executes them - and it checked the flag only at the TOP of each round.
-   Everything after that check is a long wait followed by an action: an approval
-   that waits on a person, a model call that takes seconds, and then a write to
-   somebody's disk or a block of code executed.
-
-   So Stop, pressed during the model call - which is exactly when somebody
-   presses it, because it is the only part long enough to react to - was not
-   honoured until the next iteration. By then the file was written and the code
-   had run. Measured before the fix: `wroteAfterStop: ["secret.txt"]` and
-   `ranAfterStop: ["js"]`, with _AUTO.running already false.
-
-   Two more things fell out of writing this, both in the same function:
-
-   · STOP DID NOT END A RUN THAT WAS WAITING ON SOMEBODY. stopAutonomous only
-     lowers a flag, and a pending approval is a promise nothing resolves - so
-     the status read "Stopping…" and the loop sat there for the life of the tab.
-
-   · NOWHERE TO ASK IS NOT PERMISSION TO ACT. The approval card goes into
-     #rr-approve, or the run feed. Start a run on Crew, walk to Chat, and both
-     are gone - the card rendered nowhere, the button was never on the page,
-     and the run waited for a click that could not happen. It is skipped now,
-     which is the answer _AUTO.silent already gives for the same reason.
-
-   Only the MODEL is stubbed - qRun and runCode are replaced through the window,
-   which works because they are function declarations in a classic script.
-   Everything from the stop check inward is shipped code, and the workspace is a
-   real object this file hands in so a write can be seen. */
+   Only the engine is stood in for here; everything from the check inward is the shipped code. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -40,7 +15,7 @@ const { page, errors } = app;
 
 /* Installs a fake model and returns what the run actually DID. */
 const drive = (o) => page.evaluate(async (o) => {
-  const wrote = [], ran = [];
+  const ran = [];
   window._budgetGuard = () => ({ ok: true });
   window.runCode = async (code, lang) => { ran.push(lang); return { ok: true, stdout: 'ok' }; };
   window.qRun = async (task) => {
@@ -49,9 +24,7 @@ const drive = (o) => page.evaluate(async (o) => {
     if (o.stepDelayMs) await new Promise(r => setTimeout(r, o.stepDelayMs));
     return { text: o.stepText };
   };
-  const p = runAutonomous('goal', {
-    workspace: { files: [], writeFile: async (path) => { wrote.push(path); return { toDisk: true }; } },
-  });
+  const p = runAutonomous('goal', {});
   let runningAtStop = null;
   if (o.stopAfterMs != null) {
     await new Promise(r => setTimeout(r, o.stopAfterMs));
@@ -61,24 +34,16 @@ const drive = (o) => page.evaluate(async (o) => {
   await Promise.race([p, new Promise(r => setTimeout(r, o.waitMs || 4000))]);
   let finished = false;
   await Promise.race([p.then(() => { finished = true; }), new Promise(r => setTimeout(r, 300))]);
-  return { wrote, ran, runningAtStop, finished };
+  return { ran, runningAtStop, finished };
 }, o);
 
 const ONE_STEP = [{ step: 'S1', action: 'do it', needs_approval: false }];
 
-section('Stop during the model call prevents the write that follows it');
-{
-  const r = await drive({ plan: ONE_STEP, stepText: 'WRITE_FILE: secret.txt\nhello',
-                          stepDelayMs: 900, stopAfterMs: 500 });
-  ok(r.runningAtStop === false, 'the stop really was requested', r);
-  ok(r.wrote.length === 0, 'nothing is written to disk after Stop', r);
-  ok(r.finished === true, 'and the run ends rather than hanging', r);
-}
-
-section('Stop during the model call prevents the code that follows it');
+section('Stop during the engine\u2019s answer prevents the code that follows it');
 {
   const r = await drive({ plan: ONE_STEP, stepText: '```js\nconsole.log(1)\n```',
                           stepDelayMs: 900, stopAfterMs: 500 });
+  ok(r.runningAtStop === false, 'the stop really was requested', r);
   ok(r.ran.length === 0, 'no code is executed after Stop', r);
   ok(r.finished === true, 'and the run ends', r);
 }
@@ -88,65 +53,33 @@ section('A run nobody stopped still does its work');
   /* The half that makes the two above worth anything. A stop check that also
      stops a run NOBODY stopped is not a fix, it is a broken feature. */
   const r = await drive({ plan: [
-      { step: 'S1', action: 'write', needs_approval: false },
-      { step: 'S2', action: 'compute', needs_approval: false }],
-    stepText: 'WRITE_FILE: out.txt\nbody' });
-  ok(r.wrote.indexOf('out.txt') >= 0, 'the file is still written', r);
+      { step: 'S1', action: 'write the first part', needs_approval: false },
+      { step: 'S2', action: 'write the second part', needs_approval: false }],
+    stepText: '```js\nconsole.log(1)\n```' });
+  ok(r.ran.length === 2, 'both steps ran their code', r);
   ok(r.finished === true, 'and the run completes', r);
 }
 
-section('Stop ends a run that is waiting on a person');
-{
-  const r = await page.evaluate(async () => {
-    window._budgetGuard = () => ({ ok: true });
-    window.qRun = async (task) => {
-      if (task === 'plan') return { text: JSON.stringify([{ step: 'S1', action: 'send', needs_approval: true }]) };
-      return { text: 'x' };
-    };
-    /* A place to ask, so this case is about the WAIT and not about the card
-       having nowhere to go - that is the section below. */
-    const host = document.createElement('div');
-    host.id = 'rr-approve';
-    document.body.appendChild(host);
-    let finished = false;
-    const p = runAutonomous('goal', {}).then(() => { finished = true; });
-    await new Promise(r => setTimeout(r, 600));
-    const asked = !!document.getElementById('appr-y');
-    stopAutonomous();
-    await Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
-    host.remove();
-    return { asked, finished };
-  });
-  ok(r.asked === true, 'the approval really was on screen and unanswered', r);
-  ok(r.finished === true, 'Stop ends the run instead of leaving it waiting for ever', r);
-}
-
-section('An approval with nowhere to appear is skipped, not granted');
+section('A step that needs a yes is not run, because nobody is there to give it');
 {
   const r = await page.evaluate(async () => {
     const acted = [];
     window._budgetGuard = () => ({ ok: true });
-    window.runCode = async (c, l) => { acted.push('ran'); return { ok: true, stdout: 'ok' }; };
+    window.runCode = async () => { acted.push('ran'); return { ok: true, stdout: 'ok' }; };
     window.qRun = async (task) => {
       if (task === 'plan') return { text: JSON.stringify([{ step: 'S1', action: 'send', needs_approval: true }]) };
       if (task === 'final') return { text: 'deliverable' };
       acted.push('step');
       return { text: '```js\nconsole.log(1)\n```' };
     };
-    /* Neither host exists - the run was started on Crew and the screen has
-       since been replaced. */
-    document.getElementById('rr-approve')?.remove();
-    document.getElementById('auto-feed')?.remove();
     let finished = false;
     const p = runAutonomous('goal', {}).then(() => { finished = true; });
     await Promise.race([p, new Promise(r => setTimeout(r, 4000))]);
-    return { acted, finished, hadHost: !!document.getElementById('rr-approve') };
+    return { acted, finished, task: _bgQueue.tasks[_bgQueue.tasks.length - 1] };
   });
-  ok(r.hadHost === false, 'there really was nowhere to show the card', r);
-  ok(r.finished === true, 'the run does not hang waiting for a button nobody can press', r);
-  ok(r.acted.indexOf('step') < 0,
-     'and the step that asked permission did not run anyway', r);
-  ok(r.acted.indexOf('ran') < 0, 'so nothing it would have executed ran', r);
+  ok(r.finished === true, 'the run ends', r);
+  ok(!r.acted.length, 'the step did not run, nor any code it would have asked for', r.acted);
+  ok(r.task && r.task.status === 'failed' && /not approved/.test(r.task.error || ''), 'and the run says it was not done', r.task);
 }
 
 section('No JavaScript errors');

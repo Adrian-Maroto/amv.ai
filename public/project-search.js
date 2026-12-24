@@ -57,9 +57,6 @@ function _psTerms(text){
   return out;
 }
 
-/* Lines packed into passages of about PS_PASSAGE characters, never splitting
-   a line unless the line alone is longer than that. */
-function _psPassages(text){ return _psPassagesAt(text).map(p => p.t); }
 /* The same passages, each with the lines it came from (0-based, inclusive). */
 function _psPassagesAt(text){
   const lines = String(text || '').split('\n');

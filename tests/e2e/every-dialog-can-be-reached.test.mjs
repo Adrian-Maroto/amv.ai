@@ -78,7 +78,6 @@ const OPENERS = [
   ['prompt create',     'createPromptModal'],
   ['share',             'openShareModal'],
   ['job hunt',          'openJobHunt'],
-  ['cowork',            'openCowork'],
   ['VS Code',           '_devConnectVSCode'],
 ];
 

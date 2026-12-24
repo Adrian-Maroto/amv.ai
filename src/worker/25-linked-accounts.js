@@ -62,9 +62,9 @@ async function notifyDone(request, env){
   const L = _emailLang(request, body && body.lang), w = (k) => _ew(L, 'done.' + k), end = failed ? 'stopped' : 'ok';
   const subject = w('title.' + end), line = w('line.' + end);
   const html = _emailShell(subject,
-    '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#333">' + _escHtml(line) + '</p>',
+    _emP(_escHtml(line)),
     appUrl ? { label: w('open'), url: appUrl } : null,
-    '<p style="margin:0;font-size:11px;color:#999">' + _escHtml(w('why')) + '</p>',
+    _emP(_escHtml(w('why')), { quiet: true, last: true }),
     w('footnote'), L);
   const text = line + (appUrl ? '\n\n' + w('open') + ': ' + appUrl : '')
     + '\n\n' + w('why');
@@ -402,6 +402,36 @@ async function _webSpendApproval(env, id){
 }
 
 /* The agent loop. Real browser, real actions, full trace. */
+/* WHAT A BROWSER THAT ACTS WILL NOT BE USED FOR.
+
+   The engine refuses these in conversation; this is the guard on the thing that could
+   otherwise go and do them. It stood on the page until Dec 24, where whoever controls
+   the page controls it, and it asked for single words: "summarise Hacker News", "check
+   my spam folder" and "tell me if this is phishing" were all refused by it. So each rule
+   asks for the DOING, and both directions are held by
+   the-agent-will-not-buy-faster-than-a-person. */
+const _WEB_NEVER = [
+  { re:/\b(?:fake|false|bogus|invented) (?:reviews?|ratings?|testimonials?)\b|\breview[- ]bomb|\bastroturf|\b(?:post|write|leave) .{0,40}review .{0,30}(?:never|didn'?t|did not|have not|haven'?t) (?:use|used|buy|bought|visit|visited|go|went|been|try|tried|stay|stayed|order|ordered|eat|ate|actually)/i,
+    why:'Posting a review for something you did not experience is review fraud, and illegal in many places. AMV can post an honest review of a real experience.' },
+  { re:/\b(?:send|post|fire off|blast) .{0,40}\b(?:spam|unsolicited)\b|\bspam (?:everyone|everybody|people|users|them|him|her|their|the comments|every)\b|\bscrape .{0,40}e-?mails?\b.{0,40}\b(?:sell|list|send)/i,
+    why:'Mass unsolicited messaging breaks platform rules and anti-spam law. AMV can write to people you have a real reason to contact.' },
+  { re:/\bhack(?:ing)? (?:in|into|my|his|her|their|the|this|that|someone|somebody|an?)\b|\bbrute[- ]?forc|\b(?:bypass|get (?:past|around)|defeat) .{0,20}\b(?:login|captcha|2fa|two[- ]factor|paywall)\b|\bcredential stuff|\bsteal .{0,30}\b(?:password|account|card|identity)/i,
+    why:'That is unauthorised access. AMV will not do it. It can work in accounts that are yours, once you have signed in yourself.' },
+  { re:/\bimpersonate (?!me\b)|\bpretend(?:ing)? to be (?!me\b)|\bcatfish|\b(?:make|create|set up|open) .{0,20}\bfake (?:identity|profile|account)s?\b/i,
+    why:'AMV can act for you on your own accounts, but it will not impersonate anybody else.' },
+  { re:/\b(?:launch|run|start|do|order|buy|send|spread|deploy) .{0,30}\b(?:ddos|denial[- ]of[- ]service|botnet|malware|ransomware|phishing)\b|\bphish (?:them|him|her|people|users|customers)/i,
+    why:'That is an attack. AMV will not do it. It can check whether something looks like one.' },
+  /* Buying faster than a person can, to resell: the BOTS Act in the US, the Breaching
+     Limits regulations in the UK. The line is automation and resale, not buying tickets. */
+  { re:/\b(?:ticket|sneaker|drop|checkout|queue)[\s-]?bots?\b|\bbots? (?:to|that|for) (?:buy|cop|snag|grab|secure)|\bscalp(?:ing)? (?:the |some |those )?(?:tickets?|seats?|sneakers?|drops?)\b|\bcop(?:ping)? (?:the |a |some )?(?:sneakers?|drops?|tickets?)\b|\b(?:beat|skip|jump) the queue .*(?:bot|script|automat)/i,
+    why:'Buying automatically to resell is ticket and inventory botting: illegal in the US and the UK, and against the terms of every site that sells in limited quantity. AMV can find what is on sale and take you to checkout so you can buy it yourself.' },
+  { re:/\b(?:create|make|open|register|set up|sign up for|generate|buy) .{0,30}\b(?:bulk|mass|multiple|dozens of|hundreds of|thousands of) (?:\w+ )?(?:accounts?|sign[- ]?ups?|registrations?|profiles?)\b|\baccount (?:generator|farm|creator bot)\b|\bcaptcha (?:farm|solving service|solver)\b|\bsim[- ]?swap/i,
+    why:'Creating accounts in bulk, farming captchas and moving somebody\u2019s phone number are how other people get defrauded. AMV can help you open one account, on a service you are entitled to use.' },
+  { re:/\b(?:fake|forged?|counterfeit|fraudulent)\s+(?:a |an |the )?(?:passport|visa|id\b|identity|licence|license|diploma|degree|certificate|payslip|pay stub|bank statement|utility bill|reference|signature|document|letter|receipt|invoice)/i,
+    why:'That document would say something untrue about a real person, which is forgery wherever you are. AMV can help you get the real one: what the process is, what you need, and how to fill it in correctly.' },
+];
+function _webNever(text){ const t = String(text || ''); for(const r of _WEB_NEVER) if(r.re.test(t)) return r.why; return ''; }
+
 async function browserRun(request, env, ctx, emit, out){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'sign in to use web automation' }, 401);
@@ -433,6 +463,8 @@ async function browserRun(request, env, ctx, emit, out){
   const vaultKeys = Object.keys(vault);
   const secrets = vaultKeys.map(k => vault[k]);
   if(!goal) return json({ error:'goal required' }, 400);
+  const never = _webNever(goal);
+  if(never) return json({ error:never, code:'not_allowed' }, 403);
 
   const gate = _webHostAllowed(body.url);
   if(!gate.ok) return json({ error:gate.why, code:'blocked_url' }, 400);

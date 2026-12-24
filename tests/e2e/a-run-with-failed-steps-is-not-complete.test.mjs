@@ -15,7 +15,6 @@ const { page, errors } = app;
 const drive = (o) => page.evaluate(async (o) => {
   window._budgetGuard = () => ({ ok: true });
   window.runCode = async () => ({ ok: !o.codeFails, stdout: 'ok', stderr: 'boom' });
-  window._autoApprove = async () => !o.deny;
   window.qRun = async (task) => {
     if (task === 'plan') return { text: JSON.stringify(o.plan) };
     if (task === 'final') { if (o.finalFails) throw new Error('engine unavailable'); return { text: 'The finished deliverable, ready to use.' }; }
@@ -25,18 +24,16 @@ const drive = (o) => page.evaluate(async (o) => {
   const before = _bgQueue.tasks.length;
   await Promise.race([runAutonomous('goal', {}), new Promise(r => setTimeout(r, 5000))]);
   const t = _bgQueue.tasks[_bgQueue.tasks.length - 1];
-  const lbl = document.getElementById('rr-prog-lbl');
-  return { added: _bgQueue.tasks.length > before, status: t && t.status, progress: t && t.progress, error: t && t.error,
-    label: lbl ? lbl.textContent : '', status2: (document.getElementById('auto-status') || {}).textContent || '' };
+  return { added: _bgQueue.tasks.length > before, status: t && t.status, progress: t && t.progress, error: t && t.error };
 }, o);
 const plan2 = (approve) => [{ step: 'One', action: 'Do one', needs_approval: approve }, { step: 'Two', action: 'Do two', needs_approval: approve }];
 
-section('Every step refused');
+section('Every step needed a yes');
 {
-  const r = await drive({ plan: plan2(true), deny: true, stepText: 'written' });
+  /* Nobody is there to ask, so a step that needs a yes is not run. */
+  const r = await drive({ plan: plan2(true), stepText: 'written' });
   ok(r.status === 'failed' && r.progress === 0, 'the task is not done, and not at 100%', r);
   ok(/0 of 2/.test(r.error) && /not approved/.test(r.error), 'and it says what happened', r.error);
-  ok(!/All 2 steps done/.test(r.label), 'the run room does not say every step was done', r.label);
 }
 
 section('Every step’s code failed');

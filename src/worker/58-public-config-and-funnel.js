@@ -286,6 +286,8 @@ async function publicConfig(request, env) {
   if (_speechListenOn(env) || _speechSpeakOn(env)) out.speech = { listen: _speechListenOn(env), speak: _speechSpeakOn(env) };
   /* Whether searches can score passages by meaning too (79-meaning.js). */
   if (_meaningOn(env)) out.meaning = true;
+  /* AMV's hosted browser (72-web-takeover.js): chat is offered it only where there is one. */
+  if (env.BROWSER) out.browser = true;
   /* WHICH CONNECTIONS ARE OFFERED HERE (09c): what is set up on this deployment and not
      switched off. The page draws Connect from this and nothing else; `connectListed` says
      whether the services of the list (12b) can be connected too. A server that cannot read

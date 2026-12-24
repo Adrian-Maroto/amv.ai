@@ -4,6 +4,7 @@
    never reaches the cookie jar: after a reload there, nobody is signed in.
 
      const L = await wholeSite();                 L.url, L.env, L.worker, L.outbound, L.browser
+     await wholeSite({ counting: true })          with the server's own counting object (a write on an account needs it)
      const v = await L.visitor('kim@example.com') a browser of their own, signed up through the form:
                                                   v.page, v.ctx, v.errors, and
      v.all                                        what the server answered them: { path, status, page }
@@ -22,9 +23,17 @@ import { makeEnv, makeOutbound, serveArtifact } from './live-backend.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export async function wholeSite({ env: more = {}, country = 'US' } = {}) {
-  const worker = (await import(join(ROOT, 'amv-backend.js'))).default;
-  const outbound = makeOutbound(); outbound.on(/resend|mail/i, () => ({ id: 'e1' }));
+/* The server's own counting object (AMVCounter), one for each name, kept in memory: with it
+   anything done once, or by one at a time, is really held to that. Without it the server
+   counts in KV, where a suite can write the numbers it wants to begin from. */
+function objects(AMVCounter) {
+  const all = new Map(), of = (n) => { if (!all.has(n)) { const m = new Map(); all.set(n, new AMVCounter({ storage: { async get(k) { return m.has(k) ? structuredClone(m.get(k)) : undefined; }, async put(k, v) { m.set(k, structuredClone(v)); },
+    async delete(k) { return m.delete(k); }, async deleteAll() { m.clear(); }, async list() { return new Map(m); }, async setAlarm() {}, async deleteAlarm() {} } }, {})); } return all.get(n); };
+  return { idFromName: (n) => n, get: (n) => ({ fetch: (u, init) => of(n).fetch(new Request('https://object', init)) }) };
+}
+export async function wholeSite({ env: more = {}, country = 'US', counting = false } = {}) {
+  const { default: worker, AMVCounter } = await import(join(ROOT, 'amv-backend.js'));
+  const outbound = makeOutbound(); outbound.on(/^https:\/\/api\.resend\.com/, () => ({ id: 'e1' }));
   const asking = new AsyncLocalStorage(), people = new Map(), somebody = () => ({ all: [], busy: 0, gates: new Set(), off: null }), nobody = somebody(); let env, files;
   const front = createServer(async (req, res) => {
     if (!/^\/api(\/|$)/.test(req.url)) {
@@ -57,7 +66,7 @@ export async function wholeSite({ env: more = {}, country = 'US' } = {}) {
   await new Promise(r => front.listen(0, r));
   const url = 'http://localhost:' + front.address().port;
   files = await serveArtifact(0, url + '/api');
-  env = makeEnv({ APP_URL: url, ALLOWED_ORIGIN: url, ...more });
+  env = makeEnv({ APP_URL: url, ALLOWED_ORIGIN: url, ...(counting ? { AMV_COUNTER: objects(AMVCounter) } : {}), ...more });
   const browser = await BROWSER.launch(LAUNCH);
   return {
     url, env, worker, outbound, browser, asking: () => asking.getStore(),

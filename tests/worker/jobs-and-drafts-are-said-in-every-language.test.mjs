@@ -86,11 +86,11 @@ section('And what the screens say');
       ['_cvTell', '_cvReply', '_cvTools', '_CV_SYSTEM', '_cvNow', '_cvDo', '_cvKeep']],
     ['handoff/handoff-view.js', '', { '[\u0001\u0001 not handed over]': 'in the text handed to an agent', '[Handoff manifest] \u0001\n[Resume point] Continue from message #\u0001: \u0001\n\n\u0001': 'in the text handed to an agent', 'What was asked for:\n\u0001': 'in the text handed to an agent',
       'Files (\u0001):\n\u0001\n\n\u0001': 'in the text handed to an agent', '[Code\u0001]\n\u0001Code:\n\u0001': 'in the text handed to an agent', 'What was discussed:\n\u0001': 'in the text handed to an agent' }],
-    ...['_mcAskRecurring', '_mcNeedsFirst', '_mcSchedule', '_mcAskDetails', '_mcCannot', '_mcWhereItRuns', 'cwToggle', 'cwReject', '_clarifyHeuristic'].map(f => ['app/10b-mission-control-view.js', f, {}]),
+    ...['mcRunCommand', '_mcCannot', '_mcWhereItRuns', 'cwToggle', 'cwReject'].map(f => ['app/10b-mission-control-view.js', f, {}]),
     ['app/10b-mission-control-view.js', '_cwToggleReal', {}],
     ['notify/notifications.js', '', {}], ['app/29b-notifications.js', '', {}],
     ['app/29-away.js', '_awayCardHTML', {}],
-    ...['_schedEdit', '_schedEditSave', '_schedEditDelete', '_schedTogglePause', '_schedCancel', '_schedSaid', '_everySaid', '_coworkScheduleLater'].map(f => ['app/16-palette-sched.js', f, {}]),
+    ...['_schedEdit', '_schedEditSave', '_schedEditDelete', '_schedTogglePause', '_schedCancel', '_schedSaid', '_everySaid'].map(f => ['app/16-palette-sched.js', f, {}]),
     ['app/14-engine.js', '_scheduleTask', {}],
     ['app/10a-job-needs.js', '_cwConnectSheet', {}],
   ];

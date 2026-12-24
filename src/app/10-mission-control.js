@@ -381,34 +381,6 @@ function _cwNeedsAnything(j){
 function _cwNeedsReady(j){
   return _cwNeedsAnything(j) && _cwNeedsMissing(j).length === 0;
 }
-/* THE OPTIONAL HALF, AND IT IS NOT ALLOWED NEAR THE OTHER ONE.
-
-   `_cwBoostMissing` looks like `_cwNeedsMissing` and answers a different
-   question, so the two lists are never concatenated anywhere. A boost that
-   leaked into the missing list would make a working job read as blocked, refuse
-   to say "ready to run", and send somebody off to connect a bank they may not
-   be able to connect at all - the exact shape of the defect that made
-   `_cwNeedsMissing` fail closed in the first place, arriving from the other
-   direction. Named differently for that reason.
-
-   The LABEL, not the raw name: the same table, so a boost is named the way a
-   need is, and where the person has actually connected something the provider's
-   own name is used. */
-function _cwBoostMissing(j){
-  const out = [];
-  String((j && j.boost) || '').split(',').map(s => s.trim())
-    .filter(Boolean).filter(n => n !== 'Nothing')
-    .forEach(n => {
-      const c = CW_NEEDS_CHECK[n];
-      const label = c ? c.label : n;
-      /* Unknown fails closed here too, but harmlessly: an unrecognised boost
-         reads as absent, so the card says the job runs on what it can read,
-         which is the truthful answer when nothing knows how to check it. */
-      if(!(c ? c.has() : false) && out.indexOf(label) < 0) out.push(label);
-    });
-  return out;
-}
-try{ window._cwBoostMissing=_cwBoostMissing; }catch(e){}
 try{ window._cwNeedsList=_cwNeedsList; window._cwNeedsAnything=_cwNeedsAnything;
      window._cwNeedsReady=_cwNeedsReady; }catch(e){}
 /* ── CONNECTING THE ONE ACCOUNT THIS JOB NEEDS ───────────────────────────────

@@ -392,6 +392,12 @@ Companion docs (do not duplicate them here - read them):
   **The look is the owner's picture (Dec 24):** its bubble faded at the right end of the conversation, one small Send now
   under them all, nothing else and nothing explained while an answer is being written; a line only when it is stopped, out
   of usage or offline. Cmd/Ctrl+Enter in the box sends now (`_wq.keys`, said by the box itself through `_boxNow`).
+- **An email is a letter** (owner, Dec 24): white, one column, no band, no box, no colour. `_emailShell` with `_emP`,
+  `_emHead`, `_emCode` and `_emRule` (`61-owner-digest.js`) are all the pieces there are, dark and right to left included
+  (`_dirIn`); an email never brings a colour or a size of its own (`an-email-is-a-letter`).
+- **What chat may do on a connected account is `CHAT_ACTIONS`** (18-universal.js): one row per tool, offered only when the
+  account is connected AND allows it, asked about in full when it sends, changes or posts, and only the arguments named there
+  reach it. A new row needs its name in `AMV_CLIENT_TOOLS` too. What AMV's browser never does is `_WEB_NEVER` on the server.
 - **A letter a run wrote is a draft at a press** (`crewLetter`, 26a-send-as-you.js, `/api/approvals/letter`):
   the page names the run and the letter's number, never its words or its address, and it goes out like any
   approved draft - from the person's own mailbox, once. A job stores the language it was made in (`lang`,
@@ -479,12 +485,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,301
-  suites (523 Worker, 778 browser; Dec 24) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,308
+  suites (526 Worker, 782 browser; Dec 24) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1301]` counter on stderr is for (it counts whatever was
+  is what the `[n/1308]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

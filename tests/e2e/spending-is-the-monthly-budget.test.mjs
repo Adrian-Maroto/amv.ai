@@ -43,8 +43,6 @@ section('Switched off: what was spent and the switch, and no limits at all');
   ok(!r.limits && !r.inputs.length && !r.max && !r.meter, 'no limit, no maximum and no "left this month" beside it', r);
   ok(!/without asking, under|\$50|\$250|\$500|on its own/.test(r.read.split('How this works')[0]), 'and no sentence names an amount AMV would spend', r.read.slice(0, 300));
   ok(r.spent, 'what was spent this month is still there');
-  const told = await page.evaluate(async () => { const a = AMVConnectors.get ? AMVConnectors.get('spend') : null; return JSON.stringify(await AMVConnectors.run('spend.limits', {})); });
-  ok(/will not pay for anything/.test(told) && !/autoUnder|"?50"?\b.*perPurchase/.test(told), 'chat, asked for the limits, is told the same and no amount', told.slice(0, 200));
 }
 
 section('Switched on: this month, auto-spend, the limits, Save');

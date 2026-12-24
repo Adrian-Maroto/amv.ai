@@ -89,9 +89,9 @@ ok(/responsible for purchases made within them/i.test(terms), 'the user is told 
 ok(/anyone using your account or device/i.test(terms), 'and that it covers others using their account');
 ok(/does not guarantee price, availability, delivery/i.test(terms), 'and that outcomes are not guaranteed', terms.slice(0, 60));
 
-section('Chat can read limits but has no raw "pay" action');
-const actions = await page.evaluate(() => window.AMVConnectors.catalog().filter(a => a.connector === 'spend').map(a => a.action));
-ok(actions.includes('limits') && actions.includes('can_i_spend'), 'limits are readable from chat', actions);
+section('Chat has no raw "pay" action');
+const actions = await page.evaluate(() => Object.keys(CHAT_ACTIONS).concat(window.AMVConnectors.catalog().map(a => a.action)));
+ok(actions.length > 20, 'everything chat may do is in the list', actions.length);
 ok(!actions.some(a => /^(pay|buy|purchase|charge|transfer)$/i.test(a)),
   'there is no direct pay action - money only moves through the gated browser agent', actions);
 

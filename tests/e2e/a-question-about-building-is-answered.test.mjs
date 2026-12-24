@@ -7,8 +7,9 @@
    dropped whenever Build's editor had not mounted yet. Chat has build_app,
    so the model now decides: a question is answered in the thread, and a real
    request to build is offered the tool that builds it there, with Open in
-   Build on the result. The same rule now guards the other phrase match
-   (actions across apps): a question or a "don't" is answered, never run. */
+   Build on the result. The other phrase match, actions across apps, went on
+   Dec 24: the engine has a tool for each of them (chat-uses-what-you-connected),
+   so no sentence is taken away from it, in any language. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -18,9 +19,6 @@ const { page, errors } = app;
 await page.evaluate(() => {
   AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 't';
   window.__bodies = [];
-  window.__auto = 0;
-  const real = window.runAutonomousTask;
-  window.runAutonomousTask = async (t) => { window.__auto++; };
   const enc = new TextEncoder();
   const sse = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
   window.fetch = async (url, opts) => {
@@ -49,7 +47,7 @@ async function ask(text) {
     const c = S.convs.find(x => x.id === id);
     const said = (c.msgs || []).map(m => m.r + ':' + (typeof m.c === 'string' ? m.c : '')).join(' | ');
     const req = window.__bodies.slice(before).find(b => b.tools.length);
-    return { tab: S.tab, said, asked: !!(req && req.messages.includes(t.replace(/\\/g, '\\\\').replace(/"/g, '\\"').slice(0, 20))), tools: req ? req.tools : [], auto: window.__auto };
+    return { tab: S.tab, said, asked: !!(req && req.messages.includes(t.replace(/\\/g, '\\\\').replace(/"/g, '\\"').slice(0, 20))), tools: req ? req.tools : [] };
   }, text);
 }
 
@@ -67,16 +65,12 @@ section('A real request to build reaches the model with the tool that builds it 
   ok(r.tools.includes('build_app'), 'and build_app is offered, so the result appears in this chat', r.tools.slice(0, 12));
 }
 
-section('A question about actions across apps is answered, never run');
+section('And so does everything about their accounts, however it is worded');
 {
-  const before = await page.evaluate(() => window.__auto);
-  for (const q of ['Should I analyze my sales figures and then email the summary to my team?', 'Do not research competitors and then email anyone, just explain the idea.']) {
+  for (const q of ['Should I analyze my sales figures and then email the summary to my team?', 'Do not research competitors and then email anyone, just explain the idea.', 'Research the three biggest competitors and then email me a summary report', 'Lee mi correo y dime qué hay hoy']) {
     const r = await ask(q);
-    ok(r.asked && r.auto === before, '"' + q.slice(0, 40) + '…" went to the model, not to the action runner', { asked: r.asked, auto: r.auto - before });
+    ok(r.asked && r.tab === 'chat', '"' + q.slice(0, 40) + '…" went to the engine, whole', { asked: r.asked, tab: r.tab });
   }
-  const r = await page.evaluate(async () => { const n = window.__auto; try { AEGIS._lastSend = 0; AEGIS._times = []; } catch (e) {} newChat();
-    document.getElementById('mta').value = 'Research the three biggest competitors and then email me a summary report'; await sendMsg(); return window.__auto - n; });
-  ok(r === 1, 'a plain instruction to do it still goes to the action runner, as before', r);
 }
 
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));

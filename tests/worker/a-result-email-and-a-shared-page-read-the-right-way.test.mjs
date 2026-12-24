@@ -12,7 +12,7 @@ import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { accounts } from '../lib/accounts.mjs';
 
-const { W, world } = await accounts('readsright', '_autoEmailBatch, _rtlAttr, _autoMailHtml');
+const { W, world } = await accounts('readsright', '_autoEmailBatch, _autoEmailResult, _rtlAttr, _autoMailHtml');
 
 section('Which way a text reads, on the server as on the page');
 {
@@ -33,17 +33,24 @@ section('The email a job sends');
   await w.tick();
   const h = w.own[0] && w.own[0].html || '', p = h.match(/<p[^>]*>[\s\S]*?<\/p>/g) || [];
   ok(/<p dir="rtl"[^>]*>ارتفعت الأسعار <b>اليوم<\/b>\.<\/p>/.test(h), 'a paragraph in Arabic says so', p.slice(1, 5));
-  ok(/<p style="[^"]*">Source: the Morning Paper\.<\/p>/.test(h), 'one in English is left as it is', p.slice(1, 5));
-  ok(/<b dir="rtl">لخّص/.test(h), 'and so is the job’s own name in the first line', p[0]);
+  ok(/<p dir="ltr"[^>]*>Source: the Morning Paper\.<\/p>/.test(h) || /<p class=[^>]*>Source: the Morning Paper\.<\/p>/.test(h) && !/<html[^>]*dir=/.test(h), 'one in English reads as English', p.slice(1, 5));
+  ok(/<span dir="rtl">لخّص/.test(h), 'and so is the job’s own name in the first line', p[0]);
   const e = await world('english@test.com', { EMAIL_API_KEY: 'k', RESET_EMAIL_FROM: 'AMV <hi@amv.test>' });
   await e.job('Summarise the news every morning', { approval: 'auto', notify: 'email' }); e.said = 'First.\n\nSecond, with **bold**\nand a line.'; await e.tick();
-  ok(e.own[0].html.includes('<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">First.</p><p style="margin:0 0 12px;line-height:1.6;color:#333">Second, with <b>bold</b><br>and a line.</p></div>') && !/dir=/.test(e.own[0].html), 'an English email is what it was, letter for letter', e.own[0].html.slice(-900, -300));
+  const say = (h) => (h.match(/<p[^>]*>[\s\S]*?<\/p>/g) || []).map(x => x.replace(/^<p[^>]*>|<\/p>$/g, ''));
+  ok(say(e.own[0].html).includes('First.') && say(e.own[0].html).includes('Second, with <b>bold</b><br>and a line.') && !/dir=/.test(e.own[0].html), 'an English email says no direction at all', say(e.own[0].html));
+  /* An Arabic letter with a piece in English: that piece is turned back, or its full stop
+     stands at the wrong end of it (Dec 24). */
+  const m = await world('mixed@test.com', { EMAIL_API_KEY: 'k', RESET_EMAIL_FROM: 'AMV <hi@amv.test>' }); m.here();
+  await W._autoEmailResult(m.env, 'mixed@test.com', { detail: 'Weather', lang: 'ar' }, '## Today\n\nSunny, 21 degrees.\n\nالجو جميل.\n\n21');
+  const x = m.own[0].html;
+  ok(/<html[^>]*dir="rtl"/.test(x) && /<h2 dir="ltr"[^>]*>Today</.test(x) && /<p dir="ltr"[^>]*>Sunny, 21 degrees\.</.test(x) && /<p dir="rtl"[^>]*>الجو/.test(x) && /<span dir="ltr">Weather</.test(x) && /<p class="[^"]*"[^>]*>21<\/p>/.test(x), 'and in an Arabic one a piece in English reads as English', x.match(/<(?:h2|p|span)[^>]*>[^<]*/g));
 }
 {
   const w = await world('two@test.com', { EMAIL_API_KEY: 'k', RESET_EMAIL_FROM: 'AMV <hi@amv.test>' }); w.here();
   await W._autoEmailBatch(w.env, 'two@test.com', [{ item: { detail: 'أسعار الذهب' }, out: 'ارتفع السعر.' }, { item: { detail: 'Weather' }, out: 'Sunny.' }]);
   const h = w.own[0].html;
-  ok(/<h2 dir="rtl"[^>]*>أسعار الذهب<\/h2><div[^>]*><p dir="rtl"/.test(h) && /<h2 style="[^"]*">Weather<\/h2><div[^>]*><p style=/.test(h), 'several in one email: each its own way', h.match(/<h2[^>]*>[^<]*/g));
+  ok(/<h2 dir="rtl"[^>]*>أسعار الذهب<\/h2><p dir="rtl"/.test(h) && /<h2 class=[^>]*>Weather<\/h2><p class=/.test(h), 'several in one email: each its own way', h.match(/<h2[^>]*>[^<]*/g));
 }
 
 section('The page a shared chat opens on');

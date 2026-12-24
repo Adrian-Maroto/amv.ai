@@ -170,31 +170,3 @@ const AMVSpend = {
   TERMS:'You set these limits and you are responsible for purchases made within them, including purchases made by anyone using your account or device. AMV acts on your instructions and does not guarantee price, availability, delivery, or that a purchase can be cancelled or refunded. Refunds and returns are between you and the seller. Keep your limits at a level you are comfortable with, and keep your account secure.'
 };
 try{ window.AMVSpend = AMVSpend; }catch(e){}
-
-/* Spending is exposed to chat/Crew as a CHECK plus a recorder - never as a
-   raw "pay" action. Anything that actually moves money goes through the
-   browser agent, which has its own approval gate on top of this one. */
-try{
-  if(typeof AMVConnectors !== 'undefined'){
-    AMVConnectors.register({
-      id:'spend', name:'Spending limits', auth:'none', channel:'local',
-      isLive(){ return true; },
-      actions:{
-        limits:{ desc:'Your spending limits, what you have spent this month, and what is left.',
-          async run(){ const c=AMVSpend.cfg();
-            /* Switched off, there are no limits to tell: an answer naming "$50 without
-               asking" was wrong for as long as nothing may be bought at all (Dec 22). */
-            if(!c.enabled) return { enabled:false, says:'Spending is switched off, so AMV will not pay for anything.', spentThisMonth:AMVSpend.spentThisMonth(), terms:AMVSpend.TERMS };
-            return { enabled:c.enabled, autoUnder:c.autoUnder, perPurchase:c.perPurchase,
-              monthlyCap:c.monthlyCap, spentThisMonth:AMVSpend.spentThisMonth(),
-              remaining:AMVSpend.remaining(), terms:AMVSpend.TERMS }; } },
-        can_i_spend:{ desc:'Check whether a purchase is allowed before attempting it. Args: {amount}',
-          async run(a){ return AMVSpend.check((a&&a.amount)||0); } },
-        history:{ desc:'Every purchase AMV has made for you.',
-          async run(){ const h=AMVSpend.history();
-            if(!h.length){ const e=new Error('AMV has not made any purchases for you.'); e.code='needs_info'; throw e; }
-            return { count:h.length, purchases:h }; } }
-      }
-    });
-  }
-}catch(e){}

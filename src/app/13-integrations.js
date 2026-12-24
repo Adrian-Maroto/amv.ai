@@ -1,8 +1,7 @@
 /* ============================================================
-   AUTONOMOUS INTEGRATION ACTIONS - the real "does the work" layer.
-   AMV can READ and ACT across connected accounts via these executable
-   tools. The AI is given the tool list, decides what to do, and we
-   execute the calls against the provider APIs with the user's token.
+   WHAT AMV DOES ON A CONNECTED ACCOUNT. Each action asks the server, which
+   holds the grant; chat's engine is offered the ones this person has allowed
+   (CHAT_ACTIONS, 18-universal.js).
    ============================================================ */
 /* Is there ANY usable connection? The per-action capability is the server's to
    check - it holds the grant and refuses without the scope - so this only has
@@ -90,6 +89,7 @@ function _actOfferUndo(action, undo, words){
 
    Asked first, in a dialog, because a browser opens a window only from a
    click - and because choosing a file for AMV is a decision, not a step. */
+const _gFileNames = {};   /* a chosen file's name, for the question asked before it is changed */
 async function _gPickFile(){
   if(!(window.AMV_API && AMV_API.live)) throw new Error('AMV is not connected to its engine, so it cannot open Google\u2019s file picker.');
   let cfg = null;
@@ -207,7 +207,7 @@ const INTEGRATION_ACTIONS = {
   google_file_choose: {
     desc:'Ask the user to choose one Google Doc or Sheet for AMV in Google\u2019s own file picker. Returns {fileId, name, type}. AMV can open only Google files chosen this way or that it made, so do this before reading or editing one.',
     needs:'connect',
-    async run(){ return await _gPickFile(); }
+    async run(){ const f = await _gPickFile(); _gFileNames[f.fileId] = f.name; return f; }
   },
   google_doc_read: {
     desc:'Read a Google Doc the user chose. Args: {fileId}. Returns its title, text and link.', needs:'connect',
@@ -266,284 +266,7 @@ const INTEGRATION_ACTIONS = {
   },
 };
 
-/* ============================================================
-   INTENT-AWARE TASK CAPABILITY SYSTEM (Task #1)
-   Maps what the user wants -> the specific API/integration/auth
-   required -> whether it is actually connected for THIS user.
-   Never pretends a task can run when the capability is missing.
-   ============================================================ */
-
-/* Each capability: the human action, the integration it belongs to,
-   the EXACT API + auth required, the tools that fulfil it, and a live
-   connection check. Keywords drive intent detection. */
-const TASK_CAPABILITIES = [
-  { id:'gmail', integration:'Google', label:'send, read or manage email',
-    api:'Gmail API', auth:'Google account (OAuth)',
-    connectId:'google', tools:['gmail_list_unread','gmail_send'],
-    /* Asked of the GRANT, per capability, not of the sign-in. "Somebody signed
-       in with Google" was standing in for "AMV may read this mailbox", and they
-       are different questions - which is how a screen came to report Gmail as
-       connected to an account that had granted no mail scope at all. */
-    isConnected:()=>_connHasScope('mail.read'),
-    keywords:['email','emails','gmail','inbox','e-mail','reply to','send a mail','unread','draft a reply','respond to','mailbox'] },
-  { id:'calendar', integration:'Google Calendar', label:'view or create calendar events',
-    api:'Google Calendar API', auth:'Google account (OAuth)',
-    connectId:'google', tools:['calendar_list','calendar_create'],
-    isConnected:()=>_connHasScope('calendar.read'),
-    keywords:['calendar','schedule','meeting','event','appointment','book time','block time','remind me to meet','agenda','availability'] },
-  { id:'drive', integration:'Google Drive', label:'read or list your files',
-    api:'Google Drive API', auth:'Google account (OAuth)',
-    connectId:'google', tools:['drive_list'],
-    isConnected:()=>_connHasScope('drive.read'),
-    keywords:['drive','google drive','my files','documents','spreadsheet in drive','file named'] },
-  { id:'github', integration:'GitHub', label:'manage issues and repositories',
-    api:'GitHub REST API', auth:'GitHub personal access token or OAuth',
-    connectId:'github', tools:['github_list_issues','github_create_issue'],
-    /* Asked of the GRANT, like the three Google capabilities above it. The
-       tools underneath this entry were moved to the server - the comment on
-       github_list_issues says why, and names this exact symptom: "not
-       connected" said to somebody whose account WAS connected. The tools were
-       moved and this question was not, so the screen that decides whether AMV
-       can be asked to touch GitHub went on reading a key retired with them. */
-    isConnected:()=>_connHasScope('repo.read'),
-    keywords:['github','issue','repo','repository','pull request','pr ','commit','open an issue','bug ticket'] },
-  { id:'slack', integration:'Slack', label:'post messages to Slack',
-    api:'Slack Web API', auth:'Slack sign-in',
-    connectId:'slack', tools:['slack_post'],
-    isConnected:()=>_connHasProvider('slack','slack.write'),
-    keywords:['slack','post to channel','message the team','#general','dm on slack','notify the channel'] },
-];
-
-/* APPS THAT CONNECT, BUT THAT THIS RUNNER DOES NOT DRIVE.
-
-   These were listed below as "not currently available in AMV". Every one of
-   them connects today - Microsoft and Discord by sign-in, Notion, Linear and
-   Stripe as app connectors, Canvas through the school screen - and chat uses
-   them, one consented call at a time. What cannot use them is this runner,
-   whose tools are the fixed list above. So the honest answer is where to ask,
-   not that AMV cannot. */
-const CHAT_CAPABILITIES = [
-  { integration:'Microsoft 365 / Outlook',
-    keywords:['outlook','microsoft 365','office 365','onedrive','ms teams','microsoft teams','exchange'] },
-  { integration:'Notion', keywords:['notion','notion page','notion database','my notion'] },
-  { integration:'Linear', keywords:['linear issue','linear ticket','linear project','linear.app'] },
-  { integration:'Discord', keywords:['discord','discord server','discord channel'] },
-  { integration:'Canvas LMS', keywords:['canvas','assignment due','my course','lms','homework on canvas'] },
-  { integration:'Stripe (your account)', keywords:['stripe charge','refund a customer','create an invoice in stripe'] },
-];
-
-/* Integrations with no way in at all yet. If a user asks for one of these,
-   we name exactly what is missing. */
-const PLANNED_CAPABILITIES = [
-  { integration:'Text messages', says:'AMV does not send text messages. It can email you, or show a notification on your phone or computer: Settings, Notifications.',
-    keywords:['text me','send a text',' sms','text message'] },
-  { integration:'X / Twitter', api:'X API', auth:'X developer credentials',
-    keywords:['tweet','twitter','post to x','x.com'] },
-  { integration:'WhatsApp', api:'WhatsApp Business API', auth:'WhatsApp Business credentials',
-    keywords:['whatsapp','whats app'] },
-];
-
-/* Analyse an instruction and decide what's required + whether it's ready.
-   Returns {ready, requires:[...], unsupported:[...], missing:[...], matched} */
-function analyzeTaskIntent(instruction){
-  const text=' '+String(instruction||'').toLowerCase()+' ';
-  const requires=[]; const seen=new Set();
-  for(const cap of TASK_CAPABILITIES){
-    if(cap.keywords.some(k=>text.includes(k))){
-      if(seen.has(cap.integration)) continue; seen.add(cap.integration);
-      requires.push({ id:cap.id, integration:cap.integration, label:cap.label, api:cap.api,
-        auth:cap.auth, connectId:cap.connectId, connected:!!cap.isConnected() });
-    }
-  }
-  const unsupported=[];
-  for(const cap of PLANNED_CAPABILITIES){
-    if(cap.keywords.some(k=>text.includes(k))){
-      if(seen.has(cap.integration)) continue; seen.add(cap.integration);
-      unsupported.push(cap.says ? { integration:cap.integration, says:cap.says } : { integration:cap.integration, api:cap.api, auth:cap.auth });
-    }
-  }
-  const inChat=[];
-  for(const cap of CHAT_CAPABILITIES){
-    if(cap.keywords.some(k=>text.includes(k))){
-      if(seen.has(cap.integration)) continue; seen.add(cap.integration);
-      inChat.push({ integration:cap.integration });
-    }
-  }
-  const missing=requires.filter(r=>!r.connected);
-  return {
-    matched: requires.length>0 || unsupported.length>0 || inChat.length>0,
-    requires, unsupported, missing, inChat,
-    ready: requires.length>0 && missing.length===0 && unsupported.length===0 && inChat.length===0
-  };
-}
-window.analyzeTaskIntent=analyzeTaskIntent;
-
-/* Build a specific, actionable message explaining what's needed.
-   Used when a task can't run as-is. */
-function taskRequirementMessage(analysis){
-  let out='';
-  if(analysis.unsupported.length){
-    analysis.unsupported.forEach(u=>{
-      if(u.says){ out+=T(u.says)+'\n\n'; return; }
-      out+='\u26D4 This task requires the **'+u.integration+'** ('+u.api+'), which is not currently available in AMV. '+
-           'It needs '+u.auth+'. I can\u2019t run it until that integration is supported.\n\n';
-    });
-  }
-  (analysis.inChat||[]).forEach(c=>{
-    out+='**'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
-         'then ask in chat - AMV shows each action and asks before it runs.\n\n';
-  });
-  if(analysis.missing.length){
-    analysis.missing.forEach(m=>{
-      out+='This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
-           'Connect **'+m.integration+'** in Connections (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
-    });
-  }
-  return out.trim();
-}
-window.taskRequirementMessage=taskRequirementMessage;
-
-/* Agentic loop: AI plans tool calls, we execute them, report back. */
-async function runAgentTask(instruction, opts){
-  opts=opts||{};
-  const available=Object.entries(INTEGRATION_ACTIONS).filter(([k,a])=>{
-    /* A server-held grant, asked of the server's own list. This used to ask
-       whether a Google token was in this browser, which stopped being the
-       question when the token stopped coming here - and would have answered
-       "no tools available" on an account with every permission granted. */
-    if(a.needs==='connect') return !!(window.AMV_API && AMV_API.live) && _connHasAny();
-    if(a.needs) return !!(window.AMV_API && AMV_API.live) && _connHasProvider(a.needs);
-    return true;
-  });
-  if(!available.length) throw new Error('No integrations connected yet. Connect an account in Settings, Connections first.');
-  const toolList=available.map(([k,a])=>'- '+k+': '+a.desc).join('\n');
-  const sys='You are AMV\u2019s autonomous agent. You can call tools to take real actions on the user\u2019s connected accounts. '+
-    'Respond ONLY with a JSON array of steps to execute, in order. Each step: {"tool":"<name>","args":{...},"why":"<short reason>"}. '+
-    'If nothing should be done, return []. Available tools:\n'+toolList;
-  const plan=await aiComplete(instruction, sys, {json:true});
-  let steps=[]; try{ steps=JSON.parse(String(plan).replace(/```json|```/g,'').trim()); }catch(e){ steps=[]; }
-  if(!Array.isArray(steps)) steps=[];
-
-  // ===== AUTONOMOUS SAFETY (auditor #13) =====
-  // 1) Hard step cap - never run an unbounded plan.
-  const MAX_STEPS=8;
-  steps=steps.slice(0,MAX_STEPS);
-  // 2) Loop protection - drop exact-duplicate steps (same tool+args) so a model
-  //    that plans the same action repeatedly can't spin.
-  const _seen=new Set();
-  steps=steps.filter(s=>{ const sig=s.tool+'|'+JSON.stringify(s.args||{}); if(_seen.has(sig)) return false; _seen.add(sig); return true; });
-
-  const results=[];
-  for(const step of steps){
-    const action=INTEGRATION_ACTIONS[step.tool];
-    if(!action){ results.push({tool:step.tool, error:'unknown tool'}); continue; }
-    // 3) HUMAN-IN-THE-LOOP - risky/irreversible actions need explicit approval
-    //    before they run. Reading data is automatic; sending/creating/posting
-    //    asks the user first, showing exactly what will happen.
-    if(action.risk==='high'){
-      const detail=_describeAction(step, action);
-      const approved=opts.autoApprove===true ? true : await _approveAction(detail);
-      if(!approved){ results.push({tool:step.tool, why:step.why, skipped:true, reason:'you declined this action'}); continue; }
-    }
-    // 4) Cost guard - each step is one bounded action; the per-call cost cap and
-    //    plan backstop on the backend already bound spend. We also stop early if
-    //    too many steps fail (likely a misfire).
-    try{
-      if(opts.onStep) opts.onStep(step);
-      const out=await action.run(step.args||{});
-      results.push({tool:step.tool, why:step.why, ok:true, result:out});
-      try{ AMVValue.record('agent_action'); }catch(e){}
-    }
-    catch(e){
-      results.push({tool:step.tool, why:step.why, ok:false, error:e.message});
-      // 5) Bail out if the task is clearly failing (3+ errors) - don't grind on.
-      if(results.filter(r=>r.ok===false).length>=3){ results.push({tool:'_halt', error:'stopped after repeated failures'}); break; }
-    }
-  }
-  return {steps, results};
-}
-
-/* Build a human-readable description of a risky action for the approval prompt. */
-function _describeAction(step, action){
-  const a=step.args||{};
-  if(step.tool==='gmail_send') return 'Send an email to '+(a.to||'?')+' - subject: \u201c'+(a.subject||'(none)')+'\u201d';
-  if(step.tool==='calendar_create') return 'Create a calendar event: \u201c'+(a.title||'(untitled)')+'\u201d';
-  if(step.tool==='github_create_issue') return 'Create a GitHub issue: \u201c'+(a.title||'(untitled)')+'\u201d';
-  if(step.tool==='slack_post') return 'Post to Slack: \u201c'+String(a.text||a.message||'').slice(0,80)+'\u201d';
-  return (action.riskLabel||'take an action')+' - '+(step.why||'');
-}
-/* Ask the user to approve a risky autonomous action. Returns a Promise<bool>. */
-function _approveAction(detail){
-  if(typeof _showModalAsync==='function'){
-    return _showModalAsync({
-      title:'Approve this action?',
-      body:'<div style="font-size:var(--t-base);line-height:1.6;color:var(--tx)">AMV wants to:<br><br><b>'+escH(detail)+'</b><br><br><span style="color:var(--mu);font-size:var(--t-sm)">This takes a real action on your connected account. Approve only if you\u2019re sure.</span></div>',
-      okText:'Approve & run', cancelText:'Skip this'
-    });
-  }
-  /* No overlay to draw the rich version into. _askDestructive asks in AMV's
-     dialog if it can, the browser's if it cannot, and refuses rather than
-     approving when neither is available - which matters more here than
-     anywhere: this gate stands in front of a real action on somebody's
-     connected account. */
-  return _askDestructive('Approve this action?',
-    'AMV wants to: ' + detail + '\n\nThis takes a real action on your connected account.',
-    'Approve & run');
-}
-window._describeAction=_describeAction;
-window.runAgentTask=runAgentTask;
 window.INTEGRATION_ACTIONS=INTEGRATION_ACTIONS;
-
-/* Run an autonomous task from the UI and report progress + results in chat. */
-async function runAutonomousTask(instruction){
-  if(!instruction||!instruction.trim()){ toast('Tell AMV what to do across your apps','info'); return; }
-  setTab('chat');
-  const msgs=getMsgs();
-  msgs.push({r:'u',c:instruction,d:instruction});
-
-  // --- Task #1: analyse intent BEFORE running. Never pretend. ---
-  const analysis=analyzeTaskIntent(instruction);
-  if(analysis.matched && !analysis.ready){
-    // A real integration is required but missing/unsupported. Be specific.
-    let out=taskRequirementMessage(analysis);
-    // If part of the task IS ready, say so honestly.
-    const ready=analysis.requires.filter(r=>r.connected);
-    if(ready.length && (analysis.missing.length || analysis.unsupported.length)){
-      out+='\n\n\u2705 The **'+ready.map(r=>r.integration).join('** and **')+'** part is connected and ready - '+
-           'once the above is connected too, I can run the whole task.';
-    }
-    msgs.push({r:'a',c:out,model:S.model});
-    setMsgs(msgs); renderChatMsgs();
-    return;
-  }
-
-  msgs.push({r:'a',c:'',_retrying:'Planning actions across your connected apps…',streaming:true});
-  setMsgs(msgs); renderChatMsgs();
-  const idx=msgs.length-1;
-  try{
-    const {steps,results}=await runAgentTask(instruction,{onStep:(s)=>{
-      msgs[idx]={...msgs[idx],_retrying:'Running: '+s.tool.replace(/_/g,' ')+'…'};
-      setMsgs(msgs); renderChatMsgs();
-    }});
-    // build a readable summary
-    let out='';
-    if(!steps.length){ out='I looked at this but didn\u2019t find a safe action to take automatically. Want me to do something specific?'; }
-    else {
-      out='**Done - here\u2019s what I did:**\n\n';
-      results.forEach((r,i)=>{
-        if(r.tool==='_halt'){ out+='\u26D4 Stopped early after repeated failures.\n'; return; }
-        const label=(steps[i]&&steps[i].why)||r.tool;
-        if(r.skipped){ out+='\u23ED\uFE0F Skipped ('+escH(r.reason||'you declined')+'): '+escH(label)+'\n'; return; }
-        out+=(r.ok?'\u2705':'\u26A0\uFE0F')+' '+label+(r.ok?'':' - '+escH(r.error||'failed'))+'\n';
-      });
-    }
-    delete msgs[idx]._retrying; msgs[idx]={r:'a',c:out,model:S.model};
-  }catch(e){
-    delete msgs[idx]._retrying; msgs[idx]={r:'a',c:'',model:S.model,_error:e.message||'Could not run that task.'};
-  }
-  setMsgs(msgs); renderChatMsgs();
-}
-window.runAutonomousTask=runAutonomousTask;
 
 /* 5. INTEGRATIONS VIEW - routes to the unified catalog in Settings so there is
    ONE integrations experience (the new Connect catalog), not two. */
@@ -2041,4 +1764,3 @@ window.openEveryday = openEveryday;
    which replace them as it loads. */
 function renderTasksView(){ _lazyScreen('integrations-view.js', renderTasksView, 'renderTasksView', 'Tasks'); }
 function renderIntegrationsView(){ _lazyScreen('integrations-view.js', renderIntegrationsView, 'renderIntegrationsView', 'Connections'); }
-function renderAutomationView(){ _lazyScreen('integrations-view.js', renderAutomationView, 'renderAutomationView'); }

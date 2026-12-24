@@ -35,7 +35,7 @@ const state = () => page.evaluate(() => ({
 
 section('Archive takes a chat out of Recents without losing it');
 {
-  await page.evaluate(() => archiveConv('c-tax'));
+  await page.evaluate(() => _shelveConv('c-tax', 'archived'));
   const s = await state();
   ok(!s.live.includes('c-tax'), 'it leaves the chat list', s.live);
   ok(s.shelf.some(c => c.id === 'c-tax' && c.archived && c.n === 2), 'it is on the shelf, whole', s.shelf);

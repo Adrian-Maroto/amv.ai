@@ -587,6 +587,8 @@ let _MEANING = false;
 let _CONN_OFFER = [], _CONN_LISTED = false;
 /* And which of AMV's own two ways in work here: 'mail' (a mailbox, with an app password), 'bank'. */
 let _CONN_OWN = [];
+/* AMV's own hosted browser is switched on here (publicConfig.browser). */
+let _WEB_ON = false;
 /* Custom is offered only when the server can sell it (publicConfig.customPlan). */
 let _CUSTOM_SOLD = false;
 function _yearlyAvailable(plan){
@@ -670,6 +672,7 @@ async function _loadPublicConfigOnce(){
     _MEANING = d.meaning === true;
     _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : []; _CONN_LISTED = d.connectListed === true;
     _CONN_OWN = Array.isArray(d.connectOwn) ? d.connectOwn.slice(0, 8).map(String) : [];
+    _WEB_ON = d.browser === true;
     _CUSTOM_SOLD = d.customPlan === true;
     try{ if(S.tab==='integrations') _paintIntegrations(); }catch(e){}
 
@@ -1574,7 +1577,7 @@ const AMV_API = {
          say it (_refusalText). */
       const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That could not be completed.'));
       e.code = d.code || (r.status===429 ? 'rate_limited' : 'failed');
-      e.status = r.status;
+      e.status = r.status; e.is = typeof d.error === 'string' ? d.error : '';
       throw e;
     }
     return d;

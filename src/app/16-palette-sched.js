@@ -203,262 +203,6 @@ function openShortcutSheet(){
 function closeShortcutSheet(){ const el=$('ksheet-bg'); if(el) el.remove(); }
 try{ window.openShortcutSheet=openShortcutSheet; }catch(e){}
 
-/* ============================================================
-   AUTO APPROVE  (Phase 3) - visible during task setup, never buried
-   in Settings. The user chooses, before the task begins, whether AMV
-   must wait for approval or may complete the final action on its own,
-   scoped by run, risk level, and an optional end date. Consequences are
-   always stated explicitly; high-risk actions still stop and ask unless
-   the risk cap is set to "Any".
-   ============================================================ */
-/* The risk cap is no longer something the user sets.
-
-   It used to be three buttons - Low / Medium / Any - with warnings underneath
-   like "this task could spend money". That reads as a threat at exactly the
-   moment somebody is deciding to trust the product, and it asked them to make a
-   safety decision they have no way to evaluate. It also let them choose "Any",
-   which is the one setting that could actually cost them money.
-
-   The rule is now fixed and simply true: anything that spends money, deletes
-   information, publishes, or sends on your behalf ALWAYS stops and asks. There
-   is nothing to configure, so there is nothing to warn about, and no way to
-   turn the protection off by accident. */
-const AUTO_APPROVE_RISK_CAP = 'low';
-let _AUTOAPP={mode:'require', run:'every', risk:AUTO_APPROVE_RISK_CAP, until:null, cap:5};
-/* The goal-text risk classifier lived here and only ever fed the warning
-   banners. The real protection was never this regex - it is the approval gate
-   on the server, which stops on the ACTION being taken rather than on a guess
-   about what the user typed. Guessing from the wording produced both false
-   alarms and false calm, so it is gone rather than kept as a second, weaker
-   opinion sitting next to the real one. */
-function _aaRefresh(){
-  const cfg=document.getElementById('aa-config'); if(!cfg) return;
-  const on=_AUTOAPP.mode==='auto';
-  cfg.style.display=on?'block':'none';
-  if(!on) return;
-  const permit=document.getElementById('aa-permit');
-  const when = (typeof _SCHED!=='undefined' && _SCHED.cad!=='once') ? _schedHuman().toLowerCase() : 'each time it runs';
-  const capRow=document.getElementById('aa-cap-row');
-  if(capRow) capRow.style.display = _AUTOAPP.run==='capped' ? '' : 'none';
-  /* Each branch carries its own connector. "for at most 5 runs a day" is the
-     kind of sentence that comes out of gluing a noun phrase onto a fixed
-     preposition, and this paragraph is the one place the person is told what
-     they are agreeing to - it has to read like somebody wrote it. */
-  const runTxt=_AUTOAPP.run==='once' ? 'for the first run only'
-             : _AUTOAPP.run==='capped' ? ('at most '+_aaCapOf(_AUTOAPP.cap)+' times a day')
-             : 'for every run';
-  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString(_loc())):'';
-  /* One calm sentence about what will happen, and one about what will not.
-     No warnings that change as the user types - a box that starts flashing at
-     the word "buy" makes the product feel dangerous rather than careful. */
-  if(permit) permit.innerHTML='<b>Auto Approve enabled.</b> AMV may finish this '+escH(when)+
-    ' on its own - '+runTxt+untilTxt+'. Anything that spends money, deletes, publishes or sends '+
-    'on your behalf still comes to you first. Turn this off anytime in Mission Control.';
-}
-function _aaInit(){
-  _AUTOAPP={mode:'require', run:'every', risk:AUTO_APPROVE_RISK_CAP, until:null, cap:5};
-  document.querySelectorAll('input[name="aa-mode"]').forEach(r=>on(r,'change',()=>{ _AUTOAPP.mode=r.value; document.querySelectorAll('.aa-opt').forEach(o=>o.classList.remove('on')); const l=r.closest('.aa-opt'); if(l) l.classList.add('on'); _aaRefresh(); }));
-  document.querySelectorAll('#aa-run button').forEach(b=>on(b,'click',()=>{ document.querySelectorAll('#aa-run button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); _AUTOAPP.run=b.dataset.aarun; _aaRefresh(); }));
-  const cap=document.getElementById('aa-cap');
-  if(cap) on(cap,'input',()=>{ _AUTOAPP.cap=_aaCapOf(cap.value); _aaRefresh(); });
-  const u=document.getElementById('aa-until'); if(u) on(u,'change',()=>{ _AUTOAPP.until=u.value||null; _aaRefresh(); });
-  const uc=document.getElementById('aa-until-clear'); if(uc) on(uc,'click',()=>{ _AUTOAPP.until=null; if(u) u.value=''; _aaRefresh(); });
-  _aaRefresh();
-}
-
-function openCowork(){
-  const r=$('ovr'); if(!r) return;
-  r.innerHTML = `<div class="ov tp-ov" id="cw-bg"><div class="tp-modal cowork-modal">
-    <div class="tp-head"><div><div class="eyebrow">AMV Autonomous</div><h2 class="tp-title">Give AMV an outcome</h2></div><button class="tp-x" id="cw-close" aria-label="Close">✕</button></div>
-    <div class="tp-body" id="cw-step1">
-      <p class="trip-sub">Describe the result you want - not the steps. AMV plans the work, executes each step itself, and brings back a finished deliverable. You approve anything that sends or shares.</p>
-      <label class="tp-f"><span>What outcome do you want?</span><textarea id="cw-goal" data-files="cw-files" rows="4" placeholder="e.g. 'Analyze the sales numbers in this file and write an executive summary with the top 3 insights' or 'Rename and sort every file in this folder, then write a summary of what's inside'"></textarea></label>
-      <div class="tp-f"><span>Add files <span class="cw-opt-tag">Optional</span></span>
-        <div class="cw-ws" id="cw-ws">
-          <div class="cw-ws-lead">AMV can do this with or without files. Adding files (a spreadsheet, PDF, doc - anything) just lets it work on your actual content. <b>Not sure? Skip this</b> - just describe what you want above.</div>
-          <div class="cw-ws-actions">
-            <button type="button" class="btn bs" id="cw-upload">Add files</button>
-            <button type="button" class="btn bs" id="cw-folder">Use a whole folder</button>
-            <input type="file" id="cw-files" multiple style="display:none">
-          </div>
-          <div class="cw-ws-note" id="cw-ws-note"></div>
-          <div class="cw-ws-list" id="cw-ws-list"></div>
-        </div>
-      </div>
-      <div class="sched-panel">
-        <div class="sched-label">Schedule</div>
-        <div class="sched-cad" id="cw-cad">
-          ${['once','later','daily','weekly','monthly'].map(v=>`<button type="button" class="sched-cad-b${v==='once'?' on':''}" data-cad="${v}">${({once:'Now',later:'Later',daily:'Daily',weekly:'Weekly',monthly:'Monthly'})[v]}</button>`).join('')}
-        </div>
-        <div class="sched-days" id="cw-days" style="display:none">
-          <span class="sched-sub">On these days</span>
-          <div class="sched-dayrow">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>`<button type="button" class="sched-day${i===0?' on':''}" data-day="${(i+1)%7}">${d}</button>`).join('')}</div>
-        </div>
-        <div class="sched-dom" id="cw-dom" style="display:none">
-          <span class="sched-sub">Day of month</span>
-          <select id="cw-dom-sel">${Array.from({length:28},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select>
-        </div>
-        <div class="sched-date" id="cw-date" style="display:none">
-          <label class="sched-sub" for="cw-date-in">On</label>
-          <input type="date" id="cw-date-in">
-        </div>
-        <div class="sched-time" id="cw-time" style="display:none">
-          <span class="sched-sub">At</span>
-          <select id="cw-hour">${Array.from({length:24},(_,h)=>`<option value="${h}"${h===9?' selected':''}>${((h%12)||12)}:00 ${h<12?'AM':'PM'}</option>`).join('')}</select>
-        </div>
-        <div class="cw-freq-note" id="cw-freq-note"></div>
-      </div>
-      <div class="aa-panel">
-        <div class="sched-label">Final action</div>
-        <div class="aa-opts">
-          <label class="aa-opt on"><input type="radio" name="aa-mode" value="require" checked><span class="aa-radio"></span><span class="aa-opt-b"><b>Require my approval</b><span>AMV does the work, then waits. Nothing sends, publishes, or changes until you approve it.</span></span></label>
-          <label class="aa-opt"><input type="radio" name="aa-mode" value="auto"><span class="aa-radio"></span><span class="aa-opt-b"><b>Auto approve &amp; complete automatically</b><span>AMV finishes and performs the final action itself - no approval each time.</span></span></label>
-        </div>
-        <div class="aa-config" id="aa-config" style="display:none">
-          <div class="aa-permit" id="aa-permit"></div>
-          <div class="aa-scope">
-            <div class="aa-scope-row"><span class="aa-scope-k">Applies to</span><div class="aa-seg" id="aa-run"><button type="button" data-aarun="every" class="on">Every run</button><button type="button" data-aarun="capped">At most</button><button type="button" data-aarun="once">First run only</button></div></div>
-            <div class="aa-scope-row" id="aa-cap-row" style="display:none"><span class="aa-scope-k">Each day</span><input type="number" id="aa-cap" class="aa-date" min="1" max="50" step="1" value="5" aria-label="Automatic runs allowed each day"><span class="aa-cap-note">runs, then it asks</span></div>
-            <div class="aa-scope-row"><span class="aa-scope-k">Until</span><input type="date" id="aa-until" class="aa-date"><button type="button" class="aa-clear" id="aa-until-clear">No end date</button></div>
-          </div>
-        </div>
-      </div>
-      <div class="tp-foot"><span class="tp-hint">AMV works continuously until the goal is met.</span><button class="btn bp" id="cw-go">Start working →</button></div>
-    </div>
-    <div class="tp-body" id="cw-step2" style="display:none">
-      <div class="rr">
-        <div class="rr-top">
-          <div class="rr-status"><span class="rr-dot" id="rr-dot"></span><span id="auto-status" class="auto-status">Working…</span></div>
-          <div class="rr-prog"><div class="rr-prog-bar"><span id="rr-bar"></span></div><span id="rr-prog-lbl"></span></div>
-          <div class="rr-controls">
-            <button type="button" id="rr-pause" data-dact="_rrTogglePause">Pause</button>
-            <button type="button" id="rr-add" data-dact="_rrAddInstruction">Add instruction</button>
-            <button type="button" class="btn" id="auto-stop">Cancel</button>
-          </div>
-        </div>
-        <div class="rr-stages" id="rr-stages"></div>
-        <div class="rr-artifacts" id="rr-artifacts"></div>
-        <div class="rr-approve" id="rr-approve"></div>
-        <details class="rr-activity"><summary>Activity</summary><div id="auto-feed" class="auto-feed"></div></details>
-      </div>
-      <div id="auto-deliverable" class="auto-deliverable" style="display:none"></div>
-    </div>
-  </div></div>`;
-  on($('cw-close'),'click',()=>{ stopAutonomous(); const x=$('ovr'); if(x) x.innerHTML=''; });
-  onBackdrop($('cw-bg'),()=>{ if(!_AUTO.running){ const x=$('ovr'); if(x) x.innerHTML=''; } });
-  on($('cw-go'),'click',_coworkStart);
-  _SCHED={cad:'once', days:[1], dom:1, hour:9, date:_schedDayKey(Date.now()+864e5)};
-  { const di=$('cw-date-in'); if(di){ di.value=_SCHED.date; di.min=_schedDayKey(Date.now()); di.max=_schedDayKey(Date.now()+365*864e5); } }
-  const updNote=()=>{ const n=$('cw-freq-note'); if(!n) return;
-    n.textContent = _SCHED.cad==='once' ? ''
-      : _SCHED.cad==='later' ? (_schedHuman()+' - once, on AMV\u2019s servers, with this closed. You still approve any send/post step.')
-      : (_schedHuman()+' - runs automatically when due while AMV is open. You still approve any send/post step.'); };
-  const showFor=cad=>{ $('cw-days').style.display = cad==='weekly'?'block':'none'; $('cw-dom').style.display = cad==='monthly'?'block':'none'; $('cw-time').style.display = cad==='once'?'none':'block'; $('cw-date').style.display = cad==='later'?'block':'none';
-    const go=$('cw-go'); if(go) go.textContent = cad==='later' ? 'Schedule it \u2192' : 'Start working \u2192'; };
-  on($('cw-date-in'),'change',()=>{ _SCHED.date=$('cw-date-in').value; updNote(); });
-  document.querySelectorAll('#cw-cad .sched-cad-b').forEach(btn=>on(btn,'click',()=>{ document.querySelectorAll('#cw-cad .sched-cad-b').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); _SCHED.cad=btn.dataset.cad; showFor(_SCHED.cad); updNote(); }));
-  document.querySelectorAll('#cw-days .sched-day').forEach(btn=>on(btn,'click',()=>{ const d=+btn.dataset.day; btn.classList.toggle('on'); if(btn.classList.contains('on')){ if(!_SCHED.days.includes(d)) _SCHED.days.push(d); } else { _SCHED.days=_SCHED.days.filter(x=>x!==d); } updNote(); }));
-  on($('cw-dom-sel'),'change',()=>{ _SCHED.dom=+$('cw-dom-sel').value; updNote(); });
-  on($('cw-hour'),'change',()=>{ _SCHED.hour=+$('cw-hour').value; updNote(); });
-  on($('auto-stop'),'click',stopAutonomous);
-  // ---- workspace wiring ----
-  AMVWorkspace.clear();
-  const drawWs=()=>{
-    const el=$('cw-ws-list'); const note=$('cw-ws-note'); if(!el) return;
-    if(!AMVWorkspace.files.length){ el.innerHTML=''; if(note) note.innerHTML=''; return; }
-    const n=AMVWorkspace.files.length;
-    const held=AMVWorkspace.withheld().length;
-    if(note) note.innerHTML='<span class="cw-ws-ok">✓ AMV can see '+n+' file'+(n>1?'s':'')+' - it’ll use '+(n>1?'them':'it')+' for this task.</span> <button type="button" class="cw-ws-clear" id="cw-ws-clear">Remove all</button>'+
-      /* Shown rather than assumed. Holding a file back quietly would be the same
-         kind of dishonesty as sending it quietly. */
-      (held?'<div class="cw-ws-held">'+held+' file'+(held>1?'s':'')+' look'+(held>1?'':'s')+' like credentials, so '+(held>1?'their':'its')+' contents stay on this device. Tap “Send anyway” on one if the task needs it.</div>':'');
-    el.innerHTML=AMVWorkspace.files.slice(0,40).map(f=>{
-      const hold=f.secret&&f.secretOk!==true;
-      return '<div class="cw-ws-file'+(hold?' held':'')+'"><span class="sl-file-ic">'+_fileIcon(f.type,f.name)+'</span>'+
-        '<span class="sl-file-n">'+escH(f.path)+'</span>'+
-        (f.secret?('<button type="button" class="cw-ws-hold" data-ws-allow="'+escH(f.path)+'" title="'+(hold?'Its contents are not being sent':'Its contents will be sent')+'">'+(hold?'Held back · Send anyway':'Being sent · Hold back')+'</button>'):'')+
-        '<span class="sl-file-sz">'+_fmtBytes(f.size||0)+'</span></div>';
-    }).join('')+
-      (n>40?'<div class="cw-ws-more">+'+(n-40)+' more</div>':'');
-    el.querySelectorAll('[data-ws-allow]').forEach(b=>on(b,'click',()=>{
-      const p=b.dataset.wsAllow, f=AMVWorkspace.files.find(x=>x.path===p);
-      AMVWorkspace.allowSecret(p, !(f&&f.secretOk===true)); drawWs();
-    }));
-    const clr=$('cw-ws-clear'); if(clr) on(clr,'click',()=>{ AMVWorkspace.clear(); drawWs(); });
-  };
-  on($('cw-folder'),'click',async()=>{
-    if(!AMVWorkspace.supported()){ toast('Folder access needs Chrome or Edge on desktop. Use “Upload files” instead - it works everywhere.','info',6000); return; }
-    if(!window.isSecureContext){ toast('Folder access needs a secure (https) page. Use “Upload files” instead - same result.','info',7000); return; }
-    try{ await AMVWorkspace.connectFolder(); drawWs(); toast('Folder connected - AMV can read and write these files.','success',4000); }
-    catch(e){ if(e.message==='cancelled') return; if(e.message==='insecure'){ toast('Folder access needs a secure (https) page. Use “Upload files” instead.','info',7000); return; } toast('Could not open that folder. Try “Upload files” instead.','error',5000); }
-  });
-  on($('cw-upload'),'click',()=>$('cw-files')&&$('cw-files').click());
-  on($('cw-files'),'change',async function(){ const before=AMVWorkspace.files.length; await AMVWorkspace.addUploads(this.files); drawWs(); const added=AMVWorkspace.files.length-before; this.value=''; if(added>0) toast('Added '+added+' file'+(added>1?'s':'')+' - AMV will use '+(added>1?'them':'it'),'success',3000); });
-  _aaInit();
-}
-let _coworkClarified=false;
-/* Show clarifying questions inside the cowork modal before the run starts. */
-function _cwShowClarify(questions){
-  const host=$('cw-step1'); if(!host) return;
-  let panel=$('cw-clarify');
-  if(!panel){ panel=document.createElement('div'); panel.id='cw-clarify'; panel.className='cw-clarify'; const foot=host.querySelector('.tp-foot'); if(foot) host.insertBefore(panel, foot); else host.appendChild(panel); }
-  panel.innerHTML='<div class="cw-clarify-h">Before I start, a couple of details so I get it right:</div>'+
-    '<ul class="cw-clarify-qs">'+questions.map(q=>'<li>'+escH(q)+'</li>').join('')+'</ul>'+
-    '<textarea id="cw-clarify-input" rows="2" placeholder="Answer here"></textarea>'+
-    '<div class="cw-clarify-act"><button class="btn bp" id="cw-clarify-go">Continue</button></div>';
-  _coworkClarified=true;   // a second Start-working click (or Continue) proceeds
-  on($('cw-clarify-go'),'click',()=>{ const a=($('cw-clarify-input')||{}).value||''; if(a.trim()){ const g=$('cw-goal'); if(g) g.value=(g.value.trim()+'\n\nDetails: '+a.trim()); } panel.remove(); _coworkStart(); });
-  const inp=$('cw-clarify-input'); if(inp) inp.focus();
-}
-async function _coworkStart(){
-  const goal=$('cw-goal')?$('cw-goal').value.trim():'';
-  if(!goal){ toast('Describe the outcome you want','error'); $('cw-goal')&&$('cw-goal').focus(); return; }
-  // Scan for missing details and ask BEFORE any work starts.
-  if(!_coworkClarified){
-    const goBtn=$('cw-go'); if(goBtn){ goBtn.disabled=true; goBtn.textContent='Reading…'; }
-    let c={ok:true,questions:[]};
-    try{ c=await _clarifyCheck(goal); }catch(e){}
-    if(goBtn){ goBtn.disabled=false; goBtn.textContent='Start working →'; }
-    if(!c.ok){ _cwShowClarify(c.questions); return; }
-  }
-  _coworkClarified=false;   // reset for the next task
-  const cad=(_SCHED&&_SCHED.cad)||'once';
-  if(cad==='later'){ await _coworkScheduleLater(goal); return; }
-  let _schedId=null;
-  if(cad!=='once'){ _schedId=_scheduleAuto2(goal, Object.assign({},_SCHED), {approval:(_AUTOAPP&&_AUTOAPP.mode)||'require', scope:_AUTOAPP?{run:_AUTOAPP.run,risk:_AUTOAPP.risk,until:_AUTOAPP.until,cap:_aaCapOf(_AUTOAPP.cap)}:null}); }
-  $('cw-step1').style.display='none'; $('cw-step2').style.display='block';
-  if(cad!=='once'){ _autoLog('<div class="auto-ev plan"><b>Scheduled</b><div>'+_schedHuman()+'. Running the first one now.</div></div>'); }
-  const ws=AMVWorkspace.files.length?AMVWorkspace:null;
-  if(ws){ _autoLog('<div class="auto-ev plan"><b>Workspace</b><div>Working across '+ws.files.length+' file'+(ws.files.length>1?'s':'')+(ws.dirHandle?' in your connected folder. Results will be written back to disk.':'. Results will be offered as downloads.')+'</div></div>'); }
-  runAutonomous(goal, Object.assign({ schedId:_schedId }, ws?{ workspace:ws, fileContent:ws.contextText() }:{}));
-}
-/* ONCE, LATER: "do this on Friday at 9". It runs on the server, at that
-   instant, with AMV closed - so it is only offered as done when the server
-   took it. Without a server there is nothing that would wake up on Friday, and
-   saying it was scheduled would be the lie this panel exists to avoid. */
-function _laterAt(s){
-  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String((s&&s.date)||''));
-  if(!m) return 0;
-  return new Date(+m[1], +m[2]-1, +m[3], +(s.hour||0), +(s.minute||0), 0, 0).getTime();
-}
-async function _coworkScheduleLater(goal){
-  const at=_laterAt(_SCHED);
-  if(!at || at < Date.now()+60e3){ toast(T('Pick a day and time that is still to come.'),'error',5000); return; }
-  if(at > Date.now()+365*864e5){ toast(T('AMV schedules up to a year ahead. Pick an earlier day.'),'error',5000); return; }
-  const goBtn=$('cw-go'); if(goBtn){ goBtn.disabled=true; goBtn.textContent=T('Scheduling\u2026'); }
-  const res=await _mcScheduleServer({ goal, freq:'once', firstRunAt:at, approval:(_AUTOAPP&&_AUTOAPP.mode)||'require' });
-  if(goBtn){ goBtn.disabled=false; goBtn.textContent=T('Schedule it')+' \u2192'; }
-  if(!res.ok){
-    toast(res.code==='needs_service'
-      ? T('Scheduling for later needs AMV\u2019s servers, which are not connected here. Nothing was scheduled. Pick Now to run it while you watch.')
-      : T('That was not scheduled.')+_whySaid(res.error),'error',9000);
-    return;
-  }
-  const when=new Date(at).toLocaleString(_pageLang(), { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
-  toast(_tf('Scheduled for {0}. It runs once on AMV\u2019s servers, even with this closed, and shows up in Crew.', when),'success',7000);
-  try{ if(typeof _crewSynced==='function') _crewSynced(); }catch(e){}
-  const x=$('ovr'); if(x) x.innerHTML='';
-}
 function _freqNext(f, from){
   const d=new Date(from||Date.now());
   if(f==='hourly') return from+36e5;
@@ -467,16 +211,6 @@ function _freqNext(f, from){
   if(f==='weekly_mon'){ d.setDate(d.getDate()+((8-d.getDay())%7||7)); d.setHours(8,0,0,0); return d.getTime(); }
   return from+864e5;
 }
-/* _scheduleAuto lived here. Its only caller was the chat intent router, which
-   created a recurring background job from a regex on the user's sentence with
-   nobody asked and the raw message as the instruction - see the note where that
-   branch used to be. Chat now lets the model use crew_add instead, which writes
-   a real instruction and shows what will run before it runs.
-
-   Deleted rather than left orphaned: a function that quietly creates recurring
-   spend from a string, sitting unused next to the schedulers that are in use,
-   is the sort of thing that gets wired back up by somebody looking for exactly
-   that signature. _scheduleAuto2 below is a different function and is live. */
 /* load/store, not raw localStorage: raw bypasses _scopeKey, so this list was
    shared by every account on the device. Signing in as somebody else showed
    their scheduled jobs - goals that often carry personal detail - and
@@ -842,24 +576,15 @@ function _schedEditSave(id){
 async function _schedEditDelete(id){ if(!await showConfirmAsync(T('Delete this scheduled task?')+'\n\n'+T('It stops running from now on. Anything it has already produced is kept.'))) return; apvClose(); _schedCancel(id); }
 window._schedEdit=_schedEdit; window._schedEditSave=_schedEditSave; window._schedEditDelete=_schedEditDelete;
 
-window.openCowork=openCowork; window.runAutonomous=runAutonomous;
+window.runAutonomous=runAutonomous;
 
 
 setTimeout(function(){ try{ if(typeof _runDueAuto==="function") _runDueAuto(); }catch(e){} }, 3500);
 // Localize any prices on the landing page for logged-out visitors, too.
 setTimeout(function(){ try{ if(typeof _localizePrices==="function") _localizePrices(document); }catch(e){} }, 400);
 
-let _SCHED={cad:'once', days:[1], dom:1, hour:9};
 function _hourLabel(h, m){ return ((h%12)||12)+':'+String(m||0).padStart(2,'0')+' '+(h<12?'AM':'PM'); }
 const _DOWNAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function _schedHuman(){
-  const t='at '+_hourLabel(_SCHED.hour);
-  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString(_loc(), { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
-  if(_SCHED.cad==='daily') return 'Every day '+t;
-  if(_SCHED.cad==='weekly'){ const ds=_SCHED.days.slice().sort().map(d=>_DOWNAMES[d]); return (ds.length?ds.join(', '):'(pick days)')+' '+t; }
-  if(_SCHED.cad==='monthly') return 'Day '+_SCHED.dom+' of each month '+t;
-  return '';
-}
 /* ONE CALENDAR FOR THE PREVIEW AND THE RUN (Build 24 audit D36, D37). The
    next run was worked out here in this device's zone, and the 31st after
    January became 3 March while the server ran it on 28 February. These
@@ -910,42 +635,6 @@ function _schedNext(s, from){
   return _schedNextAt(Object.assign({ days: [1], minute: 0, dom: 1 }, s, { tz }), from || Date.now());
 }
 
-
-function _scheduleAuto2(goal, s, appr){
-  appr=appr||{};
-  const list=_loadSched();
-  const id='a'+Date.now();
-  list.push({id, goal, sched:s, next:_schedNext(s, Date.now()), created:Date.now(), lastRun:null, approval:appr.approval||'require', scope:appr.scope||null});
-  _saveSched(list);
-  /* AND ON THE SERVER, SO IT RUNS WITH THIS CLOSED.
-
-     This path saved the job in the browser and nowhere else, so an automation
-     made here ran only while AMV was open - on a deployment whose server runs
-     scheduled work all night. It is registered where the cron runs it, with
-     the time and zone, exactly as the Crew box does; once the server has it,
-     this copy is only the row (the local runner skips anything with autoId).
-     If the server refuses - a plan without scheduling, or no server at all -
-     the copy here is what runs, and the log says which. */
-  if(typeof _mcScheduleServer==='function'){
-    const cal = /^(daily|weekly|monthly)$/.test(String(s && s.cad)) ? s : null;
-    _mcScheduleServer({ goal, sched: cal, freq: (s && s.cad) || 'daily', approval: appr.approval || 'require' })
-      .then(res => {
-        if(res && res.id){ const l=_loadSched(); const me=l.find(x=>x.id===id); if(me){ me.autoId=res.id; _saveSched(l); } }
-        try{ if(typeof _autoLog==='function') _autoLog('<div class="auto-ev plan"><b>'+(res && res.ok ? 'Runs on AMV\u2019s servers' : 'Runs while AMV is open')+'</b><div>'
-          + (res && res.ok ? 'It runs at its time with this window closed and your computer off.'
-                           : (typeof _mcWhereItRuns==='function' ? escH(_mcWhereItRuns(res)) : 'The server did not take it, so it runs from here while AMV is open.'))
-          + '</div></div>'); }catch(e){}
-      })
-      .catch(()=>{});
-  }
-  const modeTxt=(appr.approval==='auto')?' · Auto-approve':'';
-  if(typeof toast==='function') toast('Scheduled - '+_schedHumanOf(s)+modeTxt,'success');
-  /* Returned so the run that starts immediately afterwards can be TAGGED with
-     the job it belongs to. Without that link a finished run looks exactly like
-     a finished job, which is how a daily 9am check ended up filed under
-     "Completed" while it was still running every morning. */
-  return id;
-}
 function _schedHumanOf(s){
   const t='at '+_hourLabel(s.hour, s.minute);
   if(s.cad==='daily') return 'Every day '+t;
@@ -984,7 +673,3 @@ function _daysSaid(ds, width){
 }
 /* How often, when there is no time of day. */
 function _everySaid(r){ r=String(r||''); return T({once:'Runs once','10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
-
-
-function openCoworkWith(goal){ openCowork(); setTimeout(()=>{ const g=$('cw-goal'); if(g){ g.value=goal; g.focus(); } const wk=document.querySelector('[data-cad="weekly"]'); }, 60); }
-window.openCoworkWith=openCoworkWith;

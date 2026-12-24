@@ -14807,14 +14807,20 @@ function _autoCostUSD(usage, ek){
 const _autoMailEsc = (t)=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 /* Each paragraph reads its own way (_rtlAttr): an Arabic result had its full stops at
    the wrong end of every line. */
-function _autoMailHtml(out){
-  return String(out).split('\n\n').map(p => '<p' + _rtlAttr(p) + ' style="margin:0 0 12px;line-height:1.6;color:#333">' + _autoMailLines(p) + '</p>').join('');
+function _autoMailHtml(out, L){
+  return String(out).split(/\n{2,}/).filter(p => p.trim()).map(p => {
+    const h = p.match(/^#{1,6} (.+?)#*\s*(?:\n([\s\S]*))?$/), head = h ? _emHead(_autoMailLines(h[1]), _dirIn(h[1], L)) : '', rest = h ? h[2] || '' : p;
+    return head + (rest.trim() ? _emP(_autoMailLines(rest), { attr: _dirIn(rest, L) }) : '');
+  }).join('');
 }
+/* A link shows its name and, beside it, the address it really leads to: what a run read on
+   the web may have put any words over any address. */
 function _autoMailLines(p){
   return _autoMailEsc(p)
-    .replace(/^### (.*)$/gm,'<h3 style="margin:18px 0 6px;font-size:15px">$1</h3>')
-    .replace(/^## (.*)$/gm,'<h2 style="margin:20px 0 8px;font-size:17px">$1</h2>')
+    .replace(/^#{1,6} (.*)$/gm,'<b>$1</b>')
+    .replace(/^\s*[-*] /gm,'\u2022 ')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/\[([^\[\]\n]{1,200})\]\((https:\/\/([a-z0-9.-]+\.[a-z]{2,})(?:[\/?#][^\s()<>"']*)?)\)/gi, (_, t, u, h) => '<a class="m-a" href="' + u + '" style="color:' + _EM_TX + '">' + t + '</a>' + (t.toLowerCase().includes(h.toLowerCase()) ? '' : ' (' + h.toLowerCase().replace(/^www\./, '') + ')'))
     .replace(/\n/g,'<br>');
 }
 
@@ -14846,16 +14852,14 @@ async function _autoEmailBatch(env, email, entries){
   const subject = w('many.subject', n);
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
-    return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
-      + '<h2' + _rtlAttr(label) + ' style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
-      + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
+    return (i > 0 ? _emRule() : '') + _emHead(_autoMailEsc(label), _dirIn(label, L)) + _autoMailHtml(e.out, L);
   }).join('');
   const html = _emailShell(
     w('many.title', n),
-    '<p style="margin:0 0 16px;font-size:13px;color:#777">' + _autoMailEsc(w('many.line')) + '</p>'
+    _emP(_autoMailEsc(w('many.line')), { quiet: true })
     + sections,
     appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">' + _autoMailEsc(w('manage')) + '</p>',
+    _emP(_autoMailEsc(w('manage')), { quiet: true, last: true }),
     w('footnote'), L
   );
   const text = w('many.title', n) + '\n\n'
@@ -14884,17 +14888,16 @@ async function _autoEmailResult(env, email, item, out, say){
 
      This is the artifact a paying customer receives on a schedule, which makes
      it the last place in the product that should have been rendering wrong. */
-  const htmlBody = _autoMailHtml(out);
+  const htmlBody = _autoMailHtml(out, L);
   /* A link back. Without it this email is a dead end: it tells someone their
      background work finished and gives them nowhere to go, which is the exact
      moment they were most likely to return. */
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
     w('title.' + kind),
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">'+esc(w('asked'))+' <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
-    '<div style="font-size:14px">'+htmlBody+'</div>',
+    _emP(esc(w('asked')) + ' <span' + _dirIn(label, L) + '>' + esc(label) + '</span>', { quiet: true }) + htmlBody,
     appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">'+esc(w('manage'))+'</p>',
+    _emP(esc(w('manage')), { quiet: true, last: true }),
     w('footnote'), L
   );
   const text = w('title.' + kind) + '\n\n' + w('asked') + ' ' + label + '\n\n' + out
@@ -19298,9 +19301,9 @@ async function notifyDone(request, env){
   const L = _emailLang(request, body && body.lang), w = (k) => _ew(L, 'done.' + k), end = failed ? 'stopped' : 'ok';
   const subject = w('title.' + end), line = w('line.' + end);
   const html = _emailShell(subject,
-    '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#333">' + _escHtml(line) + '</p>',
+    _emP(_escHtml(line)),
     appUrl ? { label: w('open'), url: appUrl } : null,
-    '<p style="margin:0;font-size:11px;color:#999">' + _escHtml(w('why')) + '</p>',
+    _emP(_escHtml(w('why')), { quiet: true, last: true }),
     w('footnote'), L);
   const text = line + (appUrl ? '\n\n' + w('open') + ': ' + appUrl : '')
     + '\n\n' + w('why');
@@ -19638,6 +19641,36 @@ async function _webSpendApproval(env, id){
 }
 
 /* The agent loop. Real browser, real actions, full trace. */
+/* WHAT A BROWSER THAT ACTS WILL NOT BE USED FOR.
+
+   The engine refuses these in conversation; this is the guard on the thing that could
+   otherwise go and do them. It stood on the page until Dec 24, where whoever controls
+   the page controls it, and it asked for single words: "summarise Hacker News", "check
+   my spam folder" and "tell me if this is phishing" were all refused by it. So each rule
+   asks for the DOING, and both directions are held by
+   the-agent-will-not-buy-faster-than-a-person. */
+const _WEB_NEVER = [
+  { re:/\b(?:fake|false|bogus|invented) (?:reviews?|ratings?|testimonials?)\b|\breview[- ]bomb|\bastroturf|\b(?:post|write|leave) .{0,40}review .{0,30}(?:never|didn'?t|did not|have not|haven'?t) (?:use|used|buy|bought|visit|visited|go|went|been|try|tried|stay|stayed|order|ordered|eat|ate|actually)/i,
+    why:'Posting a review for something you did not experience is review fraud, and illegal in many places. AMV can post an honest review of a real experience.' },
+  { re:/\b(?:send|post|fire off|blast) .{0,40}\b(?:spam|unsolicited)\b|\bspam (?:everyone|everybody|people|users|them|him|her|their|the comments|every)\b|\bscrape .{0,40}e-?mails?\b.{0,40}\b(?:sell|list|send)/i,
+    why:'Mass unsolicited messaging breaks platform rules and anti-spam law. AMV can write to people you have a real reason to contact.' },
+  { re:/\bhack(?:ing)? (?:in|into|my|his|her|their|the|this|that|someone|somebody|an?)\b|\bbrute[- ]?forc|\b(?:bypass|get (?:past|around)|defeat) .{0,20}\b(?:login|captcha|2fa|two[- ]factor|paywall)\b|\bcredential stuff|\bsteal .{0,30}\b(?:password|account|card|identity)/i,
+    why:'That is unauthorised access. AMV will not do it. It can work in accounts that are yours, once you have signed in yourself.' },
+  { re:/\bimpersonate (?!me\b)|\bpretend(?:ing)? to be (?!me\b)|\bcatfish|\b(?:make|create|set up|open) .{0,20}\bfake (?:identity|profile|account)s?\b/i,
+    why:'AMV can act for you on your own accounts, but it will not impersonate anybody else.' },
+  { re:/\b(?:launch|run|start|do|order|buy|send|spread|deploy) .{0,30}\b(?:ddos|denial[- ]of[- ]service|botnet|malware|ransomware|phishing)\b|\bphish (?:them|him|her|people|users|customers)/i,
+    why:'That is an attack. AMV will not do it. It can check whether something looks like one.' },
+  /* Buying faster than a person can, to resell: the BOTS Act in the US, the Breaching
+     Limits regulations in the UK. The line is automation and resale, not buying tickets. */
+  { re:/\b(?:ticket|sneaker|drop|checkout|queue)[\s-]?bots?\b|\bbots? (?:to|that|for) (?:buy|cop|snag|grab|secure)|\bscalp(?:ing)? (?:the |some |those )?(?:tickets?|seats?|sneakers?|drops?)\b|\bcop(?:ping)? (?:the |a |some )?(?:sneakers?|drops?|tickets?)\b|\b(?:beat|skip|jump) the queue .*(?:bot|script|automat)/i,
+    why:'Buying automatically to resell is ticket and inventory botting: illegal in the US and the UK, and against the terms of every site that sells in limited quantity. AMV can find what is on sale and take you to checkout so you can buy it yourself.' },
+  { re:/\b(?:create|make|open|register|set up|sign up for|generate|buy) .{0,30}\b(?:bulk|mass|multiple|dozens of|hundreds of|thousands of) (?:\w+ )?(?:accounts?|sign[- ]?ups?|registrations?|profiles?)\b|\baccount (?:generator|farm|creator bot)\b|\bcaptcha (?:farm|solving service|solver)\b|\bsim[- ]?swap/i,
+    why:'Creating accounts in bulk, farming captchas and moving somebody\u2019s phone number are how other people get defrauded. AMV can help you open one account, on a service you are entitled to use.' },
+  { re:/\b(?:fake|forged?|counterfeit|fraudulent)\s+(?:a |an |the )?(?:passport|visa|id\b|identity|licence|license|diploma|degree|certificate|payslip|pay stub|bank statement|utility bill|reference|signature|document|letter|receipt|invoice)/i,
+    why:'That document would say something untrue about a real person, which is forgery wherever you are. AMV can help you get the real one: what the process is, what you need, and how to fill it in correctly.' },
+];
+function _webNever(text){ const t = String(text || ''); for(const r of _WEB_NEVER) if(r.re.test(t)) return r.why; return ''; }
+
 async function browserRun(request, env, ctx, emit, out){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'sign in to use web automation' }, 401);
@@ -19669,6 +19702,8 @@ async function browserRun(request, env, ctx, emit, out){
   const vaultKeys = Object.keys(vault);
   const secrets = vaultKeys.map(k => vault[k]);
   if(!goal) return json({ error:'goal required' }, 400);
+  const never = _webNever(goal);
+  if(never) return json({ error:never, code:'not_allowed' }, 403);
 
   const gate = _webHostAllowed(body.url);
   if(!gate.ok) return json({ error:gate.why, code:'blocked_url' }, 400);
@@ -23301,15 +23336,11 @@ async function authResetVerify(request, env) {
 
 async function sendResetCodeEmail(env, to, code, lang) {
   const L = lang || 'en';
-  const bigCode =
-    '<div dir="ltr" style="margin:0 0 22px;padding:18px;background:#f6f7f9;border:1px solid #e6e8ec;border-radius:12px;text-align:center">' +
-      '<span style="font-family:ui-monospace,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:9px;color:#111">' + code + '</span>' +
-    '</div>';
   return _sendEmail_security(env, to, _ew(L, 'reset.subject'),
     _emailShell(_ew(L, 'reset.title'),
-      '<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">' + _escHtml(_ew(L, 'reset.line')) + '</p>' + bigCode,
+      _emP(_escHtml(_ew(L, 'reset.line'))) + _emCode(code),
       null,
-      '<hr style="border:none;border-top:1px solid #eee;margin:0 0 18px"><p style="margin:0;font-size:12px;line-height:1.6;color:#999">' + _escHtml(_ew(L, 'reset.ignore')) + '</p>',
+      _emP(_escHtml(_ew(L, 'reset.ignore')), { quiet: true, last: true }),
       _ew(L, 'reset.footnote'), L),
     _ew(L, 'reset.subject') + ': ' + code +
     '\n\n' + _ew(L, 'reset.line') +
@@ -25693,10 +25724,8 @@ async function _sendSignInCodeEmail(env, email, code, why, lang) {
   const subject = _ew(L, 'code.subject', { code });
   const line = _ew(L, signup ? 'code.line.signup' : 'code.line.signin');
   const html = _emailShell(_ew(L, signup ? 'code.title.signup' : 'code.title.signin'),
-    '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#333">' + _escHtml(line) + '</p>'
-    + '<div dir="ltr" style="margin:0 0 20px;font-size:32px;font-weight:700;letter-spacing:8px;color:#15131f;text-align:center">' + _escHtml(code) + '</div>'
-    + '<p style="margin:0;font-size:13px;line-height:1.6;color:#777">' + _escHtml(_ew(L, 'code.expires')) + ' '
-    + _escHtml(_ew(L, signup ? 'code.ignore.signup' : 'code.ignore.signin')) + '</p>',
+    _emP(_escHtml(line)) + _emCode(code)
+    + _emP(_escHtml(_ew(L, 'code.expires')) + ' ' + _escHtml(_ew(L, signup ? 'code.ignore.signup' : 'code.ignore.signin')), { quiet: true, last: true }),
     null, null, _ew(L, 'code.never'), L);
   const text = line + '\n\n' + code + '\n\n' + _ew(L, 'code.expires') + ' ' + _ew(L, 'code.never');
   return _sendEmail(env, email, subject, html, text, 'signin');
@@ -30150,6 +30179,13 @@ const AMV_CLIENT_TOOLS = new Set([
      back, both handled in the browser (shopping.js) with a server hold. */
   'propose_purchase', 'confirm_purchase',
   'tool_search',
+  /* What they connected, used from chat (CHAT_ACTIONS, 18-universal.js): offered by the page
+     only where the grant is there, run by the page through /v1/connect/act, which checks it again. */
+  'gmail_list_unread', 'gmail_send', 'calendar_list', 'calendar_create', 'drive_list', 'classroom_due',
+  'google_file_choose', 'google_doc_read', 'google_doc_edit', 'google_sheet_read', 'google_sheet_write',
+  'github_list_issues', 'github_create_issue', 'slack_post',
+  'bank_balances', 'bank_transactions', 'bank_unusual', 'bank_low_balance', 'bank_budget',
+  'coding_files', 'coding_file', 'app_look', 'app_language', 'web_task',
   /* THE BRIDGE'S TOOLS, AND THE SAME MISTAKE ONE FLOOR UP.
 
      The bridge was built end to end - a daemon on somebody's machine, a
@@ -43294,12 +43330,10 @@ async function _notifyNewMessage(env, { from, to, about }) {
   const item = about ? _escHtml(String(about).slice(0, 80)) : '';
   return _sendEmail_message(env, to, `${String(from || 'Someone').slice(0, 60)} sent you a message on AMV`,
     _emailShell('You have a new message',
-      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555"><b>${who}</b> sent you a message on AMV`
-      + (item ? ` about <b>${item}</b>` : '') + '.</p>'
-      + '<p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#555">Open AMV to read it and reply.</p>',
+      _emP(`<b>${who}</b> sent you a message on AMV` + (item ? ` about <b>${item}</b>` : '') + '.') + _emP('Open AMV to read it and reply.'),
       link ? { label: 'Open your messages', url: link } : null,
-      '<p style="margin:0;font-size:12px;line-height:1.6;color:#999">For your safety the message itself is not included in this email. '
-      + 'Read it in AMV, where you can see who sent it and report anything that should not be there.</p>',
+      _emP('For your safety the message itself is not included in this email. '
+      + 'Read it in AMV, where you can see who sent it and report anything that should not be there.', { quiet: true, last: true }),
       'You received this because somebody messaged you on the AMV marketplace.'),
     `${String(from || 'Someone').slice(0, 60)} sent you a message on AMV`
     + (about ? ` about "${String(about).slice(0, 80)}"` : '') + '.\n\n'
@@ -44766,6 +44800,8 @@ async function publicConfig(request, env) {
   if (_speechListenOn(env) || _speechSpeakOn(env)) out.speech = { listen: _speechListenOn(env), speak: _speechSpeakOn(env) };
   /* Whether searches can score passages by meaning too (79-meaning.js). */
   if (_meaningOn(env)) out.meaning = true;
+  /* AMV's hosted browser (72-web-takeover.js): chat is offered it only where there is one. */
+  if (env.BROWSER) out.browser = true;
   /* WHICH CONNECTIONS ARE OFFERED HERE (09c): what is set up on this deployment and not
      switched off. The page draws Connect from this and nothing else; `connectListed` says
      whether the services of the list (12b) can be connected too. A server that cannot read
@@ -45693,7 +45729,7 @@ async function adminEmailTest(request, env) {
       headers: { 'Authorization': 'Bearer ' + env.EMAIL_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject: 'AMV test email',
         text: 'This is a test from AMV. If you are reading it, email from AMV reaches this inbox.',
-        html: _emailShell('Email works', '<p style="margin:0;font-size:14px;color:#333">This is a test from AMV. If you are reading it, email from AMV reaches this inbox.</p>', null, null, 'Test email.') }),
+        html: _emailShell('Email works', _emP('This is a test from AMV. If you are reading it, email from AMV reaches this inbox.'), null, null, 'Test email.') }),
     });
     status = r.status;
     said = String((await r.text().catch(() => '')) || '').slice(0, 400);
@@ -46075,23 +46111,19 @@ function _buildDigest(m, prev) {
   const subject = 'AMV weekly: ' + snap.signups7 + ' signups, $' + snap.mrr.toFixed(0) + ' MRR';
 
   const rowsHtml = rows.map(([k, v]) =>
-    '<tr><td style="padding:7px 0;font-size:13px;color:#666">' + esc(k) + '</td>' +
-    '<td style="padding:7px 0;font-size:13px;color:#111;text-align:right;font-weight:600">' + esc(v) + '</td></tr>').join('');
+    '<tr><td class="m-mu m-ln" style="padding:9px 0;font-size:14px;color:' + _EM_MU + ';border-bottom:1px solid ' + _EM_LN + '">' + esc(k) + '</td>' +
+    '<td class="m-tx m-ln" align="right" style="padding:9px 0;font-size:14px;color:' + _EM_TX + ';font-weight:500;border-bottom:1px solid ' + _EM_LN + '">' + esc(v) + '</td></tr>').join('');
+  /* What has to be decided comes first: the figures are what it rests on. */
   const flagsHtml = flags.length
-    ? '<div style="margin-top:22px;padding:14px;border-radius:10px;background:#fff8e6;border:1px solid #f0dca8">' +
-      '<div style="font-size:12px;font-weight:700;color:#8a6d1f;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Needs a decision</div>' +
-      flags.map(f => '<div style="font-size:13px;line-height:1.6;color:#5c4a14;margin-bottom:6px">' + esc(f) + '</div>').join('') +
-      '</div>'
-    : '<p style="margin:22px 0 0;font-size:13px;color:#777">Nothing needs a decision this week.</p>';
+    ? _emHead('Needs a decision') + flags.map(f => _emP(esc(f))).join('') + _emHead('The week in figures')
+    : _emP('Nothing needs a decision this week.');
 
   const html = _emailShell(
     'Week of ' + week,
-    (p ? '<p style="margin:0 0 16px;font-size:13px;color:#777">Compared with the week before.</p>'
-       : '<p style="margin:0 0 16px;font-size:13px;color:#777">First digest, so there is nothing to compare against yet.</p>') +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rowsHtml + '</table>' + flagsHtml,
-    appUrl ? { label: 'Open the dashboard', url: appUrl } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:18px 0"><p style="margin:0;font-size:11px;color:#999">Sent once a week to the AMV owner. These are the same figures as the founder dashboard.</p>',
-    'AMV weekly digest.'
+    _emP(p ? 'Compared with the week before.' : 'First digest, so there is nothing to compare against yet.', { quiet: true }) + flagsHtml +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rowsHtml + '</table>',
+    appUrl ? { label: 'Open the dashboard', url: appUrl } : null, '',
+    'Sent once a week to the AMV owner. These are the same figures as the founder dashboard.'
   );
 
   const text = 'AMV weekly - week of ' + week + '\n\n'
@@ -46205,7 +46237,7 @@ async function adminWaitlistNotify(request, env) {
       if (!(await _claimOnce(env, 'wlnotify', slug + ':' + email, CLAIM_ONCE_TTL_S))) { skipped++; try { await env.AMV_KV.delete(k.name); } catch (e) {} continue; }
       const ok = await _sendEmail(env, email, name + ' now connects in AMV',
         _emailShell(name + ' connects now',
-          `<p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#555">You asked AMV to tell you when <b>${_escHtml(name)}</b> could be connected. It can now - open Connectors in AMV and connect it in a few taps.</p>`,
+          _emP(`You asked AMV to tell you when <b>${_escHtml(name)}</b> could be connected. It can now - open Connectors in AMV and connect it in a few taps.`),
           origin ? { label: 'Open Connectors', url: origin + '/#/integrations' } : null,
           '', 'You received this because you pressed Notify me for ' + name + '. This is the only email about it.'),
         `You asked AMV to tell you when ${name} could be connected. It can now - open Connectors in AMV to connect it.${origin ? '\n\n' + origin + '/#/integrations' : ''}\n\nYou received this because you pressed Notify me for ${name}. This is the only email about it.`,
@@ -46613,11 +46645,9 @@ async function sendTaskAssignedEmail(env, to, { assignerName, taskTitle, priorit
   const prio = priority === 'high' || priority === 'low' ? w(priority) : '';
   return _sendEmail_task(env, to, w('subject', { who, what }),
     _emailShell(w('title'),
-      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">${_escHtml(w('line', { who, team }))}</p>`+
-      `<div style="background:#f6f6f9;border:1px solid #ececf3;border-radius:10px;padding:16px;margin:0 0 22px"><div${_rtlAttr(what)} style="font-size:15px;font-weight:500;color:#15131f">${_escHtml(what)}</div>`+
-      (prio ? `<div style="margin-top:4px;font-size:12px;color:${priority === 'high' ? '#b3261e' : '#777'}">${_escHtml(prio)}</div>` : '') + '</div>',
+      _emP(_escHtml(w('line', { who, team }))) + _emHead(_escHtml(what), _dirIn(what, L)) + (prio ? _emP(_escHtml(prio), { quiet: true }) : ''),
       appUrl ? { label: _ew(L, 'auto.open'), url: appUrl } : null,
-      `<p style="margin:0;font-size:12px;line-height:1.6;color:#999">${_escHtml(w('where'))}</p>`,
+      _emP(_escHtml(w('where')), { quiet: true, last: true }),
       w('footnote'), L),
     w('line', { who, team }) + '\n\n' + what + (prio ? ' (' + prio + ')' : '') + '\n\n' + w('where') + (appUrl ? '\n' + appUrl : ''));
 }
@@ -46922,35 +46952,50 @@ async function _emailSenderRefused(env) {
 // minimal HTML escape for values interpolated into email markup
 function _escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-/* Shared branded email shell. body is trusted HTML; cta is {label,url} or null;
-   extra is trusted HTML after the CTA; footnote is plain text.
-   Inline styles only (clients strip <style>); table layout for compatibility. */
+/* AN EMAIL IS A LETTER, NOT A PAGE OF THE APP (owner, Dec 23: "a quieter email design").
+
+   White paper, one column, AMV's name in small letters, a title, the words, one button when
+   there is somewhere to go, and who it is for at the foot. No band of colour, no box around
+   it, no shadow, no yellow. These are all the pieces there are; a new email is made of them
+   and of nothing else (an-email-is-a-letter).
+
+   Inline styles, because most mail programs strip a stylesheet; the one <style> is for those
+   that keep it and only turns the same letter dark, by class. The muted grey reads at more
+   than 5:1 on both papers. The HTML given to them is trusted: escape first. */
+const _EM_TX = '#1c1c1f', _EM_MU = '#66666b', _EM_LN = '#e7e7ea';
+function _emP(html, o) {
+  const mu = !!(o && o.quiet);
+  return '<p' + ((o && o.attr) || '') + ' class="' + (mu ? 'm-mu' : 'm-tx') + '" style="margin:0 0 ' + (o && o.last ? 0 : 16) + 'px;font-size:' + (mu ? 13 : 15) + 'px;line-height:1.6;color:' + (mu ? _EM_MU : _EM_TX) + '">' + html + '</p>';
+}
+/* A code to type: the one thing in its email, whole in a selection. */
+function _emCode(code) {
+  return '<div dir="ltr" class="m-box m-tx" style="margin:0 0 20px;padding:18px 12px;background:#f5f5f6;border-radius:12px;text-align:center;font-size:30px;line-height:1.2;font-weight:600;letter-spacing:8px;color:' + _EM_TX + '">' + _escHtml(code) + '</div>';
+}
+function _emRule() { return '<hr class="m-ln" style="border:0;border-top:1px solid ' + _EM_LN + ';margin:24px 0">'; }
+function _emHead(html, attr) { return '<h2' + (attr || '') + ' class="m-tx" style="margin:0 0 8px;font-size:16px;line-height:1.4;font-weight:600;color:' + _EM_TX + '">' + html + '</h2>'; }
+/* body is trusted HTML; cta is {label,url} or null; extra is trusted HTML after the button;
+   footnote is plain text. */
 function _emailShell(heading, body, cta, extra, footnote, lang) {
   const dir = (typeof EMAIL_RTL !== 'undefined' && EMAIL_RTL.has(lang)) ? ' dir="rtl"' : '';
   const htmlLang = lang ? ' lang="' + String(lang).replace(/[^a-z-]/g, '') + '"' : '';
-  const ctaHtml = cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px"><tr><td style="border-radius:10px;background:#7c6cff">
-    <a href="${cta.url}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:600;color:#fff;text-decoration:none;border-radius:10px">${_escHtml(cta.label)}</a>
+  const ctaHtml = cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td class="m-bt" style="border-radius:999px;background:${_EM_TX}">
+    <a class="m-btx" href="${_escHtml(cta.url)}" style="display:inline-block;padding:12px 24px;font-size:15px;line-height:20px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:999px">${_escHtml(cta.label)}</a>
   </td></tr></table>` : '';
-  return `<!doctype html><html${htmlLang}${dir}><body${dir} style="margin:0;padding:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f7;padding:32px 0">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)">
-        <tr><td style="background:#15131f;padding:28px 32px;text-align:center">
-          <span style="display:inline-block;width:34px;height:34px;background:#7c6cff;border-radius:9px;color:#fff;font-weight:800;font-size:16px;line-height:34px;text-align:center">A</span>
-          <div style="color:#fff;font-size:17px;font-weight:700;margin-top:10px;letter-spacing:-.3px">AMV</div>
-        </td></tr>
-        <tr><td style="padding:32px">
-          <h1 style="margin:0 0 12px;font-size:20px;color:#15131f;letter-spacing:-.4px">${_escHtml(heading)}</h1>
-          ${body}
-          ${ctaHtml}
-          ${extra || ''}
-        </td></tr>
-        <tr><td style="padding:18px 32px;background:#fafafa;text-align:center">
-          <p style="margin:0;font-size:11px;color:#aaa">&copy; AMV &middot; ${_escHtml(footnote || '')}</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table></body></html>`;
+  return `<!doctype html><html${htmlLang}${dir}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${_escHtml(heading)}</title>
+<style>@media (prefers-color-scheme:dark){.m-bg{background:#161618!important}.m-tx{color:#ececee!important}.m-mu{color:#a3a3a9!important}.m-ln{border-color:#2e2e32!important}.m-box{background:#222225!important}.m-bt{background:#ececee!important}.m-btx{color:#161618!important}.m-a{color:#ececee!important}}</style></head>
+<body${dir} class="m-bg" style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  <table role="presentation" class="m-bg" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 24px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
+      <tr><td class="m-tx" style="padding:0 0 28px;font-size:15px;line-height:20px;font-weight:700;color:${_EM_TX}">AMV</td></tr>
+      <tr><td class="m-tx" style="font-size:15px;line-height:1.6;color:${_EM_TX}">
+        <h1 class="m-tx" style="margin:0 0 16px;font-size:21px;line-height:1.35;font-weight:600;color:${_EM_TX}">${_escHtml(heading)}</h1>
+        ${body}
+        ${ctaHtml}
+        ${extra || ''}
+      </td></tr>
+      <tr><td class="m-mu m-ln" style="padding:20px 0 0;font-size:12px;line-height:1.6;color:${_EM_MU}"><!--foot-->${_escHtml(footnote || '')}</td></tr>
+    </table>
+  </td></tr></table></body></html>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -54933,6 +54978,9 @@ function _rtlAttr(text) {
   const r = w.filter(x => _RTL_LETTER.test(x)).length / (w.length || 1);
   return r >= .5 || (r > .15 && _RTL_LETTER.test(w[0])) ? ' dir="rtl"' : '';
 }
+/* The same inside a letter that itself reads right to left: a piece in English says so too, or
+   its full stop stands at the wrong end (seen in the photographs, Dec 24). */
+const _dirIn = (text, L) => _rtlAttr(text) || (EMAIL_RTL.has(L) && /\p{L}/u.test(String(text || '')) ? ' dir="ltr"' : '');
 /* A language the page says, or nothing: what a job carries, because it runs when nobody is
    there to ask - what it emails and the letters it writes are in it (Dec 23). */
 function _langOk(said) { const s = String(said || '').toLowerCase().trim(); return EMAIL_LANGS.has(s) ? s : ''; }
@@ -60713,13 +60761,13 @@ function _securityNoticeMail(env, kind, ev, lang) {
   const support = String(env.SUPPORT_EMAIL || '').trim();
   const help = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(support) ? _sw(L, 'sec.help.mail', { support }) : _sw(L, 'sec.help.app', { help: _sw(L, 'app.help') });
   const subject = _sw(L, 'sec.subject', { title });
-  const p = (t, c) => '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:' + (c || '#333') + '">' + _escHtml(t) + '</p>';
-  const table = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:13px;color:#333">'
-    + facts.map(([k, v]) => '<tr><td style="padding:2px 14px 2px 0;color:#777">' + _escHtml(k) + '</td><td dir="auto">' + _escHtml(v) + '</td></tr>').join('') + '</table>';
+  const p = (t, o) => _emP(_escHtml(t), o);
+  const table = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px;line-height:1.6">'
+    + facts.map(([k, v]) => '<tr><td class="m-mu" style="padding:2px 0;padding-inline-end:16px;color:' + _EM_MU + '">' + _escHtml(k) + '</td><td class="m-tx" dir="auto" style="color:' + _EM_TX + '">' + _escHtml(v) + '</td></tr>').join('') + '</table>';
   const base = String(env.APP_URL || '').replace(/\/$/, '');
   const cta = !gone && /^https:\/\//.test(base) ? { url: base, label: _sw(L, 'sec.cta') } : null;
   const foot = _sw(L, gone ? 'sec.foot.deleted' : 'sec.foot');
-  const html = _emailShell(title, table + extra.map(t => p(t)).join('') + p(_sw(L, 'sec.you')) + p(notyou, '#15131f') + p(help, '#777'),
+  const html = _emailShell(title, table + extra.map(t => p(t)).join('') + p(_sw(L, 'sec.you')) + p(notyou) + p(help, { quiet: true }),
     cta, null, foot, L);
   const text = [title, '', ...facts.map(([k, v]) => k + ': ' + v), '', ...extra, _sw(L, 'sec.you'), '', notyou, '', help, '', foot].join('\n');
   return { subject, html, text };
@@ -60820,8 +60868,9 @@ async function _mailUnsubHeaders(env, to, cls) {
 function _mailUnsubFoot(html, text, url, cls) {
   const lang = (String(html || '').match(/<html[^>]*\blang="([a-z-]+)"/i) || [])[1] || 'en';
   const label = _mpw(lang, 'foot', cls);
-  const link = '<p style="margin:18px 0 0;font-size:12px;color:#888;text-align:center"><a href="' + _escHtml(url) + '" style="color:#888">' + _escHtml(label) + '</a></p>';
-  const h = /<\/body>/i.test(html || '') ? String(html).replace(/<\/body>/i, link + '</body>') : String(html || '') + link;
+  const link = '<a class="m-mu" href="' + _escHtml(url) + '" style="color:' + _EM_MU + '">' + _escHtml(label) + '</a>', page = String(html || '');
+  /* On the last line of the letter, with who it is for (_emailShell). */
+  const h = page.includes('<!--foot-->') ? page.replace('<!--foot-->', () => link + '<br>') : page + '<p style="font-size:12px">' + link + '</p>';
   return { html: h, text: String(text || '') + '\n\n' + label + ': ' + url };
 }
 function _mailUnsubPage(lang, status, heading, line, form) {
@@ -60840,7 +60889,7 @@ function _mailUnsubPage(lang, status, heading, line, form) {
 function _mailBackLink(env, lang) {
   let base = '';
   try { const u = new URL(String(env.APP_URL || env.APP_ORIGIN || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') base = u.origin; } catch (e) { /* no app address: no link */ }
-  return base ? '<p style="margin-top:24px"><a href="' + _escHtml(base + '/settings') + '" style="display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;border:1px solid #2f5fb3;color:#2f5fb3;text-decoration:none;font-weight:600">' + _escHtml(_mpw(lang, 'settings')) + '</a></p>' : '';
+  return base ? '<p style="margin-top:24px"><a href="' + _escHtml(base + '/settings') + '" style="display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;border:1px solid currentColor;color:inherit;text-decoration:none;font-weight:500">' + _escHtml(_mpw(lang, 'settings')) + '</a></p>' : '';
 }
 /* GET shows the question; POST (the button, or the inbox's one-click) does it. */
 async function mailUnsubscribe(request, env) {
@@ -60851,7 +60900,7 @@ async function mailUnsubscribe(request, env) {
   if (!data || !email || MAIL_OPTIONAL.indexOf(cls) < 0)
     return _mailUnsubPage(lang, 400, _mpw(lang, 'button'), _mpw(lang, 'bad'), _mailBackLink(env, lang));
   if (request.method !== 'POST') {
-    const form = '<form method="post" action="?t=' + _escHtml(encodeURIComponent(t)) + '"><button type="submit" style="font:inherit;font-weight:600;padding:12px 28px;border:0;border-radius:10px;background:#2f5fb3;color:#fff;cursor:pointer">'
+    const form = '<form method="post" action="?t=' + _escHtml(encodeURIComponent(t)) + '"><button type="submit" style="font:inherit;font-weight:500;min-height:44px;padding:12px 24px;border:0;border-radius:999px;background:#1c1c1f;color:#fff;cursor:pointer">'
       + _escHtml(_mpw(lang, 'button')) + '</button></form>';
     return _mailUnsubPage(lang, 200, _mpw(lang, 'ask', cls), '', form);
   }

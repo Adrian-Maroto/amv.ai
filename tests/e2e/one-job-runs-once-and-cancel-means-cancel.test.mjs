@@ -53,24 +53,6 @@ section('A job the server runs is not run again by the page');
   ok(r.l1next > r.now, 'and the server’s job still moves on to its next time, so its row reads right', new Date(r.l1next).toISOString());
 }
 
-section('An automation made in Cowork is registered where it runs overnight');
-{
-  const r = await page.evaluate(async () => {
-    let sent = null;
-    const real = AMV_API._fetch;
-    AMV_API._fetch = async (path, o) => { sent = { path, body: JSON.parse(o.body) }; return new Response(JSON.stringify({ item: { id: 'srv9' } }), { status: 200 }); };
-    _saveSched([]);
-    const id = _scheduleAuto2('check the council planning portal', { cad: 'weekly', days: [1, 3], hour: 7, minute: 30 }, { approval: 'auto' });
-    for (let i = 0; i < 40 && !(_loadSched().find(x => x.id === id) || {}).autoId; i++) await new Promise(res => setTimeout(res, 25));
-    AMV_API._fetch = real;
-    return { sent, autoId: (_loadSched().find(x => x.id === id) || {}).autoId };
-  });
-  ok(r.sent && r.sent.path === '/auto/create', 'it is sent to the scheduler the cron runs', r.sent && r.sent.path);
-  ok(r.sent && r.sent.body.sched && r.sent.body.sched.days.join() === '1,3' && r.sent.body.sched.hour === 7 && r.sent.body.sched.minute === 30 && r.sent.body.tz,
-     'with its days, its time and the zone', r.sent && r.sent.body);
-  ok(r.autoId === 'srv9', 'and the copy here knows the server has it, so it is not run twice', r.autoId);
-}
-
 section('Cancel, pause and approval reach the server first');
 {
   const run = (fn) => page.evaluate(async (fn) => {

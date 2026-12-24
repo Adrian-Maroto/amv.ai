@@ -137,7 +137,7 @@ function _mcBoughtCrewsHTML(){
   try{ crews=(load('amv_saved_crews')||[]).filter(c=>c.fromMarket); }catch(e){}
   if(!crews.length) return '';
   return `<div class="mc-sec mc-bought owned-plugins" id="mc-bought">
-    <div class="sec-head"><h3>${escH(T('Saved from others'))}</h3><span class="sec-sub">${escH(T('Crews somebody else made that you saved. Run one to start it in chat with its steps.'))}</span></div>
+    <div class="sec-head"><h3>${escH(T('Saved from others'))}</h3><span class="sec-sub">${escH(T('Crews somebody else made that you saved. Run one to talk it through with its steps.'))}</span></div>
     <div class="mc-grid">${crews.slice(0,8).map(c=>`<div class="mc-card">
       <div class="mc-card-top"><span class="mc-card-t">${escH(c.title||T('Crew'))}</span><span class="mc-pill">${escH(T('Saved'))}</span></div>
       <div class="mc-card-sub">${(c.agents||[]).slice(0,4).map(a=>escH(a.role)).join(' → ')||(c.goal?escH(c.goal.slice(0,90)):escH(T('Multi-agent crew')))}${c.seller?` · ${escH(T('made by {0}').replace('{0}',c.seller))}`:''}</div>
@@ -152,8 +152,7 @@ function _mcUseCrew(id){
   if(c.agents&&c.agents.length) goal=T('Run this crew for me:')+'\n\n'+c.agents.map(a=>'• '+(a.role||T('Agent'))+': '+(a.task||'')).join('\n');
   else goal=c.goal||c.title||'';
   if(!goal.trim()){ toast(T('This crew has no instructions to run'),'error'); return; }
-  if(typeof openCoworkWith==='function') openCoworkWith(goal);
-  else { setTab('chat'); setTimeout(()=>{ const ta=$('mta'); if(ta){ ta.value=goal; ta.dispatchEvent(new Event('input')); ta.focus(); } },200); }
+  crewConverse(goal);
 }
 window._mcUseCrew=_mcUseCrew;
 
@@ -1875,7 +1874,9 @@ function _crewPaint(){
 function _crewShow(){
   _notifPaint(); _jwLive();
   if(S.tab !== 'crew' && S.tab !== 'extensions') return;
-  if(document.getElementById('crew-now')) _crewPaint(); else renderCrewView();
+  if(document.getElementById('crew-now')){ _crewPaint(); return; }
+  /* Without Crew in their plan the page has none of those places, so there is nothing on it to change. */
+  if(!document.querySelector('#vc .cw-locked') || _planAllowsCrew()) renderCrewView();
 }
 let _crewClockT = 0;
 function _crewClock(){
@@ -2166,7 +2167,7 @@ function crewJob(ref){
   }
   const sample = j && Array.isArray(j.sample) && j.sample.length ? `<details class="cwp-more"><summary>${escH(T('Example of what you get'))}</summary><div class="cwp-sample">${j.sample.map(l => `<div class="cwp-line">${escH(l)}</div>`).join('')}</div></details>` : '';
   const rule = j && j.prompt ? `<details class="cwp-more"><summary>${escH(T('The instruction AMV follows'))}</summary><pre class="cwp-prompt">${escH(j.prompt)}</pre></details>` : '';
-  const agent = x && x.agent && _mcAgentName(x.agent), foot = j ? _cwMethod(j) + ' ' + _cwWhereLabel(j) + '.' : x.needs ? _cwUsesLine(x) : '';
+  const agent = x && x.agent && _mcAgentName(x.agent), foot = j ? _cwMethod(j) + ' ' + _cwWhereLabel(j) + '.' : [x.needs ? _cwUsesLine(x) : '', T('Runs with AMV closed')].filter(Boolean).join(' \u00b7 ');
   const win = _crewWin('cwp-bg', n.t, n.own, `${j && j.desc ? `<p class="crw-win-s cwp-desc">${escH(T(j.desc))}</p>` : long ? `<p class="crew-auto-d"${_ownAttr(all)}>${escH(all)}</p>` : ''}
     <div class="crw-box crw-sets"><div id="cwp-on">${_jwOnHTML(w)}</div>${!j && !x.done ? `<div class="crw-set crw-set-q" id="cwp-title-r" hidden><label class="crw-set-l" for="cwp-title"><b>${escH(T('Name'))}</b></label><input id="cwp-title" type="text" maxlength="80" autocomplete="off" value="${escH(x.title || '')}"${_dirAttr(x.title)}></div><div class="crw-set crw-set-q" id="cwp-detail-r" hidden><label class="crw-set-l" for="cwp-detail"><b>${escH(T('What it does'))}</b></label><textarea id="cwp-detail" rows="3" maxlength="8000"${_dirAttr(all)}>${escH(all)}</textarea></div>` : ''}${_jwWhenHTML(w)}${_jwUsesHTML(w)}${_jwAskHTML(w)}${_jwToHTML(w)}${_jwLevelHTML(w)}</div>
     ${foot || agent ? `<p class="crw-win-s cwp-how">${escH([agent ? _tf('Agent: {0}', agent) : '', foot].filter(Boolean).join(' \u00b7 '))}</p>` : ''}${sample || rule ? `<div class="cwp-folds">${sample}${rule}</div>` : ''}
@@ -2596,7 +2597,7 @@ function _cvJobHTML(k){
     if('sendTo' in b) rows.push(b.sendTo ? goes(b.sendTo) : _jwRow(T('Where it goes'), '', val(T('In AMV'))));
     if(b.approval) rows.push(_jwRow(T('How far it may go'), '', val(far(b.approval))));
   } else {
-    rows.push(_jwRow(T('When'), '', val(_cvWhen(x, b))));
+    rows.push(_jwRow(T('When'), T('Runs with AMV closed'), val(_cvWhen(x, b))));
     (g.needs || []).filter(m => _CV_NEED[m.id]).forEach(m => rows.push(_jwRow(T(_CV_NEED[m.id]), '', m.met ? `<span class="cwp-u-ok">${escH(T('Connected'))}</span>` : live ? `<button type="button" class="crw-btn cwp-u-go" data-dact="crewTalk" data-darg="connect|${n}|${escH(m.id)}">${escH(T('Connect'))}</button>` : '')));
     rows.push(b.sendTo ? goes(b.sendTo) : _jwRow(T('Where it goes'), '', live && g.emailReady ? _jwSel('cv-to-' + n, 'Where it goes', [['app', T('In AMV')], ['email', T('By email')]], b.notify) : val(T(b.notify === 'email' && g.emailReady ? 'By email' : 'In AMV'))));
     const few = b.sendTo ? ['require'] : b.steps || b.when || b.repeat === 'once' ? ['require', 'auto'] : ['suggest', 'require', 'auto'];

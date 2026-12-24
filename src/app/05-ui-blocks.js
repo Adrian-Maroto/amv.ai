@@ -763,68 +763,6 @@ function copyCode(btn){
 }
 
 
-/* ── Unified chat intent router ──────────────────────────────────
-   Lets the user do ANYTHING from the main chat. Detects a confident
-   intent and routes to the right capability (image, video, app/code,
-   scheduled/background task, multi-step autonomous work). Returns true
-   if it handled the message; false to fall through to normal chat.
-   Conservative by design: ambiguous messages just chat normally. */
-async function _routeChatIntent(txt){
-  if(!txt) return false;
-  const t=txt.toLowerCase();
-  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); return m; };
-
-  /* Image and video generation were branches 1 and 2 here. Both are gone:
-     AMV is chat, Crew and Build now. A router that offered to make a picture
-     and then had nowhere to send anybody would be worse than not offering. */
-
-  /* 1) APP / CODE / WEBSITE - deliberately NOT handled here any more (Build 21
-     audit AMV21-35, AMV21-36). A phrase match sent "How do I build a website?"
-     and "Do not build an app. Explain the tradeoffs." to Build with a promise
-     of a live result - before the model ever saw the question - and the
-     brief was then dropped if Build's editor had not mounted yet. Chat has
-     build_app: the model builds in the thread when it is asked to build, and
-     answers when it is asked a question. Build stays one tap away. */
-
-  /* 4) SCHEDULED / RECURRING / BACKGROUND
-     Deliberately NOT handled here any more - it falls through to the model,
-     which has crew_add.
-
-     This branch used to create a real recurring background job from a regex on
-     the sentence, with the raw message as the instruction, and answer "Done -
-     scheduled to run daily." Nobody was asked. A background job spends money
-     unattended for as long as it exists, and the trigger was any sentence
-     containing "every morning" - including a question. "Do I need to water
-     these every day?" created a daily job, forever, and the only sign was one
-     line in a conversation the person scrolled past.
-
-     It was also the reason chat could not do what it now can. Matching here
-     returns before the model is ever called, so the model never got the chance
-     to use crew_add - and crew_add writes a proper instruction, asks first, and
-     shows exactly what will run and how often before anything is created.
-
-     Letting it through costs one model turn and replaces a guess with an
-     answer. If the engine is not connected the person is told so honestly,
-     which is the same thing the old branch could only pretend about. */
-
-  // 2) MULTI-STEP / AGENTIC - "analyze X and email me", "research X and write a report and save it"
-  const multiStep = /\b(and then|then|after that|,)\b/i.test(txt) &&
-    /\b(email|send|save|download|write|create|analyz|research|summariz|compile|export|publish|post|schedule)\b/i.test(txt);
-  const clearlyAgentic = /\b(analyze|research|compile|gather|organize|plan)\b[^.!?]{0,60}\b(and|then)\b[^.!?]{0,40}\b(email|send|save|report|summary|write|export)\b/i.test(txt);
-  /* A question, or an instruction NOT to do something, is answered - never
-     run. The same phrase match that sent questions to Build would otherwise
-     start actions across someone's apps because they asked about them. */
-  const asking = /\?\s*$/.test(txt.trim())
-    || /^\s*(how|what|why|when|where|who|which|can|could|should|would|is|are|do|does|did|will)\b/i.test(txt)
-    || /\b(don'?t|do not|never|without|no need to|not)\b/i.test(txt);
-  if(!asking && ((multiStep && txt.length>40) || clearlyAgentic)){
-    if(typeof runAutonomousTask==='function'){ await runAutonomousTask(txt); return true; }
-  }
-
-  return false; // nothing matched → normal chat
-}
-try{ window._routeChatIntent=_routeChatIntent; }catch(e){}
-
 let _pendingMessage = '';
 /* THE QUESTION SOMEBODY TYPED BEFORE THEY HAD AN ACCOUNT.
 
@@ -1125,7 +1063,10 @@ async function sendMsg(_opts) {
   const _qd = _opts._queued || null;
   /* A file still being read goes with the message, not after it: the chip
      shows from the moment a file is chosen, so Send can be pressed first. */
-  if(_attWait && !_qd && !_opts._continueTools && !_opts._noAtt) await _attWait;
+  if(_attWait && !_qd && !_opts._continueTools && !_opts._noAtt){
+    /* Somebody who opened another chat meanwhile is not sending what stands in the box there. */
+    const at = S.cur; await _attWait; if(S.cur !== at) return;
+  }
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
   /* A form in an answer sends its own text, never through the box: the
@@ -1249,7 +1190,7 @@ async function sendMsg(_opts) {
     return true;
   };
   if(_originGone()) return;
-  /* What asked for this message may say it was sent: it is in the chat now (or done by the router). */
+  /* What asked for this message may say it was sent: it is in the chat now. */
   const _took = (m) => {
     const c = _ownConv(); if(_opts._raw && c) _opts._raw.to = c.id;
     if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(c, m ? m.length - 1 : -1); }catch(e){ console.warn('[AMV] what asked for this message was not told it was sent', e); } }
@@ -1259,15 +1200,6 @@ async function sendMsg(_opts) {
   if(_qd) _opts._depth = _qd.depth;
   if(!_given && !_opts._continueTools) _opts._raw = Object.assign({ where:'chat', to:_sentIn, text:txt, files:att ? [att] : [], plan:_opts._plan || '' },
     _qd ? { depth:_qd.depth, temp:_qd.temp, made:_qd.made, id:_qd.id, at:_qd.at, tries:_qd.tries } : { depth:S._researchDepth || '', temp:!!(_ownConv() || {}).temp });
-  // ── Unified intent router: do ANYTHING from chat ──
-  // Only routes on a confident match with no attachment; otherwise normal chat.
-  // One that waited is routed only where the person can see it happen.
-  if(!att && !_given && (!_qd || (S.cur === _qd.conv && S.tab === 'chat'))){
-    const routed=await _routeChatIntent(txt);
-    if(routed){ _took(null); return; }
-    if(_originGone()) return;
-  }
-
   let display=txt, apiContent=txt;
   if(att) {
     if(att.kind==='imgs') {
@@ -1664,6 +1596,7 @@ async function _callAITurn(msgs, _opts) {
   }catch(e){}
   const _projCtx=await _projectContextFor(msgs, _turnConv);
   const _wsp=await _sysWorkspace();
+  await _connKnown();
   const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_oneCard+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat', _turnConv)+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
@@ -1767,6 +1700,8 @@ async function _callAITurn(msgs, _opts) {
     /* Skills too long to ride with every message, read in full when a request
        matches one (use_skill, 12c-settings-panes.js) - offered only then. */
     try{ tools = tools.concat(skillToolsOffered()); }catch(e){}
+    /* What they have connected and allowed: mail, calendar, files, a bank (18-universal.js). */
+    try{ tools = tools.concat(chatActionsOffered()); }catch(e){ console.warn('[AMV] the connected accounts could not be read', e); }
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
     /* Market charts from real prices, while signed in (market.js). */
@@ -4003,7 +3938,12 @@ const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_
   memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
   account_status:'check your account', library_search:'search your files', market_chart:'draw the chart', paper_order:'place a practice order', paper_account:'check the practice account', paper_cancel:'cancel a practice order', price_alert:'set the alert', chat_search:'search your chats', chat_read:'read an earlier chat',
   project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', use_skill:'read a skill', read_file:'read a file', list_dir:'list a folder',
-  write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
+  write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account',
+  gmail_list_unread:'read your mail', gmail_send:'send the email', calendar_list:'look at your calendar', calendar_create:'add the event', drive_list:'look at your files',
+  classroom_due:'check your school work', google_file_choose:'open the file picker', google_doc_read:'read the document', google_doc_edit:'change the document',
+  google_sheet_read:'read the sheet', google_sheet_write:'change the sheet', github_list_issues:'read the issues', github_create_issue:'open the issue', slack_post:'post the message',
+  bank_balances:'look at your accounts', bank_transactions:'look at your accounts', bank_unusual:'look at your accounts', bank_low_balance:'look at your accounts', bank_budget:'look at your accounts',
+  coding_files:'read your project', coding_file:'read your project', app_look:'change the look', app_language:'change the language', web_task:'use the website' };
 function _toolDoing(name){
   name = String(name || '');
   if(_TOOL_DOING[name]) return T(_TOOL_DOING[name]);
@@ -5808,19 +5748,6 @@ function _planPitch(key){
   },
   };
   return P[key] || null;
-}
-/* The anchor and the reassurance render from the same place the features do.
-   They used to be typed into the plan cards AND listed here, which is how the
-   comment above - "both surfaces render from here" - came to be describing
-   something that was only half true: the cards still held their own copy, word
-   for word, waiting to disagree with this one. */
-function _planAnchorHTML(key){
-  const p=_planPitch(key);
-  return p && p.anchor ? '<div class="plnanchor">'+p.anchor+'</div>' : '';
-}
-function _planReassureHTML(key){
-  const p=_planPitch(key);
-  return '<div class="plnreassure">'+(p && p.reassure ? p.reassure : '&nbsp;')+'</div>';
 }
 function _planFeatsHTML(key){
   const p = _planPitch(key);

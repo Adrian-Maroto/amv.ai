@@ -3130,20 +3130,6 @@ function renderDashboard(){
 let _dashLastLcid = '';
 window.renderDashboard=renderDashboard;
 
-/* === PROJECTS LIST AND FORM (moved here from 07-workspace-memory.js, Dec 21) === */
-function renderWorkspacesView(){
-  const vc=$('vc'); if(!vc) return;
-  vc.innerHTML=
-    '<div class="sv fi"><div class="vi">'+
-      '<span class="eyebrow">Projects</span>'+
-      '<h2>Projects</h2>'+
-      '<p class="vsub">A project gives its chats shared instructions, files and memory - set once, used in every chat inside it.</p>'+
-      '<button class="btn bp" id="ws-new" style="align-self:flex-start">+ New project</button>'+
-      '<div class="wg" id="ws-grid"></div>'+
-    '</div></div>';
-  on($('ws-new'),'click',createWorkspaceModal);
-  renderWsGrid();
-}
 function renderWsGrid(){
   const g=$('ws-grid'); if(!g) return;
   const allConvs=Array.isArray(S.convs)?S.convs:[];
@@ -3218,7 +3204,6 @@ function createWorkspaceModal(){
     toast(T('Project created'),'success');
   });
 }
-window.renderWorkspacesView=renderWorkspacesView;
 window.createWorkspaceModal=createWorkspaceModal;
 
 /* EXPORT MY DATA. Only the Privacy pane asks for it, so it is fetched with

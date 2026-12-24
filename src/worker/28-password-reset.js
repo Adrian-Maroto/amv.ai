@@ -234,15 +234,11 @@ async function authResetVerify(request, env) {
 
 async function sendResetCodeEmail(env, to, code, lang) {
   const L = lang || 'en';
-  const bigCode =
-    '<div dir="ltr" style="margin:0 0 22px;padding:18px;background:#f6f7f9;border:1px solid #e6e8ec;border-radius:12px;text-align:center">' +
-      '<span style="font-family:ui-monospace,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:9px;color:#111">' + code + '</span>' +
-    '</div>';
   return _sendEmail_security(env, to, _ew(L, 'reset.subject'),
     _emailShell(_ew(L, 'reset.title'),
-      '<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">' + _escHtml(_ew(L, 'reset.line')) + '</p>' + bigCode,
+      _emP(_escHtml(_ew(L, 'reset.line'))) + _emCode(code),
       null,
-      '<hr style="border:none;border-top:1px solid #eee;margin:0 0 18px"><p style="margin:0;font-size:12px;line-height:1.6;color:#999">' + _escHtml(_ew(L, 'reset.ignore')) + '</p>',
+      _emP(_escHtml(_ew(L, 'reset.ignore')), { quiet: true, last: true }),
       _ew(L, 'reset.footnote'), L),
     _ew(L, 'reset.subject') + ': ' + code +
     '\n\n' + _ew(L, 'reset.line') +

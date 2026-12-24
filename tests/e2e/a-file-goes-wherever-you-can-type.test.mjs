@@ -93,8 +93,8 @@ part('A box that only holds words takes the words of the file', async (ok) => {
   await page.evaluate(() => { document.getElementById('cv-words').value = ''; }); await paste(v, '#cv-words', [['Long.txt', 'text/plain', 'word '.repeat(200)]]); await settled();
   ok((await value()).length <= 400 && (await value()).length > 380 && /Long\.txt is longer than this box/.test(await toasts(v)), 'more than the box holds is cut, and said', { n: (await value()).length, toast: await toasts(v) });
   E.next({ status: 400, type: 'invalid_request_error', message: 'No.' }); await paste(v, '#cv-words', [PDF('again')]); await settled(); ok((await toasts(v)).length > 10 && !/Reading/.test(await toasts(v)), 'and a reading that failed is said too', await toasts(v));
-  await page.evaluate(() => { closeOvr(); setTab('chat'); openCowork(); }); await page.waitForSelector('#cw-goal'); await paste(v, '#cw-goal', [['Sales.csv', 'text/csv', 'a,b']]); await page.waitForFunction(() => AMVWorkspace.files.length === 1, null, { timeout: 6000 });
-  ok(/Sales\.csv/.test(await page.innerText('#cw-ws-list')), 'a window with a place for files of its own puts it there', await page.innerText('#cw-ws-list'));
+  await page.evaluate(() => { closeOvr(); S.workspaces = [{ id: 'wsA', name: 'Shop', created: Date.now() }]; openProjectPanel('wsA'); }); await page.waitForSelector('#pj-instr'); await paste(v, '#pj-instr', [['Sales.csv', 'text/csv', 'a,b']]); await page.waitForFunction(() => _projFiles('wsA').length === 1, null, { timeout: 6000 });
+  ok(/Sales\.csv/.test(await page.innerText('#pj-body')) && await page.inputValue('#pj-instr') === '', 'a window with a place for files of its own puts it there', await page.innerText('#pj-body'));
   ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 

@@ -109,7 +109,7 @@ section('A streaming answer is drawn only in its own chat');
      'busy "here" means a turn is running in the chat on screen', def);
 }
 
-section('A message sent while routing is in flight stays in its chat (B20-C06)');
+section('Send pressed while a file is being read never sends into another chat (B20-C06)');
 {
   const ta = { value: 'A request', style: {} };
   const c = ctx({ S: { cur: 'A', convs: [{ id: 'A', msgs: [] }, { id: 'B', msgs: [{ r: 'u', c: 'B original' }] }], user: { email: 'u@example.invalid' }, busy: false, att: null },
@@ -117,11 +117,13 @@ section('A message sent while routing is in flight stays in its chat (B20-C06)')
     renderChatMsgs: () => {}, renderHist: () => {}, _draftTimer: 0, _libKeep: async () => {}, AMVUsage: undefined, _busyHere: () => false, _turnBegin: () => ({}),
     /* The device's pace check runs before anything is consumed (AMV21-119); this send is within it. */
     AEGIS: { check: () => ({ ok: true }), log: () => {} } });
-  run(c, "const getCurConv=()=>S.convs.find(x=>x.id===S.cur); const getMsgs=()=>getCurConv().msgs; let _sent=null; const setMsgs=m=>{_sent=m;}; async function _callAI(m){ _called=m; } let _called=null; const _routeChatIntent=()=>new Promise(r=>{ globalThis.__unblock=r; }); var _attWait=null; /* no file being read (sendMsg waits on one, Dec 9) */");
+  run(c, "const getCurConv=()=>S.convs.find(x=>x.id===S.cur); const getMsgs=()=>getCurConv().msgs; let _sent=null; const setMsgs=m=>{_sent=m;}; async function _callAI(m){ _called=m; } let _called=null; var _attWait=null; globalThis.__reading=()=>{ _attWait=new Promise(r=>{ globalThis.__unblock=r; }); };");
   run(c, fns('sendMsg'));
-  const p = run(c, 'sendMsg()'); c.S.cur = 'B'; c.__unblock(false); await p;
-  ok(c.S.convs[0].msgs.some(m => m.c === 'A request'), 'the message is in the chat it was typed in', c.S.convs[0].msgs);
-  ok(!c.S.convs[1].msgs.some(m => m.c === 'A request'), 'not the one opened while it was routed', c.S.convs[1].msgs);
+  /* Somebody opens another chat, whose own unfinished words are in the box by then. */
+  run(c, '__reading()'); const away = run(c, 'sendMsg()'); c.S.cur = 'B'; ta.value = 'half a thought'; c.__unblock(); await away;
+  ok(!c.S.convs[0].msgs.length && c.S.convs[1].msgs.length === 1 && ta.value === 'half a thought', 'nothing of either chat is sent', c.S.convs);
+  run(c, '__reading()'); c.S.cur = 'A'; ta.value = 'A request'; const stayed = run(c, 'sendMsg()'); c.__unblock(); await stayed;
+  ok(c.S.convs[0].msgs.some(m => m.c === 'A request') && c.S.convs[1].msgs.length === 1, 'and somebody who stays has it sent, in the chat it was typed in', c.S.convs);
 }
 
 /* ── Studio ───────────────────────────────────────────────────────────── */

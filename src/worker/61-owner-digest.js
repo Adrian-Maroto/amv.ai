@@ -216,23 +216,19 @@ function _buildDigest(m, prev) {
   const subject = 'AMV weekly: ' + snap.signups7 + ' signups, $' + snap.mrr.toFixed(0) + ' MRR';
 
   const rowsHtml = rows.map(([k, v]) =>
-    '<tr><td style="padding:7px 0;font-size:13px;color:#666">' + esc(k) + '</td>' +
-    '<td style="padding:7px 0;font-size:13px;color:#111;text-align:right;font-weight:600">' + esc(v) + '</td></tr>').join('');
+    '<tr><td class="m-mu m-ln" style="padding:9px 0;font-size:14px;color:' + _EM_MU + ';border-bottom:1px solid ' + _EM_LN + '">' + esc(k) + '</td>' +
+    '<td class="m-tx m-ln" align="right" style="padding:9px 0;font-size:14px;color:' + _EM_TX + ';font-weight:500;border-bottom:1px solid ' + _EM_LN + '">' + esc(v) + '</td></tr>').join('');
+  /* What has to be decided comes first: the figures are what it rests on. */
   const flagsHtml = flags.length
-    ? '<div style="margin-top:22px;padding:14px;border-radius:10px;background:#fff8e6;border:1px solid #f0dca8">' +
-      '<div style="font-size:12px;font-weight:700;color:#8a6d1f;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Needs a decision</div>' +
-      flags.map(f => '<div style="font-size:13px;line-height:1.6;color:#5c4a14;margin-bottom:6px">' + esc(f) + '</div>').join('') +
-      '</div>'
-    : '<p style="margin:22px 0 0;font-size:13px;color:#777">Nothing needs a decision this week.</p>';
+    ? _emHead('Needs a decision') + flags.map(f => _emP(esc(f))).join('') + _emHead('The week in figures')
+    : _emP('Nothing needs a decision this week.');
 
   const html = _emailShell(
     'Week of ' + week,
-    (p ? '<p style="margin:0 0 16px;font-size:13px;color:#777">Compared with the week before.</p>'
-       : '<p style="margin:0 0 16px;font-size:13px;color:#777">First digest, so there is nothing to compare against yet.</p>') +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rowsHtml + '</table>' + flagsHtml,
-    appUrl ? { label: 'Open the dashboard', url: appUrl } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:18px 0"><p style="margin:0;font-size:11px;color:#999">Sent once a week to the AMV owner. These are the same figures as the founder dashboard.</p>',
-    'AMV weekly digest.'
+    _emP(p ? 'Compared with the week before.' : 'First digest, so there is nothing to compare against yet.', { quiet: true }) + flagsHtml +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rowsHtml + '</table>',
+    appUrl ? { label: 'Open the dashboard', url: appUrl } : null, '',
+    'Sent once a week to the AMV owner. These are the same figures as the founder dashboard.'
   );
 
   const text = 'AMV weekly - week of ' + week + '\n\n'
@@ -346,7 +342,7 @@ async function adminWaitlistNotify(request, env) {
       if (!(await _claimOnce(env, 'wlnotify', slug + ':' + email, CLAIM_ONCE_TTL_S))) { skipped++; try { await env.AMV_KV.delete(k.name); } catch (e) {} continue; }
       const ok = await _sendEmail(env, email, name + ' now connects in AMV',
         _emailShell(name + ' connects now',
-          `<p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#555">You asked AMV to tell you when <b>${_escHtml(name)}</b> could be connected. It can now - open Connectors in AMV and connect it in a few taps.</p>`,
+          _emP(`You asked AMV to tell you when <b>${_escHtml(name)}</b> could be connected. It can now - open Connectors in AMV and connect it in a few taps.`),
           origin ? { label: 'Open Connectors', url: origin + '/#/integrations' } : null,
           '', 'You received this because you pressed Notify me for ' + name + '. This is the only email about it.'),
         `You asked AMV to tell you when ${name} could be connected. It can now - open Connectors in AMV to connect it.${origin ? '\n\n' + origin + '/#/integrations' : ''}\n\nYou received this because you pressed Notify me for ${name}. This is the only email about it.`,
@@ -754,11 +750,9 @@ async function sendTaskAssignedEmail(env, to, { assignerName, taskTitle, priorit
   const prio = priority === 'high' || priority === 'low' ? w(priority) : '';
   return _sendEmail_task(env, to, w('subject', { who, what }),
     _emailShell(w('title'),
-      `<p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#555">${_escHtml(w('line', { who, team }))}</p>`+
-      `<div style="background:#f6f6f9;border:1px solid #ececf3;border-radius:10px;padding:16px;margin:0 0 22px"><div${_rtlAttr(what)} style="font-size:15px;font-weight:500;color:#15131f">${_escHtml(what)}</div>`+
-      (prio ? `<div style="margin-top:4px;font-size:12px;color:${priority === 'high' ? '#b3261e' : '#777'}">${_escHtml(prio)}</div>` : '') + '</div>',
+      _emP(_escHtml(w('line', { who, team }))) + _emHead(_escHtml(what), _dirIn(what, L)) + (prio ? _emP(_escHtml(prio), { quiet: true }) : ''),
       appUrl ? { label: _ew(L, 'auto.open'), url: appUrl } : null,
-      `<p style="margin:0;font-size:12px;line-height:1.6;color:#999">${_escHtml(w('where'))}</p>`,
+      _emP(_escHtml(w('where')), { quiet: true, last: true }),
       w('footnote'), L),
     w('line', { who, team }) + '\n\n' + what + (prio ? ' (' + prio + ')' : '') + '\n\n' + w('where') + (appUrl ? '\n' + appUrl : ''));
 }
@@ -1063,34 +1057,49 @@ async function _emailSenderRefused(env) {
 // minimal HTML escape for values interpolated into email markup
 function _escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-/* Shared branded email shell. body is trusted HTML; cta is {label,url} or null;
-   extra is trusted HTML after the CTA; footnote is plain text.
-   Inline styles only (clients strip <style>); table layout for compatibility. */
+/* AN EMAIL IS A LETTER, NOT A PAGE OF THE APP (owner, Dec 23: "a quieter email design").
+
+   White paper, one column, AMV's name in small letters, a title, the words, one button when
+   there is somewhere to go, and who it is for at the foot. No band of colour, no box around
+   it, no shadow, no yellow. These are all the pieces there are; a new email is made of them
+   and of nothing else (an-email-is-a-letter).
+
+   Inline styles, because most mail programs strip a stylesheet; the one <style> is for those
+   that keep it and only turns the same letter dark, by class. The muted grey reads at more
+   than 5:1 on both papers. The HTML given to them is trusted: escape first. */
+const _EM_TX = '#1c1c1f', _EM_MU = '#66666b', _EM_LN = '#e7e7ea';
+function _emP(html, o) {
+  const mu = !!(o && o.quiet);
+  return '<p' + ((o && o.attr) || '') + ' class="' + (mu ? 'm-mu' : 'm-tx') + '" style="margin:0 0 ' + (o && o.last ? 0 : 16) + 'px;font-size:' + (mu ? 13 : 15) + 'px;line-height:1.6;color:' + (mu ? _EM_MU : _EM_TX) + '">' + html + '</p>';
+}
+/* A code to type: the one thing in its email, whole in a selection. */
+function _emCode(code) {
+  return '<div dir="ltr" class="m-box m-tx" style="margin:0 0 20px;padding:18px 12px;background:#f5f5f6;border-radius:12px;text-align:center;font-size:30px;line-height:1.2;font-weight:600;letter-spacing:8px;color:' + _EM_TX + '">' + _escHtml(code) + '</div>';
+}
+function _emRule() { return '<hr class="m-ln" style="border:0;border-top:1px solid ' + _EM_LN + ';margin:24px 0">'; }
+function _emHead(html, attr) { return '<h2' + (attr || '') + ' class="m-tx" style="margin:0 0 8px;font-size:16px;line-height:1.4;font-weight:600;color:' + _EM_TX + '">' + html + '</h2>'; }
+/* body is trusted HTML; cta is {label,url} or null; extra is trusted HTML after the button;
+   footnote is plain text. */
 function _emailShell(heading, body, cta, extra, footnote, lang) {
   const dir = (typeof EMAIL_RTL !== 'undefined' && EMAIL_RTL.has(lang)) ? ' dir="rtl"' : '';
   const htmlLang = lang ? ' lang="' + String(lang).replace(/[^a-z-]/g, '') + '"' : '';
-  const ctaHtml = cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px"><tr><td style="border-radius:10px;background:#7c6cff">
-    <a href="${cta.url}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:600;color:#fff;text-decoration:none;border-radius:10px">${_escHtml(cta.label)}</a>
+  const ctaHtml = cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td class="m-bt" style="border-radius:999px;background:${_EM_TX}">
+    <a class="m-btx" href="${_escHtml(cta.url)}" style="display:inline-block;padding:12px 24px;font-size:15px;line-height:20px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:999px">${_escHtml(cta.label)}</a>
   </td></tr></table>` : '';
-  return `<!doctype html><html${htmlLang}${dir}><body${dir} style="margin:0;padding:0;background:#f4f4f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f7;padding:32px 0">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)">
-        <tr><td style="background:#15131f;padding:28px 32px;text-align:center">
-          <span style="display:inline-block;width:34px;height:34px;background:#7c6cff;border-radius:9px;color:#fff;font-weight:800;font-size:16px;line-height:34px;text-align:center">A</span>
-          <div style="color:#fff;font-size:17px;font-weight:700;margin-top:10px;letter-spacing:-.3px">AMV</div>
-        </td></tr>
-        <tr><td style="padding:32px">
-          <h1 style="margin:0 0 12px;font-size:20px;color:#15131f;letter-spacing:-.4px">${_escHtml(heading)}</h1>
-          ${body}
-          ${ctaHtml}
-          ${extra || ''}
-        </td></tr>
-        <tr><td style="padding:18px 32px;background:#fafafa;text-align:center">
-          <p style="margin:0;font-size:11px;color:#aaa">&copy; AMV &middot; ${_escHtml(footnote || '')}</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table></body></html>`;
+  return `<!doctype html><html${htmlLang}${dir}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${_escHtml(heading)}</title>
+<style>@media (prefers-color-scheme:dark){.m-bg{background:#161618!important}.m-tx{color:#ececee!important}.m-mu{color:#a3a3a9!important}.m-ln{border-color:#2e2e32!important}.m-box{background:#222225!important}.m-bt{background:#ececee!important}.m-btx{color:#161618!important}.m-a{color:#ececee!important}}</style></head>
+<body${dir} class="m-bg" style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  <table role="presentation" class="m-bg" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 24px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
+      <tr><td class="m-tx" style="padding:0 0 28px;font-size:15px;line-height:20px;font-weight:700;color:${_EM_TX}">AMV</td></tr>
+      <tr><td class="m-tx" style="font-size:15px;line-height:1.6;color:${_EM_TX}">
+        <h1 class="m-tx" style="margin:0 0 16px;font-size:21px;line-height:1.35;font-weight:600;color:${_EM_TX}">${_escHtml(heading)}</h1>
+        ${body}
+        ${ctaHtml}
+        ${extra || ''}
+      </td></tr>
+      <tr><td class="m-mu m-ln" style="padding:20px 0 0;font-size:12px;line-height:1.6;color:${_EM_MU}"><!--foot-->${_escHtml(footnote || '')}</td></tr>
+    </table>
+  </td></tr></table></body></html>`;
 }
 

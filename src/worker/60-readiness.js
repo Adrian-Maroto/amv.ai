@@ -743,7 +743,7 @@ async function adminEmailTest(request, env) {
       headers: { 'Authorization': 'Bearer ' + env.EMAIL_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject: 'AMV test email',
         text: 'This is a test from AMV. If you are reading it, email from AMV reaches this inbox.',
-        html: _emailShell('Email works', '<p style="margin:0;font-size:14px;color:#333">This is a test from AMV. If you are reading it, email from AMV reaches this inbox.</p>', null, null, 'Test email.') }),
+        html: _emailShell('Email works', _emP('This is a test from AMV. If you are reading it, email from AMV reaches this inbox.'), null, null, 'Test email.') }),
     });
     status = r.status;
     said = String((await r.text().catch(() => '')) || '').slice(0, 400);

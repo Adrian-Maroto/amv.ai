@@ -497,6 +497,13 @@ const AMV_CLIENT_TOOLS = new Set([
      back, both handled in the browser (shopping.js) with a server hold. */
   'propose_purchase', 'confirm_purchase',
   'tool_search',
+  /* What they connected, used from chat (CHAT_ACTIONS, 18-universal.js): offered by the page
+     only where the grant is there, run by the page through /v1/connect/act, which checks it again. */
+  'gmail_list_unread', 'gmail_send', 'calendar_list', 'calendar_create', 'drive_list', 'classroom_due',
+  'google_file_choose', 'google_doc_read', 'google_doc_edit', 'google_sheet_read', 'google_sheet_write',
+  'github_list_issues', 'github_create_issue', 'slack_post',
+  'bank_balances', 'bank_transactions', 'bank_unusual', 'bank_low_balance', 'bank_budget',
+  'coding_files', 'coding_file', 'app_look', 'app_language', 'web_task',
   /* THE BRIDGE'S TOOLS, AND THE SAME MISTAKE ONE FLOOR UP.
 
      The bridge was built end to end - a daemon on somebody's machine, a

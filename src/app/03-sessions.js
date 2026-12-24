@@ -2018,31 +2018,6 @@ function _restoreSidebarState(){
   }catch(e){}
 }
 try{ window._restoreSidebarState=_restoreSidebarState; }catch(e){}
-/* PRESSING BUILD IN THE SIDEBAR GOES TO BUILD.
-
-   Reported: "when I go to my recents and I click build, it should show the main
-   screen. However it's still showing the recents that I clicked on lastly."
-
-   It did. `_buildMode()` returns the section you were last in, and all three
-   sections hold a flag meaning "show me the work, not the list", so the sidebar
-   entry re-opened whichever project was open. A sidebar entry that does not
-   reach its own destination is the definition of being stuck.
-
-   Nothing is lost: the work is already written to Recents by the flush in
-   setTab, and it is the first thing on the screen this lands on.
-
-   THIS IS CALLED FROM THE SIDEBAR BUTTON, NOT FROM `setTab`. The first attempt
-   put it inside setTab under `t === 'build'`, which was wrong and measurably
-   so: `setBuildMode` and every deep link route through setTab too, so opening a
-   design sent Studio home a moment before it tried to draw the canvas, and the
-   canvas never appeared. Only a person pressing the entry means "take me to
-   the list". */
-function buildHome(){
-  try{ if(typeof _DEV!=='undefined')    _DEV.atHome=true; }catch(e){}
-  try{ if(typeof _STUDIO!=='undefined'){ _STUDIO.atHome=true; _STUDIO.openWip=false; } }catch(e){}
-  try{ if(typeof _LAB!=='undefined')    _LAB.atHome=true; }catch(e){}
-}
-try{ window.buildHome=buildHome; }catch(e){}
 /* The tabs that have an address of their own. Billing was asked for by name;
    the rest are here because a link to them is a thing somebody would send -
    and because a reload keeps you only where the address says you are.

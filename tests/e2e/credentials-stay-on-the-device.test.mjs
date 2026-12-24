@@ -143,29 +143,6 @@ section('An upload is treated exactly like a folder file');
   ok(!/abcdefghijklmnop/.test(r.ctx), 'and its contents stay here', true);
 }
 
-section('The workspace panel shows what is being held');
-{
-  const r = await page.evaluate(async () => {
-    if (typeof openCowork === 'function') openCowork();
-    else if (typeof _openCowork === 'function') _openCowork();
-    await new Promise(r => setTimeout(r, 400));
-    const f = new File(['A_KEY=abcdefghijklmnopqrstuvwxyz01\nB_KEY=abcdefghijklmnopqrstuvwxyz02\n'],
-                       'prod.env', { type: 'text/plain' });
-    await AMVWorkspace.addUploads([f]);
-    const input = document.getElementById('cw-files');
-    if (input) input.dispatchEvent(new Event('change'));
-    await new Promise(r => setTimeout(r, 300));
-    const list = document.getElementById('cw-ws-list');
-    const note = document.getElementById('cw-ws-note');
-    return { list: (list && list.textContent) || '', note: (note && note.textContent) || '',
-             btn: !!document.querySelector('[data-ws-allow]') };
-  });
-  ok(/prod\.env/.test(r.list), 'the file is listed', r.list.slice(0, 120));
-  ok(/Held back/.test(r.list), 'marked as held back', r.list.slice(0, 160));
-  ok(r.btn, 'with a control to send it anyway', r.btn);
-  ok(/credentials/i.test(r.note + r.list), 'and the reason given', (r.note || r.list).slice(0, 160));
-}
-
 section('Dev is the same folder through a different door');
 {
   /* A Dev project is sent to the engine on every build. Pulling every

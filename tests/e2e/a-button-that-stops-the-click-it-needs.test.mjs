@@ -30,15 +30,16 @@ const { page } = app;
 
 /* A project with three chats in it, as the app stores them. */
 async function seed() {
-  return page.evaluate(() => {
+  await page.evaluate(() => {
     S.workspaces = [{ id: 'ws1', name: 'Quarterly', desc: 'the numbers', icon: '📁', created: Date.now() }];
     S.convs = [
       { id: 'c1', title: 'Revenue model', wsId: 'ws1', msgs: [{ r: 'u', c: 'first chat' }], _t: Date.now() },
       { id: 'c2', title: 'Headcount plan', wsId: 'ws1', msgs: [{ r: 'u', c: 'second chat' }], _t: Date.now() },
     ];
-    renderWorkspacesView();
-    return document.querySelectorAll('.wsc-chat').length;
+    goSettings('projects');
   });
+  await page.waitForSelector('#ws-grid .wsc-chat', { timeout: 15000 });
+  return page.evaluate(() => document.querySelectorAll('.wsc-chat').length);
 }
 
 section('The project card shows the chats inside it');

@@ -88,6 +88,10 @@ section('Every tool the app ships is one the backend will forward');
         .matchAll(/\bname\s*:\s*'([a-z][a-z0-9_]*)'/g)].map(x => x[1]))];
     }
   }
+  /* The connected accounts' tools are built from a table, one row each (CHAT_ACTIONS,
+     18-universal.js): the names are its keys. */
+  { const at = app.indexOf('const CHAT_ACTIONS = {'); groups.CHAT_ACTIONS = at < 0 ? [] : [...app.slice(at, app.indexOf('\n};', at)).matchAll(/^  ([a-z][a-z0-9_]*):\s*\{/gm)].map(x => x[1]); }
+  ok(groups.CHAT_ACTIONS.length >= 20, 'and the accounts somebody connected are among them', groups.CHAT_ACTIONS.length);
   const clientNames = [...new Set(Object.values(groups).flat())];
 
   ok(Object.keys(groups).length >= 2,

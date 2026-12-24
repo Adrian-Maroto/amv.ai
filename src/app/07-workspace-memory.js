@@ -338,8 +338,6 @@ const MKT_POLICY_SECTIONS = [
     'Three violations suspend your selling access. Serious violations suspend it immediately.',
   ]},
 ];
-// Flat list for compact displays.
-const MKT_POLICY = MKT_POLICY_SECTIONS.flatMap(s=>s.items);
 
 // Normalizer mirrors the server: defeats leetspeak / spacing / accent evasion.
 function _mktNorm(str){
@@ -411,7 +409,7 @@ function _mktScreen(item, verifiedFor){
     reason:'Your listing will go live but is flagged for review. If it follows the rules it stays up; if not, it\u2019s removed.' };
   return { ok:true, action:'approved' };
 }
-try{ window._mktScreen=_mktScreen; window.MKT_POLICY=MKT_POLICY; }catch(e){}
+try{ window._mktScreen=_mktScreen;  }catch(e){}
 
 /* Deliverable check: a listing must contain REAL, usable content for its kind,
    so a buyer always gets something that works - not an empty shell with big
@@ -901,8 +899,6 @@ function deletePrompt(id){
 
 
 /* === WORKSPACES === */
-/* The projects list and its form are fetched with Settings too (Dec 21). */
-function renderWorkspacesView(){ _lazyScreen('settings-panes.js', renderWorkspacesView, 'renderWorkspacesView', 'Projects'); }
 function newProjectCTA(){ createWorkspaceModal(); }
 window.newProjectCTA=newProjectCTA;
 function openWorkspace(id){

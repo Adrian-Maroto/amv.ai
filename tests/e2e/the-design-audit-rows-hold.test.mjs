@@ -650,7 +650,7 @@ section('A201: on a notched phone a dialog’s close and its last control clear 
   const cdp = await ph.page.context().newCDPSession(ph.page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
   const res = [];
-  for (const f of ['openWhatsNew', 'openJobHunt', 'openTerms', 'openCowork', 'createWorkspaceModal']) {
+  for (const f of ['openWhatsNew', 'openJobHunt', 'openTerms', 'createWorkspaceModal']) {
     res.push(await ph.page.evaluate(async f => {
       try { closeOvr(); } catch (e) {}
       document.getElementById('cookie-consent-banner')?.remove();

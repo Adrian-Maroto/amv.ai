@@ -1155,14 +1155,20 @@ function _autoCostUSD(usage, ek){
 const _autoMailEsc = (t)=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 /* Each paragraph reads its own way (_rtlAttr): an Arabic result had its full stops at
    the wrong end of every line. */
-function _autoMailHtml(out){
-  return String(out).split('\n\n').map(p => '<p' + _rtlAttr(p) + ' style="margin:0 0 12px;line-height:1.6;color:#333">' + _autoMailLines(p) + '</p>').join('');
+function _autoMailHtml(out, L){
+  return String(out).split(/\n{2,}/).filter(p => p.trim()).map(p => {
+    const h = p.match(/^#{1,6} (.+?)#*\s*(?:\n([\s\S]*))?$/), head = h ? _emHead(_autoMailLines(h[1]), _dirIn(h[1], L)) : '', rest = h ? h[2] || '' : p;
+    return head + (rest.trim() ? _emP(_autoMailLines(rest), { attr: _dirIn(rest, L) }) : '');
+  }).join('');
 }
+/* A link shows its name and, beside it, the address it really leads to: what a run read on
+   the web may have put any words over any address. */
 function _autoMailLines(p){
   return _autoMailEsc(p)
-    .replace(/^### (.*)$/gm,'<h3 style="margin:18px 0 6px;font-size:15px">$1</h3>')
-    .replace(/^## (.*)$/gm,'<h2 style="margin:20px 0 8px;font-size:17px">$1</h2>')
+    .replace(/^#{1,6} (.*)$/gm,'<b>$1</b>')
+    .replace(/^\s*[-*] /gm,'\u2022 ')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/\[([^\[\]\n]{1,200})\]\((https:\/\/([a-z0-9.-]+\.[a-z]{2,})(?:[\/?#][^\s()<>"']*)?)\)/gi, (_, t, u, h) => '<a class="m-a" href="' + u + '" style="color:' + _EM_TX + '">' + t + '</a>' + (t.toLowerCase().includes(h.toLowerCase()) ? '' : ' (' + h.toLowerCase().replace(/^www\./, '') + ')'))
     .replace(/\n/g,'<br>');
 }
 
@@ -1194,16 +1200,14 @@ async function _autoEmailBatch(env, email, entries){
   const subject = w('many.subject', n);
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
-    return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
-      + '<h2' + _rtlAttr(label) + ' style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
-      + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
+    return (i > 0 ? _emRule() : '') + _emHead(_autoMailEsc(label), _dirIn(label, L)) + _autoMailHtml(e.out, L);
   }).join('');
   const html = _emailShell(
     w('many.title', n),
-    '<p style="margin:0 0 16px;font-size:13px;color:#777">' + _autoMailEsc(w('many.line')) + '</p>'
+    _emP(_autoMailEsc(w('many.line')), { quiet: true })
     + sections,
     appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">' + _autoMailEsc(w('manage')) + '</p>',
+    _emP(_autoMailEsc(w('manage')), { quiet: true, last: true }),
     w('footnote'), L
   );
   const text = w('many.title', n) + '\n\n'
@@ -1232,17 +1236,16 @@ async function _autoEmailResult(env, email, item, out, say){
 
      This is the artifact a paying customer receives on a schedule, which makes
      it the last place in the product that should have been rendering wrong. */
-  const htmlBody = _autoMailHtml(out);
+  const htmlBody = _autoMailHtml(out, L);
   /* A link back. Without it this email is a dead end: it tells someone their
      background work finished and gives them nowhere to go, which is the exact
      moment they were most likely to return. */
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
     w('title.' + kind),
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">'+esc(w('asked'))+' <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
-    '<div style="font-size:14px">'+htmlBody+'</div>',
+    _emP(esc(w('asked')) + ' <span' + _dirIn(label, L) + '>' + esc(label) + '</span>', { quiet: true }) + htmlBody,
     appUrl ? { label: w('open'), url: appUrl + '/?via=email' } : null,
-    '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">'+esc(w('manage'))+'</p>',
+    _emP(esc(w('manage')), { quiet: true, last: true }),
     w('footnote'), L
   );
   const text = w('title.' + kind) + '\n\n' + w('asked') + ' ' + label + '\n\n' + out

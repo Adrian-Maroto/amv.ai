@@ -118,6 +118,13 @@ const _ASK = {
   memory_add:'Remember something about you for good?',
   memory_forget:'Forget something AMV knows about you, for good?',
   paper_order:'Place this practice order? It uses pretend money.',
+  gmail_send:'Send this email from your own mailbox?',
+  calendar_create:'Add this to your calendar?',
+  google_doc_edit:'Change this Google Doc?',
+  google_sheet_write:'Change this Google Sheet?',
+  github_create_issue:'Open this issue on GitHub?',
+  slack_post:'Post this in Slack, from your own account?',
+  web_task:'Let AMV use this website for you?',
 };
 function _consentWhat(name, input){
   if(Object.prototype.hasOwnProperty.call(_ASK, name)) return T(_ASK[name]);
@@ -187,6 +194,26 @@ function _consentGoes(input){
     ? (s.to ? _tf('When you approve it, it is posted in {0} on Slack, from your own account.', s.to) : T('For Slack. You choose the channel when you approve it.'))
     : (s.to ? _tf('When you approve it, it is sent to {0} from your own mailbox.', s.to) : T('For somebody else. You choose who when you approve it.'));
 }
+/* ON THEIR OWN ACCOUNT (CHAT_ACTIONS): who, what and when, and every word of it. Read
+   from what will be sent, so the question cannot show one thing and send another. */
+function _consentAct(name, a){
+  const s = (v, n) => String(v == null ? '' : v).slice(0, n || 200), words = (v) => '\n\n' + s(v, 20000);
+  const file = _tf('File: {0}', _gFileNames[a.fileId] || s(a.fileId));
+  if(name === 'gmail_send') return _tf('To: {0}', s(a.to, 1000)) + '\n' + _tf('Subject: {0}', s(a.subject, 400)) + words(a.body);
+  if(name === 'calendar_create'){
+    let when = s(a.start);
+    try{ const t = _calTimes(a), o = { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' };
+      when = new Date(t.start).toLocaleString(_pageLang(), o) + ' \u2013 ' + new Date(t.end).toLocaleTimeString(_pageLang(), { hour:'numeric', minute:'2-digit' }); }catch(e){ console.warn('[AMV] the event has no time that can be read', e); }
+    return _tf('Title: {0}', s(a.title, 400)) + '\n' + _tf('When: {0}', when) + (a.description ? words(a.description) : '');
+  }
+  if(name === 'google_doc_edit') return file + (Array.isArray(a.replace) ? a.replace : []).map(r => '\n\n' + _tf('Change \u201c{0}\u201d to \u201c{1}\u201d', s(r && r.find, 2000), s(r && r.with, 2000))).join('')
+    + (a.append ? '\n\n' + T('Added at the end:') + '\n' + s(a.append, 20000) : '');
+  if(name === 'google_sheet_write') return file + '\n' + _tf('Cells: {0}', s(a.range)) + '\n\n' + (Array.isArray(a.values) ? a.values : []).map(r => (Array.isArray(r) ? r : [r]).map(c => s(c, 500)).join(' | ')).join('\n');
+  if(name === 'github_create_issue') return _tf('In: {0}', s(a.repo)) + '\n' + _tf('Title: {0}', s(a.title, 400)) + (a.body ? words(a.body) : '');
+  if(name === 'slack_post') return _tf('In: {0}', s(a.channel)) + words(a.text);
+  if(name === 'web_task') return s(a.url, 500) + '\n\n' + s(a.goal, 4000) + (+a.spendAmount > 0 ? '\n\n' + _tf('It may spend up to {0}.', _usd(+a.spendAmount, 2)) : '');
+  return '';
+}
 const _HOW_FAR = { auto:'Results go straight to you without review.', require:'Each result waits for your approval before anything is sent.',
   suggest:'It will not run by itself. AMV tells you when it is due, and waits to be asked.' };
 async function _consentAsk(name, input, origin){
@@ -205,7 +232,8 @@ async function _consentAsk(name, input, origin){
   }
   const goes = _consentGoes(input), far = v => [T(_HOW_FAR[String((_crewSendTo(input) ? 'require' : v) || 'require')] || _HOW_FAR.require), goes].filter(Boolean).join(' ');
   const named = String(input.title||'').trim() ? _tf('Title: {0}', String(input.title).trim().slice(0, 80)) + '\n\n' : '';
-  if(name==='deploy_site') detail=_tf('Page title: {0}', input.title||'');
+  if(_chatActionOf(name)) detail = _consentAct(name, input);
+  else if(name==='deploy_site') detail=_tf('Page title: {0}', input.title||'');
   else if(name==='run_command') detail=String(input.command||'');
   else if(name==='run_code'||name==='fix_code') detail=String(input.code||'').slice(0,600);
   /* For a job, the dialog IS the preview: the exact instruction it will follow

@@ -129,14 +129,14 @@ section('What a connection can do is the server’s answer, per capability');
       mail: _cwConnHas('mail.read'),
       cal: _cwConnHas('calendar.read'),
       any: _connHasAny(),
-      caps: TASK_CAPABILITIES.filter(c => c.connectId === 'google').map(c => c.isConnected()),
+      caps: ['gmail_list_unread', 'calendar_list', 'drive_list', 'gmail_send'].map(n => chatActionsOffered().some(t => t.name === n)),
     };
   });
   ok(r.mail === true, 'a granted capability reads as connected', r.mail);
   ok(r.cal === false, 'and an ungranted one does not, on the same connection', r.cal);
   ok(r.any === true, 'while "is anything connected" is a separate, looser question', r.any);
-  ok(r.caps[0] === true && r.caps[1] === false && r.caps[2] === false,
-     'so the screen shows Gmail on, calendar and Drive off - which is the truth', JSON.stringify(r.caps));
+  ok(r.caps[0] === true && !r.caps[1] && !r.caps[2] && !r.caps[3],
+     'so chat may read the mailbox, and is not offered the calendar, the files or sending', JSON.stringify(r.caps));
 }
 
 section('A grant that ends with the tab is still connected while the tab is open');
@@ -149,14 +149,14 @@ section('A grant that ends with the tab is still connected while the tab is open
     const saved = _connState.data;
     _connState.data = { configured: true, providers: [{ id: 'google', name: 'Google', ready: true }],
       items: [{ id: 'c1', provider: 'google', unattended: false, scopes: ['mail.read'] }] };
-    const out = { chat: TASK_CAPABILITIES.find(c => c.id === 'gmail').isConnected(), crew: _cwConnHas('mail.read'),
+    const out = { chat: chatActionsOffered().some(t => t.name === 'gmail_list_unread'), crew: _cwConnHas('mail.read'),
                   prompt: _integrationStatusPrompt() };
     _connState.data = saved;
     return out;
   });
   ok(r.chat === true, 'chat is told Gmail is connected', r.chat);
   ok(r.crew === false, 'while Crew still will not plan on it overnight', r.crew);
-  ok(/CONNECTED and usable: Google \(Gmail API\)/.test(r.prompt), 'and the model reads it that way', r.prompt.slice(0, 200));
+  ok(/CONNECTED and usable: gmail_list_unread\b/.test(r.prompt), 'and the model reads it that way', r.prompt.slice(0, 200));
 }
 
 section('A revoked grant is not a working one');

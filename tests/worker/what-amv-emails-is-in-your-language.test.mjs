@@ -40,7 +40,7 @@ section('A job’s email is in the language the job was made in');
   await w.post('/auto/update', { id: j.id, action: 'edit', detail: 'أسعار الذهب كل صباح', lang: 'ar' });
   await w.tick();
   const a = w.own[w.own.length - 1];
-  ok(w.rec().items[0].lang === 'ar' && /<html lang="ar" dir="rtl"><body dir="rtl"/.test(a.html) && a.html.includes('هذا ما طلبته من AMV:'), 'changed on an Arabic page, it is Arabic from then on, from the right', a.subject);
+  ok(w.rec().items[0].lang === 'ar' && /<html lang="ar" dir="rtl">[\s\S]*<body dir="rtl"/.test(a.html) && a.html.includes('هذا ما طلبته من AMV:'), 'changed on an Arabic page, it is Arabic from then on, from the right', a.subject);
   await w.post('/auto/update', { id: j.id, action: 'pause' }); await w.post('/auto/update', { id: j.id, action: 'resume', lang: 'xx' });
   ok(w.rec().items[0].lang === 'ar', 'a language AMV does not write in changes nothing', w.rec().items[0].lang);
 }

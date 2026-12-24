@@ -57,7 +57,7 @@ section('A boost is never in the missing list');
     ready: _cwNeedsReady(j),
     readyLine: _cwReadyLine(j),
     boosts: _cwUseRows(j).filter(u => u.optional).map(u => u.name),
-    boostMissing: _cwBoostMissing(j),
+    off: _cwUseRows(j).filter(u => u.optional && !u.met).map(u => u.name),
   }), LEAKS);
   ok(r.missing.length === 0,
      'with the mailbox connected and no bank, NOTHING is missing - the job works on receipts and always did',
@@ -69,8 +69,8 @@ section('A boost is never in the missing list');
      'and the ready line names what was connected, not what was not', r.readyLine);
   ok(r.boosts.length === 1 && /bank/i.test(r.boosts[0]),
      'the bank is still named, separately, so it is not a secret', JSON.stringify(r.boosts));
-  ok(r.boostMissing.length === 1,
-     'and it is reported as absent on its own list', JSON.stringify(r.boostMissing));
+  ok(r.off.length === 1,
+     'and shown as not there yet, in a row of its own', JSON.stringify(r.off));
 }
 
 section('A boost does not decide where the job runs');
@@ -96,9 +96,9 @@ section('When the bank IS there, the row says the figures are real');
   await grant(['mail.read']);
   await bank(true);
   const r = await page.evaluate(j => ({
-    boostMissing: _cwBoostMissing(j), missing: _cwNeedsMissing(j), ready: _cwNeedsReady(j),
+    off: _cwUseRows(j).filter(u => u.optional && !u.met).map(u => u.name), missing: _cwNeedsMissing(j), ready: _cwNeedsReady(j),
   }), LEAKS);
-  ok(r.boostMissing.length === 0, 'nothing to note', JSON.stringify(r.boostMissing));
+  ok(r.off.length === 0, 'nothing to note', JSON.stringify(r.off));
   ok(r.missing.length === 0 && r.ready === true, 'and the job is still ready', JSON.stringify(r));
 }
 

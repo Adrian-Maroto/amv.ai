@@ -667,6 +667,8 @@ function _toolNeedsConsent(name){
      anything, and asking four times before AMV can look at a file is how a
      confirmation stops being read. */
   if(name === 'run_command' || name === 'write_file') return true;
+  /* On their own account: what sends, changes or posts (CHAT_ACTIONS, 18-universal.js). */
+  if(chatActionAsks(name)) return true;
   /* EVERY CONNECTOR TOOL, WITHOUT EXCEPTION.
 
      These come from servers AMV did not write, acting on accounts AMV does
@@ -953,6 +955,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       onStatus && onStatus('Looking for a way to connect ' + String((input && input.service) || '').slice(0, 40) + '\u2026');
       return await connectAccountTool(input || {});
     }
+    if(_chatActionOf(name)) return await _chatActionRun(name, input);
     if(name.slice(0,5) === 'crew_') return await _crewTool(name, input);
     if(name.slice(0,7) === 'memory_' || name.slice(0,8) === 'approval' || name === 'account_status')
       return await _sectionTool(name, input);

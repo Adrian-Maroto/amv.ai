@@ -140,24 +140,8 @@ ok(menu.unnamed.length === 0, 'every exit is named', menu.unnamed);
 ok(menu.unfocusable.length === 0, 'the menu is operable from the keyboard', menu.unfocusable);
 ok(menu.tiny.length === 0, 'and the items are big enough to hit on a phone', menu.tiny);
 
-section('The universal agent run');
-await page.evaluate(async () => {
-  document.querySelector('.prof-menu')?.remove();
-  const host = document.createElement('div'); host.id = 'uni-live'; document.body.appendChild(host);
-  AMVConnectors.register({ id: 'demo', name: 'Demo', auth: 'none',
-    actions: { go: { desc: 'Works', run: async () => ({ ok: true }) } } });
-  const real = AMVUniversal.plan;
-  AMVUniversal.plan = async () => ({ steps: [{ title: 'Do the thing', tool: 'demo.go', args: {} }] });
-  await uniRun('anything', { autonomous: true, approved: true });
-  AMVUniversal.plan = real;
-});
-const uni = await audit('#uni-live');
-ok(uni.unnamed.length === 0, 'the Stop control and any other button are named', uni.unnamed);
-ok(uni.unfocusable.length === 0, 'the run can be stopped from the keyboard', uni.unfocusable);
-
 section('Mobile: nothing overflows the screen sideways');
 const overflow = await page.evaluate(async () => {
-  document.getElementById('uni-live')?.remove();
   const out = {};
   for(const pane of ['spending','family']){
     S.settingsPane = pane; renderSetPane();

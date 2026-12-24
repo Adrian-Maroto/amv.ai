@@ -1194,12 +1194,17 @@ function checkOAuthCallback(){
   const err = q.get('error');
   if(err){
     journey('connect','fail');
+    /* A work or school account can be held by its administrator, and both companies' own pages
+       leave it at "no": who has to say yes is said here (Build 26 audit A050). Read before the
+       way back spends it. */
+    let of = ''; try{ of = String((JSON.parse(sessionStorage.getItem('amv_conn_place') || 'null') || {}).provider || ''); }catch(e){}
     clear();
     showReturn();
     try{ setTimeout(()=>{ try{ saveStr('amv_conn_return',''); }catch(e){} }, 50); }catch(e){}
-    toast(err === 'access_denied'
+    toast(T(err === 'access_denied'
       ? 'That connection was cancelled, so AMV has no access to the account.'
-      : 'The account could not be connected. Nothing was changed.', 'info', 6000);
+      : 'The account could not be connected. Nothing was changed.')
+      + (/^(google|microsoft)$/.test(of) ? ' ' + T('With a work or school account, its administrator may have to allow AMV first.') : ''), 'info', 8000);
     return;
   }
 

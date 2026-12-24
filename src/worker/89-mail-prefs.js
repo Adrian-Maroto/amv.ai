@@ -81,8 +81,9 @@ async function _mailUnsubHeaders(env, to, cls) {
 function _mailUnsubFoot(html, text, url, cls) {
   const lang = (String(html || '').match(/<html[^>]*\blang="([a-z-]+)"/i) || [])[1] || 'en';
   const label = _mpw(lang, 'foot', cls);
-  const link = '<p style="margin:18px 0 0;font-size:12px;color:#888;text-align:center"><a href="' + _escHtml(url) + '" style="color:#888">' + _escHtml(label) + '</a></p>';
-  const h = /<\/body>/i.test(html || '') ? String(html).replace(/<\/body>/i, link + '</body>') : String(html || '') + link;
+  const link = '<a class="m-mu" href="' + _escHtml(url) + '" style="color:' + _EM_MU + '">' + _escHtml(label) + '</a>', page = String(html || '');
+  /* On the last line of the letter, with who it is for (_emailShell). */
+  const h = page.includes('<!--foot-->') ? page.replace('<!--foot-->', () => link + '<br>') : page + '<p style="font-size:12px">' + link + '</p>';
   return { html: h, text: String(text || '') + '\n\n' + label + ': ' + url };
 }
 function _mailUnsubPage(lang, status, heading, line, form) {
@@ -101,7 +102,7 @@ function _mailUnsubPage(lang, status, heading, line, form) {
 function _mailBackLink(env, lang) {
   let base = '';
   try { const u = new URL(String(env.APP_URL || env.APP_ORIGIN || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') base = u.origin; } catch (e) { /* no app address: no link */ }
-  return base ? '<p style="margin-top:24px"><a href="' + _escHtml(base + '/settings') + '" style="display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;border:1px solid #2f5fb3;color:#2f5fb3;text-decoration:none;font-weight:600">' + _escHtml(_mpw(lang, 'settings')) + '</a></p>' : '';
+  return base ? '<p style="margin-top:24px"><a href="' + _escHtml(base + '/settings') + '" style="display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;border:1px solid currentColor;color:inherit;text-decoration:none;font-weight:500">' + _escHtml(_mpw(lang, 'settings')) + '</a></p>' : '';
 }
 /* GET shows the question; POST (the button, or the inbox's one-click) does it. */
 async function mailUnsubscribe(request, env) {
@@ -112,7 +113,7 @@ async function mailUnsubscribe(request, env) {
   if (!data || !email || MAIL_OPTIONAL.indexOf(cls) < 0)
     return _mailUnsubPage(lang, 400, _mpw(lang, 'button'), _mpw(lang, 'bad'), _mailBackLink(env, lang));
   if (request.method !== 'POST') {
-    const form = '<form method="post" action="?t=' + _escHtml(encodeURIComponent(t)) + '"><button type="submit" style="font:inherit;font-weight:600;padding:12px 28px;border:0;border-radius:10px;background:#2f5fb3;color:#fff;cursor:pointer">'
+    const form = '<form method="post" action="?t=' + _escHtml(encodeURIComponent(t)) + '"><button type="submit" style="font:inherit;font-weight:500;min-height:44px;padding:12px 24px;border:0;border-radius:999px;background:#1c1c1f;color:#fff;cursor:pointer">'
       + _escHtml(_mpw(lang, 'button')) + '</button></form>';
     return _mailUnsubPage(lang, 200, _mpw(lang, 'ask', cls), '', form);
   }

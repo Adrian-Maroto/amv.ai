@@ -116,10 +116,8 @@ async function _sendSignInCodeEmail(env, email, code, why, lang) {
   const subject = _ew(L, 'code.subject', { code });
   const line = _ew(L, signup ? 'code.line.signup' : 'code.line.signin');
   const html = _emailShell(_ew(L, signup ? 'code.title.signup' : 'code.title.signin'),
-    '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#333">' + _escHtml(line) + '</p>'
-    + '<div dir="ltr" style="margin:0 0 20px;font-size:32px;font-weight:700;letter-spacing:8px;color:#15131f;text-align:center">' + _escHtml(code) + '</div>'
-    + '<p style="margin:0;font-size:13px;line-height:1.6;color:#777">' + _escHtml(_ew(L, 'code.expires')) + ' '
-    + _escHtml(_ew(L, signup ? 'code.ignore.signup' : 'code.ignore.signin')) + '</p>',
+    _emP(_escHtml(line)) + _emCode(code)
+    + _emP(_escHtml(_ew(L, 'code.expires')) + ' ' + _escHtml(_ew(L, signup ? 'code.ignore.signup' : 'code.ignore.signin')), { quiet: true, last: true }),
     null, null, _ew(L, 'code.never'), L);
   const text = line + '\n\n' + code + '\n\n' + _ew(L, 'code.expires') + ' ' + _ew(L, 'code.never');
   return _sendEmail(env, email, subject, html, text, 'signin');

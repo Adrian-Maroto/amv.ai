@@ -43,7 +43,7 @@ const OVERLAYS = {
   'crew-history': 'crewHistory()', 'crew-settings': 'openCrewSettings()', 'crew-directory': "(setTab('crew'), cjDirectory())",
   'handoff-picker': 'openHandoffManager()', 'files': 'openFileLibrary()', 'history': 'openChatShelf()', 'history-import': 'openHistoryImport()',
   'whats-new': 'openWhatsNew()', 'feedback': 'openFeedback()', 'terms': 'openTerms()', 'privacy-notice': "_legalOpen('openPrivacy', 'Privacy')",
-  'accessibility': 'openAccessibility()', 'research-watch': "openResearchWatch('Mortgage rates in Spain')", 'cowork': 'openCowork()',
+  'accessibility': 'openAccessibility()', 'research-watch': "openResearchWatch('Mortgage rates in Spain')",
   'bank-link': 'openBankLink()', 'checkout': "openCheckout('pro')", 'status': 'openStatusPanel()', 'signup': "openAuth('signup')",
   'signin': "openAuth('login')", 'forgot': 'openForgot()',
   'shared-links': 'openSharedChatsManager()', 'usage-policy': 'openUsage()', 'research-depth': "(setTab('chat'), _openResearchMenu())",

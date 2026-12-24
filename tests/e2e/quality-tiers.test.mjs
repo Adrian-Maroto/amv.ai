@@ -315,48 +315,6 @@ section('Real disagreement is what buys the expensive engine');
      'and it records what they disagreed about', r.out.split);
 }
 
-section('A problem too big for one pass is split into parts that are not');
-{
-  /* The one technique that extends reasoning depth rather than tidying output.
-     A model that cannot hold a five-part problem can usually hold each part. */
-  const r = await page.evaluate(async () => {
-    const asked = [];
-    window.runCode = async () => ({ output: '' });
-    window.aiComplete = async (p, s, o) => {
-      asked.push({ model: (o || {}).model, p: String(p).slice(0, 40) });
-      if (/JSON array of strings, or the single token ATOMIC/.test(s || ''))
-        return '["What is the tax rate?","What is the base amount?"]';
-      if (/only runnable JavaScript/i.test(s || '')) return 'NOT_COMPUTABLE';
-      if (/already been worked out/.test(p)) return 'The full answer, built from both parts, complete.';
-      return 'A part answer that is complete and ends properly.';
-    };
-    const out = await qDecompose('final', 'work out the total tax owed', 'sys');
-    return { out, asked };
-  });
-  ok(r.out.decomposed === true, 'it splits', r.out);
-  ok(r.out.parts === 2, 'into the parts it found', r.out.parts);
-  ok(/built from both parts/.test(r.out.text), 'and composes them into one answer', r.out.text);
-  /* Composition is the only step that sees the whole thing. */
-  ok(r.asked[r.asked.length - 1].model === 'amv-apex' || r.asked[r.asked.length - 1].model === 'amv-core',
-     'with the composing pass on the answer tier', r.asked[r.asked.length - 1]);
-}
-
-section('Something atomic is not forced apart');
-{
-  /* Splitting a problem that does not split makes it worse. */
-  const r = await page.evaluate(async () => {
-    window.runCode = async () => ({ output: '' });
-    window.aiComplete = async (p, s) => {
-      if (/JSON array of strings, or the single token ATOMIC/.test(s || '')) return 'ATOMIC';
-      if (/only runnable JavaScript/i.test(s || '')) return 'NOT_COMPUTABLE';
-      return 'A single considered answer, complete and ending properly.';
-    };
-    return await qDecompose('final', 'what rhymes with orange', 'sys');
-  });
-  ok(!r.decomposed, 'it does not claim to have decomposed', !!r.decomposed);
-  ok(/single considered answer/.test(r.text), 'and answers directly', r.text);
-}
-
 section('Code is judged by running it, not by how confident it sounds');
 {
   const r = await page.evaluate(async () => {

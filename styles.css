@@ -871,19 +871,6 @@ input,textarea,select{font-family:var(--fn);}
 
 /* === Crew live results === */
 .crew-live{margin-top:16px;display:flex;flex-direction:column;gap:12px}
-.crew-res{border:1px solid var(--bd);border-radius:var(--r-lg);overflow:hidden;background:var(--s1)}
-.crew-res.running{border-color:rgba(87, 132, 218,.4)}
-.crew-res.done{border-color:rgba(63,185,80,.35)}
-.crew-res.failed{border-color:rgba(248,81,73,.4)}
-.crew-res-h{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--s2);font-size:var(--t-base)}
-.crew-res-ic{width:18px;text-align:center;color:var(--accent-txt)}
-.crew-res-t{flex:1;font-weight:500;color:var(--tx);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crew-res-s{font-size:var(--t-xs);color:var(--mu)}
-.crew-res-body{padding:14px 16px;font-size:var(--t-base);line-height:1.6;color:var(--tx);max-height:520px;overflow-y:auto}
-.crew-res-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:var(--t-sm)}
-.crew-res-body th,.crew-res-body td{border:1px solid var(--bd);padding:7px 9px;text-align:start}
-.crew-res-body th{background:var(--s2)}
-.crew-res-act{display:flex;gap:10px;padding:0 16px 16px;flex-wrap:wrap}
 
 /* === Studio standalone canvas === */
 .studio-canvas{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - var(--nav-h) - 2px);gap:0}
@@ -935,7 +922,6 @@ input,textarea,select{font-family:var(--fn);}
 .trip-x{background:none;border:none;color:var(--mu);font-size:var(--t-lg);cursor:pointer;padding:4px 8px;border-radius:var(--r-sm)}
 .trip-x:hover{background:var(--s3);color:var(--tx)}
 .trip-body{padding:22px 26px 24px}
-.trip-sub{font-size:var(--t-md);color:var(--mu);line-height:1.6;margin:0 0 20px;max-width:560px}
 
 /* === Crew feature (trip planner) card === */
 
@@ -979,53 +965,14 @@ input,textarea,select{font-family:var(--fn);}
 .tp-err{color:#ff9b94;font-size:var(--t-md);line-height:1.6;padding:18px;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);border-radius:var(--r-lg)}
 
 /* === Cowork autonomous runner === */
-.cowork-modal{width:min(680px,96vw)}
 
-.auto-status{font-size:var(--t-base);color:var(--accent-txt);font-weight:400}
-.auto-feed{display:flex;flex-direction:column;gap:10px;max-height:48vh;overflow-y:auto}
-.auto-ev{font-size:var(--t-base);line-height:1.5;padding:12px 14px;border-radius:var(--r-lg);border:1px solid var(--bd);background:var(--s1)}
-.auto-ev b{color:var(--tx)}
-.auto-ev.plan{background:var(--s2)}
-.auto-ev.plan ol{margin:8px 0 0;padding-inline-start:20px;color:var(--mu)}
-.auto-ev.plan li{margin:3px 0}
-.auto-ev.run{display:flex;align-items:center;gap:9px;border-color:rgba(87, 132, 218,.35)}
-.auto-ev.ev-done{border-color:rgba(63,185,80,.3)}
-.auto-badge{font-size:var(--t-xs);color:var(--mu);margin-inline-start:6px}
-.auto-out{margin-top:8px;font-size:var(--t-sm);color:var(--mu);line-height:1.5}
-.auto-ev pre{margin:8px 0 0;background:#16130f;border-radius:var(--r-sm);padding:10px;font-size:var(--t-sm);font-family:var(--mn);white-space:pre-wrap;color:var(--tx);max-height:160px;overflow:auto}
-.auto-ev.approve{border-color:rgba(210,153,34,.4);background:rgba(210,153,34,.06)}
-
-.auto-appr-btns{display:flex;gap:8px}
-.auto-skip-l{color:var(--mu);font-size:var(--t-sm)}
-.auto-ev.done{border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.07);color:var(--grn-txt);font-weight:500}
-.auto-ev.stop,.auto-ev.skip{color:var(--mu)}
-.auto-deliverable{margin-top:16px;border:1px solid rgba(63,185,80,.3);border-radius:var(--r-lg);overflow:hidden}
-.auto-deliv-h{font-size:var(--t-xs);color:var(--grn-txt);padding:9px 14px;background:var(--s2);border-bottom:1px solid var(--bd)}
-.auto-deliv-body{padding:16px;font-size:var(--t-md);line-height:1.65;max-height:40vh;overflow-y:auto}
-.auto-deliv-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:var(--t-base)}
-.auto-deliv-body th,.auto-deliv-body td{border:1px solid var(--bd);padding:7px 9px}
-.auto-deliv-act{display:flex;gap:10px;padding:0 16px 16px}
 
 /* === schedule note + manager === */
 .cw-freq-note{font-size:var(--t-sm);color:var(--accent-txt);margin:-6px 0 14px;line-height:1.45}
 
 
 /* === Clean scheduler UI === */
-.sched-panel{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-xl);padding:18px;margin-bottom:18px;display:flex;flex-direction:column;gap:16px}
-.sched-label{font-size:var(--t-sm);font-weight:500;color:var(--tx);letter-spacing:.01em}
-.sched-cad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-lg);padding:4px}
-.sched-cad-b{padding:9px 6px;border:none;background:none;color:var(--mu);font-family:var(--fn);font-size:var(--t-base);font-weight:500;border-radius:var(--r-sm);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s,opacity .15s,filter .15s}
-.sched-cad-b:hover{color:var(--tx)}
-.sched-cad-b.on{background:var(--accent);color:var(--on-accent)}
-.sched-sub{display:block;font-size:var(--t-sm);color:var(--mu);margin-bottom:9px;font-weight:400}
-.sched-dayrow{display:flex;gap:6px;flex-wrap:wrap}
-.sched-day{flex:1;min-width:42px;padding:9px 4px;border:1px solid var(--bd);background:var(--bg);color:var(--mu);border-radius:var(--r-md);font-family:var(--fn);font-size:var(--t-sm);font-weight:400;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s,opacity .15s,filter .15s}
-.sched-day:hover{border-color:var(--accent-txt);color:var(--tx)}
-.sched-day.on{background:var(--accent);border-color:var(--accent-txt);color:var(--on-accent)}
-.sched-time,.sched-dom{display:flex;align-items:center;gap:12px}
-.sched-time .sched-sub,.sched-dom .sched-sub{margin-bottom:0;flex:0 0 auto}
-.sched-time select,.sched-dom select{flex:1;background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-md);padding:10px 12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md);outline:none}
-.sched-time select:focus,.sched-dom select:focus{border-color:var(--accent-txt)}
+
 .cw-freq-note{font-size:var(--t-sm);color:var(--accent-txt);line-height:1.45;margin:0}
 
 /* === Recurring work templates === */
@@ -1150,10 +1097,8 @@ body.light{--hair:rgba(0,0,0,.09);--hair-strong:rgba(0,0,0,.14);--surface:#fffff
 .card,
 .dsn-tile,
 .cht,
-.crew-res,
 .dna-pal-card,
 .dna-swatch,
-.sched-panel,
 .tpl-card{
   background:var(--surface)!important;
   border:1px solid transparent!important;        /* default: NO visible frame */
@@ -1278,8 +1223,8 @@ input:focus,textarea:focus,select:focus,.dna-field input:focus,.dna-field textar
 .dicon{border-radius:var(--rad-sm)!important}
 
 /* ---- 12. Code blocks, previews, modals: soft, single intentional shadow ---- */
-.mb pre,.dev-code,.dev-run,.lab-sec,.crew-res,.auto-deliverable{border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important;box-shadow:none}
-.ob,.ctxm,.prof-menu,.dna-modal,.tp-modal,.cowork-modal,.studio-side{
+.mb pre,.dev-code,.dev-run,.lab-sec{border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important;box-shadow:none}
+.ob,.ctxm,.prof-menu,.dna-modal,.tp-modal,.studio-side{
   border:1px solid var(--hair-strong)!important;border-radius:var(--rad-lg)!important;
   box-shadow:0 24px 60px -24px rgba(0,0,0,.6);     /* ONE intentional shadow */
 }
@@ -1292,7 +1237,7 @@ input:focus,textarea:focus,select:focus,.dna-field input:focus,.dna-field textar
 .dsn-go{border-radius:var(--rad-sm)!important}
 
 /* ---- 14. Tables, dividers, misc: hairlines not heavy rules ---- */
-.mb th,.mb td,.crew-res-body th,.crew-res-body td{border-color:var(--hair)!important}
+.mb th,.mb td{border-color:var(--hair)!important}
 hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 .br2,.kbsr,.faq-item,.ait{border-color:var(--hair)!important}
 
@@ -1331,9 +1276,7 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 .tp-recur,.tp-result{border-color:var(--hair)!important}
 .tp-recur{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important}
 /* scheduler controls quiet */
-.sched-cad,.sched-day,.sched-time select,.sched-dom select,.sched-cad-b{box-shadow:none}
-.sched-cad{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important}
-.sched-cad-b.on,.sched-day.on{background:var(--accent)!important}
+
 
 /* ════════════════════════════════════════════════════════════════
    LAYER 28 - SIDEBAR: scroll-anywhere + premium nav system
@@ -1449,8 +1392,7 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 .pay-card-ic{text-align:center;font-size:var(--ic-lg);margin-bottom:2px}
 
 /* ---- Convincing pricing copy ---- */
-.plnanchor{font-size:var(--t-sm);color:var(--accent-txt);font-weight:500;margin-top:8px;letter-spacing:.01em}
-.plnreassure{font-size:var(--t-xs);color:var(--mu);text-align:center;margin-top:9px}
+
 
 /* ---- Model picker: clean, dark, usage-aware ---- */
 .model-picker{position:fixed;z-index:9700;width:400px;max-width:calc(100vw - 24px);background:var(--s1);border:1px solid var(--hair-strong);border-radius:var(--r-xl);padding:6px;box-shadow:0 24px 60px -16px rgba(0,0,0,.72);animation:mpIn .14s ease}
@@ -1583,7 +1525,7 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 /* ---- Tasks: Only-on-AMV unique capabilities ---- */
 
 
-.uniq-t{font-size:var(--t-md);font-weight:500;color:var(--tx);letter-spacing:-.1px}
+
 
 /* ════════════════════════════════════════════════════════════════
    LAYER 28b - TOP TOOLBAR: premium, deliberate, expensive
@@ -1660,7 +1602,6 @@ body.light{ --hair:rgba(0,0,0,.1); --hair-strong:rgba(0,0,0,.15); }
 .dsn-tile,
 .wsc,
 .ho-card,
-.crew-res,
 .cw-job,
 .agent,
 .vcard,
@@ -1672,7 +1613,6 @@ body.light{ --hair:rgba(0,0,0,.1); --hair-strong:rgba(0,0,0,.15); }
 .dsn-tile,
 .wsc,
 .ho-card,
-.crew-res,
 .cw-job,
 .agent,
 .dna-pal-card{
@@ -2007,7 +1947,6 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 
 .cw-ws-file{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);padding:5px 8px;background:var(--glass-soft,rgba(255,255,255,.03));border-radius:var(--r-sm)}
 .cw-ws-more{font-size:var(--t-xs);color:var(--mu,#9a9085);padding:4px 8px}
-.auto-ws-summary{margin:10px 0;font-size:var(--t-sm);color:var(--grn-txt);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 /* Dev - multi-file project: file tree + code layout */
 .dev-code-layout{display:flex;height:100%;min-height:0}
@@ -2084,7 +2023,7 @@ body :is(#vc,#set-modal) .ss2{padding:26px 28px!important;border-radius:var(--r-
 /* chat: nudge a touch further left per feedback */
 @media (min-width:1380px){ #cv{ transform:translateX(6px)!important; } }
 /* removed: this 2px nudge pushed the chat scrollbar off-screen */
-.vcard,.mk-card,.sl-row,.card,.vrow,.auto-ev,.mkt-file,.sl-file,.cw-ws,.dev-tree,.vcard{border-radius:var(--r-2xl)!important}
+.vcard,.mk-card,.sl-row,.card,.vrow,.mkt-file,.sl-file,.cw-ws,.dev-tree,.vcard{border-radius:var(--r-2xl)!important}
 .mk-card{border-radius:var(--r-3xl)!important;transition:transform .28s var(--ds-ease),border-color .28s,box-shadow .28s!important}
 .mk-card:hover{transform:translateY(-3px);border-color:var(--ds-hair2)!important;box-shadow:var(--ds-e2)}
 .ov{backdrop-filter:blur(8px) saturate(1.05);-webkit-backdrop-filter:blur(8px) saturate(1.05);background:rgba(12,10,8,.55)!important}
@@ -2127,11 +2066,7 @@ body.light .ob{background:linear-gradient(180deg,#ffffff,#f7f8fa)!important}
 body.light .toast{background:#fff!important}
 
 /* ---- cowork: mission control ---- */
-.auto-feed{position:relative;padding-inline-start:18px}
-.auto-feed::before{content:'';position:absolute;inset-inline-start:5px;top:8px;bottom:8px;width:1.5px;background:linear-gradient(180deg,rgba(87, 132, 218,.5),rgba(87, 132, 218,.06))}
-.auto-ev{position:relative;border-radius:var(--r-xl)!important;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))!important;box-shadow:var(--ds-e1);animation:evIn .35s var(--ds-ease)}
-.auto-ev::before{content:'';position:absolute;inset-inline-start:-17.5px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(87, 132, 218,.18),0 0 12px rgba(87, 132, 218,.6)}
-.auto-ev.plan{border-color:rgba(87, 132, 218,.3)!important;background:linear-gradient(180deg,rgba(87, 132, 218,.10),rgba(87, 132, 218,.03))!important}
+
 @keyframes evIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---- skeleton shimmer (loading intelligence) ---- */
@@ -4273,12 +4208,7 @@ html.booted-in #intro{display:none!important;visibility:hidden!important}
 }
 
 /* Unread automation results waiting for you */
-.auto-badge{
-  margin-inline-start:auto;min-width:18px;height:18px;padding:0 5px;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:var(--accent-fill);color:#fff;border-radius:var(--r-md);
-  font-size:var(--t-2xs);font-weight:500;line-height:1;
-}
+
 
 /* ── Deploy: the "it's live" moment ── */
 .deploy-modal{max-width:520px}
@@ -4949,7 +4879,6 @@ body.light .ctx-menu,
 body.light .menu.on,
 body.light .dna-modal,
 body.light .tp-modal,
-body.light .cowork-modal,
 body.light .studio-side{
   background:#ffffff!important;
   border:1px solid var(--bd,rgba(0,0,0,.1))!important;
@@ -5135,35 +5064,8 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 /* ============================================================
    LAYER A1 - AUTO APPROVE setup (task creation) (in task creation)
    ============================================================ */
-.aa-panel{margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--bd)}
-.aa-opts{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
-.aa-opt{display:flex;gap:var(--sp-3);align-items:flex-start;padding:12px 14px;border:1px solid var(--bd);border-radius:var(--rk);cursor:pointer;transition:border-color .15s,background .15s}
-.aa-opt:hover{background:var(--s2)}
-.aa-opt.on{border-color:var(--accent-txt);background:var(--accent-soft)}
-.aa-opt input{position:absolute;opacity:0;width:0;height:0}
-.aa-radio{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid var(--bd);position:relative;transition:border-color .15s}
-.aa-opt.on .aa-radio{border-color:var(--accent-txt)}
-.aa-opt.on .aa-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
-.aa-opt-b{display:flex;flex-direction:column;gap:2px}
-.aa-opt-b b{font-size:var(--t-base);font-weight:500;color:var(--tx)}
-.aa-opt-b span{font-size:var(--t-sm);color:var(--mu);line-height:1.45}
-.aa-config{margin-top:var(--sp-3);animation:aaFade .18s ease}
-@keyframes aaFade{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-.aa-permit{font-size:var(--t-sm);color:var(--tx);background:var(--accent-soft);border:1px solid rgba(87, 132, 218,.28);border-radius:var(--rk);padding:11px 13px;line-height:1.5}
-.aa-permit b{color:var(--tx)}
 
-.aa-scope{margin-top:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-3)}
-.aa-scope-row{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
-.aa-scope-k{font-size:var(--t-sm);color:var(--mu);min-width:132px;flex:none}
-.aa-seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:var(--rc);padding:2px;gap:2px}
-.aa-seg button{font-size:var(--t-sm);padding:6px 12px;border-radius:var(--r-xs);background:transparent;border:none;color:var(--mu);cursor:pointer;transition:background .12s,color .12s;white-space:nowrap}
-.aa-seg button.on{background:var(--accent-fill);color:#fff;font-weight:500}
-.aa-date{font-size:var(--t-sm);padding:6px 10px;border-radius:var(--rc);background:var(--s2);border:1px solid var(--bd);color:var(--tx);color-scheme:dark}
-body.light .aa-date{color-scheme:light}
-.aa-clear{font-size:var(--t-sm);background:transparent;border:none;color:var(--mu);cursor:pointer;text-decoration:underline}
-.aa-clear:hover{color:var(--tx)}
-@media(max-width:560px){ .aa-scope-k{min-width:0;width:100%} .aa-seg{width:100%;justify-content:space-between} }
-@media(hover:none){ .aa-seg button,.aa-clear{min-height:38px} }
+@keyframes aaFade{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 
 /* Mission Control: scheduled approval-mode badge */
 
@@ -5172,72 +5074,16 @@ body.light .aa-date{color-scheme:light}
    LAYER A2 - CREW LIVE / RUN ROOM (live autonomous execution)
    ============================================================ */
 .rr{display:flex;flex-direction:column;gap:var(--sp-4)}
-.rr-top{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap}
-.rr-status{display:flex;align-items:center;gap:9px;font-size:var(--t-md);font-weight:500;color:var(--tx);flex:1;min-width:150px}
 .rr-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 0 0 var(--accent-soft);animation:rrPulse 1.6s ease-out infinite}
 .rr-dot.paused{background:var(--warn);animation:none}
 @keyframes rrPulse{0%{box-shadow:0 0 0 0 rgba(87, 132, 218,.45)}70%{box-shadow:0 0 0 8px rgba(87, 132, 218,0)}100%{box-shadow:0 0 0 0 rgba(87, 132, 218,0)}}
-.rr-prog{display:flex;align-items:center;gap:10px;min-width:180px}
-.rr-prog-bar{flex:1;height:5px;border-radius:var(--r-2xs);background:var(--s3);overflow:hidden}
-.rr-prog-bar>span{display:block;height:100%;width:0;background:var(--accent);border-radius:var(--r-2xs);transition:width .45s ease}
 #rr-prog-lbl{font-size:var(--t-sm);color:var(--mu);white-space:nowrap}
-.rr-controls{display:flex;gap:var(--sp-2)}
-.rr-controls button{font-size:var(--t-sm);font-weight:500;padding:7px 13px;border-radius:var(--rc);background:var(--s2);border:1px solid var(--bd);color:var(--tx);cursor:pointer;white-space:nowrap;transition:background .13s,border-color .13s}
-.rr-controls button:hover{background:var(--s3)}
-.rr-controls #auto-stop{color:var(--mu)}
-.rr-controls #auto-stop:hover{color:var(--err);border-color:rgba(217,102,102,.4)}
-
-.rr-stages{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto;padding-inline-end:2px}
-.rr-stage{display:flex;align-items:center;gap:var(--sp-3);padding:11px var(--sp-3);border:1px solid var(--bd);border-radius:var(--rk);background:var(--s1);transition:border-color .2s,background .2s,opacity .2s}
-.rr-stage.waiting{opacity:.6}
-.rr-stage.active{border-color:var(--accent-txt);background:var(--accent-soft)}
-.rr-stage.done{opacity:1}
-.rr-stage.blocked{border-color:var(--warn);background:var(--warn-soft)}
-.rr-st-ix{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--t-xs);font-weight:500;background:var(--s3);color:var(--mu)}
-.rr-stage.active .rr-st-ix{background:var(--accent-fill);color:#fff}
-.rr-stage.done .rr-st-ix{background:var(--ok-soft);color:var(--ok)}
-.rr-stage.blocked .rr-st-ix{background:var(--warn);color:#fff}
-.rr-st-b{flex:1;min-width:0}
-.rr-st-t{font-size:var(--t-base);font-weight:400;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rr-st-meta{font-size:var(--t-sm);color:var(--mu);margin-top:1px}
-.rr-st-tag{color:var(--warn)}
-.rr-st-ic{flex:none;width:16px;height:16px;position:relative}
-.rr-stage.active .rr-st-ic{border:2px solid var(--accent-soft);border-top-color:var(--accent-txt);border-radius:50%;animation:rrSpin .8s linear infinite}
-.rr-stage.done .rr-st-ic::after{content:"✓";color:var(--ok);font-size:var(--t-md);font-weight:500;position:absolute;inset:0;text-align:center;line-height:16px}
 @keyframes rrSpin{to{transform:rotate(360deg)}}
 
-.rr-artifacts:empty{display:none}
-.rr-art-h{font-size:var(--t-xs);font-weight:500;color:var(--dim);margin-bottom:8px}
-.rr-art-row{display:flex;flex-wrap:wrap;gap:8px}
-.rr-art{font-size:var(--t-sm);font-family:var(--mn);background:var(--s2);border:1px solid var(--bd);color:var(--accent-txt);border-radius:var(--r-xs);padding:3px 9px;animation:aaFade .25s ease}
-
-.rr-activity{border:1px solid var(--bd);border-radius:var(--rk);background:var(--s1)}
-.rr-activity>summary{cursor:pointer;font-size:var(--t-sm);color:var(--mu);padding:9px var(--sp-3);list-style:none;user-select:none}
-.rr-activity>summary::-webkit-details-marker{display:none}
-.rr-activity>summary::before{content:"▸ ";color:var(--dim)}
-.rr-activity[open]>summary::before{content:"▾ "}
-.rr-activity .auto-feed{padding:0 var(--sp-3) var(--sp-3);max-height:200px;overflow:auto}
-
-@media(prefers-reduced-motion:reduce){.rr-dot,.rr-stage.active .rr-st-ic{animation:none}}
-@media(max-width:560px){
-  .rr-top{gap:var(--sp-3)}
-  .rr-controls{width:100%}
-  .rr-controls button{flex:1}
-  .rr-stages{max-height:38vh}
-}
-@media(hover:none){ .rr-controls button{min-height:40px} }
+@media(prefers-reduced-motion:reduce){.rr-dot{animation:none}}
 
 /* Run Room - prominent inline approval pause */
-.rr-approve:empty{display:none}
-.rr-appr{border:1px solid rgba(216,168,78,.4);background:var(--warn-soft);border-radius:var(--rk);padding:var(--sp-4)}
-.rr-appr-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.rr-appr-ic{width:30px;height:30px;flex:none;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--warn);color:#1a1b1f;font-size:var(--t-md)}
-.rr-appr-t{font-size:var(--t-base);font-weight:500;color:var(--tx)}
-.rr-appr-s{font-size:var(--t-sm);color:var(--mu)}
-.rr-appr-d{font-size:var(--t-base);color:var(--tx);line-height:1.5;margin:0 0 var(--sp-3);padding:10px 12px;background:var(--s1);border:1px solid var(--bd);border-radius:var(--rc)}
-.rr-appr-btns{display:flex;gap:var(--sp-2)}
-.rr-appr-btns .btn{font-size:var(--t-base);padding:9px 16px;border-radius:var(--rc)}
-@media(hover:none){ .rr-appr-btns .btn{min-height:44px} }
+
 
 /* ============================================================
    LAYER A3 - SCHEDULED AUTONOMOUS MANAGEMENT rows
@@ -5408,9 +5254,6 @@ html,body{height:100%;height:100dvh}
 .mc-cmd-msg.run{flex-direction:row;align-items:center;gap:10px;background:var(--accent-soft);color:var(--tx)}
 .mc-cmd-msg.warn{background:var(--warn-soft);border:1px solid rgba(216,168,78,.28)}
 .mc-cmd-msg.done{background:var(--ok-soft);border:1px solid rgba(66,184,131,.24)}
-.mc-cmd-done-h{font-weight:500}
-.mc-cmd-steps{margin:2px 0 0;padding-inline-start:2px;list-style:none;display:flex;flex-direction:column;gap:5px}
-.mc-cmd-steps li{font-size:var(--t-base);color:var(--tx)}
 .mc-cmd-actions{display:flex;gap:8px}
 
 /* Preview workspace: make the "what happened" history genuinely scrollable,
@@ -5506,17 +5349,6 @@ html,body{height:100%;height:100dvh}
    LAYER A14 - Mission Control: clarify (scan & ask), job↔approval linkage
    ============================================================ */
 .mc-cmd-msg.ask{background:var(--s2);border:1px solid var(--bd)}
-.mc-ask-h{font-weight:500;font-size:var(--t-md);color:var(--tx)}
-.mc-ask-sub{font-size:var(--t-sm);color:var(--mu);margin-top:2px}
-.mc-ask-qs{margin:4px 0 2px;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}
-.mc-ask-qs li{font-size:var(--t-base);color:var(--tx)}
-.mc-ask-input{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:var(--rk);color:var(--tx);font:inherit;font-size:var(--t-md);padding:10px 12px;resize:vertical;outline:none}
-.mc-ask-input:focus{border-color:var(--accent-txt)}
-.mc-ask-modes{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
-.mc-ask-mode{display:flex;gap:9px;align-items:flex-start;font-size:var(--t-base);color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:var(--rk);padding:11px 13px;cursor:pointer;line-height:1.45}
-.mc-ask-mode input{width:auto!important;min-width:0;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent-txt)}
-.mc-ask-mode>span{flex:1 1 auto;min-width:0}
-.mc-ask-mode:has(input:checked){border-color:var(--accent-txt);background:var(--accent-soft)}
 
 
 .cw-clarify{background:var(--s2);border:1px solid var(--bd);border-radius:var(--rk);padding:14px 16px;margin-top:12px}
@@ -5643,30 +5475,9 @@ html,body{height:100%;height:100dvh}
 /* ============================================================
    LAYER A19 - Universal agent live run (real step-by-step state)
    ============================================================ */
-.uni-plan{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+
 .uni-h{font-size:var(--t-sm);font-weight:500;color:var(--mu)}
-.uni-step{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
-.uni-step .uni-ix{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--s3);color:var(--tx);font-size:var(--t-xs);display:flex;align-items:center;justify-content:center}
-.uni-b{flex:1 1 auto;min-width:0}
 .uni-t{font-size:var(--t-base);font-weight:500}
-.uni-m{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:3px;font-size:var(--t-sm);color:var(--mu)}
-.uni-tool{background:rgba(127,127,127,.14);padding:1px 7px;border-radius:var(--r-pill)}
-.uni-tag{padding:1px 7px;border-radius:var(--r-pill);font-weight:500}
-.uni-tag.need{background:rgba(207, 168, 81,.16);color:var(--gold-txt)}
-.uni-tag.appr{background:rgba(87, 132, 218,.16);color:var(--accent-txt)}
-.uni-tag.risk{background:rgba(224, 100, 100,.13);color:var(--red-txt)}
-.uni-how{flex:1 1 100%;color:var(--dim)}
-.uni-out{margin-top:5px;font-size:var(--t-sm);color:var(--mu);font-family:var(--mn);word-break:break-all}
-.uni-step.running{border-color:var(--accent-txt)}
-.uni-step.running .uni-ix{background:var(--accent-fill);color:#fff}
-.uni-step.done .uni-ix{background:var(--grn);color:#06240f}
-.uni-step.blocked{border-color:rgba(207, 168, 81,.45)}
-.uni-step.error{border-color:var(--red-txt)}
-.uni-sum{margin-top:10px;font-size:var(--t-sm);color:var(--mu)}
-.uni-needs{margin-top:8px;padding:10px 12px;border:1px solid rgba(207, 168, 81,.3);background:rgba(207, 168, 81,.07);border-radius:var(--r-md);font-size:var(--t-sm);color:var(--tx)}
-.uni-resume{margin-top:4px;font-size:var(--t-sm);color:var(--mu)}
-.uni-plan.blocked .uni-why{font-size:var(--t-sm);color:var(--tx);padding:10px 12px;border:1px solid rgba(224, 100, 100,.35);background:rgba(224, 100, 100,.07);border-radius:var(--r-md)}
-.uni-deg{color:var(--gold-txt)}
 
 /* ============================================================
    LAYER A20 - Accuracy: always-visible AI disclaimer + verify chip
@@ -5717,18 +5528,8 @@ html,body{height:100%;height:100dvh}
    A run where every step threw used to render "0 done - 0 blocked"
    and nothing else. Failed and not-attempted steps now read clearly.
    ============================================================ */
-.uni-step.error .uni-ix{background:var(--red);color:#fff}
-.uni-step.skipped{opacity:.62;border-style:dashed}
-.uni-step.skipped .uni-ix{background:var(--s2);color:var(--dim)}
-.uni-err-n{color:var(--red-txt);font-weight:500}
-.uni-failed{margin-top:var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid rgba(239,68,68,.32);
-  background:rgba(239,68,68,.07);border-radius:var(--r-md);font-size:var(--t-base);color:var(--tx)}
-.uni-failed .uni-resume{margin-top:var(--sp-1);font-size:var(--t-sm);color:var(--mu)}
+
 .uni-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
-.uni-stop{font-size:var(--t-sm);color:var(--tx);background:var(--s2);border:1px solid var(--bd);
-  border-radius:var(--r-pill);padding:3px 12px;cursor:pointer}
-.uni-stop:hover:not(:disabled){border-color:var(--red-txt);color:var(--red-txt)}
-.uni-stop:disabled{opacity:.6;cursor:default}
 
 /* ============================================================
    LAYER A26 - Spending + family panes
@@ -7141,14 +6942,7 @@ html,body{height:100%;height:100dvh}
    JavaScript cannot be reached by the keyboard, cannot respect
    prefers-reduced-motion, and does not exist for a touch device at all.
    These are the same states, declared. */
-.bgq-card{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-lg);
-  padding:var(--sp-4);cursor:pointer;text-align:center;color:var(--tx);width:100%;
-  font-family:inherit;transition:border-color .2s var(--ease),background .2s var(--ease)}
-.bgq-card:hover{border-color:var(--accent-soft)}
-.bgq-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent-txt)}
-.bgq-t{display:block;font-size:var(--t-base);font-weight:500;margin-bottom:3px}
-.bgq-s{display:block;font-size:var(--t-xs);color:var(--mu)}
-@media (prefers-reduced-motion:reduce){ .bgq-card{transition:none} }
+
 
 /* A spreadsheet cell being edited. Was onfocus/onblur setting a background. */
 #sheet-tbl td:focus{background:var(--accent-soft);outline:1px solid var(--accent)}
@@ -10620,10 +10414,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    should not compete with the value the person is setting. The number itself
    reuses `.aa-date`, which is already the modal's input, rather than forking a
    near-identical one. */
-.aa-cap-note{
-  font-size:var(--t-sm);
-  color:var(--mu);
-}
+
 #aa-cap{
   width:76px;
   /* Spinners on a 1-50 field are a bigger tap target than the digits and get
@@ -10645,7 +10436,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    fixing the new button to 44 while the two beside it stayed at 38 would make
    the row worse, not better. */
 @media(hover:none){
-  .aa-seg button,.aa-clear,.aa-date,#aa-cap{ min-height:44px; }
+  #aa-cap{ min-height:44px; }
 }
 
 /* ── LAYER A187 · the touch floor is 44 everywhere, not only where it was seen
@@ -10661,7 +10452,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    else on the screen. */
 @media(hover:none){
   .mc-mini,
-.rr-controls button,
 .mc-cmd-go{ min-height:44px; }
 }
 
@@ -10909,7 +10699,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 #vc > .vc-repaint{ animation:none!important; }
 #vc > .vc-repaint .lab-entry,
 #vc > .vc-repaint .dsn-hero,
-#vc > .vc-repaint .auto-ev,
 #vc > .vc-repaint .chome-recent{ animation:none!important; }
 
 /* Lab's entry: one document scroll, not a box inside a box. */
@@ -12785,20 +12574,17 @@ p.bill-leave-s{
    should land, because the sentence above is a dead end and the buttons are
    not. Nothing here is decorative.
    =========================================================================== */
-:is(#vc,#set-modal) .mc-cmd-msg.cannot,
-:is(#vc,#set-modal) .uni-plan.cannot{
+:is(#vc,#set-modal) .mc-cmd-msg.cannot{
   border-inline-start:3px solid var(--bd);
   background:var(--s2);
   border-radius:var(--r-md);
   padding:var(--sp-3) var(--sp-4);
 }
-:is(#vc,#set-modal) .mc-cannot-h,
-:is(#vc,#set-modal) .uni-plan.cannot .uni-h{
+:is(#vc,#set-modal) .mc-cannot-h{
   font-size:var(--t-md); font-weight:500; color:var(--tx);
   margin:0 0 var(--sp-1);
 }
-:is(#vc,#set-modal) .mc-cannot-why,
-:is(#vc,#set-modal) .uni-plan.cannot .uni-why{
+:is(#vc,#set-modal) .mc-cannot-why{
   font-size:var(--t-base); color:var(--mu); line-height:1.5; margin:0;
 }
 :is(#vc,#set-modal) .uni-instead{ margin-top:var(--sp-3); }
@@ -12822,19 +12608,9 @@ p.bill-leave-s{
   border-radius:var(--r-md);
   padding:var(--sp-3) var(--sp-4);
 }
-:is(#vc,#set-modal) .mc-needs-h{ font-size:var(--t-md); font-weight:500; color:var(--tx); margin:0 0 2px; }
-:is(#vc,#set-modal) .mc-needs-sub{ font-size:var(--t-sm); color:var(--mu); margin:0 0 var(--sp-3); }
-:is(#vc,#set-modal) .mc-needs-list{ list-style:none; margin:0 0 var(--sp-3); padding:0; display:grid; gap:var(--sp-2); }
-:is(#vc,#set-modal) .mc-needs-list li{
-  display:grid; gap:2px;
-  padding:var(--sp-2) var(--sp-3);
-  background:var(--s1); border:1px solid var(--bdl); border-radius:var(--r-sm);
-}
-:is(#vc,#set-modal) .mc-needs-list li b{ font-size:var(--t-base); color:var(--tx); font-weight:500; }
-:is(#vc,#set-modal) .mc-needs-list li span{ font-size:var(--t-sm); color:var(--mu); line-height:1.45; }
 /* The dot is the whole point of the confirmation, so it is a real element with
    a real colour rather than an emoji whose rendering nobody controls. */
-:is(#vc,#set-modal) .mc-cmd-msg.done .mc-cmd-done-h{ color:var(--grn); }
+
 :is(#vc,#set-modal) .mc-cmd-actions .btn{ min-height:44px; }
 @media (max-width:720px){
   :is(#vc,#set-modal) .mc-cmd-msg.needs .mc-cmd-actions{ flex-direction:column; align-items:stretch; }
@@ -13334,7 +13110,7 @@ iframe.amv-sbx{
    ══════════════════════════════════════════════════════════════════════ */
 #vc > *, .fi, .vi h2, .sv h2, .settings-shell,
 #cv.cv-home, #cv.cv-home .chome-greet, #cv.cv-home .chome-chip, .chome-recent,
-.lab-entry, .dsn-hero, .auto-ev{
+.lab-entry, .dsn-hero{
   animation:none!important;
 }
 
@@ -13682,9 +13458,6 @@ textarea.mc-cmd-input{
 :is(#vc,#set-modal) .uni-alt-you{ font-size:var(--t-sm); color:var(--mu); line-height:1.45; }
 :is(#vc,#set-modal) .uni-alt-you span{ font-weight:500; color:var(--tx); }
 :is(#vc,#set-modal) .uni-alt-go{ align-self:flex-start; min-height:44px; margin-top:auto; }
-:is(#vc,#set-modal) .uni-tried{ display:flex; flex-direction:column; gap:var(--sp-1); margin-bottom:var(--sp-2); }
-:is(#vc,#set-modal) .uni-tried-row{ font-size:var(--t-sm); color:var(--mu); line-height:1.45; padding-inline-start:var(--sp-3); border-inline-start:2px solid var(--bd); }
-:is(#vc,#set-modal) .uni-gaveup{ margin-top:var(--sp-3); font-size:var(--t-base); color:var(--tx); font-weight:500; }
 @media (max-width:560px){ :is(#vc,#set-modal) .uni-alts{ grid-template-columns:1fr; } :is(#vc,#set-modal) .uni-alt-go{ align-self:stretch; } }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -13966,18 +13739,12 @@ body.set-open{ overflow:hidden; }
 
 /* ── LAYER A290: Crew's "Later" day picker ──────────────────────────────────
    Sits beside the time picker and reads as its twin: same row, same field. */
-.sched-date{ display:flex; align-items:center; gap:var(--sp-3); }
-.sched-date .sched-sub{ margin-bottom:0; flex:0 0 auto; }
-.sched-date input[type="date"]{ flex:1; min-width:0; background:var(--bg); border:1px solid var(--bd); border-radius:var(--r-md);
-  padding:10px 12px; color:var(--tx); font-family:var(--fn); font-size:var(--t-md); outline:none; color-scheme:light dark; }
-.sched-date input[type="date"]:focus{ border-color:var(--accent-txt); }
+
 /* Five choices on one row at any width: equal columns, the label allowed to
    tighten rather than push the last one onto a line of its own. */
-#cw-cad.sched-cad{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
-#cw-cad .sched-cad-b{ min-width:0; padding-inline-start:2px; padding-inline-end:2px; white-space:nowrap; }
+
 /* A phone is too narrow for five whole words, so two even rows rather than a
    label cut short. */
-@media (max-width:420px){ #cw-cad.sched-cad{ grid-template-columns:repeat(3, minmax(0, 1fr)); row-gap:var(--sp-1); } }
 
 /* ── LAYER A291: Archived & Trash ───────────────────────────────────────────
    The door at the foot of Recents, and the screen it opens. Rows reuse the
@@ -18210,7 +17977,7 @@ body.sb-rail #sb #hist-header{display:none!important}
 /* A small grey word over a group is a heading in disguise (owner, Dec 22: "anything that looks like
    that with that font looks vibe coded"). It is now what it heads: the size of the rows under it, in
    the text colour. Small and muted stays for a side note only - a time, a hint, a count. */
-:is(.adm-rf-h,.auto-deliv-h,.bill-sub,.cf-help-t,.cf-wk-t,.cp-incl-h,.cpk-eyebrow,.cpk-list-h,.cv-c-h,.cw-cat-h,.cwd-also-h,.dvv-h,.fr-cov-h,.fr-sec-h,.team-priv-c > b,.gl-sec,.hopick-h,.jb-c-h,.ks-sec-h,.lab-sec-h,.life-h,.mc-draft-h,.mc-never-h,.mkt-sec-h,.mp-head,.pl-h,.pl-pre-h,.pvw-sec-h,.rr-art-h,.rw-h,.sched-label,.setpick-group,.sh-ai-h,.skill-form-h,.sn-group,.spx-l,.st-sec-h,.studio-arts-h,.tp-col-h,.tt-col-h){
+:is(.adm-rf-h,.bill-sub,.cf-help-t,.cf-wk-t,.cp-incl-h,.cpk-eyebrow,.cpk-list-h,.cv-c-h,.cw-cat-h,.cwd-also-h,.dvv-h,.fr-cov-h,.fr-sec-h,.team-priv-c > b,.gl-sec,.hopick-h,.jb-c-h,.ks-sec-h,.lab-sec-h,.life-h,.mc-draft-h,.mc-never-h,.mkt-sec-h,.mp-head,.pl-h,.pl-pre-h,.pvw-sec-h,.rw-h,.setpick-group,.sh-ai-h,.skill-form-h,.sn-group,.spx-l,.st-sec-h,.studio-arts-h,.tp-col-h,.tt-col-h){
   font-family:var(--fn)!important; font-size:var(--t-md)!important; font-weight:500!important; line-height:1.4!important;
   letter-spacing:0!important; text-transform:none!important; color:var(--tx)!important; }
 /* The name of a value reads at the size of the value; muted is how the two are told apart. */
@@ -18412,11 +18179,9 @@ body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 
    gold or amber as their own accent. */
 :root,body,body.light{--gold:color-mix(in srgb,var(--tx) 38%,var(--s2));--gold-txt:var(--tx);--amber:var(--gold);--warn:var(--tx);--warn-soft:var(--s2)}
 /* The notes that had their yellow written in. */
-.wb,.fr-insuf,.ai-cut,.auto-ev.approve,.mkt-lock,.share-warn,.adm-signal.warn,.mc-cmd-msg.warn,.rr-appr,.uni-needs,.bill-notice{background:var(--s2);border-color:var(--bd)}
-.uni-tag.need,.adm-badge.off,.adm-fin-status.s-refunded,.bill-txn-st.pending{background:var(--s3);color:var(--tx)}
-.vfy-chip.warn,.uni-step.blocked{border-color:var(--bdl)}
-.rr-stage.blocked{border-color:var(--bdl);background:var(--s2)}
-.rr-stage.blocked .rr-st-ix,.rr-appr-ic{background:var(--s3);color:var(--tx)}
+.wb,.fr-insuf,.ai-cut,.mkt-lock,.share-warn,.adm-signal.warn,.mc-cmd-msg.warn,.bill-notice{background:var(--s2);border-color:var(--bd)}
+.adm-badge.off,.adm-fin-status.s-refunded,.bill-txn-st.pending{background:var(--s3);color:var(--tx)}
+.vfy-chip.warn{border-color:var(--bdl)}
 .rr-dot.paused,.skl-offline-dot{background:var(--mu)}
 /* What has run, in one column: no row filled in red and none pushed in by an edge of its own. The
    words say how each one ended, and "Did not complete" is red. */

@@ -17974,3 +17974,42 @@ place as it opens, and the check looked 400 milliseconds after asking for it; on
 still inside the growing, and a button of 44 is drawn at 43. It had passed hundreds of times.
 **Rule:** a size is measured when the thing stands still: wait for the animations of the window to end
 (`getAnimations({ subtree: true })`, the endless ones left out), never for a number of milliseconds.
+
+## 813 (Dec 24) - a door that only opened for certain sentences hid that the room was empty
+
+Chat could "use" a connected mailbox, calendar, drive, GitHub, Slack and bank - if the sentence matched a phrase list from the
+spring. Asked in any other words the answer came from an engine that had no tool for any of it, and said so politely. Nothing
+was red: every suite about it typed one of the sentences. It came out when the phrase list was about to be deleted as old code
+and somebody asked what would then still work.
+**Rule:** before old code goes, write down what it does for a person and where that will be done from now on. And what an engine
+can do is measured by what it is GIVEN (the tools on the request), never by the one sentence that works.
+
+## 814 (Dec 24) - a guard that looks for single words refuses the innocent and stops nobody
+
+The browser's guard stood in the page and refused a request with "scrape", "bulk" or "account" in it. It stopped somebody
+comparing bulk prices, and did not stop anybody who called the server directly. The rule now stands on the server, reads what is
+asked and what it is for, and is measured both ways: sixteen requests it must refuse, seventeen that look alike and must pass.
+**Rule:** a refusal is tested with the harmless sentences nearest to it, as many as the harmful ones, and it lives where nobody
+can walk round it.
+
+## 815 (Dec 24) - the stand-in answered for everybody with "mail" in the address
+
+A new suite pressed "Allow once" and nothing was sent. The product was right: the helper that stands in for the email provider
+took every address with "mail" in it, Gmail's own included, and answered "sent" where a message list was asked for; and its
+server had no counting object, so every write was refused as already under way.
+**Rule:** a stand-in answers for one address, spelled out, and refuses the rest out loud. A shared stand-in has what the real
+server has, or says what it lacks.
+
+## 816 (Dec 24) - a screen redrew itself because something it does not show had changed
+
+One of two loaders after a refresh was back, once in many runs and only with four browsers at work. When the server's list of
+jobs arrived, Crew drew the whole page again - also for somebody whose plan has no Crew, whose page holds no job at all.
+**Rule:** news redraws the part that shows it. If no such part is on the screen, there is nothing to draw.
+
+## 817 (Dec 24) - the photograph showed what the suite had approved
+
+The emails were made of new pieces, every suite was green, and the Arabic letter in the photograph had the full stop of each
+English sentence at its beginning. The rule "a text that reads right to left says so" was right for a page that reads left to
+right; inside one that does not, the OTHER kind has to say so.
+**Rule:** a rule about direction is written for both papers. Every new look is photographed in light, dark and Arabic before it
+is called done.

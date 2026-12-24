@@ -207,20 +207,3 @@ try{
     AMVSpend._ageWrapped = true;
   }
 }catch(e){}
-
-try{
-  if(typeof AMVConnectors !== 'undefined'){
-    AMVConnectors.register({
-      id:'compliance', name:'Terms & age', auth:'none', channel:'local',
-      isLive(){ return true; },
-      actions:{
-        status:{ desc:'Whether terms are accepted, which version, and whether age is confirmed.',
-          async run(){ return { consent:AMVCompliance.consentRecord(), ageKnown:AMVCompliance.ageKnown(),
-            adult:AMVCompliance.isAdult(), summary:AMVCompliance.SUMMARY }; } },
-        can_i:{ desc:'Check whether a capability is permitted for this account. Args: {capability}',
-          async run(a){ const why=AMVCompliance.gate((a&&a.capability)||'');
-            return { allowed:!why, reason:why||'Allowed.' }; } }
-      }
-    });
-  }
-}catch(e){}

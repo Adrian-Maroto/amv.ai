@@ -52,8 +52,9 @@ const serve = (items) => page.evaluate((items) => {
     return !c ? 'no-row' : c.querySelector('.cnl-on') ? 'connected' : 'not-connected';
   };
   const cap = (id) => {
-    const c = TASK_CAPABILITIES.find(c => c.id === id);
-    return c ? !!c.isConnected() : null;
+    /* What chat may use of theirs: the tools it is handed for that account. */
+    const t = { github: 'github_list_issues', gmail: 'gmail_list_unread' }[id];
+    return chatActionsOffered().some(x => x.name === t);
   };
   return {
     rows: { github: row('github'), outlook: row('outlook'), google: row('google'),
@@ -77,7 +78,7 @@ section('A grant the server holds shows as connected');
   ok(r.rows.outlook === 'connected',
      'and a Microsoft grant reaches the row the catalogue calls Outlook', r.rows);
   ok(r.caps.github === true,
-     'the capability check agrees, so AMV may be asked to touch GitHub', r.caps);
+     'the capability check agrees, so chat is handed the tool that reads GitHub', r.caps);
 }
 
 section('And no grant means no, for the same reason rather than by accident');
@@ -163,79 +164,22 @@ section('Nothing answers a connection question from a key with no writer');
   }
 }
 
-section('A server-held Slack or GitHub sign-in is one the runner can use');
+section('A server-held Slack or GitHub sign-in is one chat can use');
 {
   const r = await page.evaluate(() => {
-    const saved = _connState.data;
-    const wasLive = AMV_API.live;
-    const cap = TASK_CAPABILITIES.find(c => c.id === 'slack');
-    const out = {};
-    _connState.data = { items: [] };
-    out.none = { slack: cap.isConnected(), gh: AMVConnectors.live('github'), sl: AMVConnectors.live('slack') };
-    _connState.data = { items: [{ id: 'c1', provider: 'slack', scopes: ['slack.read'] }] };
-    out.readOnly = cap.isConnected();
-    _connState.data = { items: [{ id: 'c1', provider: 'slack', scopes: ['slack.read', 'slack.write'] },
-                                { id: 'c2', provider: 'github', scopes: ['repo.read'] }] };
-    out.both = { slack: cap.isConnected(), gh: AMVConnectors.live('github'), sl: AMVConnectors.live('slack') };
-    _connState.data = { items: [{ id: 'c1', provider: 'slack', scopes: ['slack.write'], broken: 'revoked' }] };
-    out.broken = cap.isConnected();
-    _connState.data = saved;
-    return out;
+    const saved = _connState.data, out = {};
+    const see = (items) => { _connState.data = { items }; const n = chatActionsOffered().map(t => t.name); return { slack: n.includes('slack_post'), read: n.includes('github_list_issues'), open: n.includes('github_create_issue'), gh: AMVConnectors.live('github'), sl: AMVConnectors.live('slack') }; };
+    out.none = see([]);
+    out.readOnly = see([{ id: 'c1', provider: 'slack', scopes: ['slack.read'] }]);
+    out.both = see([{ id: 'c1', provider: 'slack', scopes: ['slack.read', 'slack.write'] }, { id: 'c2', provider: 'github', scopes: ['repo.read'] }]);
+    out.broken = see([{ id: 'c1', provider: 'slack', scopes: ['slack.write'], broken: 'revoked' }]);
+    _connState.data = saved; return out;
   });
-  ok(!r.none.slack && !r.none.gh && !r.none.sl, 'nothing connected, nothing live', r.none);
-  ok(r.readOnly === false, 'a Slack sign-in without the post permission cannot post', r.readOnly);
-  ok(r.both.slack && r.both.gh && r.both.sl, 'a real sign-in is seen by the capability and the registry', r.both);
-  ok(r.broken === false, 'a broken sign-in is not connected', r.broken);
-}
-{
-  /* The runner's own list of tools - what the model is told it may use. It
-     asked loadStr('amv_'+needs) too, so the GitHub and Slack tools were never
-     offered to anybody. */
-  const r = await page.evaluate(async () => {
-    const saved = _connState.data, realAi = window.aiComplete;
-    const realLive = Object.getOwnPropertyDescriptor(AMV_API, 'live');
-    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
-    let sys = '';
-    window.aiComplete = async (i, s) => { sys = s; return '[]'; };
-    const out = {};
-    try {
-      _connState.data = { items: [{ id: 'c1', provider: 'slack', scopes: ['slack.write'] },
-                                  { id: 'c2', provider: 'github', scopes: ['repo.read'] }] };
-      await runAgentTask('post the release notes');
-      out.connected = { slack: /slack_post/.test(sys), gh: /github_list_issues/.test(sys) };
-      _connState.data = { items: [{ id: 'c2', provider: 'github', scopes: ['repo.read'] }] };
-      sys = '';
-      await runAgentTask('post the release notes');
-      out.githubOnly = { slack: /slack_post/.test(sys), gh: /github_list_issues/.test(sys) };
-    } finally {
-      _connState.data = saved; window.aiComplete = realAi;
-      Object.defineProperty(AMV_API, 'live', realLive);
-    }
-    return out;
-  });
-  ok(r.connected && r.connected.slack && r.connected.gh,
-     'with Slack and GitHub connected, the runner offers their tools', r.connected);
-  ok(r.githubOnly && !r.githubOnly.slack && r.githubOnly.gh,
-     'and it offers only what is connected', r.githubOnly);
-}
-
-section('An app that connects is not called unavailable');
-{
-  /* Notion, Linear, Microsoft, Discord, Canvas and Stripe were listed as "not
-     currently available in AMV" after every one of them could be connected.
-     The runner still cannot drive them, so it says where they do work. */
-  const r = await page.evaluate(() => {
-    const notion = analyzeTaskIntent('add these notes to my notion page');
-    const tweet = analyzeTaskIntent('tweet the launch');
-    const algebra = analyzeTaskIntent('explain linear algebra');
-    return { notion, notionMsg: taskRequirementMessage(notion), tweetMsg: taskRequirementMessage(tweet), algebra };
-  });
-  ok(r.notion.matched && !r.notion.ready && r.notion.unsupported.length === 0 && r.notion.inChat.length === 1,
-     'Notion is recognised as working in chat, not as missing', r.notion);
-  ok(!/not currently available/i.test(r.notionMsg) && /works in chat/i.test(r.notionMsg),
-     'and the message says where to ask', r.notionMsg);
-  ok(/not currently available/i.test(r.tweetMsg), 'while an app with no route still says so', r.tweetMsg);
-  ok(!r.algebra.matched, 'and "linear" in a maths question is not the Linear app', r.algebra);
+  ok(Object.values(r.none).every(v => v === false), 'nothing connected, nothing live and nothing offered', r.none);
+  ok(r.readOnly.slack === false, 'a Slack sign-in without the post permission is not offered posting', r.readOnly);
+  ok(r.both.slack && r.both.gh && r.both.sl && r.both.read, 'a real sign-in is seen by the registry and by chat', r.both);
+  ok(r.both.open === false, 'and reading a repository is not leave to open issues in it', r.both);
+  ok(r.broken.slack === false, 'a broken sign-in is not connected', r.broken);
 }
 
 section('No JavaScript errors');

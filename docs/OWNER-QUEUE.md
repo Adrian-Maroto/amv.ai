@@ -846,6 +846,17 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     Enter: what is written in the box goes first of all, and with an empty box what waits goes now. A few words stand
     beside the button only when they are needed: stopped, out of usage, offline. The small "AMV is working" in the corner
     no longer lies over the box while the answer is on the screen.
+71. **(Done Dec 24.) Quieter emails, the last three audit rows, unused old code out.**
+    **Emails.** A letter now: white, one column, AMV's name in small letters, a title, the words, one button when there is
+    somewhere to go, who it is for at the foot. No grey page, no card, no dark band, no purple, no yellow box. The same at
+    night, and right to left with English pieces the right way round. Every email is made of the same few pieces.
+    **Audit rows.** A047 and A165 done; A050 as far as it goes without real work and school accounts (`docs/AUDIT-BUILD26.md`).
+    **Old code.** The planner, the runner in the tab, the Cowork window ("use a whole folder" in the tab went with it: the
+    person's computer or the cloud workspace does that) and about 180 styles nothing used are gone.
+    **What came out of it.** Chat's engine had no way to use a connected mailbox, calendar, Google file, GitHub, Slack or
+    bank except through certain sentences. It has now, asks before anything is sent or changed, and says itself when an
+    account did not confirm. Pressing Send while a file was still being read could send what stood in another chat's box: no
+    longer.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

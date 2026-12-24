@@ -645,7 +645,7 @@ const _STUDIO = { html:'', prompt:'', history:[],
      that button would do nothing. */
   atHome:false,
   /* "A design with no result yet is deliberately open." Set by _sessResume,
-     cleared by buildHome and by Studio home - never by a render. */
+     cleared by Studio home - never by a render. */
   openWip:false };
 function _studioActive(){ return _STUDIO.artifacts.find(a=>a.id===_STUDIO.activeId)||null; }
 function _studioNewArtifact(name, type, brief){

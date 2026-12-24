@@ -151,8 +151,8 @@ section('And the OTHER dialog, which hung for ever on Escape');
   /* _showModalAsync is the older, promise-shaped dialog, and thirty-one places
      await it: cancelling a subscription, pausing the entire service for every
      user, disconnecting a mailbox, typing the six-digit code from a text
-     message, and _describeAction - the approval gate in front of a REAL action
-     on somebody's connected account.
+     message, and the question in front of a real action on somebody's
+     connected account.
 
      It resolved from its close button, its cancel button and its backdrop, and
      from nothing else. Escape goes through the global keydown listener, which

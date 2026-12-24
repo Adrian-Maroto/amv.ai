@@ -144,23 +144,18 @@ section('Clear all asks first, and Cancel keeps everything');
 section('No door lets a secret in');
 {
   const r = await page.evaluate(async () => {
-    const def = AMVConnectors.get('memory'), add = def.actions.add;
-    let section = '';
-    try{ await add.run({ text: 'My bank password is hunter2' }); }catch(e){ section = e.message || 'refused'; }
     const chat = await _sectionTool('memory_add', { text: 'my card number is 4242 4242 4242 4242' });
     const tabIn = document.getElementById('mem-inp'); tabIn.value = 'my api key is sk-123'; addMemory();
-    return { section, chat: chat.text, stored: S.memory.map(m => m.text) };
+    return { chat: chat.text, stored: S.memory.map(m => m.text) };
   });
-  ok(/will not remember/.test(r.section), 'the connector door refuses a password', r.section);
   ok(/Refused/.test(r.chat), 'chat refuses a card number', r.chat);
   ok(r.stored.length === 0, 'and the Memory tab refuses a key - nothing secret is stored', r.stored);
   const again = await page.evaluate(async () => {
-    const add = AMVConnectors.get('memory').actions.add;
-    await add.run({ text: 'I prefer metric units' });
-    const second = await add.run({ text: 'I prefer metric units' });
+    await _sectionTool('memory_add', { text: 'I prefer metric units' });
+    const second = await _sectionTool('memory_add', { text: 'I prefer metric units' });
     return { second, n: S.memory.length };
   });
-  ok(again.n === 1 && again.second.already, 'the same fact twice is remembered once', again);
+  ok(again.n === 1, 'the same fact twice is remembered once', again);
 }
 
 section('A deleted Build project and a deleted prompt stay deleted too');

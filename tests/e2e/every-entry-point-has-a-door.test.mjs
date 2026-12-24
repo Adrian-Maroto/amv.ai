@@ -49,13 +49,6 @@ const bundle = scripts + '\n' + shell;
    because "internal API" is the excuse this check would rot into if it were
    allowed to be a bare list of names. */
 const NOT_A_DOOR = {
-  /* Its rationale said "an engine other code calls into". Nothing did, and it
-     carried the res.json()-on-a-stream defect the whole time, so the claim was
-     false in both halves and this list said so with a straight face - which is
-     exactly the rot this file exists to prevent. It is now the surface-specific
-     half - which tools, the consent gate, the rendered extras - sitting on the
-     one tested loop, and it is still exported for a surface to drive. */
-  qDecompose:  'the quality module’s task splitter, same shape: engine, not screen',
   amvOpenFile: 'the file-open bridge the desktop and editor integrations call from outside the page, so by definition nothing inside the bundle references it',
   /* NOT A DOOR, AND SAID PLAINLY (Build 23 audit, Dec 8). It moved to
      trip-task.js; until then it counted as reached only because its own

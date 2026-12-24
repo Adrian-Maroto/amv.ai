@@ -136,6 +136,29 @@ function _admCases(host, o){
   const i=$(o.id+'-q'); if(i) on(i,'input',()=>{ q=i.value; paint(); });
   paint();
 }
+/* WHAT EACH COUNTRY'S LISTS RANK BY (Build 26 audit A047): the source, the month of the visits, the
+   day the list was made, the market and the category, beside how many it holds - read from the very
+   file the page draws from. The lists are built by the country-data workflow and never by hand. */
+function _admListsHTML(){
+  const all = window.CW_WORLD_COUNTRIES || [['US','United States']];
+  return '<div><label for="adm-lists-cc">Market</label> <select id="adm-lists-cc" class="inp">'+all.map(([c,n]) => '<option value="'+c+'"'+(c === 'US' ? ' selected' : '')+'>'+escH(n)+'</option>').join('')+'</select><div id="adm-lists" role="status" aria-live="polite">'+_waitRows(4)+'</div></div>';
+}
+function _admWireLists(){
+  const sel = $('adm-lists-cc'); if(!sel) return;
+  const paint = async () => {
+    const cc = sel.value, box = $('adm-lists'); if(!box) return;
+    try{
+      const r = await fetch('countries/'+cc+'.json'); if(sel.value !== cc) return;
+      if(r.status === 404){ box.innerHTML = '<div class="adm-empty">AMV holds no list of its own for this country.</div>'; return; }
+      if(!r.ok) throw new Error('status '+r.status);
+      const d = await r.json(); if(sel.value !== cc || !document.body.contains(box)) return;
+      const month = String((/\((\d{6})\)/.exec(d.source || '') || [])[1] || '').replace(/^(\d{4})(\d\d)$/, '$1-$2'), rows = Object.entries(d.kinds || {}).sort((a,b) => b[1].length - a[1].length);
+      box.innerHTML = '<p class="vsub">'+escH(d.source || 'No source is recorded in this file.')+'</p><div class="adm-fin-table-wrap"><table class="adm-fin-table"><thead><tr><th scope="col">Category</th><th scope="col">Market</th><th scope="col">Entries</th><th scope="col">With visits there</th><th scope="col">Visits of</th><th scope="col">Made on</th></tr></thead><tbody>'+
+        rows.map(([k,l]) => '<tr><td>'+escH(k)+'</td><td>'+escH(d.cc || cc)+'</td><td>'+l.length+'</td><td>'+l.filter(x => x.r).length+'</td><td>'+escH(month || 'not recorded')+'</td><td>'+escH(d.generated || 'not recorded')+'</td></tr>').join('')+'</tbody></table></div>';
+    }catch(e){ if(sel.value === cc && document.body.contains(box)) box.innerHTML = '<div class="adm-empty">That country\u2019s file could not be read ('+escH(String(e.message || e))+'). Choose it again to retry.</div>'; }
+  };
+  on(sel,'change',paint); paint();
+}
 function _admStat(v,l,accent){ return '<div class="adm-stat"><div class="adm-stat-v"'+(accent?' style="color:'+accent+'"':'')+'>'+v+'</div><div class="adm-stat-l">'+l+'</div></div>'; }
 function _admCard(title, body, sub, subCls){ return '<div class="ss2"><h3>'+title+(sub?' <span class="'+(subCls||'adm-live')+'">'+sub+'</span>':'')+'</h3>'+body+'</div>'; }
 function _admPending(what){ return '<div class="adm-pending"><span class="adm-pending-dot"></span>'+escH(what)+' - populates live once the backend is connected.</div>'; }
@@ -437,8 +460,10 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(live?('$'+live.revenue.estMRR.toLocaleString()):(backendLive?'…':'-'),'MRR')+
       '</div>'+(live?'':backendLive?'':_admPending('Live/daily/monthly user counts, retention cohorts')), live?_admCovers('accounts right now, cost this month',1,src):'')+
       _admCard('Accounts','<div id="adm-users"><div class="adm-users-loading">'+(backendLive?'Loading users\u2026':'Connect the backend to manage all users. Showing this device\u2019s account below.')+'</div></div>')+
+      _admCard('Where each country\u2019s lists come from', _admListsHTML())+
       _admCard('Geographic &amp; device distribution', _admPending('Country, language, device (mobile/web/desktop), browser, OS breakdowns'));
     _adminLoadUsers(backendLive);
+    _admWireLists();
   }
   else if(tab==='revenue'){
     const bp=live?live.users.byPlan:null;

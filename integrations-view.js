@@ -571,8 +571,6 @@ async function _tkLoad(key){
   }
   _tkPaint();
 }
-/* launchUnique (the "Only on AMV" cards' doors) left with that section, Nov 15. */
-let _taskCat=null;
 
 /* ══ CONNECTIONS (owner, Dec 22 and 23, queue 43 and 61) ════════════════════
 
@@ -1035,79 +1033,6 @@ function renderIntegrationsView(){
   setTimeout(() => { _connWaysToo().then(ch => { if(ch) _paintIntegrations(); }); }, 0);
 }
 window.renderIntegrationsView=renderIntegrationsView;
-function _bgAddGmailCheck(){ _bgAddTask({type:'gmail_check',title:'Check Gmail inbox'}); }
-function _bgAddCalendarCheck(){ _bgAddTask({type:'calendar_check',title:'Optimize my week'}); }
-function _toastResultCopied(){ toast('Result copied','success'); }
-
-window.amvOpenFile=amvOpenFile;
-function _bgAddTask(task){
-  const t={id:'bg'+Date.now(),status:'queued',created:Date.now(),progress:0,...task};
-  _bgQueue.tasks.push(t);
-  toast('Task queued - running in background','info',3000);
-  _bgRunNext();
-  return t;
-}
-function renderAutomationView(){
-  const vc=$('vc'); if(!vc) return;
-  const sc=s=>s==='done'?'#5bb37f':s==='running'?'#5784da':s==='failed'?'#e06464':'var(--mu)';
-  const si=s=>s==='done'?'✓':s==='running'?'⟳':s==='failed'?'✕':'⏳';
-  const cards=['<button type="button" class="bgq-card" data-dact="_bgAddGmailCheck"><span class="bgq-t">Check Gmail</span><span class="bgq-s">Analyze unread emails</span></button>',
-  '<button type="button" class="bgq-card" data-dact="_bgAddCalendarCheck"><span class="bgq-t">Plan my week</span><span class="bgq-s">Calendar optimization</span></button>',
-  '<button type="button" class="bgq-card" data-dact="showCustomTask"><span class="bgq-t">Custom Task</span><span class="bgq-s">Any AI task in background</span></button>'].join('');
-  const taskList=_bgQueue.tasks.length ? _bgQueue.tasks.slice().reverse().map(function(t){
-    let h='<div style="background:rgba(22,27,34,.7);border:1px solid rgba(255,255,255,.08);border-radius:var(--r-lg);padding:14px;margin-bottom:8px">';
-    h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">';
-    h+='<span style="color:'+sc(t.status)+';font-size:var(--t-lg)">'+si(t.status)+'</span>';
-    h+='<span style="font-size:var(--t-base);font-weight:500;flex:1">'+escH(t.title)+'</span>';
-    h+='<span style="font-size:var(--t-2xs);color:'+sc(t.status)+';background:'+sc(t.status)+'22;border-radius:var(--r-md);padding:2px 10px;font-weight:500">'+t.status+'</span>';
-    h+='</div>';
-    if(t.status==='running') h+='<div style="height:4px;background:rgba(255,255,255,.1);border-radius:var(--r-2xs);margin-bottom:8px"><div style="height:100%;width:'+(t.progress||30)+'%;background:var(--blue);border-radius:var(--r-2xs);transition:width .5s"></div></div>';
-    if(t.error) h+='<div style="font-size:var(--t-sm);color:var(--red-txt);padding:8px;background:rgba(248,81,73,.08);border-radius:var(--r-sm);margin-top:4px">'+escH(t.error)+'</div>';
-    if(t.result){
-      h+='<div style="font-size:var(--t-sm);color:var(--mu);background:rgba(0,0,0,.25);border-radius:var(--r-sm);padding:10px;margin-top:8px;max-height:180px;overflow-y:auto;white-space:pre-wrap;line-height:1.65">'+escH(t.result.slice(0,500))+(t.result.length>500?' ...(truncated)':'')+'</div>';
-      h+='<div style="display:flex;gap:6px;margin-top:8px"><button class="btn bs" data-dact="_toastResultCopied">Copy result</button></div>';
-    }
-    h+='<div style="font-size:var(--t-2xs);color:var(--dim);margin-top:6px">'+new Date(t.created).toLocaleString(_loc())+'</div>';
-    h+='</div>';
-    return h;
-  }).join('') : emptyState({svg:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',title:'No automations yet',sub:'Set AMV to run on a schedule - a daily news brief, a weekly report - and it works while you don\u2019t. Pick a quick automation above to start.'});
-  vc.innerHTML=`<div class="sv fi"><div class="vi"><h2>Automation</h2><p class="vsub">Hand the AI a repeating job and it runs on its own in the background - checking email, summarizing, monitoring - even after you close the tab. Tap a card to queue a task; results land here when each one finishes.</p>
-<div class="ss2" style="background:linear-gradient(135deg,rgba(87, 132, 218,.08),rgba(87, 132, 218,.05));border-color:rgba(88,166,255,.2)">
-<h3>Quick Automations</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${cards}</div>
-</div>
-<div class="ss2">
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Task Queue</h3><button class="btn bs" data-dact="renderAutomationView">Refresh</button></div>
-${taskList}
-</div>
-</div></div>`;
-}
-
-/* 8. CUSTOM TASK MODAL - dark background guaranteed */
-function showCustomTask(){
-  const r=$('ovr'); if(!r) return;
-  const div=document.createElement('div');
-  div.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(8px)';
-  div.innerHTML='<div style="background:var(--s1);border:1px solid var(--hair);border-radius:var(--r-3xl);padding:28px;width:100%;max-width:460px;box-shadow:0 24px 60px rgba(0,0,0,.4);position:relative">'
-    +'<div style="font-size:var(--t-xl);font-weight:500;color:var(--tx);margin-bottom:4px">Custom Background Task</div>'
-    +'<div style="font-size:var(--t-sm);color:var(--mu);margin-bottom:20px">Runs automatically - navigate away and it will complete</div>'
-    +'<div style="display:flex;flex-direction:column;gap:14px">'
-    +'<div><label class="lbl">Task name</label><input type="text" id="ct-name" placeholder="e.g. Research competitors" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--hair);border-radius:var(--r-md);color:var(--tx);font-size:var(--t-base);outline:none;box-sizing:border-box"></div>'
-    +'<div><label class="lbl">Instructions</label><textarea id="ct-prompt" rows="4" placeholder="What do you want AMV to do?" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--hair);border-radius:var(--r-md);color:var(--tx);font-size:var(--t-base);outline:none;resize:vertical;box-sizing:border-box;font-family:inherit"></textarea></div>'
-    +'<button id="ct-go" style="width:100%;padding:13px;background:var(--accent);border:none;border-radius:var(--r-lg);color:var(--on-accent);font-size:var(--t-md);font-weight:500;cursor:pointer;font-family:inherit">Run in Background</button>'
-    +'</div></div>';
-  r.innerHTML=''; r.appendChild(div);
-  div.addEventListener('click',e=>{if(e.target===div)r.innerHTML='';});
-  document.getElementById('ct-go').addEventListener('click',()=>{
-    const name=document.getElementById('ct-name')&&document.getElementById('ct-name').value.trim()||'Custom Task';
-    const prompt=document.getElementById('ct-prompt')&&document.getElementById('ct-prompt').value.trim();
-    if(!prompt){toast('Enter task instructions','error');return;}
-    r.innerHTML='';
-    _bgAddTask({type:'ai_task',title:name,prompt});
-    setTab('automation');
-  });
-}
-try{ window._bgAddGmailCheck=_bgAddGmailCheck; window._bgAddCalendarCheck=_bgAddCalendarCheck; window._toastResultCopied=_toastResultCopied; }catch(e){}
 
 /* Here once: the page's loader reads this before fetching again. */
 try{ window._intViewHere = true; }catch(e){}

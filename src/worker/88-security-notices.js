@@ -613,13 +613,13 @@ function _securityNoticeMail(env, kind, ev, lang) {
   const support = String(env.SUPPORT_EMAIL || '').trim();
   const help = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(support) ? _sw(L, 'sec.help.mail', { support }) : _sw(L, 'sec.help.app', { help: _sw(L, 'app.help') });
   const subject = _sw(L, 'sec.subject', { title });
-  const p = (t, c) => '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:' + (c || '#333') + '">' + _escHtml(t) + '</p>';
-  const table = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:13px;color:#333">'
-    + facts.map(([k, v]) => '<tr><td style="padding:2px 14px 2px 0;color:#777">' + _escHtml(k) + '</td><td dir="auto">' + _escHtml(v) + '</td></tr>').join('') + '</table>';
+  const p = (t, o) => _emP(_escHtml(t), o);
+  const table = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px;line-height:1.6">'
+    + facts.map(([k, v]) => '<tr><td class="m-mu" style="padding:2px 0;padding-inline-end:16px;color:' + _EM_MU + '">' + _escHtml(k) + '</td><td class="m-tx" dir="auto" style="color:' + _EM_TX + '">' + _escHtml(v) + '</td></tr>').join('') + '</table>';
   const base = String(env.APP_URL || '').replace(/\/$/, '');
   const cta = !gone && /^https:\/\//.test(base) ? { url: base, label: _sw(L, 'sec.cta') } : null;
   const foot = _sw(L, gone ? 'sec.foot.deleted' : 'sec.foot');
-  const html = _emailShell(title, table + extra.map(t => p(t)).join('') + p(_sw(L, 'sec.you')) + p(notyou, '#15131f') + p(help, '#777'),
+  const html = _emailShell(title, table + extra.map(t => p(t)).join('') + p(_sw(L, 'sec.you')) + p(notyou) + p(help, { quiet: true }),
     cta, null, foot, L);
   const text = [title, '', ...facts.map(([k, v]) => k + ': ' + v), '', ...extra, _sw(L, 'sec.you'), '', notyou, '', help, '', foot].join('\n');
   return { subject, html, text };
