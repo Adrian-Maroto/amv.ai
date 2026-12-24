@@ -31,8 +31,11 @@
 = aramex AE
 = atrapalo ES
 = auchan FR
+= auto-xpress KE
+= auto24 CI
 = autocosmos AR
 = autodoc DE
+= autoline CI
 = autoscout24 DE
 = autotrader GB
 = aviva GB
@@ -60,6 +63,7 @@
 = cars24 IN
 = castorama FR
 = century21 US
+= centurycinemax KE
 = cgv KR
 = chevrolet US
 = cinema-city IL
@@ -73,6 +77,7 @@
 = conforama FR
 = conrad DE
 = costco US
+= crocs US
 = cv EE
 = cvmarket LT
 = cvonline EE
@@ -180,6 +185,7 @@
 = lieferando DE
 = locanto DE
 = logitravel ES
+= majesticcinema CI
 = makro NL
 = mapfre ES
 = maxima LT
@@ -197,6 +203,7 @@
 = mtn ZA
 = mubawab TN
 = myjobmag NG
+= nandos ZA
 = naturgy ES
 = netonnet SE
 = nike US
@@ -211,13 +218,16 @@
 = omniva EE
 = ooredoo QA
 = opcionempleo MX
+= optioncarriere FR
 = orange FR
 = ounass AE
 = ozon RU
 = packeta CZ
 = pamgolding ZA
+= papajohns US
 = pathe FR
 = pedidosya UY
+= pedroschicken ZA
 = pep ZA
 = personal AR
 = pizzahut US
@@ -232,6 +242,8 @@
 = propertyguru SG
 = proshop DK
 = prudential GB
+= pulse NG
+= puma DE
 = quicket ZA
 = randstad NL
 = rappi CO
@@ -259,6 +271,7 @@
 = starbucks US
 = stc SA
 = stepstone DE
+= steren MX
 = stockmann FI
 = sunweb NL
 = t-mobile DE
@@ -296,6 +309,7 @@
 = viva KW
 = vodafone GB
 = voyo CZ
+= wakanow NG
 = walmart US
 = watsons HK
 = webtickets ZA
@@ -331,6 +345,7 @@
 @ almosafer.com SA
 @ arajet.com DO
 @ aramex.com AE
+@ auto24.ee EE
 @ autochek.africa NG
 @ autohero.com DE
 @ autopapa.ge GE
@@ -525,12 +540,12 @@
 
 # JP
 shop | rakuten.co.jp | Rakuten | 楽天市場
-shop | shopping.yahoo.co.jp | Shopping
+shop | shopping.yahoo.co.jp | Yahoo! Shopping
 shop | mercari.com | Mercari | メルカリ
 shop | yodobashi.com | Yodobashi | ヨドバシ.com
 shop | biccamera.com | Biccamera | ビックカメラ
 shop | zozo.jp | ZOZOTOWN
-shop | monotaro.com | Monotaro | モノタロウ
+shop | monotaro.com | MonotaRO | モノタロウ
 shop | kakaku.com | Kakaku | 価格.com
 shop | uniqlo.com | Uniqlo | ユニクロ
 shop | gu-global.com | GU
@@ -540,7 +555,7 @@ shop | lohaco.yahoo.co.jp | Lohaco
 shop | joshinweb.jp | Joshin
 shop | yamada-denkiweb.com | Yamada Denkiweb | ヤマダデンキ
 shop | dmm.com | DMM
-shop | 2ndstreet.jp | 2Ndstreet | セカンドストリート
+shop | 2ndstreet.jp | 2nd STREET | セカンドストリート
 shop | suruga-ya.jp | Suruga Ya | 駿河屋
 shop | animate-onlineshop.jp | Animate Onlineshop | アニメイト
 shop | honto.jp | honto
@@ -564,18 +579,18 @@ food | starbucks.co.jp | Starbucks | スターバックス
 home | docomo.ne.jp | Docomo | NTTドコモ
 home | au.com | au
 home | softbank.jp | Softbank | ソフトバンク
-home | ymobile.jp | Ymobile | ワイモバイル
+home | ymobile.jp | Y!mobile | ワイモバイル
 home | post.japanpost.jp | Post | 日本郵便
 home | kuronekoyamato.co.jp | Kuronekoyamato | ヤマト運輸
 home | kepco.jp | Kepco | 関西電力
 home | pia.jp | PIA | チケットぴあ
 home | l-tike.com | L Tike | ローソンチケット
-home | eplus.jp | Eplus | イープラス
-home | tohotheater.jp | Tohotheater | TOHOシネマズ
-home | aeoncinema.com | Aeoncinema | イオンシネマ
+home | eplus.jp | EPLUS | イープラス
+home | tohotheater.jp | TOHO Cinemas | TOHOシネマズ
+home | aeoncinema.com | AEON Cinema | イオンシネマ
 home | nhk.or.jp | NHK
 home | beauty.hotpepper.jp | Beauty
-money | moneyforward.com | Moneyforward | マネーフォワード
+money | moneyforward.com | Money Forward | マネーフォワード
 travel | jreast.co.jp | Jreast | JR東日本
 travel | eki-net.com | Eki Net | えきねっと
 travel | jr-odekake.net | Jr Odekake | JRおでかけネット
@@ -602,10 +617,10 @@ housing | suumo.jp | SUUMO
 housing | homes.co.jp | LIFULL HOME'S
 housing | athome.co.jp | Athome | アットホーム
 jobs | mynavi.jp | Mynavi | マイナビ
-jobs | tenshoku.mynavi.jp | Tenshoku
+jobs | tenshoku.mynavi.jp | Mynavi Tenshoku
 jobs | indeed.com | Indeed
 jobs | doda.jp | Doda
-jobs | crowdworks.jp | Crowdworks | クラウドワークス
+jobs | crowdworks.jp | CrowdWorks | クラウドワークス
 school | benesse.ne.jp | Benesse | ベネッセ
 school | toshin.com | Toshin | 東進
 school | manabi-gakushu.benesse.ne.jp | Manabi Gakushu
@@ -614,25 +629,25 @@ news | asahi.com | Asahi | 朝日新聞
 news | yomiuri.co.jp | Yomiuri | 読売新聞
 news | mainichi.jp | Mainichi | 毎日新聞
 news | itmedia.co.jp | ITmedia
-news | toyokeizai.net | Toyokeizai | 東洋経済オンライン
+news | toyokeizai.net | Toyo Keizai | 東洋経済オンライン
 news | diamond.jp | Diamond | ダイヤモンド・オンライン
 news | sankei.com | Sankei | 産経新聞
 news | note.com | Note
 news | oricon.co.jp | Oricon | オリコン
-news | nikkansports.com | Nikkansports | 日刊スポーツ
+news | nikkansports.com | Nikkan Sports | 日刊スポーツ
 news | natalie.mu | Natalie
 news | sponichi.co.jp | Sponichi | スポニチ
 news | livedoor.com | Livedoor
 video | abema.tv | ABEMA
 video | unext.jp | U-NEXT
-video | nicovideo.jp | Nicovideo | ニコニコ
+video | nicovideo.jp | Niconico | ニコニコ
 video | tver.jp | TVer
-video | lemino.docomo.ne.jp | Lemino
-video | animestore.docomo.ne.jp | Animestore
+video | lemino.docomo.ne.jp | Lemino( )
+video | animestore.docomo.ne.jp | d Anime Store
 video | fod.fujitv.co.jp | FOD
 video | video.dmm.co.jp | Video
 music | cmoa.jp | Cmoa | コミックシーモア
-music | booklive.jp | Booklive | ブックライブ
+music | booklive.jp | BookLive! | ブックライブ
 music | ebookjapan.yahoo.co.jp | Ebookjapan
 music | mechacomic.jp | Mechacomic | めちゃコミック
 music | piccoma.com | Piccoma | ピッコマ
@@ -642,7 +657,7 @@ social | ameblo.jp | Ameblo | アメーバブログ
 social | mixi.jp | mixi
 social | pixiv.net | pixiv
 social | ameba.jp | Ameba
-social | girlschannel.net | Girlschannel | ガールズちゃんねる
+social | girlschannel.net | Girls Channel | ガールズちゃんねる
 biz | cybozu.com | Cybozu | サイボウズ
 shop | nojima.co.jp | Nojima | ノジマ
 shop | fril.jp | Fril | ラクマ
@@ -652,7 +667,7 @@ shop | abc-mart.net | ABC-MART
 shop | matsukiyococokara-online.com | Matsukiyococokara Online | マツキヨココカラ
 shop | e-hon.ne.jp | E Hon
 food | demae-can.com | Demae Can | 出前館
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | oisix.com | Oisix
 food | coop-kobe.net | Coop Kobe
 food | pal-system.co.jp | Pal System | パルシステム
@@ -661,7 +676,7 @@ home | uqwimax.jp | Uqwimax | UQモバイル
 home | sagawa-exp.co.jp | Sagawa Exp | 佐川急便
 home | tepco.co.jp | Tepco | 東京電力
 home | chuden.co.jp | Chuden | 中部電力
-home | nuro.jp | Nuro
+home | nuro.jp | NURO
 home | ocn.ne.jp | OCN
 home | biglobe.ne.jp | BIGLOBE
 home | epark.jp | EPARK
@@ -694,7 +709,7 @@ school | waseda.jp | Waseda | 早稲田大学
 school | eiken.or.jp | Eiken | 英検
 school | classi.jp | Classi
 school | kawai-juku.ac.jp | Kawai Juku | 河合塾
-news | hatena.ne.jp | Hatena | はてな
+news | hatena.ne.jp | Hatena( ) | はてな
 video | hulu.jp | Hulu
 video | wowow.co.jp | WOWOW
 video | skyperfectv.co.jp | Skyperfectv | スカパー!
@@ -733,7 +748,7 @@ shop | cobasi.com.br | Cobasi
 shop | estantevirtual.com.br | Estante Virtual
 shop | madeiramadeira.com.br | MadeiraMadeira
 shop | zoom.com.br | Zoom
-shop | buscape.com.br | Buscapé
+shop | buscape.com.br | Buscape
 shop | pelando.com.br | Pelando
 shop | marisa.com.br | Marisa
 shop | vivara.com.br | Vivara
@@ -769,7 +784,7 @@ travel | clickbus.com.br | ClickBus Brasil
 travel | smiles.com.br | Smiles
 travel | livelo.com.br | Livelo
 travel | booking.com | Booking
-travel | quintoandar.com.br | Quintoandar
+travel | quintoandar.com.br | QuintoAndar
 cars | webmotors.com.br | Webmotors
 cars | mobiauto.com.br | Mobiauto
 housing | zapimoveis.com.br | ZAP Imóveis
@@ -839,7 +854,7 @@ school | estrategiaconcursos.com.br | Estratégia Concursos
 school | udemy.com | Udemy
 school | unicamp.br | Unicamp
 news | gauchazh.clicrbs.com.br | GZH
-news | clicrbs.com.br | Clicrbs
+news | clicrbs.com.br | ClicRBS
 news | em.com.br | Estado de Minas
 video | sbt.com.br | SBT
 biz | contaazul.com | Conta Azul
@@ -955,14 +970,14 @@ money | conte.it | ConTe.it
 travel | ita-airways.com | ITA Airways
 travel | volagratis.com | Volagratis
 travel | atm.it | ATM Milano
-travel | piratinviaggio.it | Piratinviaggio
+travel | piratinviaggio.it | PiratinViaggio
 travel | aci.it | ACI
 cars | automobile.it | Automobile
 cars | autostrade.it | Autostrade
 housing | wikicasa.it | Wikicasa
 housing | trovacasa.it | Trovacasa
 jobs | almalaurea.it | AlmaLaurea
-jobs | helplavoro.it | Helplavoro
+jobs | helplavoro.it | HelpLavoro
 school | argofamiglia.it | Argo
 school | uniroma1.it | Sapienza
 school | unimi.it | Università di Milano
@@ -1095,33 +1110,33 @@ shop | lotteon.com | Lotteon | 롯데온
 shop | musinsa.com | Musinsa | 무신사
 shop | kream.co.kr | KREAM
 shop | danawa.com | Danawa | 다나와
-shop | oliveyoung.co.kr | Oliveyoung | 올리브영
+shop | oliveyoung.co.kr | Olive Young | 올리브영
 shop | bunjang.co.kr | Bunjang | 번개장터
 shop | zigzag.kr | Zigzag | 지그재그
 shop | gsshop.com | Gsshop | GS샵
 shop | hmall.com | Hmall | 현대Hmall
 shop | yes24.com | Yes24 | 예스24
-shop | kyobobook.co.kr | Kyobobook | 교보문고
+shop | kyobobook.co.kr | Kyobo Book Centre | 교보문고
 shop | aladin.co.kr | Aladin | 알라딘
 shop | 29cm.co.kr | 29CM
 shop | ohou.se | Ohou | 오늘의집
 shop | compuzone.co.kr | Compuzone | 컴퓨존
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | ssfshop.com | Ssfshop | SSF샵
 food | 10000recipe.com | 10000Recipe | 만개의레시피
 home | lguplus.com | LG U+
-home | cjlogistics.com | Cjlogistics | CJ대한통운
+home | cjlogistics.com | CJ Logistics | CJ대한통운
 home | ticketlink.co.kr | Ticketlink | 티켓링크
-home | lottecinema.co.kr | Lottecinema | 롯데시네마
+home | lottecinema.co.kr | Lotte Cinema | 롯데시네마
 home | soomgo.com | Soomgo | 숨고
 home | hanjin.com | Hanjin | 한진택배
 home | sktelecom.com | Sktelecom | SK텔레콤
 home | yanolja.com | Yanolja
-money | samsungfire.com | Samsungfire | 삼성화재
-money | samsunglife.com | Samsunglife | 삼성생명
+money | samsungfire.com | Samsung Fire & Marine | 삼성화재
+money | samsunglife.com | Samsung Life | 삼성생명
 money | hi.co.kr | HI | 현대해상
 travel | korail.com | Korail | 코레일
-travel | koreanair.com | Koreanair | 대한항공
+travel | koreanair.com | Korean Air | 대한항공
 travel | flyasiana.com | Flyasiana | 아시아나항공
 travel | agoda.com | Agoda
 travel | trip.com | Trip
@@ -1145,7 +1160,7 @@ school | kaist.ac.kr | KAIST
 school | skku.edu | Skku | 성균관대학교
 school | hanyang.ac.kr | Hanyang | 한양대학교
 news | chosun.com | Chosun | 조선일보
-news | joongang.co.kr | Joongang | 중앙일보
+news | joongang.co.kr | JoongAng Ilbo | 중앙일보
 news | donga.com | Donga | 동아일보
 news | hankyung.com | Hankyung | 한국경제
 news | mk.co.kr | MK | 매일경제
@@ -1155,7 +1170,7 @@ news | yna.co.kr | YNA | 연합뉴스
 news | ytn.co.kr | YTN
 news | kbs.co.kr | KBS
 news | sedaily.com | Sedaily | 서울경제
-news | hankookilbo.com | Hankookilbo | 한국일보
+news | hankookilbo.com | Hankook Ilbo | 한국일보
 news | zdnet.co.kr | Zdnet
 news | newsis.com | Newsis | 뉴시스
 news | news1.kr | News1 | 뉴스1
@@ -1163,17 +1178,17 @@ news | sbs.co.kr | SBS
 news | imbc.com | MBC
 news | seoul.co.kr | Seoul | 서울신문
 video | tving.com | Tving | 티빙
-video | coupangplay.com | Coupangplay | 쿠팡플레이
-video | chzzk.naver.com | Chzzk
+video | coupangplay.com | Coupang Play | 쿠팡플레이
+video | chzzk.naver.com | CHZZK
 video | tv.naver.com | TV
 music | melon.com | Melon | 멜론
 music | bugs.co.kr | Bugs | 벅스
-music | ridibooks.com | Ridibooks | 리디
+music | ridibooks.com | RIDI | 리디
 music | lezhin.com | Lezhin | 레진코믹스
 music | novelpia.com | Novelpia | 노벨피아
 music | munpia.com | Munpia | 문피아
 social | fmkorea.com | Fmkorea | 에펨코리아
-social | dcinside.com | Dcinside | 디시인사이드
+social | dcinside.com | DC Inside | 디시인사이드
 social | ruliweb.com | Ruliweb | 루리웹
 social | clien.net | Clien | 클리앙
 social | theqoo.net | Theqoo | 더쿠
@@ -1191,12 +1206,12 @@ social | slrclub.com | Slrclub | SLR클럽
 social | arca.live | Arca | 아카라이브
 biz | cafe24.com | Cafe24 | 카페24
 biz | hiworks.com | Hiworks | 하이웍스
-biz | miricanvas.com | Miricanvas | 미리캔버스
+biz | miricanvas.com | MiriCanvas | 미리캔버스
 biz | wehago.com | WEHAGO
 shop | a-bly.com | A Bly | 에이블리
-shop | cjonstyle.com | Cjonstyle | CJ온스타일
+shop | cjonstyle.com | CJ OnStyle | CJ온스타일
 shop | interpark.com | Interpark | 인터파크
-shop | daisomall.co.kr | Daisomall | 다이소몰
+shop | daisomall.co.kr | Daiso Mall | 다이소몰
 shop | enuri.com | Enuri | 에누리
 shop | idus.com | Idus | 아이디어스
 shop | tumblbug.com | Tumblbug | 텀블벅
@@ -1238,12 +1253,12 @@ travel | bustago.or.kr | Bustago | 버스타고
 travel | kobus.co.kr | Kobus | 고속버스통합예매
 travel | hanatour.com | Hanatour | 하나투어
 travel | modetour.com | Modetour | 모두투어
-travel | myrealtrip.com | Myrealtrip | 마이리얼트립
+travel | myrealtrip.com | MyRealtrip | 마이리얼트립
 travel | jinair.com | Jinair | 진에어
 travel | airbusan.com | Airbusan | 에어부산
 travel | klook.com | Klook
 cars | kbchachacha.com | Kbchachacha | KB차차차
-cars | socar.kr | Socar | 쏘카
+cars | socar.kr | SOCAR | 쏘카
 cars | kcar.com | Kcar | 케이카
 cars | heydealer.com | Heydealer | 헤이딜러
 cars | ev.or.kr | EV
@@ -1290,11 +1305,11 @@ shop | myntra.com | Myntra
 shop | meesho.com | Meesho
 shop | ajio.com | Ajio
 shop | croma.com | Croma
-shop | reliancedigital.in | Reliancedigital
-shop | firstcry.com | Firstcry
+shop | reliancedigital.in | Reliance Digital
+shop | firstcry.com | FirstCry
 shop | decathlon.in | Decathlon India
 shop | olx.in | OLX India
-shop | indiamart.com | Indiamart
+shop | indiamart.com | IndiaMART
 shop | vijaysales.com | Vijay Sales
 shop | 1mg.com | Tata 1mg
 shop | apollopharmacy.in | Apollo Pharmacy
@@ -1303,31 +1318,31 @@ food | blinkit.com | Blinkit
 home | jio.com | JIO
 home | airtel.in | Airtel
 home | delhivery.com | Delhivery
-home | bluedart.com | Bluedart
-home | bookmyshow.com | Bookmyshow
+home | bluedart.com | Blue Dart
+home | bookmyshow.com | BookMyShow
 home | justdial.com | Justdial
 home | district.in | District
 travel | irctc.co.in | IRCTC
 travel | makemytrip.com | Makemytrip
 travel | goibibo.com | Goibibo
 travel | ixigo.com | Ixigo
-travel | redbus.in | Redbus
+travel | redbus.in | redBus
 travel | goindigo.in | IndiGo
-travel | abhibus.com | Abhibus
+travel | abhibus.com | AbhiBus
 travel | confirmtkt.com | Confirmtkt
-travel | railyatri.in | Railyatri
-cars | cardekho.com | Cardekho
+travel | railyatri.in | RailYatri
+cars | cardekho.com | CarDekho
 cars | cars24.com | Cars24
 cars | carwale.com | Carwale
-cars | bikewale.com | Bikewale
+cars | bikewale.com | BikeWale
 housing | 99acres.com | 99Acres
 housing | magicbricks.com | Magicbricks
-housing | nobroker.in | Nobroker
+housing | nobroker.in | NoBroker
 housing | housing.com | Housing
 jobs | naukri.com | Naukri
 jobs | indeed.com | Indeed
 jobs | unstop.com | Unstop
-school | byjus.com | Byjus
+school | byjus.com | BYJU'S
 school | pw.live | Physics Wallah
 school | vedantu.com | Vedantu
 school | nptel.ac.in | NPTEL
@@ -1335,11 +1350,11 @@ school | testbook.com | Testbook
 school | adda247.com | Adda247
 news | indiatimes.com | Indiatimes
 news | timesofindia.indiatimes.com | The Times of India
-news | thehindu.com | Thehindu
-news | indianexpress.com | Indianexpress
-news | hindustantimes.com | Hindustantimes
+news | thehindu.com | The Hindu
+news | indianexpress.com | The Indian Express
+news | hindustantimes.com | Hindustan Times
 news | livemint.com | Mint
-news | ndtv.com | Ndtv
+news | ndtv.com | NDTV
 news | moneycontrol.com | Moneycontrol
 news | economictimes.indiatimes.com | The Economic Times
 news | business-standard.com | Business Standard
@@ -1348,17 +1363,17 @@ news | jagran.com | Jagran
 news | cricbuzz.com | Cricbuzz
 video | hotstar.com | JioHotstar
 video | sonyliv.com | SonyLIV
-video | zee5.com | Zee5
-music | jiosaavn.com | Jiosaavn
+video | zee5.com | Zee 5
+music | jiosaavn.com | JioSaavn
 shop | tatacliq.com | Tata CLiQ
 shop | snapdeal.com | Snapdeal
-shop | jiomart.com | Jiomart
+shop | jiomart.com | JioMart
 shop | lenskart.com | Lenskart
 shop | pepperfry.com | Pepperfry
 shop | thesouledstore.com | The Souled Store
 shop | purplle.com | Purplle
-shop | shoppersstop.com | Shoppersstop
-shop | pharmeasy.in | Pharmeasy
+shop | shoppersstop.com | Shoppers Stop
+shop | pharmeasy.in | PharmEasy
 shop | netmeds.com | Netmeds
 shop | boat-lifestyle.com | boAt
 shop | caratlane.com | Caratlane
@@ -1368,33 +1383,33 @@ food | zepto.com | Zepto
 food | dominos.co.in | Domino's India
 home | myvi.in | Vi
 home | tataplay.com | Tata Play
-home | urbancompany.com | Urbancompany
+home | urbancompany.com | Urban Company
 money | policybazaar.com | Policybazaar
 money | acko.com | Acko
 money | licindia.in | LIC
 money | digit.in | Digit
 money | godigit.com | Digit Insurance
 travel | cleartrip.com | Cleartrip
-travel | airindia.com | Airindia
-travel | easemytrip.com | Easemytrip
-travel | oyorooms.com | Oyorooms
+travel | airindia.com | Air India
+travel | easemytrip.com | EaseMyTrip
+travel | oyorooms.com | OYO Rooms
 travel | rapido.bike | Rapido
 cars | spinny.com | Spinny
 jobs | internshala.com | Internshala
 jobs | foundit.in | Foundit
 jobs | shine.com | Shine
 jobs | apna.co | Apna
-jobs | ambitionbox.com | Ambitionbox
+jobs | ambitionbox.com | AmbitionBox
 school | unacademy.com | Unacademy
 school | ignou.ac.in | IGNOU
-school | geeksforgeeks.org | Geeksforgeeks
+school | geeksforgeeks.org | GeeksforGeeks
 school | shiksha.com | Shiksha
 school | collegedunia.com | Collegedunia
 school | careers360.com | Careers360
 news | dailyhunt.in | Dailyhunt
 video | mxplayer.in | Mxplayer
-video | fancode.com | Fancode
-social | sharechat.com | Sharechat
+video | fancode.com | FanCode
+social | sharechat.com | ShareChat
 social | shaadi.com | Shaadi
 biz | cleartax.in | ClearTax
 
@@ -1475,7 +1490,7 @@ travel | nationalrail.co.uk | National Rail
 travel | nationalexpress.com | National Express
 travel | premierinn.com | Premier Inn
 travel | ryanair.com | Ryanair
-travel | loveholidays.com | Loveholidays
+travel | loveholidays.com | loveholidays
 travel | skyscanner.net | Skyscanner
 travel | travelodge.co.uk | Travelodge
 cars | autotrader.co.uk | Auto Trader
@@ -1531,7 +1546,7 @@ shop | sbazar.cz | Sbazar
 shop | vinted.cz | Vinted Česko
 shop | dm.cz | dm Česko
 shop | rossmann.cz | Rossmann Česko
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | obi.cz | OBI Česko
 shop | hornbach.cz | Hornbach Česko
 shop | bauhaus.cz | BAUHAUS Česko
@@ -1556,7 +1571,7 @@ shop | tescoma.cz | Tescoma
 shop | jysk.cz | JYSK Česko
 shop | xxxlutz.cz | XXXLutz Česko
 shop | sconto.cz | Sconto
-shop | superzoo.cz | Superzoo
+shop | superzoo.cz | Super zoo
 shop | smarty.cz | Smarty
 shop | eobuv.cz | Eobuv
 shop | footshop.cz | Footshop
@@ -1602,11 +1617,11 @@ cars | mobile.de | Mobile
 cars | autoesa.cz | Auto ESA
 housing | sreality.cz | Sreality
 housing | bezrealitky.cz | Bezrealitky
-housing | realitymix.cz | Realitymix
+housing | realitymix.cz | RealityMIX
 housing | reality.idnes.cz | Reality
 jobs | jobs.cz | Jobs
 jobs | prace.cz | Práce.cz
-jobs | dobraprace.cz | Dobraprace
+jobs | dobraprace.cz | Dobrá práce
 jobs | jenprace.cz | JenPráce
 jobs | annonce.cz | Annonce
 school | cuni.cz | Univerzita Karlova
@@ -1647,7 +1662,7 @@ home | pre.cz | PRE
 home | innogy.cz | innogy
 home | dpd.cz | DPD Česko
 home | gls-group.eu | Gls Group
-home | nejremeslnici.cz | Nejremeslnici
+home | nejremeslnici.cz | NejŘemeslníci
 money | allianz.cz | Allianz Česko
 money | generaliceska.cz | Generali Česká
 money | csobpoj.cz | Csobpoj
@@ -1671,12 +1686,12 @@ shop | trendyol.com | Trendyol
 shop | hepsiburada.com | Hepsiburada
 shop | n11.com | N11
 shop | sahibinden.com | Sahibinden
-shop | ciceksepeti.com | Ciceksepeti
+shop | ciceksepeti.com | Çiçeksepeti
 shop | teknosa.com | Teknosa
 shop | vatanbilgisayar.com | Vatan Bilgisayar
 shop | mediamarkt.com.tr | MediaMarkt Türkiye
 shop | lcw.com | LC Waikiki
-shop | defacto.com.tr | Defacto
+shop | defacto.com.tr | DeFacto
 shop | koton.com | Koton
 shop | boyner.com.tr | Boyner
 shop | gratis.com | Gratis
@@ -1706,8 +1721,8 @@ food | a101.com.tr | A101
 food | carrefoursa.com | CarrefourSA
 food | bim.com.tr | BİM
 food | sokmarket.com.tr | ŞOK
-food | tgoyemek.com | Tgoyemek
-food | nefisyemektarifleri.com | Nefisyemektarifleri
+food | tgoyemek.com | TGO Yemek
+food | nefisyemektarifleri.com | Nefis Yemek Tarifleri
 home | turkcell.com.tr | Turkcell
 home | vodafone.com.tr | Vodafone Türkiye
 home | turktelekom.com.tr | Türk Telekom
@@ -1718,20 +1733,20 @@ home | biletix.com | Biletix
 home | biletinial.com | Biletinial
 home | armut.com | Armut
 home | turk.net | Turk
-home | paribucineverse.com | Paribucineverse
-home | sikayetvar.com | Sikayetvar
+home | paribucineverse.com | Paribu Cineverse
+home | sikayetvar.com | Şikayetvar
 home | digiturk.com.tr | Digiturk
-money | hesapkurdu.com | Hesapkurdu
+money | hesapkurdu.com | HesapKurdu
 travel | turkishairlines.com | Turkish Airlines
 travel | flypgs.com | Pegasus
 travel | obilet.com | Obilet
 travel | enuygun.com | Enuygun
-travel | jollytur.com | Jollytur
+travel | jollytur.com | Jolly Tur
 travel | etstur.com | Etstur
 travel | tatilsepeti.com | Tatilsepeti
 travel | ajet.com | AJet
 travel | turna.com | Turna
-travel | tatilbudur.com | Tatilbudur
+travel | tatilbudur.com | Tatil Budur
 travel | pamukkale.com.tr | Pamukkale
 cars | arabam.com | Arabam
 housing | hepsiemlak.com | Hepsiemlak
@@ -1761,7 +1776,7 @@ video | tabii.com | Tabii
 video | kanald.com.tr | Kanal D
 social | eksisozluk.com | Ekşi Sözlük
 social | donanimhaber.com | DonanımHaber
-social | kizlarsoruyor.com | Kizlarsoruyor
+social | kizlarsoruyor.com | Kızlar Soruyor
 biz | parasut.com | Paraşüt
 shop | dolap.com | Dolap
 shop | letgo.com | Letgo
@@ -1777,7 +1792,7 @@ home | yurticikargo.com | Yurtiçi Kargo
 home | passo.com.tr | Passo
 home | enerjisa.com.tr | Enerjisa
 home | bilet.com | Bilet
-money | anadolusigorta.com.tr | Anadolusigorta
+money | anadolusigorta.com.tr | Anadolu Sigorta
 money | sigortam.net | Sigortam
 money | allianz.com.tr | Allianz
 travel | sunexpress.com | SunExpress
@@ -1786,15 +1801,15 @@ travel | istanbulkart.istanbul | İstanbulkart
 travel | airbnb.com.tr | Airbnb
 cars | garenta.com.tr | Garenta
 cars | otoplus.com | Otoplus
-jobs | yenibiris.com | Yenibiris
-jobs | secretcv.com | Secretcv
+jobs | yenibiris.com | Yenibiriş
+jobs | secretcv.com | SecretCV
 school | morpakampus.com | Morpa Kampüs
 school | eokultv.com | Eokultv
 school | ankara.edu.tr | Ankara Üniversitesi
 school | ege.edu.tr | EGE
 school | udemy.com | Udemy
 school | ataaof.edu.tr | Atatürk Üniversitesi AÖF
-video | exxen.com | Exxen
+video | exxen.com | EXXEN
 video | ssportplus.com | Ssportplus
 biz | ideasoft.com.tr | Ideasoft
 biz | logo.com.tr | Logo
@@ -1870,9 +1885,9 @@ cars | norauto.fr | Norauto
 cars | feuvert.fr | Feu Vert
 cars | oscaro.com | Oscaro
 housing | seloger.com | SeLoger
-housing | bienici.com | Bien'ici
+housing | bienici.com | Bien’ici
 housing | pap.fr | PAP
-jobs | hellowork.com | Hellowork
+jobs | hellowork.com | HelloWork
 jobs | indeed.com | Indeed
 school | ecoledirecte.com | EcoleDirecte
 school | cned.fr | CNED
@@ -1910,7 +1925,7 @@ cars | autoscout24.fr | AutoScout24 France
 cars | bipandgo.com | Bipandgo
 cars | ulys.com | Ulys
 housing | logic-immo.com | Logic Immo
-housing | lacartedescolocs.fr | Lacartedescolocs
+housing | lacartedescolocs.fr | La Carte des Colocs
 jobs | apec.fr | Apec
 jobs | welcometothejungle.com | Welcome to the Jungle
 school | sorbonne-universite.fr | Sorbonne Université
@@ -1926,7 +1941,7 @@ shop | kleinanzeigen.de | Kleinanzeigen
 shop | zalando.de | Zalando
 shop | mediamarkt.de | MediaMarkt
 shop | aboutyou.de | ABOUT YOU
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | hornbach.de | Hornbach
 shop | obi.de | OBI
 shop | bauhaus.info | BAUHAUS
@@ -1978,7 +1993,7 @@ cars | autohero.com | Autohero
 housing | immobilienscout24.de | ImmoScout24
 housing | immowelt.de | Immowelt
 housing | wg-gesucht.de | WG-Gesucht
-jobs | stepstone.de | Stepstone
+jobs | stepstone.de | StepStone
 jobs | xing.com | XING
 jobs | indeed.com | Indeed
 news | spiegel.de | DER SPIEGEL
@@ -2057,14 +2072,14 @@ shop | pepco.pl | Pepco
 shop | sinsay.com | Sinsay
 shop | agatameble.pl | Agata
 shop | brw.pl | Black Red White
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | taniaksiazka.pl | TaniaKsiazka
 shop | bonito.pl | Bonito
 shop | zooplus.pl | Zooplus
 shop | 4f.com.pl | 4F
 shop | sephora.pl | Sephora Polska
 shop | douglas.pl | Douglas Polska
-shop | superpharm.pl | Superpharm
+shop | superpharm.pl | Super-Pharm
 food | biedronka.pl | Biedronka
 food | lidl.pl | Lidl Polska
 food | pyszne.pl | Pyszne
@@ -2125,7 +2140,7 @@ news | bankier.pl | Bankier
 news | newsweek.pl | Newsweek Polska
 news | dziennik.pl | Dziennik
 news | wykop.pl | Wykop
-news | naszemiasto.pl | Naszemiasto
+news | naszemiasto.pl | Nasze Miasto
 news | tvn24.pl | TVN24
 video | player.pl | Player
 video | tvp.pl | TVP
@@ -2182,18 +2197,18 @@ shop | thegioididong.com | Thegioididong
 shop | dienmayxanh.com | Dienmayxanh
 shop | fptshop.com.vn | FPT Shop
 shop | cellphones.com.vn | CellphoneS
-shop | chotot.com | Chotot
+shop | chotot.com | Chợ Tốt
 shop | dienmaycholon.com | Dienmaycholon
-shop | mediamart.vn | Mediamart
-shop | anphatpc.com.vn | Anphatpc
-shop | hoanghamobile.com | Hoanghamobile
-shop | viettelstore.vn | Viettelstore
+shop | mediamart.vn | MediaMart
+shop | anphatpc.com.vn | An Phát PC
+shop | hoanghamobile.com | Hoàng Hà Mobile
+shop | viettelstore.vn | Viettel Store
 shop | concung.com | Concung
 shop | nhathuoclongchau.com.vn | Long Châu
 shop | fahasa.com | Fahasa
 shop | meta.vn | Meta
 food | bachhoaxanh.com | Bachhoaxanh
-food | shopeefood.vn | Shopeefood
+food | shopeefood.vn | ShopeeFood
 food | grab.com | Grab
 home | viettel.vn | Viettel
 home | my.viettel.vn | MY
@@ -2211,7 +2226,7 @@ travel | agoda.com | Agoda
 travel | abay.vn | Abay
 cars | bonbanh.com | Bonbanh
 cars | honda.com.vn | Honda
-housing | batdongsan.com.vn | Batdongsan
+housing | batdongsan.com.vn | Batdongsan.com.vn
 housing | nhatot.com | Nhatot
 jobs | topcv.vn | Topcv
 school | hocmai.vn | Hocmai
@@ -2232,12 +2247,12 @@ school | qlts.vnedu.vn | Qlts
 school | ou.edu.vn | OU
 school | tdtu.edu.vn | TDTU
 school | tdmu.edu.vn | Tdmu
-school | khanacademy.org | Khanacademy
+school | khanacademy.org | Khan Academy
 school | studocu.vn | Studocu
-news | vnexpress.net | Vnexpress
+news | vnexpress.net | VnExpress
 news | thanhnien.vn | Thanh Niên
 news | dantri.com.vn | Dân trí
-news | vietnamnet.vn | Vietnamnet
+news | vietnamnet.vn | VietNamNet
 news | zingnews.vn | Zingnews
 news | znews.vn | Znews
 news | cafef.vn | Cafef
@@ -2246,9 +2261,9 @@ news | vtv.vn | VTV
 news | soha.vn | Soha
 news | 24h.com.vn | 24H
 news | laodong.vn | Laodong
-news | tienphong.vn | Tienphong
+news | tienphong.vn | Tiền Phong
 news | vov.vn | VOV
-news | bongdaplus.vn | Bongdaplus
+news | bongdaplus.vn | Bóng Đá Plus
 news | baomoi.com | Baomoi
 news | voh.com.vn | VOH
 news | eva.vn | EVA
@@ -2260,17 +2275,17 @@ social | voz.vn | VOZ
 social | gamevui.vn | Gamevui
 biz | misa.vn | Misa
 biz | easyinvoice.vn | Easyinvoice
-biz | meinvoice.vn | Meinvoice
+biz | meinvoice.vn | MISA meInvoice
 biz | masothue.com | Masothue
 biz | amis.misa.vn | Amis
 biz | pancake.vn | Pancake
 shop | tiki.vn | Tiki
-shop | nguyenkim.com | Nguyenkim
+shop | nguyenkim.com | Nguyễn Kim
 shop | hasaki.vn | Hasaki
 shop | phongvu.vn | Phongvu
 shop | gearvn.com | Gearvn
 shop | hacom.vn | Hacom
-shop | kidsplaza.vn | Kidsplaza
+shop | kidsplaza.vn | Kids Plaza
 shop | guardian.com.vn | Guardian
 shop | pharmacity.vn | Pharmacity
 shop | nhathuocankhang.com | Nhathuocankhang
@@ -2290,7 +2305,7 @@ food | foody.vn | Foody
 food | kingfoodmart.com | Kingfoodmart
 home | mobifone.vn | MobiFone
 home | fpt.vn | FPT
-home | vietteltelecom.vn | Vietteltelecom
+home | vietteltelecom.vn | Viettel Telecom
 home | evn.com.vn | EVN
 home | npc.com.vn | NPC
 home | cskh.npc.com.vn | Cskh
@@ -2300,7 +2315,7 @@ home | lottecinemavn.com | Lotte Cinema Vietnam
 home | galaxycine.vn | Galaxy Cinema
 money | baoviet.com.vn | Bảo Việt
 money | prudential.com.vn | Prudential
-travel | vietjetair.com | Vietjetair
+travel | vietjetair.com | Vietjet Air
 travel | dsvn.vn | Vietnam Railways
 travel | futabus.vn | FUTA Bus Lines
 travel | booking.com | Booking
@@ -2314,7 +2329,7 @@ cars | vr.org.vn | VR
 cars | autopro.com.vn | Autopro
 housing | alonhadat.com.vn | Alonhadat
 jobs | vietnamworks.com | Vietnamworks
-jobs | careerviet.vn | Careerviet
+jobs | careerviet.vn | CareerViet
 jobs | itviec.com | Itviec
 jobs | vieclam24h.vn | Vieclam24H
 jobs | jobsgo.vn | Jobsgo
@@ -2326,15 +2341,15 @@ school | violympic.vn | Violympic
 school | moon.vn | Moon
 news | vietnamplus.vn | Vietnamplus
 news | genk.vn | Genk
-news | cafebiz.vn | Cafebiz
-video | vieon.vn | Vieon
+news | cafebiz.vn | CafeBiz
+video | vieon.vn | VieON
 video | tv360.vn | TV360
 video | galaxyplay.vn | Galaxy Play
 video | mytv.com.vn | MyTV
 video | tv.zing.vn | TV
 music | zingmp3.vn | Zing MP3
-music | nhaccuatui.com | Nhaccuatui
-social | tinhte.vn | Tinhte
+music | nhaccuatui.com | NhacCuaTui
+social | tinhte.vn | Tinh tế
 biz | kiotviet.vn | KiotViet
 biz | sapo.vn | Sapo
 biz | nhanh.vn | Nhanh
@@ -2384,7 +2399,7 @@ home | digimobil.es | Digi
 home | o2online.es | O2
 home | iberdrola.es | Iberdrola
 home | correos.es | Correos
-home | seur.com | Seur
+home | seur.com | SEUR
 home | ticketmaster.es | Ticketmaster
 home | entradas.com | Entradas
 home | taquilla.com | Taquilla
@@ -2414,7 +2429,7 @@ housing | habitaclia.com | Habitaclia
 housing | pisos.com | Pisos
 housing | yaencontre.com | Yaencontre
 jobs | infojobs.net | InfoJobs
-jobs | jobtoday.com | Jobtoday
+jobs | jobtoday.com | JOB TODAY
 school | uned.es | UNED
 school | educamos.com | Educamos
 school | blinklearning.com | Blinklearning
@@ -2426,14 +2441,14 @@ school | ucm.es | Complutense
 school | uoc.edu | UOC
 news | elpais.com | El País
 news | elmundo.es | El Mundo
-news | marca.com | Marca
+news | marca.com | MARCA
 news | abc.es | ABC
 news | lavanguardia.com | La Vanguardia
 news | elconfidencial.com | El Confidencial
-news | eldiario.es | Eldiario
+news | eldiario.es | elDiario.es
 news | as.com | AS
 news | elperiodico.com | El Periódico
-news | 20minutos.es | 20Minutos
+news | 20minutos.es | 20minutos
 news | larazon.es | La Razón
 news | ara.cat | ARA
 video | atresplayer.com | Atresplayer
@@ -2451,7 +2466,7 @@ food | mercadona.es | Mercadona
 food | consum.es | Consum
 food | glovoapp.com | Glovo
 food | ahorramas.com | Ahorramas
-home | yoigo.com | Yoigo
+home | yoigo.com | YOIGO
 home | masmovil.es | MásMóvil
 home | pepephone.com | Pepephone
 home | endesa.com | Endesa
@@ -2462,7 +2477,7 @@ money | mapfre.es | Mapfre
 money | mutua.es | Mutua Madrileña
 money | rastreator.com | Rastreator
 travel | ouigo.com | Ouigo
-travel | balearia.com | Baleària
+travel | balearia.com | Balearia
 travel | destinia.com | Destinia
 jobs | tecnoempleo.com | Tecnoempleo
 
@@ -2473,24 +2488,24 @@ shop | public.gr | Public
 shop | kotsovolos.gr | Kotsovolos | Κωτσόβολος
 shop | e-shop.gr | E Shop
 shop | germanos.gr | Germanos
-shop | bestprice.gr | Bestprice
+shop | bestprice.gr | BestPrice
 shop | car.gr | CAR
-shop | epapoutsia.gr | Epapoutsia
+shop | epapoutsia.gr | ePapoutsia
 shop | leroymerlin.gr | Leroy Merlin Greece
 shop | praktiker.gr | Praktiker Greece
 shop | ikea.gr | IKEA Greece
 shop | jysk.gr | Jysk
-shop | moustakastoys.gr | Moustakastoys
+shop | moustakastoys.gr | Moustakas Toys
 shop | e-jumbo.gr | E Jumbo
 shop | notino.gr | Notino
 shop | sephora.gr | Sephora
 shop | hondoscenter.com | Hondos Center
 shop | zakcret.gr | Zakcret
-shop | bsbfashion.com | Bsbfashion
-shop | cosmossport.gr | Cosmossport
+shop | bsbfashion.com | BSB Fashion
+shop | cosmossport.gr | Cosmos Sport
 shop | intersport.gr | Intersport
 shop | zougla.gr | Zougla
-shop | politeianet.gr | Politeianet | Πολιτεία
+shop | politeianet.gr | Politeia | Πολιτεία
 shop | protoporia.gr | Protoporia | Πρωτοπορία
 shop | vinted.gr | Vinted Greece
 shop | vendora.gr | Vendora
@@ -2515,7 +2530,7 @@ food | mymarket.gr | My market
 food | lidl-hellas.gr | Lidl Hellas
 food | argiro.gr | Argiro
 food | fylladiomat.gr | Fylladiomat
-food | akispetretzikis.com | Akispetretzikis
+food | akispetretzikis.com | Akis Petretzikis
 home | vodafone.gr | Vodafone Greece
 home | nova.gr | Nova
 home | elta-courier.gr | ELTA Courier
@@ -2524,10 +2539,10 @@ home | dei.gr | DEI | ΔΕΗ
 home | protergia.gr | Protergia
 home | eydap.gr | Eydap | ΕΥΔΑΠ
 home | more.com | More
-home | ticketservices.gr | Ticketservices
+home | ticketservices.gr | Ticket Services
 home | boxnow.gr | BOX NOW Greece
 home | ticketmaster.gr | Ticketmaster
-home | villagecinemas.gr | Villagecinemas
+home | villagecinemas.gr | Village Cinemas
 home | deddie.gr | Deddie | ΔΕΔΔΗΕ
 home | vrisko.gr | Vrisko
 home | 11888.gr | 11888
@@ -2560,15 +2575,15 @@ school | aegean.gr | Aegean
 school | uoc.gr | UOC
 news | kathimerini.gr | Kathimerini | Η Καθημερινή
 news | tovima.gr | Tovima | Το Βήμα
-news | protothema.gr | Protothema | Πρώτο Θέμα
+news | protothema.gr | ProtoThema | Πρώτο Θέμα
 news | naftemporiki.gr | Naftemporiki | Ναυτεμπορική
 news | iefimerida.gr | Iefimerida
-news | newsit.gr | Newsit
+news | newsit.gr | NewsIT
 news | capital.gr | Capital
 news | efsyn.gr | Efsyn | ΕφΣυν
 news | tanea.gr | Tanea | Τα Νέα
 news | lifo.gr | LiFO
-news | news247.gr | News247
+news | news247.gr | News 24/7
 news | skai.gr | Skai | ΣΚΑΪ
 news | gazzetta.gr | Gazzetta
 news | sport24.gr | Sport24
@@ -2583,7 +2598,7 @@ video | antenna.gr | ANT1
 video | ert.gr | ERT | ΕΡΤ
 shop | ianos.gr | IANOS
 shop | msystems.gr | Msystems
-shop | dpam.gr | Dpam
+shop | dpam.gr | DPAM
 food | e-fresh.gr | E Fresh
 food | box.gr | BOX
 food | bazaar-online.gr | Bazaar Online
@@ -2665,7 +2680,7 @@ travel | volaris.com | Volaris
 travel | vivaaerobus.com | Viva
 travel | ado.com.mx | ADO
 travel | despegar.com.mx | Despegar
-travel | pricetravel.com | Pricetravel
+travel | pricetravel.com | PriceTravel
 travel | bestday.com.mx | Bestday
 travel | primeraplus.com.mx | Primera Plus
 cars | kavak.com | Kavak
@@ -2743,7 +2758,7 @@ news | cnnindonesia.com | CNN Indonesia
 news | kumparan.com | Kumparan
 news | liputan6.com | Liputan6
 news | bisnis.com | Bisnis
-news | idntimes.com | Idntimes
+news | idntimes.com | IDN Times
 news | cnbcindonesia.com | CNBC Indonesia
 news | sindonews.com | Sindonews
 news | tirto.id | Tirto
@@ -2758,22 +2773,22 @@ shop | gramedia.com | Gramedia
 shop | mapclub.com | Mapclub
 shop | alfagift.id | Alfagift
 shop | klikindomaret.com | Klikindomaret
-shop | jakartanotebook.com | Jakartanotebook
-shop | monotaro.id | Monotaro
+shop | jakartanotebook.com | JakartaNotebook
+shop | monotaro.id | MonotaRO
 shop | k24klik.com | K24Klik
 food | gojek.com | Gojek
 food | grab.com | Grab
 food | astronauts.id | Astro
 home | xl.co.id | XL
-home | axis.co.id | Axis
+home | axis.co.id | AXIS
 home | byu.id | by.U
 home | pln.co.id | PLN
 home | posindonesia.co.id | Pos Indonesia
 home | sicepat.com | Sicepat
 home | loket.com | Loket
 home | cgv.id | CGV Indonesia
-home | myrepublic.co.id | Myrepublic
-home | lionparcel.com | Lionparcel
+home | myrepublic.co.id | MyRepublic
+home | lionparcel.com | Lion Parcel
 travel | redbus.id | redBus Indonesia
 travel | ferizy.com | Ferizy
 travel | booking.com | Booking
@@ -2816,7 +2831,7 @@ news | tempo.co | Tempo
 news | kompas.id | Kompas
 news | suara.com | Suara
 news | republika.co.id | Republika
-news | viva.co.id | Viva
+news | viva.co.id | VIVA
 news | medcom.id | Medcom
 news | antaranews.com | Antaranews
 news | jawapos.com | Jawapos
@@ -2825,7 +2840,7 @@ news | jpnn.com | Jpnn
 news | inews.id | Inews
 news | bolasport.com | Bolasport
 video | rctiplus.com | RCTI+
-video | wetv.vip | Wetv
+video | wetv.vip | WeTV
 video | iq.com | IQ
 video | catchplay.com | Catchplay
 biz | accurate.id | Accurate
@@ -2846,7 +2861,7 @@ shop | wells.pt | Wells
 shop | perfumesecompanhia.pt | Perfumes & Companhia
 shop | bertrand.pt | Bertrand
 shop | wook.pt | WOOK
-shop | custojusto.pt | Custojusto
+shop | custojusto.pt | CustoJusto
 shop | vinted.pt | Vinted Portugal
 shop | chip7.pt | CHIP7
 shop | globaldata.pt | Globaldata
@@ -2993,7 +3008,7 @@ shop | coolpc.com.tw | CoolPC | 原價屋
 shop | lativ.com.tw | lativ | lativ
 shop | net-fashion.net | NET | NET
 food | foodpanda.com.tw | foodpanda Taiwan | foodpanda
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | icook.tw | iCook | 愛料理
 food | inline.app | inline | inline
 food | 7-11.com.tw | 7-ELEVEN Taiwan | 7-ELEVEN
@@ -3164,8 +3179,8 @@ shop | xxl.fi | XXL Suomi
 shop | intersport.fi | Intersport
 shop | adlibris.com | Adlibris
 shop | suomalainen.com | Suomalainen.com
-shop | ikea.com | Ikea
-shop | jysk.fi | Jysk
+shop | ikea.com | IKEA
+shop | jysk.fi | JYSK
 shop | masku.com | Masku
 shop | puuilo.fi | Puuilo
 shop | bauhaus.fi | BAUHAUS Suomi
@@ -3211,7 +3226,7 @@ travel | aurinkomatkat.fi | Aurinkomatkat
 travel | tui.fi | TUI
 travel | momondo.fi | Momondo
 travel | onnibus.com | OnniBus
-travel | sokoshotels.fi | Sokoshotels
+travel | sokoshotels.fi | Sokos Hotels
 travel | booking.com | Booking
 travel | eckeroline.fi | Eckerö Line
 travel | nysse.fi | Nysse
@@ -3248,16 +3263,16 @@ news | tivi.fi | Tivi
 news | talouselama.fi | Talouselämä
 news | kaleva.fi | Kaleva
 news | ksml.fi | Keskisuomalainen
-news | savonsanomat.fi | Savonsanomat
+news | savonsanomat.fi | Savon Sanomat
 news | mtvuutiset.fi | Mtvuutiset
 news | hbl.fi | HBL
-news | maaseuduntulevaisuus.fi | Maaseuduntulevaisuus
+news | maaseuduntulevaisuus.fi | Maaseudun Tulevaisuus
 news | seiska.fi | Seiska
 video | areena.yle.fi | Areena
 video | mtv.fi | MTV Katsomo
 video | ruutu.fi | Ruutu
 video | viaplay.fi | Viaplay Suomi
-video | elisaviihde.fi | Elisaviihde
+video | elisaviihde.fi | Elisa Viihde
 social | vauva.fi | Vauva
 social | suomi24.fi | Suomi24
 social | kaksplus.fi | Kaksplus
@@ -3440,7 +3455,7 @@ food | saveonfoods.com | Save-On-Foods
 food | superc.ca | Super C
 home | rogers.com | Rogers
 home | bell.ca | Bell
-home | telus.com | Telus
+home | telus.com | TELUS
 home | fido.ca | Fido
 home | koodomobile.com | Koodo
 home | virginplus.ca | Virgin Plus
@@ -3537,10 +3552,10 @@ shop | shafa.ua | Shafa
 shop | answear.ua | Answear
 shop | mta.ua | MTA
 shop | notino.ua | Notino
-shop | touch.com.ua | Touch
+shop | touch.com.ua | TOUCH
 shop | bi.ua | BI
 food | silpo.ua | Silpo
-food | atbmarket.com | Atbmarket
+food | atbmarket.com | ATB Market
 food | varus.ua | Varus
 home | novaposhta.ua | Nova Poshta
 home | ukrposhta.ua | Ukrposhta
@@ -3574,7 +3589,7 @@ jobs | dou.ua | DOU
 school | prometheus.org.ua | Prometheus
 school | naurok.com.ua | Naurok
 school | nz.ua | NZ
-school | human.ua | Human
+school | human.ua | HUMAN
 school | vseosvita.ua | Vseosvita
 school | kpi.ua | KPI
 school | osvita.ua | Osvita
@@ -3595,13 +3610,13 @@ news | gordonua.com | Gordonua
 news | forbes.ua | Forbes
 news | zaxid.net | Zaxid
 news | rbc.ua | RBC
-biz | youcontrol.com.ua | Youcontrol
+biz | youcontrol.com.ua | YouControl
 biz | opendatabot.ua | Opendatabot
 shop | watsons.ua | Watsons
-shop | zoocomplex.com.ua | Zoocomplex
+shop | zoocomplex.com.ua | ZooComplex
 shop | megasport.ua | Megasport
 shop | maudau.com.ua | Maudau
-shop | leroymerlin.ua | Leroymerlin
+shop | leroymerlin.ua | Leroy Merlin
 shop | knigoland.com.ua | Knigoland
 food | zakaz.ua | Zakaz
 food | metro.ua | Metro
@@ -3617,11 +3632,11 @@ money | hotline.finance | Hotline
 money | oranta.ua | Oranta
 travel | busfor.ua | Busfor
 travel | infobus.eu | Infobus
-travel | joinup.ua | Joinup
+travel | joinup.ua | Join Up!
 travel | proizd.ua | Proizd
 travel | uklon.com.ua | Uklon
 travel | hotels24.ua | Hotels24
-jobs | happymonday.ua | Happymonday
+jobs | happymonday.ua | Happy Monday
 school | knu.ua | KNU
 school | lpnu.ua | Lpnu
 school | e-schools.info | E Schools
@@ -3691,7 +3706,7 @@ travel | transportnsw.info | Transport for NSW
 cars | carsales.com.au | Carsales
 cars | drive.com.au | Drive
 cars | linkt.com.au | Linkt
-housing | realestate.com.au | Realestate
+housing | realestate.com.au | realestate.com.au
 housing | domain.com.au | Domain
 housing | flatmates.com.au | Flatmates
 housing | rent.com.au | Rent
@@ -3762,7 +3777,7 @@ shop | hm.com | H&M
 shop | xxl.no | XXL
 shop | sport1.no | Sport1
 shop | vitusapotek.no | Vitusapotek
-shop | apotek1.no | Apotek1
+shop | apotek1.no | Apotek 1
 shop | farmasiet.no | Farmasiet
 shop | blivakker.no | Blivakker
 shop | kicks.no | Kicks
@@ -3770,8 +3785,8 @@ shop | vita.no | Vita
 shop | norli.no | Norli
 shop | ark.no | ARK
 shop | prisjakt.no | Prisjakt
-shop | ikea.com | Ikea
-shop | jysk.no | Jysk
+shop | ikea.com | IKEA
+shop | jysk.no | JYSK
 shop | kid.no | KID
 shop | europris.no | Europris
 shop | bohus.no | Bohus
@@ -3787,7 +3802,7 @@ shop | stormberg.com | Stormberg
 shop | lyko.com | Lyko
 shop | felleskjopet.no | Felleskjøpet
 shop | cubus.com | Cubus
-shop | bikbok.com | Bikbok
+shop | bikbok.com | Bik Bok
 shop | plantasjen.no | Plantasjen
 shop | musti.no | Musti
 food | oda.com | ODA
@@ -3809,8 +3824,8 @@ home | helthjem.no | Helthjem
 home | postnord.no | Postnord
 home | ticketmaster.no | Ticketmaster Norge
 home | digipost.no | Digipost
-home | onecall.no | Onecall
-home | nfkino.no | Nfkino
+home | onecall.no | OneCall
+home | nfkino.no | NFkino
 home | ebillett.no | Ebillett
 money | gjensidige.no | Gjensidige
 money | tryg.no | Tryg Norge
@@ -3824,14 +3839,14 @@ travel | skyss.no | Skyss
 travel | ving.no | Ving
 travel | tui.no | TUI
 travel | booking.com | Booking
-travel | colorline.no | Colorline
+travel | colorline.no | Color Line
 travel | avinor.no | Avinor
 travel | dnt.no | DNT
 travel | momondo.no | Momondo
-travel | thonhotels.no | Thonhotels
+travel | thonhotels.no | Thon Hotels
 cars | elbil.no | Norsk elbilforening
 housing | hybel.no | Hybel
-housing | eiendomsmegler1.no | Eiendomsmegler1
+housing | eiendomsmegler1.no | EiendomsMegler 1
 jobs | jobbnorge.no | Jobbnorge
 school | uio.no | Universitetet i Oslo
 school | ntnu.no | NTNU
@@ -3893,20 +3908,20 @@ travel | ut.no | UT
 travel | brakar.no | Brakar
 travel | flytoget.no | Flytoget
 travel | nor-way.no | Nor Way
-travel | autopass.no | Autopass
-travel | fjordline.com | Fjordline
+travel | autopass.no | AutoPASS
+travel | fjordline.com | Fjord Line
 travel | sj.no | SJ
 cars | naf.no | NAF
-cars | autopassferje.no | Autopassferje
+cars | autopassferje.no | Autopass ferje
 cars | nettbil.no | Nettbil
-cars | skyttelpass.no | Skyttelpass
+cars | skyttelpass.no | SkyttelPASS
 cars | broom.no | Broom
 cars | flytpass.no | Flytpass
 cars | rebil.no | Rebil
 cars | apcoa.no | Apcoa
 housing | husleie.no | Husleie
 housing | hjem.no | Hjem
-housing | privatmegleren.no | Privatmegleren
+housing | privatmegleren.no | PrivatMegleren
 housing | sio.no | SiO
 housing | obos.no | OBOS
 housing | krogsveen.no | Krogsveen
@@ -3934,7 +3949,7 @@ video | strim.no | Strim
 video | rikstv.no | RiksTV
 music | storytel.com | Storytel
 music | fabel.no | Fabel
-biz | poweroffice.no | Poweroffice
+biz | poweroffice.no | PowerOffice
 biz | conta.no | Conta
 
 # RO
@@ -3972,7 +3987,7 @@ shop | sephora.ro | Sephora
 shop | douglas.ro | Douglas
 shop | intersport.ro | Intersport
 shop | mobexpert.ro | Mobexpert
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | autovit.ro | Autovit
 shop | okazii.ro | Okazii
 shop | publi24.ro | Publi24
@@ -4030,7 +4045,7 @@ jobs | bestjobs.eu | Bestjobs
 school | adservio.ro | Adservio
 school | ubbcluj.ro | UBB
 school | 24edu.ro | 24Edu
-school | edus.ro | Edus
+school | edus.ro | EDUS
 school | pbinfo.ro | Pbinfo
 news | digi24.ro | Digi24
 news | hotnews.ro | HotNews
@@ -4042,7 +4057,7 @@ news | g4media.ro | G4Media
 news | stirileprotv.ro | Știrile PRO TV
 news | mediafax.ro | Mediafax
 news | protv.ro | PRO TV
-news | romaniatv.net | Romaniatv
+news | romaniatv.net | Romania TV
 news | antena3.ro | Antena 3
 news | economica.net | Economica
 news | republica.ro | Republica
@@ -4072,13 +4087,13 @@ travel | tarom.ro | TAROM
 travel | flixbus.ro | Flixbus
 travel | metrorex.ro | Metrorex
 travel | blablacar.ro | BlaBlaCar România
-travel | infocons.ro | Infocons
+travel | infocons.ro | InfoCons
 travel | lafantana.ro | Lafantana
 travel | eturia.ro | Eturia
 travel | momondo.ro | Momondo
-cars | carvertical.com | Carvertical
+cars | carvertical.com | carVertical
 housing | homezz.ro | Homezz
-housing | blitz.ro | Blitz
+housing | blitz.ro | BLITZ
 jobs | indeed.com | Indeed
 jobs | undelucram.ro | Undelucram
 school | unibuc.ro | Universitatea din București
@@ -4098,7 +4113,7 @@ shop | mercadolibre.cl | Mercado Libre Chile
 shop | yapo.cl | Yapo
 shop | abc.cl | ABC
 shop | hites.com | Hites
-shop | pcfactory.cl | Pcfactory
+shop | pcfactory.cl | pc Factory
 shop | solotodo.cl | Solotodo
 shop | easy.cl | Easy
 shop | buscalibre.cl | Buscalibre
@@ -4111,7 +4126,7 @@ shop | weplay.cl | Weplay
 shop | tricot.cl | Tricot
 shop | superzoo.cl | Superzoo
 shop | construmart.cl | Construmart
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | antartica.cl | Antartica
 food | jumbo.cl | Jumbo
 food | unimarc.cl | Unimarc
@@ -4151,12 +4166,12 @@ travel | turbus.cl | Turbus
 travel | recorrido.cl | Recorrido
 travel | despegar.cl | Despegar
 travel | efe.cl | EFE
-travel | cocha.com | Cocha
+travel | cocha.com | COCHA
 travel | metro.cl | Metro
 travel | tarjetabip.cl | Tarjetabip
 travel | booking.com | Booking
 travel | red.cl | RED
-travel | viajesfalabella.cl | Viajesfalabella
+travel | viajesfalabella.cl | Viajes Falabella
 cars | chileautos.cl | Chileautos
 cars | autofact.cl | Autofact
 cars | kavak.com | Kavak
@@ -4168,7 +4183,7 @@ housing | toctoc.com | TOCTOC
 jobs | laborum.cl | Laborum
 jobs | trabajando.cl | Trabajando
 jobs | computrabajo.com | Computrabajo
-jobs | chiletrabajos.cl | Chiletrabajos
+jobs | chiletrabajos.cl | ChileTrabajos
 jobs | indeed.com | Indeed
 school | mineduc.cl | Mineduc
 school | uc.cl | Pontificia Universidad Católica de Chile
@@ -4184,7 +4199,7 @@ school | santotomas.cl | Santo Tomás
 school | lirmi.com | Lirmi
 school | curriculumnacional.cl | Curriculumnacional
 school | iplacex.cl | Iplacex
-school | sistemadeadmisionescolar.cl | Sistemadeadmisionescolar
+school | sistemadeadmisionescolar.cl | Sistema de Admisión Escolar
 news | latercera.com | La Tercera
 news | emol.com | Emol
 news | biobiochile.cl | BioBioChile
@@ -4199,8 +4214,8 @@ news | 24horas.cl | 24Horas
 news | adnradio.cl | ADN Radio
 news | soychile.cl | Soychile
 news | redgol.cl | Redgol
-news | chilevision.cl | Chilevision
-news | theclinic.cl | Theclinic
+news | chilevision.cl | Chilevisión
+news | theclinic.cl | The Clinic
 video | mega.cl | Mega
 video | 13.cl | Canal 13
 video | tvn.cl | TVN
@@ -4211,22 +4226,22 @@ biz | haulmer.com | Haulmer
 biz | talana.com | Talana
 shop | spdigital.cl | SP Digital
 food | rappi.cl | Rappi
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 home | metrogas.cl | Metrogas
 home | reclamos.cl | Reclamos
 home | lipigas.cl | Lipigas
-money | comparaonline.cl | Comparaonline
+money | comparaonline.cl | ComparaOnline
 money | sura.cl | Sura
 travel | latam.com | LATAM
-travel | pullmanbus.cl | Pullmanbus
+travel | pullmanbus.cl | Pullman Bus
 travel | atrapalo.cl | Atrapalo
 cars | costaneranorte.cl | Costanera Norte
 cars | autocosmos.cl | Autocosmos
-cars | vespuciosur.cl | Vespuciosur
+cars | vespuciosur.cl | Vespucio Sur
 cars | copec.cl | Copec
 cars | macal.cl | Macal
 housing | economicos.cl | Economicos
-housing | enlaceinmobiliario.cl | Enlaceinmobiliario
+housing | enlaceinmobiliario.cl | Enlace Inmobiliario
 housing | assetplan.cl | Assetplan
 jobs | firstjob.me | Firstjob
 school | puntajenacional.cl | Puntaje Nacional
@@ -4266,7 +4281,7 @@ shop | rossmann.hu | Rossmann Magyarország
 shop | dm.hu | dm Magyarország
 shop | obi.hu | OBI Magyarország
 shop | praktiker.hu | Praktiker
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | jysk.hu | Jysk
 shop | decathlon.hu | Decathlon Magyarország
 shop | vinted.hu | Vinted Magyarország
@@ -4281,7 +4296,7 @@ shop | moly.hu | Moly
 shop | benu.hu | Benu
 shop | lira.hu | Líra
 shop | regiojatek.hu | REGIO Játék
-shop | xxxlutz.hu | Xxxlutz
+shop | xxxlutz.hu | XXXLutz
 shop | moemax.hu | Moemax
 shop | temu.com | Temu
 shop | fressnapf.hu | Fressnapf
@@ -4293,7 +4308,7 @@ food | spar.hu | SPAR Magyarország
 food | lidl.hu | Lidl Magyarország
 food | foodora.hu | foodora Magyarország
 food | wolt.com | Wolt
-food | aldi.hu | Aldi
+food | aldi.hu | ALDI
 food | penny.hu | Penny
 food | nosalty.hu | Nosalty
 food | mindmegette.hu | Mindmegette
@@ -4343,7 +4358,7 @@ news | telex.hu | Telex
 news | 444.hu | 444
 news | hvg.hu | HVG
 news | 24.hu | 24
-news | origo.hu | Origo
+news | origo.hu | ORIGO
 news | portfolio.hu | Portfolio
 news | magyarnemzet.hu | Magyar Nemzet
 news | blikk.hu | Blikk
@@ -4352,7 +4367,7 @@ news | nemzetisport.hu | Nemzeti Sport
 news | atv.hu | ATV
 video | rtl.hu | RTL Magyarország
 video | tv2play.hu | TV2 Play
-video | mediaklikk.hu | Médiaklikk
+video | mediaklikk.hu | MédiaKlikk
 video | videa.hu | Videa
 video | indavideo.hu | Indavideo
 social | gyakorikerdesek.hu | Gyakori kérdések
@@ -4367,14 +4382,14 @@ home | eon.hu | E.ON Magyarország
 home | jegymester.hu | Jegymester
 home | eventim.hu | Eventim
 home | qjob.hu | Qjob
-home | joszaki.hu | Jószaki
-home | tixa.hu | Tixa
+home | joszaki.hu | JóSzaki
+home | tixa.hu | TIXA
 home | packeta.hu | Packeta
 home | cooltix.hu | Cooltix
-money | uniqa.hu | Uniqa
+money | uniqa.hu | UNIQA
 money | kobe.hu | KÖBE
 travel | volanbusz.hu | Volánbusz
-travel | utazomajom.hu | Utazomajom
+travel | utazomajom.hu | Utazómajom
 travel | flixbus.hu | Flixbus
 cars | autonavigator.hu | Autonavigator
 cars | autopalyamatrica.hu | Autopalyamatrica
@@ -4403,8 +4418,8 @@ shop | silvan.dk | Silvan
 shop | bauhaus.dk | BAUHAUS Danmark
 shop | xl-byg.dk | XL-BYG
 shop | jemogfix.dk | jem & fix
-shop | jysk.dk | Jysk
-shop | ikea.com | Ikea
+shop | jysk.dk | JYSK
+shop | ikea.com | IKEA
 shop | saxo.com | Saxo
 shop | pricerunner.dk | Pricerunner
 shop | vinted.dk | Vinted Danmark
@@ -4492,7 +4507,7 @@ travel | apollorejser.dk | Apollorejser
 travel | dinoffentligetransport.dk | DOT
 travel | landal.dk | Landal
 travel | molslinjen.dk | Molslinjen
-cars | brobizz.com | Brobizz
+cars | brobizz.com | BroBizz
 housing | lejebolig.dk | Lejebolig
 housing | findbolig.nu | Findbolig
 jobs | jobbank.dk | Jobbank
@@ -4526,7 +4541,7 @@ shop | platanitos.com | Platanitos
 shop | crisol.com.pe | Crisol
 shop | buscalibre.pe | Buscalibre
 shop | carsa.pe | Carsa
-shop | memorykings.pe | Memorykings
+shop | memorykings.pe | Memory Kings
 shop | deltron.com.pe | Deltron
 shop | marathon.store | Marathon
 shop | tailoy.com.pe | Tai Loy
@@ -4543,7 +4558,7 @@ food | tottus.com.pe | Tottus Perú
 food | rappi.com.pe | Rappi Perú
 food | pedidosya.com.pe | PedidosYa Perú
 food | kfc.com.pe | KFC
-food | papajohns.com.pe | Papajohns
+food | papajohns.com.pe | Papa John's
 food | popeyes.com.pe | Popeyes
 food | tambo.pe | Tambo
 home | movistar.com.pe | Movistar Perú
@@ -4570,10 +4585,10 @@ travel | redbus.pe | redBus Perú
 travel | despegar.com.pe | Despegar Perú
 travel | booking.com | Booking
 travel | starperu.com | Starperu
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 cars | neoauto.com | Neoauto
-cars | toyotaperu.com.pe | Toyotaperu
-cars | somosmoto.pe | Somosmoto
+cars | toyotaperu.com.pe | Toyota Perú
+cars | somosmoto.pe | Somos Moto
 housing | urbania.pe | Urbania
 housing | adondevivir.com | Adondevivir
 housing | remax.pe | Remax
@@ -4594,7 +4609,7 @@ school | tecsup.edu.pe | TECSUP
 school | certus.edu.pe | Certus
 school | uss.edu.pe | USS
 school | upao.edu.pe | UPAO
-school | udep.edu.pe | Udep
+school | udep.edu.pe | UDEP
 school | unsaac.edu.pe | Unsaac
 school | unitru.edu.pe | Unitru
 school | uwiener.edu.pe | Uwiener
@@ -4609,7 +4624,7 @@ news | elcomercio.pe | El Comercio
 news | larepublica.pe | La República
 news | rpp.pe | RPP
 news | gestion.pe | Gestión
-news | peru21.pe | Perú21
+news | peru21.pe | Perú 21
 news | trome.com | Trome
 news | infobae.com | Infobae
 news | depor.com | Depor
@@ -4623,7 +4638,7 @@ news | willax.pe | Willax
 news | andina.pe | Andina
 news | expreso.com.pe | Expreso
 video | americatv.com.pe | América tvGO
-video | tvgo.americatv.com.pe | Tvgo
+video | tvgo.americatv.com.pe | tvGO
 biz | nubefact.com | NubeFact
 biz | bsale.com.pe | Bsale Perú
 shop | sercoplus.com | Sercoplus
@@ -4635,10 +4650,10 @@ shop | hogarysalud.com.pe | Hogarysalud
 shop | infotec.com.pe | Infotec
 food | vivanda.com.pe | Vivanda
 food | bembos.com.pe | Bembos
-food | pizzahut.com.pe | Pizzahut
+food | pizzahut.com.pe | Pizza Hut
 food | dominos.com.pe | Dominos
-food | chinawok.com.pe | Chinawok
-food | pardoschicken.pe | Pardoschicken
+food | chinawok.com.pe | China Wok
+food | pardoschicken.pe | Pardos Chicken
 food | starbucks.pe | Starbucks
 food | mcdonalds.com.pe | Mcdonalds
 home | luzdelsur.com.pe | Luz del Sur
@@ -4707,13 +4722,13 @@ shop | webstar-electro.com | Webstar Electro
 shop | decathlon.com.dz | Decathlon Algérie
 shop | kiabi.dz | Kiabi Algérie
 shop | temu.com | Temu
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | condor.dz | Condor
 shop | algerie360.com | Algerie360
 shop | cosmos-algerie.com | Cosmos
 shop | footland.dz | Footland
 shop | elit.dz | Elit
-shop | braifit.com | Braifit
+shop | braifit.com | BraiFit
 shop | ultimatedz.com | Ultimatedz
 shop | skechers.com.dz | Skechers
 shop | proxima.market | Proxima
@@ -4785,16 +4800,16 @@ video | vidclubdz.com | Vidclub
 biz | algeriatenders.com | Algeria Tenders
 biz | dztenders.com | DzTenders
 biz | ecotrack.dz | Ecotrack
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | alibaba.com | Alibaba
 food | yassir.com | Yassir
 home | seaal.dz | SEAAL
 home | yalidine.com | Yalidine
 home | ade.dz | ADE
 money | saa.dz | SAA
-travel | corsicalinea.com | Corsicalinea
+travel | corsicalinea.com | Corsica Linea
 travel | transavia.com | Transavia
-travel | turkishairlines.com | Turkishairlines
+travel | turkishairlines.com | Turkish Airlines
 jobs | emploipartner.com | Emploi Partner
 school | onec.dz | ONEC
 school | bac.onec.dz | ONEC Bac
@@ -4820,9 +4835,23 @@ news | lexpressiondz.com | L'Expression
 news | entv.dz | ENTV
 news | horizons.dz | Horizons
 news | faf.dz | FAF
-video | beinsports.com | Beinsports
+video | beinsports.com | beIN SPORTS
 biz | octenium.com | Octenium
 biz | maystro-delivery.com | Maystro
+home | noest.dz | NOEST
+home | guepex.app | Guepex
+home | zimou.express | Zimou Express
+shop | kimland.dz | Kimland
+shop | europasport.dz | Europa Sport
+shop | footzone.dz | Footzone
+shop | letshop.dz | Letshop
+shop | puma.dz | PUMA
+shop | okaidi.dz | Okaïdi
+cars | motobladi.dz | Moto Bladi
+cars | mrmoto.dz | Mr Moto
+news | elwatan.dz | El Watan
+jobs | optioncarriere.dz | Option Carrière
+school | educationdz.com | Education DZ
 
 # SE
 shop | blocket.se | Blocket
@@ -4837,7 +4866,7 @@ shop | biltema.se | Biltema
 shop | bauhaus.se | BAUHAUS Sverige
 shop | byggmax.se | Byggmax
 shop | hornbach.se | Hornbach
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | hm.com | H&M
 shop | zalando.se | Zalando Sverige
 shop | boozt.com | Boozt
@@ -4911,7 +4940,7 @@ jobs | indeed.com | Indeed
 jobs | ledigajobb.se | Ledigajobb
 school | antagning.se | Antagning
 school | unikum.net | Unikum
-school | schoolsoft.se | Schoolsoft
+school | schoolsoft.se | SchoolSoft
 school | vklass.se | Vklass
 school | ladok.se | Ladok
 school | uu.se | Uppsala universitet
@@ -4989,7 +5018,7 @@ shop | tomandco.com | Tom&Co
 shop | farmaline.be | Farmaline
 shop | medi-market.be | Medi Market
 shop | fnac.be | Fnac België
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | juttu.be | Juttu
 shop | e5.be | e5
 shop | veritas.be | Veritas
@@ -5042,7 +5071,7 @@ school | ugent.be | UGent
 school | ulb.be | ULB
 school | uclouvain.be | UCLouvain
 school | uliege.be | ULiège
-school | bookwidgets.com | Bookwidgets
+school | bookwidgets.com | BookWidgets
 school | bingel.be | Bingel
 news | hln.be | HLN
 news | nieuwsblad.be | Het Nieuwsblad
@@ -5095,7 +5124,7 @@ shop | sodimac.com.ar | Sodimac
 shop | farmacity.com | Farmacity
 shop | dexter.com.ar | Dexter
 shop | solodeportes.com.ar | Solo Deportes
-shop | compragamer.com | Compragamer
+shop | compragamer.com | Compra Gamer
 shop | venex.com.ar | Venex
 shop | carrefour.com.ar | Carrefour Argentina
 shop | coto.com.ar | Coto Digital
@@ -5130,7 +5159,7 @@ cars | kavak.com | Kavak
 housing | zonaprop.com.ar | Zonaprop
 housing | argenprop.com | Argenprop
 jobs | bumeran.com.ar | Bumeran
-jobs | zonajobs.com.ar | Zonajobs
+jobs | zonajobs.com.ar | ZonaJobs
 school | uba.ar | UBA
 school | unlp.edu.ar | UNLP
 school | utn.edu.ar | UTN
@@ -5139,7 +5168,7 @@ news | clarin.com | Clarín
 news | lanacion.com.ar | La Nación
 news | infobae.com | Infobae
 news | pagina12.com.ar | Página 12
-news | ambito.com | Ámbito
+news | ambito.com | Ambito
 news | perfil.com | Perfil
 news | cronista.com | El Cronista
 news | ole.com.ar | Olé
@@ -5174,10 +5203,10 @@ shop | lazada.com.my | Lazada Malaysia
 shop | mudah.my | Mudah
 shop | senheng.com.my | Senheng
 shop | carousell.com.my | Carousell Malaysia
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | uniqlo.com | Uniqlo
 shop | machines.com.my | Machines
-shop | jdsports.my | Jdsports
+shop | jdsports.my | JD Sports
 food | foodpanda.my | Foodpanda
 food | grab.com | Grab
 home | maxis.com.my | Maxis
@@ -5193,8 +5222,8 @@ home | ticket2u.com.my | Ticket2U
 home | ninjavan.co | Ninjavan
 money | prudential.com.my | Prudential
 money | aia.com.my | AIA
-money | greateasternlife.com | Greateasternlife
-money | bjak.my | Bjak
+money | greateasternlife.com | Great Eastern Life
+money | bjak.my | BJAK
 money | zurich.com.my | Zurich
 travel | airasia.com | Airasia
 travel | malaysiaairlines.com | Malaysia Airlines
@@ -5211,7 +5240,7 @@ cars | carsome.my | CARSOME
 cars | paultan.org | Paultan
 cars | perodua.com.my | Perodua
 housing | propertyguru.com.my | PropertyGuru Malaysia
-housing | iproperty.com.my | Iproperty
+housing | iproperty.com.my | iProperty
 jobs | indeed.com | Indeed
 school | um.edu.my | Universiti Malaya
 school | uitm.edu.my | UiTM
@@ -5234,7 +5263,7 @@ school | utem.edu.my | Utem
 school | umt.edu.my | UMT
 school | umpsa.edu.my | Umpsa
 school | umk.edu.my | UMK
-school | bumigemilang.com | Bumigemilang
+school | bumigemilang.com | Bumi Gemilang
 news | thestar.com.my | The Star
 news | malaysiakini.com | Malaysiakini
 news | nst.com.my | New Straits Times
@@ -5258,7 +5287,7 @@ news | gempak.com | Gempak
 news | mstar.com.my | mStar
 news | enanyang.my | Enanyang
 news | stadiumastro.com | Stadium Astro
-news | buletintv3.my | Buletintv3
+news | buletintv3.my | Buletin TV3
 video | sooka.my | Sooka
 video | astrogo.astro.com.my | Astrogo
 video | iq.com | IQ
@@ -5276,51 +5305,51 @@ shop | myaeon2go.com | myAEON2go
 shop | tmt.my | TMT
 shop | switch.com.my | Switch
 shop | directd.com.my | Directd
-shop | bookxcess.com | Bookxcess
+shop | bookxcess.com | BookXcess
 shop | padini.com | Padini
 shop | poplook.com | Poplook
 shop | christyng.com | Christyng
-shop | habibjewels.com | Habibjewels
+shop | habibjewels.com | HABIB Jewels
 shop | caring2u.com | Caring2U
 shop | bigpharmacy.com.my | Bigpharmacy
 shop | doctoroncall.com.my | Doctoroncall
 shop | econsave.com.my | Econsave
 shop | toysrus.com.my | Toysrus
 food | lotuss.com.my | Lotuss
-food | jayagrocer.com | Jayagrocer
+food | jayagrocer.com | Jaya Grocer
 food | dominos.com.my | Dominos
 food | kfc.com.my | KFC
 food | pizzahut.com.my | Pizzahut
-food | zuscoffee.com | Zuscoffee
+food | zuscoffee.com | ZUS Coffee
 food | eatigo.com | Eatigo
 food | cookpad.com | Cookpad
 home | tm.com.my | TM
 home | time.com.my | TIME
 home | tnb.com.my | TNB
-home | airselangor.com | Airselangor
+home | airselangor.com | Air Selangor
 home | pos.com.my | Pos Malaysia
 home | yes.my | YES
 home | hotlink.com.my | Hotlink
 home | tunetalk.com | Tunetalk
 home | iwk.com.my | Indah Water
-home | easyparcel.com | Easyparcel
+home | easyparcel.com | EasyParcel
 home | dhl.com | DHL
 home | citylinkexpress.com | Citylinkexpress
 home | gdexpress.com | Gdexpress
-home | bookmyshow.com | Bookmyshow
+home | bookmyshow.com | BookMyShow
 home | ranhillsaj.com.my | Ranhillsaj
 home | golive-asia.com | Golive Asia
 money | etiqa.com.my | Etiqa
 money | takaful-malaysia.com.my | Takaful Malaysia
 money | allianz.com.my | Allianz
-money | ringgitplus.com | Ringgitplus
+money | ringgitplus.com | RinggitPlus
 travel | batikair.com.my | Batikair
 travel | fireflyz.com.my | Firefly
 travel | traveloka.com | Traveloka
-travel | busonlineticket.com | Busonlineticket
+travel | busonlineticket.com | BusOnlineTicket
 travel | myrapid.com.my | MyRapid
 travel | tripadvisor.com.my | Tripadvisor
-travel | kliaekspres.com | Kliaekspres
+travel | kliaekspres.com | KLIA Ekspres
 travel | rwgenting.com | Resorts World Genting
 cars | carro.co | Carro
 cars | carbase.my | Carbase
@@ -5329,16 +5358,16 @@ cars | setel.com | Setel
 cars | proton.com | Proton
 cars | plus.com.my | Plus
 cars | myeg.com.my | MYEG
-housing | edgeprop.my | Edgeprop
+housing | edgeprop.my | EdgeProp
 jobs | maukerja.my | Maukerja
 school | sunway.edu.my | Sunway University
 school | utar.edu.my | UTAR
-school | ucsiuniversity.edu.my | Ucsiuniversity
+school | ucsiuniversity.edu.my | UCSI University
 school | unisza.edu.my | Unisza
 school | usim.edu.my | Usim
 school | ecentral.my | Ecentral
 news | thevocket.com | Thevocket
-news | siakapkeli.my | Siakapkeli
+news | siakapkeli.my | Siakap Keli
 news | bernama.com | Bernama
 news | dailyexpress.com.my | Dailyexpress
 news | soyacincau.com | Soyacincau
@@ -5348,11 +5377,11 @@ news | themalaysianreserve.com | Themalaysianreserve
 news | thesun.my | Thesun
 news | beautifulnara.com | Beautifulnara
 news | rotikaya.com | Rotikaya
-news | makanbola.com | Makanbola
+news | makanbola.com | MakanBola
 news | cari.com.my | Cari
 video | tonton.com.my | tonton
-video | wetv.vip | Wetv
-video | unifitv.com.my | Unifitv
+video | wetv.vip | WeTV
+video | unifitv.com.my | Unifi TV
 social | theasianparent.com | Theasianparent
 biz | sql.com.my | SQL
 biz | kakitangan.com | Kakitangan
@@ -5480,7 +5509,7 @@ video | diemaxtra.nova.bg | Diemaxtra
 biz | papagal.bg | Papagal
 home | bgpost.bg | Bgpost | Български пощи
 home | electrohold.bg | Electrohold | Електрохолд
-home | ticketstation.bg | Ticketstation
+home | ticketstation.bg | Ticket Station
 home | bilet.bg | Bilet
 home | maistorplus.com | Maistorplus
 money | dzi.bg | DZI | ДЗИ
@@ -5535,7 +5564,7 @@ food | checkers.co.za | Checkers
 food | woolworths.co.za | Woolworths South Africa
 food | pnp.co.za | Pick n Pay
 food | shoprite.co.za | Shoprite
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | spar.co.za | SPAR South Africa
 food | foodloversmarket.co.za | Food Lover's Market
 food | kfc.co.za | KFC South Africa
@@ -5649,7 +5678,7 @@ travel | flyairlink.com | Airlink
 travel | travelstart.co.za | Travelstart
 travel | greyhound.co.za | Greyhound
 travel | gautrain.co.za | Gautrain
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 travel | sa-venues.com | SA-Venues
 travel | cemair.co.za | CemAir
 cars | sanral.co.za | SANRAL
@@ -5687,14 +5716,14 @@ biz | sage.com | Sage
 # PK
 shop | daraz.pk | Daraz
 shop | olx.com.pk | OLX Pakistan
-shop | priceoye.pk | Priceoye
-shop | whatmobile.com.pk | Whatmobile
+shop | priceoye.pk | PriceOye
+shop | whatmobile.com.pk | WhatMobile
 shop | khaadi.com | Khaadi
 shop | limelight.pk | Limelight
-shop | sapphireonline.pk | Sapphireonline
-shop | gulahmedshop.com | Gulahmedshop
+shop | sapphireonline.pk | Sapphire
+shop | gulahmedshop.com | Gul Ahmed
 shop | outfitters.com.pk | Outfitters
-shop | alkaramstudio.com | Alkaramstudio
+shop | alkaramstudio.com | Alkaram Studio
 shop | breakout.com.pk | Breakout
 shop | dvago.pk | Dvago
 shop | junaidjamshed.com | J.
@@ -5702,12 +5731,12 @@ shop | bata.com.pk | Bata
 shop | zellbury.com | Zellbury
 shop | ethnc.com | Ethnc
 shop | beechtree.pk | Beechtree
-shop | nishatlinen.com | Nishatlinen
-shop | bonanzasatrangi.com | Bonanzasatrangi
+shop | nishatlinen.com | Nishat Linen
+shop | bonanzasatrangi.com | Bonanza Satrangi
 shop | naheed.pk | Naheed
 shop | highfy.pk | Highfy
-shop | saeedghani.pk | Saeedghani
-shop | asimjofa.com | Asimjofa
+shop | saeedghani.pk | Saeed Ghani
+shop | asimjofa.com | Asim Jofa
 shop | mariab.pk | Mariab
 shop | edenrobe.com | Edenrobe
 shop | engine.com.pk | Engine
@@ -5721,22 +5750,22 @@ food | alfatah.pk | Alfatah
 food | kfcpakistan.com | Kfcpakistan
 home | jazz.com.pk | Jazz
 home | zong.com.pk | Zong
-home | stormfiber.com | Stormfiber
+home | stormfiber.com | StormFiber
 home | tcsexpress.com | Tcsexpress
-home | leopardscourier.com | Leopardscourier
+home | leopardscourier.com | Leopards Courier
 home | mulphilog.com | Mulphilog
 home | postex.pk | Postex
 money | oladoc.com | Oladoc
 travel | airblue.com | Airblue
 travel | booking.com | Booking
-travel | indrive.com | Indrive
-cars | pakwheels.com | Pakwheels
+travel | indrive.com | inDrive
+cars | pakwheels.com | PakWheels
 housing | zameen.com | Zameen
 jobs | rozee.pk | Rozee
 jobs | indeed.com | Indeed
 school | vu.edu.pk | Virtual University of Pakistan
 school | aiou.edu.pk | AIOU
-school | ilmkidunya.com | Ilmkidunya
+school | ilmkidunya.com | ilmkidunya
 school | pu.edu.pk | University of the Punjab
 school | nust.edu.pk | NUST
 school | lums.edu.pk | LUMS
@@ -5753,21 +5782,21 @@ news | dawn.com | Dawn
 news | jang.com.pk | Jang
 news | tribune.com.pk | The Express Tribune
 news | express.pk | Express
-news | urdupoint.com | Urdupoint
+news | urdupoint.com | UrduPoint
 news | brecorder.com | Brecorder
-news | propakistani.pk | Propakistani
+news | propakistani.pk | ProPakistani
 news | hamariweb.com | Hamariweb
-news | arydigital.tv | Arydigital
+news | arydigital.tv | ARY Digital
 news | rekhta.org | Rekhta
-news | dailypakistan.com.pk | Dailypakistan
+news | dailypakistan.com.pk | Daily Pakistan
 video | tamashaweb.com | Tamasha
 video | tapmad.com | Tapmad
-shop | ishopping.pk | Ishopping
+shop | ishopping.pk | iShopping
 shop | dawaai.pk | Dawaai
 shop | mega.pk | Mega
 shop | czone.com.pk | Czone
 shop | paklap.pk | Paklap
-shop | libertybooks.com | Libertybooks
+shop | libertybooks.com | Liberty Books
 shop | metro-online.pk | Metro Online
 shop | zahcomputers.pk | Zahcomputers
 shop | surmawala.pk | Surmawala
@@ -5776,7 +5805,7 @@ shop | markaz.app | Markaz
 shop | conaturalintl.com | Conaturalintl
 shop | afrozeh.com | Afrozeh
 shop | cougar.com.pk | Cougar
-shop | salitexonline.com | Salitexonline
+shop | salitexonline.com | SalitexOnline
 food | carrefour.pk | Carrefour Pakistan
 food | kravemart.com | Kravemart
 food | dominos.com.pk | Dominos
@@ -5788,14 +5817,14 @@ home | ke.com.pk | K-Electric
 home | bookme.pk | Bookme
 home | ticketwala.pk | Ticketwala
 home | callcourier.com.pk | Callcourier
-money | statelife.com.pk | Statelife
+money | statelife.com.pk | State Life
 money | efulife.com | Efulife
 travel | piac.com.pk | PIA
 travel | sastaticket.pk | Sastaticket
-travel | faisalmovers.com | Faisalmovers
+travel | faisalmovers.com | Faisal Movers
 travel | daewoo.com.pk | Daewoo Express
 travel | airsial.com | Airsial
-travel | flyjinnah.com | Flyjinnah
+travel | flyjinnah.com | Fly Jinnah
 travel | yango.com | Yango
 travel | bookkaru.com | Bookkaru
 jobs | jobz.pk | Jobz
@@ -5811,7 +5840,7 @@ school | uaf.edu.pk | UAF
 school | uok.edu.pk | UOK
 news | geo.tv | GEO
 news | arynews.tv | Arynews
-news | dunyanews.tv | Dunyanews
+news | dunyanews.tv | Dunya News
 news | samaa.tv | Samaa
 news | nation.com.pk | Nation
 news | humnews.pk | Humnews
@@ -5829,19 +5858,19 @@ shop | pickaboo.com | Pickaboo
 shop | rokomari.com | Rokomari
 shop | aarong.com | Aarong
 shop | batabd.com | Batabd
-shop | techlandbd.com | Techlandbd
+shop | techlandbd.com | TechLand BD
 shop | shajgoj.com | Shajgoj
 shop | othoba.com | Othoba
 shop | gadgetandgear.com | Gadgetandgear
-shop | waltonbd.com | Waltonbd
+shop | waltonbd.com | Walton
 shop | arogga.com | Arogga
-shop | applegadgetsbd.com | Applegadgetsbd
+shop | applegadgetsbd.com | Apple Gadgets
 shop | dazzle.com.bd | Dazzle
-shop | mobiledokan.co | Mobiledokan
-shop | mobiledokan.com | Mobiledokan
-shop | bdstall.com | Bdstall
+shop | mobiledokan.co | MobileDokan
+shop | mobiledokan.com | MobileDokan
+shop | bdstall.com | BDStall
 shop | wafilife.com | Wafilife
-shop | ghorerbazar.com | Ghorerbazar
+shop | ghorerbazar.com | Ghorer Bazar
 shop | fabrilife.com | Fabrilife
 shop | regalfurniturebd.com | Regalfurniturebd
 food | foodpanda.com.bd | foodpanda Bangladesh
@@ -5858,10 +5887,10 @@ home | steadfast.com.bd | Steadfast
 home | sundarbancourierltd.com | Sundarbancourierltd
 home | dpdc.org.bd | Dpdc
 travel | shohoz.com | Shohoz
-travel | bdtickets.com | Bdtickets
+travel | bdtickets.com | bdtickets
 cars | bikebd.com | Bikebd
 jobs | bdjobs.com | Bdjobs
-jobs | bdgovtjob.net | Bdgovtjob
+jobs | bdgovtjob.net | BD Govt Job
 jobs | alljobs.teletalk.com.bd | Alljobs
 school | du.ac.bd | University of Dhaka
 school | nu.ac.bd | National University
@@ -5869,7 +5898,7 @@ school | northsouth.edu | North South University
 school | daffodilvarsity.edu.bd | Daffodil International University
 school | udvash.com | Udvash
 school | udvash-unmesh.com | Udvash Unmesh
-school | sattacademy.com | Sattacademy
+school | sattacademy.com | Satt Academy
 school | mygov.bd | Mygov
 school | aiub.edu | Aiub
 school | uiu.ac.bd | UIU
@@ -5881,7 +5910,7 @@ news | jugantor.com | Jugantor
 news | kalerkantho.com | Kaler Kantho
 news | ittefaq.com.bd | Ittefaq
 news | samakal.com | Samakal
-news | banglatribune.com | Banglatribune
+news | banglatribune.com | Bangla Tribune
 news | jagonews24.com | Jagonews24
 news | dhakapost.com | Dhakapost
 news | tbsnews.net | The Business Standard
@@ -5889,13 +5918,13 @@ news | bd-pratidin.com | Bd Pratidin
 news | banglanews24.com | Banglanews24
 news | channel24bd.tv | Channel24Bd
 news | kalbela.com | Kalbela
-news | rtvonline.com | Rtvonline
+news | rtvonline.com | RTV Online
 news | bssnews.net | Bssnews
 video | toffeelive.com | Toffee
 shop | waltonplaza.com.bd | Waltonplaza
 shop | singerbd.com | Singerbd
 shop | transcomdigital.com | Transcomdigital
-shop | medeasy.health | Medeasy
+shop | medeasy.health | MedEasy
 shop | evaly.com.bd | Evaly
 shop | lerevecraze.com | Lerevecraze
 shop | yellowclothing.net | Yellowclothing
@@ -5905,15 +5934,15 @@ shop | ultratech.com.bd | Ultratech
 shop | computervillage.com.bd | Computervillage
 shop | globalbrand.com.bd | Globalbrand
 shop | sumashtech.com | Sumashtech
-shop | kryinternational.com | Kryinternational
+shop | kryinternational.com | kry International
 shop | richmanbd.com | Richmanbd
 shop | easyfashion.com.bd | Easyfashion
 shop | blucheez.fashion | Blucheez
-shop | bdshop.com | Bdshop
+shop | bdshop.com | BDShop
 shop | ostad.app | Ostad
-shop | hatil.com | Hatil
+shop | hatil.com | HATIL
 shop | bestelectronics.com.bd | Bestelectronics
-shop | twelvebd.com | Twelvebd
+shop | twelvebd.com | TwelveBd
 shop | sundora.com.bd | Sundora
 shop | pbs.com.bd | PBS
 shop | baatighar.com | Baatighar
@@ -5924,7 +5953,7 @@ home | redx.com.bd | REDX
 home | tickify.live | Tickify
 travel | usbair.com | US-Bangla
 travel | gozayaan.com | Gozayaan
-travel | sharetrip.net | Sharetrip
+travel | sharetrip.net | ShareTrip
 travel | booking.com | Booking
 travel | amybd.com | Amybd
 travel | greenlinebd.com | Greenlinebd
@@ -5942,15 +5971,15 @@ school | cu.ac.bd | CU
 school | juniv.edu | Juniv
 school | jnu.ac.bd | JNU
 school | iiuc.ac.bd | Iiuc
-school | livemcq.com | Livemcq
+school | livemcq.com | Live MCQ
 news | dhakatribune.com | Dhaka Tribune
 news | somewhereinblog.net | Somewhereinblog
 news | risingbd.com | Risingbd
 news | ntvbd.com | Ntvbd
-news | channelionline.com | Channelionline
+news | channelionline.com | Channel i Online
 news | jamuna.tv | Jamuna
 news | ajkerpatrika.com | Ajkerpatrika
-news | dailynayadiganta.com | Dailynayadiganta
+news | dailynayadiganta.com | Daily Naya Diganta ( )
 news | dainikamadershomoy.com | Dainikamadershomoy
 video | bongobd.com | Bongobd
 video | tsports.com | Tsports
@@ -5973,7 +6002,7 @@ shop | bonprix.sk | bonprix Slovensko
 shop | decathlon.sk | Decathlon Slovensko
 shop | sportisimo.sk | Sportisimo
 shop | drmax.sk | Dr. Max Slovensko
-shop | mojalekaren.sk | Mojalekaren
+shop | mojalekaren.sk | Moja lekáreň
 shop | planeo.sk | PLANEO
 shop | jysk.sk | JYSK Slovensko
 shop | xxxlutz.sk | XXXLutz Slovensko
@@ -6066,7 +6095,7 @@ home | gls-group.com | Gls Group
 home | goout.net | GoOut
 home | sps-sro.sk | SPS
 home | upc.sk | UPC
-money | uniqa.sk | Uniqa
+money | uniqa.sk | UNIQA
 money | superpoistenie.sk | Superpoistenie
 travel | regiojet.sk | RegioJet Slovensko
 travel | pelikan.sk | Pelikan
@@ -6157,7 +6186,7 @@ money | segurosmundial.com.co | Seguros Mundial
 travel | satena.com | Satena
 travel | aviatur.com | Aviatur
 cars | carroya.com | Carroya
-cars | vendetunave.co | Vendetunave
+cars | vendetunave.co | VendeTuNave
 cars | flypass.com.co | Flypass
 housing | properati.com.co | Properati
 school | unal.edu.co | Universidad Nacional
@@ -6170,11 +6199,11 @@ biz | alegra.com | Alegra
 # TH
 shop | shopee.co.th | Shopee Thailand
 shop | lazada.co.th | Lazada Thailand
-shop | homepro.co.th | Homepro
+shop | homepro.co.th | HomePro
 shop | jib.co.th | JIB
 shop | advice.co.th | Advice
 shop | thaiwatsadu.com | Thaiwatsadu
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | mebmarket.com | Mebmarket
 food | lotuss.com | Lotus's
 food | makro.pro | Makro PRO
@@ -6184,9 +6213,9 @@ home | true.th | True
 home | pea.co.th | PEA
 home | thailandpost.co.th | Thailand Post
 home | track.thailandpost.co.th | Track
-home | flashexpress.com | Flashexpress
+home | flashexpress.com | Flash Express
 home | jtexpress.co.th | Jtexpress
-home | majorcineplex.com | Majorcineplex
+home | majorcineplex.com | Major Cineplex
 home | thaiticketmajor.com | Thaiticketmajor
 travel | dticket.railway.co.th | Dticket
 travel | agoda.com | Agoda
@@ -6194,9 +6223,9 @@ travel | booking.com | Booking
 travel | trip.com | Trip
 cars | one2car.com | One2Car
 cars | taladrod.com | Taladrod
-housing | ddproperty.com | Ddproperty
+housing | ddproperty.com | DDproperty
 housing | renthub.in.th | Renthub
-housing | propertyhub.in.th | Propertyhub
+housing | propertyhub.in.th | PropertyHub
 jobs | jobthai.com | Jobthai
 jobs | jobsdb.com | Jobsdb
 school | dltv.ac.th | DLTV
@@ -6211,30 +6240,30 @@ news | sanook.com | Sanook
 news | kapook.com | Kapook
 news | pptvhd36.com | Pptvhd36
 news | dailynews.co.th | Daily News
-news | mgronline.com | Mgronline
-news | bangkokbiznews.com | Bangkokbiznews
+news | mgronline.com | MGR Online
+news | bangkokbiznews.com | Bangkok Biz News
 news | ch3plus.com | CH3Plus
 news | komchadluek.net | Komchadluek
 news | siamsport.co.th | Siamsport
 video | ch7.com | CH7
 video | trueid.net | TrueID
 video | monomax.me | Monomax
-video | wetv.vip | Wetv
+video | wetv.vip | WeTV
 video | iq.com | IQ
 video | aisplay.ais.co.th | Aisplay
-music | readawrite.com | Readawrite
+music | readawrite.com | ReadAWrite
 social | pantip.com | Pantip
-biz | peakaccount.com | Peakaccount
+biz | peakaccount.com | PEAK
 shop | central.co.th | Central
-shop | powerbuy.co.th | Powerbuy
+shop | powerbuy.co.th | Power Buy
 shop | kaidee.com | Kaidee
 shop | naiin.com | Naiin
 shop | supersports.co.th | Supersports
 shop | watsons.co.th | Watsons Thailand
-shop | globalhouse.co.th | Globalhouse
+shop | globalhouse.co.th | Global House
 shop | dohome.co.th | Dohome
 shop | indexlivingmall.com | Index Living Mall
-shop | ihavecpu.com | Ihavecpu
+shop | ihavecpu.com | iHAVECPU
 shop | uniqlo.com | Uniqlo
 food | grab.com | Grab
 food | bigc.co.th | Big C
@@ -6246,7 +6275,7 @@ home | mea.or.th | MEA
 home | pwa.co.th | PWA
 home | eventpop.me | Eventpop
 home | ticketmelon.com | Ticketmelon
-money | rabbitcare.com | Rabbitcare
+money | rabbitcare.com | Rabbit Care
 money | muangthai.co.th | Muang Thai Life
 money | thailife.com | Thailife
 money | aia.co.th | AIA
@@ -6254,17 +6283,17 @@ money | viriyah.co.th | Viriyah
 money | krungthai-axa.co.th | Krungthai Axa
 travel | thaiairways.com | Thai Airways
 travel | airasia.com | Airasia
-travel | vietjetair.com | Vietjetair
+travel | vietjetair.com | Vietjet Air
 travel | traveloka.com | Traveloka
-travel | busonlineticket.co.th | Busonlineticket
-travel | nakhonchaiair.com | Nakhonchaiair
+travel | busonlineticket.co.th | BusOnlineTicket
+travel | nakhonchaiair.com | Nakhonchai Air
 travel | 12go.asia | 12Go
 travel | klook.com | Klook
 travel | bts.co.th | BTS
 cars | autospinn.com | Autospinn
-cars | headlightmag.com | Headlightmag
+cars | headlightmag.com | Headlight Magazine
 cars | checkraka.com | Checkraka
-housing | livinginsider.com | Livinginsider
+housing | livinginsider.com | Living Insider
 jobs | jobbkk.com | Jobbkk
 jobs | jobtopgun.com | Jobtopgun
 jobs | jobth.com | Jobth
@@ -6302,15 +6331,15 @@ shop | vulkani.rs | Vulkan
 shop | dm.rs | dm Srbija
 shop | lilly.rs | Lilly
 shop | jysk.rs | Jysk
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | emmezeta.rs | Emmezeta
 shop | sportvision.rs | Sport Vision Srbija
-shop | buzzsneakers.rs | Buzzsneakers
+shop | buzzsneakers.rs | Buzz Sneakers
 shop | djaksport.com | Đak Sport
-shop | planetasport.rs | Planetasport
+shop | planetasport.rs | Planeta Sport
 shop | decathlon.rs | Decathlon
 shop | fashionandfriends.com | Fashion & Friends
-shop | aksa.rs | Aksa
+shop | aksa.rs | AKSA
 shop | benu.rs | BENU Srbija
 shop | limundo.com | Limundo
 shop | kupindo.com | Kupindo
@@ -6335,7 +6364,7 @@ home | tickets.rs | Tickets
 home | bexexpress.rs | BEX
 home | dexpress.rs | D Express
 home | cineplexx.rs | Cineplexx
-home | cityexpress.rs | Cityexpress
+home | cityexpress.rs | City Express
 home | halooglasi.com | Halo oglasi
 travel | airserbia.com | Air Serbia
 travel | srbijavoz.rs | Srbijavoz
@@ -6349,7 +6378,7 @@ travel | argus.rs | Argus
 travel | beg.aero | BEG
 cars | polovniautomobili.com | Polovni automobili
 cars | mojauto.rs | Mojauto
-cars | prodajadelova.rs | Prodajadelova
+cars | prodajadelova.rs | Prodaja delova
 housing | nekretnine.rs | Nekretnine
 housing | cityexpert.rs | Cityexpert
 housing | oglasi.rs | Oglasi
@@ -6381,7 +6410,7 @@ news | republika.rs | Republika
 news | sportske.net | Sportske
 news | benchmark.rs | Benchmark
 news | nin.rs | NIN
-news | juznevesti.com | Juznevesti
+news | juznevesti.com | Južne vesti
 news | 021.rs | 021
 news | nportal.novosti.rs | Nportal
 news | stil.kurir.rs | Stil
@@ -6425,7 +6454,7 @@ school | singidunum.ac.rs | Singidunum
 school | klett.rs | Klett
 school | ni.ac.rs | Univerzitet u Nišu
 school | kg.ac.rs | KG
-news | bizlife.rs | Bizlife
+news | bizlife.rs | BIZlife
 video | arenacloudtv.com | Arena Cloud
 video | happytv.rs | Happytv
 
@@ -6438,7 +6467,7 @@ shop | asaxiy.uz | Asaxiy
 shop | texnomart.uz | Texnomart
 shop | mediapark.uz | MEDIAPARK
 shop | olchamarket.uz | Olcha Market
-shop | openshop.uz | Openshop
+shop | openshop.uz | OpenShop
 shop | arzonapteka.uz | ArzonApteka
 shop | apteka.uz | Apteka.uz
 shop | glotr.uz | Glotr
@@ -6560,7 +6589,7 @@ school | wiut.uz | WIUT
 school | inha.uz | INHA Tashkent
 school | tiiame.uz | TIIAME
 school | ziyonet.uz | ZiyoNET
-school | najottalim.uz | Najottalim | Najot Taʼlim
+school | najottalim.uz | Najot Ta lim | Najot Taʼlim
 school | cambridgeonline.uz | Cambridgeonline
 school | namdu.uz | Namangan State University
 news | xabar.uz | Xabar.uz
@@ -6594,13 +6623,13 @@ shop | steimatzky.co.il | Steimatzky
 shop | e-vrit.co.il | E Vrit
 shop | renuar.co.il | Renuar
 shop | golfco.co.il | Golf
-shop | lastprice.co.il | Lastprice
+shop | lastprice.co.il | LastPrice
 shop | payngo.co.il | Mahsanei Hashmal
 shop | decathlon.co.il | Decathlon Israel
 shop | factory54.co.il | Factory 54
 shop | twentyfourseven.co.il | Twentyfourseven
 shop | hm.com | HM
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | buyme.co.il | BUYME
 shop | tms.co.il | TMS
 food | rami-levy.co.il | Rami Levy
@@ -6631,15 +6660,15 @@ travel | elal.com | EL AL
 travel | israir.co.il | Israir
 travel | rail.co.il | Israel Railways
 travel | issta.co.il | ISSTA
-travel | secretflights.co.il | Secretflights
+travel | secretflights.co.il | Secret Flights
 travel | eshet.com | Eshet
 travel | moovitapp.com | Moovit
 travel | booking.com | Booking
 travel | ravkavonline.co.il | Rav-Kav Online
 travel | isrotel.co.il | Isrotel
 travel | fattal.co.il | Fattal
-travel | danhotels.co.il | Danhotels
-travel | airhaifa.com | Airhaifa
+travel | danhotels.co.il | Dan Hotels
+travel | airhaifa.com | Air Haifa
 cars | icar.co.il | Icar
 cars | pango.co.il | Pango
 cars | kvish6.co.il | Kvish 6
@@ -6647,7 +6676,7 @@ cars | auto.co.il | Auto
 housing | madlan.co.il | Madlan
 jobs | alljobs.co.il | Alljobs
 jobs | drushim.co.il | Drushim
-jobs | jobmaster.co.il | Jobmaster
+jobs | jobmaster.co.il | JobMaster
 school | mashov.info | Mashov
 school | tau.ac.il | Tel Aviv University
 school | huji.ac.il | Hebrew University
@@ -6656,7 +6685,7 @@ school | technion.ac.il | Technion
 school | bgu.ac.il | Ben-Gurion University
 school | biu.ac.il | Bar-Ilan University
 school | haifa.ac.il | University of Haifa
-school | smartschool.co.il | Smartschool
+school | smartschool.co.il | Smart School
 school | geva.co.il | Geva
 school | myofek.cet.ac.il | Myofek
 school | cet.ac.il | CET
@@ -6751,10 +6780,10 @@ shop | vinted.si | Vinted Slovenija
 shop | ceneje.si | Ceneje
 shop | bauhaus.si | BAUHAUS Slovenija
 shop | obi.si | OBI Slovenija
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | jysk.si | Jysk
 shop | zalando.si | Zalando Slovenija
-shop | emka.si | Emka
+shop | emka.si | EMKA
 shop | decathlon.si | Decathlon Slovenija
 shop | intersport.si | Intersport
 shop | babycenter.si | Baby Center Slovenija
@@ -6848,12 +6877,12 @@ home | energijaplus.si | Energija plus
 home | dpd.com | DPD
 home | omisli.si | Omisli
 money | generali.si | Generali Slovenija
-money | prva.si | Prva
+money | prva.si | PRVA
 money | vzajemna.si | Vzajemna
 travel | goopti.com | Goopti
 travel | relax.si | Relax
 travel | wizzair.com | Wizz Air
-cars | doberavto.si | Doberavto
+cars | doberavto.si | DoberAvto
 school | um.si | Univerza v Mariboru
 school | dijaski.net | Dijaski
 school | rokus-klett.si | Rokus Klett
@@ -6904,7 +6933,7 @@ food | lidl.lt | Lidl Lietuva
 food | norfa.lt | Norfa
 food | livinn.lt | Livinn
 food | lamaistas.lt | Lamaistas
-food | beatosvirtuve.lt | Beatosvirtuve
+food | beatosvirtuve.lt | Beatos virtuvė
 food | receptai.lrt.lt | Receptai
 food | vynoteka.lt | Vynoteka
 home | telia.lt | Telia Lietuva
@@ -6921,8 +6950,8 @@ home | eso.lt | ESO
 home | elektrum.lt | Elektrum
 home | bilietai.lt | Bilietai
 home | kakava.lt | Kakava
-home | forumcinemas.lt | Forumcinemas
-home | apollokinas.lt | Apollokinas
+home | forumcinemas.lt | Forum Cinemas
+home | apollokinas.lt | Apollo Kinas
 home | pildyk.lt | Pildyk
 home | ezys.lt | Ezys
 home | cgates.lt | Cgates
@@ -6932,13 +6961,13 @@ money | ergo.lt | ERGO Lietuva
 money | edrauda.lt | Edrauda
 money | draudimas.lt | Draudimas
 travel | ltglink.lt | LTG Link
-travel | autobusubilietai.lt | Autobusubilietai
+travel | autobusubilietai.lt | Autobusų bilietai
 travel | judu.lt | JUDU
 travel | makalius.lt | Makalius
 travel | booking.com | Booking
 travel | wizzair.com | Wizz Air
 travel | ryanair.com | Ryanair
-travel | airbaltic.com | Airbaltic
+travel | airbaltic.com | airBaltic
 travel | stops.lt | Stops
 cars | autoplius.lt | Autoplius
 cars | autogidas.lt | Autogidas
@@ -6948,9 +6977,9 @@ housing | aruodas.lt | Aruodas
 housing | alio.lt | Alio
 housing | capital.lt | Capital
 housing | skelbimai.lt | Skelbimai
-jobs | cvbankas.lt | Cvbankas
-jobs | cvonline.lt | Cvonline
-jobs | cvmarket.lt | Cvmarket
+jobs | cvbankas.lt | CVbankas
+jobs | cvonline.lt | CVonline
+jobs | cvmarket.lt | CV Market
 jobs | darbo.lt | Darbo
 school | tamo.lt | TAMO
 school | manodienynas.lt | Mano dienynas
@@ -6962,7 +6991,7 @@ school | vdu.lt | VDU
 school | mruni.eu | Mruni
 school | emokykla.lt | Emokykla
 school | ku.lt | KU
-school | ibiblioteka.lt | Ibiblioteka
+school | ibiblioteka.lt | iBiblioteka
 news | delfi.lt | Delfi
 news | 15min.lt | 15Min
 news | lrytas.lt | Lrytas
@@ -6976,9 +7005,9 @@ news | bernardinai.lt | Bernardinai
 news | jp.lt | JP
 news | technologijos.lt | Technologijos
 news | moteris.lt | Moteris
-news | atviraklaipeda.lt | Atviraklaipeda
+news | atviraklaipeda.lt | Atvira Klaipėda
 news | ve.lt | VE
-news | madeinvilnius.lt | Madeinvilnius
+news | madeinvilnius.lt | Made in Vilnius
 news | sekunde.lt | Sekunde
 news | krepsinis.net | Krepsinis
 news | basketnews.lt | Basketnews
@@ -6997,7 +7026,7 @@ home | vv.lt | Vilniaus vandenys
 home | splius.lt | Splius
 home | labas.lt | Labas
 home | balticum.lt | Balticum
-home | manobustas.lt | Manobustas
+home | manobustas.lt | Mano Būstas
 home | civinity.lt | Civinity
 money | if.lt | If Lietuva
 money | compensa.lt | Compensa
@@ -7028,7 +7057,7 @@ news | valstietis.lt | Valstietis
 news | etaplius.lt | Etaplius
 news | skrastas.lt | Skrastas
 news | infa.lt | Infa
-news | welovelithuania.com | Welovelithuania
+news | welovelithuania.com | We love Lithuania
 news | bns.lt | BNS
 social | uzdarbis.lt | Uzdarbis
 biz | saskaita123.lt | Sąskaita123
@@ -7055,7 +7084,7 @@ shop | intersport.at | INTERSPORT
 shop | zalando.at | Zalando Österreich
 shop | decathlon.at | Decathlon Österreich
 shop | lagerhaus.at | Lagerhaus
-shop | preisjaeger.at | Preisjaeger
+shop | preisjaeger.at | Preisjäger
 shop | douglas.at | Douglas Österreich
 shop | shop-apotheke.at | Shop Apotheke Österreich
 shop | electronic4you.at | Electronic4You
@@ -7076,7 +7105,7 @@ home | a1.net | A1
 home | magenta.at | Magenta
 home | drei.at | Drei
 home | post.at | Österreichische Post
-home | oeticket.com | Oeticket
+home | oeticket.com | oeticket
 home | wienenergie.at | Wien Energie
 home | evn.at | EVN
 home | verbund.com | VERBUND
@@ -7152,7 +7181,7 @@ shop | interdiscount.ch | Interdiscount
 shop | zalando.ch | Zalando Schweiz
 shop | manor.ch | Manor
 shop | globus.ch | Globus
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | jumbo.ch | Jumbo
 shop | hornbach.ch | Hornbach Schweiz
 shop | exlibris.ch | Ex Libris
@@ -7206,7 +7235,7 @@ housing | immobilier.ch | Immobilier
 housing | newhome.ch | Newhome
 housing | flatfox.ch | Flatfox
 jobs | jobs.ch | Jobs
-jobs | jobscout24.ch | Jobscout24
+jobs | jobscout24.ch | JobScout24
 jobs | jobup.ch | Jobup
 jobs | job-room.ch | Job-Room
 jobs | indeed.com | Indeed
@@ -7314,7 +7343,7 @@ cars | autotrader.co.nz | AutoTrader NZ
 cars | turners.co.nz | Turners
 cars | aa.co.nz | AA New Zealand
 cars | 2cheapcars.co.nz | 2 Cheap Cars
-housing | realestate.co.nz | Realestate
+housing | realestate.co.nz | realestate.co.nz
 housing | homes.co.nz | Homes
 housing | oneroof.co.nz | OneRoof
 jobs | indeed.com | Indeed
@@ -7377,7 +7406,7 @@ shop | dm.hr | dm Hrvatska
 shop | pevex.hr | Pevex
 shop | bauhaus.hr | BAUHAUS Hrvatska
 shop | jysk.hr | Jysk
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | zalando.hr | Zalando
 shop | vinted.hr | Vinted Hrvatska
 shop | nabava.net | Nabava
@@ -7454,7 +7483,7 @@ home | dpd.com | DPD
 money | crosig.hr | Croatia osiguranje
 travel | croatiaairlines.com | Croatia Airlines
 travel | hac.hr | HAC
-cars | autohrvatska.hr | Autohrvatska
+cars | autohrvatska.hr | Auto Hrvatska
 school | profil-klett.hr | Profil Klett
 school | unist.hr | Sveučilište u Splitu
 
@@ -7467,15 +7496,15 @@ shop | haraj.com.sa | Haraj
 shop | nahdionline.com | Nahdi
 shop | al-dawaa.com | Al-Dawaa
 shop | trendyol.com | Trendyol
-shop | shein.com | Shein
-shop | ikea.com | Ikea
+shop | shein.com | SHEIN
+shop | ikea.com | IKEA
 shop | saco.sa | SACO
 shop | alsaifgallery.com | AlSaif Gallery
 shop | almanea.sa | Almanea
 shop | centrepointstores.com | Centrepoint
 shop | faces.sa | Faces
 shop | salla.sa | Salla
-food | hungerstation.com | Hungerstation
+food | hungerstation.com | HungerStation
 food | othaimmarkets.com | Abdullah AlOthaim
 food | danube.sa | Danube
 home | stc.com.sa | stc
@@ -7495,7 +7524,7 @@ travel | flyadeal.com | Flyadeal
 travel | almosafer.com | Almosafer
 travel | booking.com | Booking
 travel | agoda.com | Agoda
-travel | visitsaudi.com | Visitsaudi
+travel | visitsaudi.com | Visit Saudi
 cars | syarah.com | Syarah
 housing | aqar.fm | Aqar
 jobs | bayt.com | Bayt
@@ -7518,22 +7547,22 @@ biz | foodics.com | Foodics
 shop | sssports.com | Sun & Sand Sports
 shop | niceonesa.com | Nice One
 shop | mumzworld.com | Mumzworld
-shop | homecentre.com | Homecentre
+shop | homecentre.com | Home Centre
 shop | blackbox.com.sa | Black Box
-shop | bathandbodyworks.com.sa | Bathandbodyworks
+shop | bathandbodyworks.com.sa | Bath & Body Works
 shop | hm.com | HM
 food | jahez.net | Jahez
 food | panda.sa | Panda
 food | mrsool.co | Mrsool
 food | carrefourksa.com | Carrefour KSA
-food | luluhypermarket.com | Luluhypermarket
+food | luluhypermarket.com | LuLu Hypermarket
 food | albaik.com | Albaik
 food | toyou.io | Toyou
-food | thechefz.co | Thechefz
+food | thechefz.co | The Chefz
 food | dominos.sa | Dominos
 home | nwc.com.sa | National Water
 home | webook.com | webook
-home | muvicinemas.com | Muvicinemas
+home | muvicinemas.com | muvi Cinemas
 home | virginmobile.sa | Virgin Mobile KSA
 home | lebara.sa | Lebara
 money | medgulf.com.sa | Medgulf
@@ -7542,7 +7571,7 @@ travel | sar.com.sa | SAR
 travel | gathern.co | Gathern
 travel | saptco.com.sa | SAPTCO
 cars | motory.com | Motory
-cars | carswitch.com | Carswitch
+cars | carswitch.com | CarSwitch
 housing | bayut.sa | Bayut KSA
 housing | wasalt.sa | Wasalt
 jobs | indeed.com | Indeed
@@ -7553,12 +7582,12 @@ school | imamu.edu.sa | Imamu
 school | pnu.edu.sa | PNU
 school | kfupm.edu.sa | KFUPM
 school | iau.edu.sa | IAU
-news | alriyadh.com | Alriyadh
+news | alriyadh.com | Al Riyadh
 news | akhbaar24.com | Akhbaar24
 news | arabnews.com | Arab News
 news | slaati.com | Slaati
 video | stctv.com | stc tv
-video | starzplay.com | Starzplay
+video | starzplay.com | STARZPLAY
 video | osnplus.com | OSN+
 biz | daftra.com | Daftra
 
@@ -7573,8 +7602,8 @@ shop | ochoa.com.do | Ochoa
 shop | cuestalibros.com | Cuesta Libros
 shop | casacuesta.com | Casa Cuesta
 shop | pricesmart.com | Pricesmart
-shop | shein.com | Shein
-shop | supermercadosnacional.com | Supermercadosnacional
+shop | shein.com | SHEIN
+shop | supermercadosnacional.com | Supermercados Nacional
 shop | aliss.do | Aliss
 food | pedidosya.com.do | PedidosYa República Dominicana
 food | sirena.do | Sirena
@@ -7589,9 +7618,9 @@ home | cepm.com.do | CEPM
 money | humano.com.do | Humano
 money | lacolonial.com.do | La Colonial
 travel | arajet.com | Arajet
-travel | jetblue.com | Jetblue
+travel | jetblue.com | JetBlue
 travel | booking.com | Booking
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 travel | uber.com | Uber
 cars | supercarros.com | Supercarros
 cars | deltacomercial.com.do | Delta Comercial
@@ -7609,7 +7638,7 @@ school | unphu.edu.do | UNPHU
 school | udoym.edu.do | O&M
 school | unicaribe.edu.do | UNICARIBE
 school | uapa.edu.do | UAPA
-school | ucsd.edu.do | Ucsd
+school | ucsd.edu.do | UCSD
 school | itla.edu.do | ITLA
 school | isfodosu.edu.do | ISFODOSU
 school | uce.edu.do | UCE
@@ -7637,7 +7666,7 @@ shop | farmaciacarol.com | Farmacia Carol
 shop | ilumel.com | Ilumel
 shop | zara.com | Zara
 shop | bellon.com.do | Bellón
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | kfc.com.do | KFC
 home | edeeste.com.do | Edeeste
 home | wind.com.do | WIND
@@ -7671,7 +7700,7 @@ news | colorvision.com.do | Color Visión
 news | cachicha.com | Cachicha
 news | bavarodigital.net | Bávaro Digital
 news | robertocavada.com | Roberto Cavada
-news | elpregonerord.com | Elpregonerord
+news | elpregonerord.com | El Pregonero RD
 news | escogido.com | Escogido
 video | cdndeportes.com.do | CDN Deportes
 
@@ -7688,7 +7717,7 @@ shop | detmir.ru | Detmir
 shop | sportmaster.ru | Sportmaster
 shop | letu.ru | Letu
 shop | goldapple.ru | Goldapple
-shop | lemanapro.ru | Lemanapro
+shop | lemanapro.ru | Lemana PRO
 shop | vseinstrumenti.ru | Vseinstrumenti
 shop | litres.ru | Litres
 shop | apteka.ru | Apteka
@@ -7703,7 +7732,7 @@ home | mts.ru | MTS
 home | megafon.ru | Megafon
 home | beeline.ru | Beeline
 home | pochta.ru | Pochta
-home | cdek.ru | Cdek
+home | cdek.ru | CDEK
 home | afisha.ru | Afisha
 home | profi.ru | Profi
 money | reso.ru | Reso
@@ -7732,7 +7761,7 @@ video | ivi.ru | IVI
 video | okko.tv | Okko
 video | wink.ru | Wink
 video | rutube.ru | Rutube
-video | start.ru | Start
+video | start.ru | START
 social | pikabu.ru | Pikabu
 social | habr.com | Habr
 shop | megamarket.ru | Megamarket
@@ -7795,8 +7824,8 @@ shop | lasplatas.com | Lasplatas
 shop | intermatico.com | Intermatico
 shop | locanto.com.ec | Locanto
 shop | estuardosanchez.com | Estuardosanchez
-shop | masmusika.com | Masmusika
-shop | titanmayorista.com | Titanmayorista
+shop | masmusika.com | Mas Musika
+shop | titanmayorista.com | Titán Mayorista
 food | pedidosya.com.ec | PedidosYa Ecuador
 food | supermaxi.com | Supermaxi
 food | megamaxi.com | Megamaxi
@@ -7824,7 +7853,7 @@ travel | avianca.com | Avianca
 travel | latamairlines.com | LATAM
 travel | pichinchamiles.com | Pichincha Miles
 travel | booking.com | Booking
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 cars | patiotuerca.com | PatioTuerca
 cars | 1001carros.com | 1001 Carros
 cars | aneta.org.ec | ANETA
@@ -7874,19 +7903,19 @@ news | vistazo.com | Vistazo
 news | ecuadorlegalonline.com | Ecuador Legal Online
 news | eldiario.ec | El Diario
 news | bolavip.com | Bolavip
-news | lapelotona.com | Lapelotona
-biz | datil.com | Datil
+news | lapelotona.com | La Pelotona
+biz | datil.com | Dátil
 biz | ecuafact.com | Ecuafact
 biz | siigo.com | Siigo
 biz | dropi.ec | Dropi Ecuador
 biz | multiapoyo.com.ec | Multiapoyo
-biz | wisphub.net | Wisphub
+biz | wisphub.net | WispHub
 shop | superpaco.com | Superpaco
 food | rappi.com.ec | Rappi Ecuador
 home | netlife.ec | Netlife
 home | tramaco.com.ec | Tramaco
 home | interagua.com.ec | Interagua
-travel | kayak.com.ec | Kayak
+travel | kayak.com.ec | KAYAK
 housing | properati.com.ec | Properati Ecuador
 jobs | jooble.org | Jooble
 school | usfq.edu.ec | USFQ
@@ -7895,7 +7924,7 @@ school | uide.edu.ec | UIDE
 school | udla.edu.ec | UDLA
 school | ecotec.edu.ec | ECOTEC
 news | expreso.ec | Expreso
-news | metroecuador.com.ec | Metroecuador
+news | metroecuador.com.ec | Metro Ecuador
 news | tctelevision.com | Tctelevision
 news | elmercurio.com.ec | El Mercurio
 video | zapping.com | Zapping
@@ -7907,7 +7936,7 @@ shop | jumia.com.ng | Jumia Nigeria
 shop | jiji.ng | Jiji
 shop | konga.com | Konga
 shop | temu.com | Temu
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 food | chowdeck.com | Chowdeck
 home | mtn.ng | MTN Nigeria
 home | airtel.com.ng | Airtel Nigeria
@@ -7983,7 +8012,7 @@ shop | pointekonline.com | Pointek
 shop | 3chub.com | 3C Hub
 shop | medplusnig.com | MedPlus
 shop | rhbooks.com.ng | RovingHeights
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | essenza.ng | Essenza
 shop | fouanistore.com | Fouani
 shop | teeka4.com | Teeka4
@@ -8007,7 +8036,7 @@ travel | nrc.tps.ng | NRC
 travel | hotels.ng | Hotels.ng
 travel | guotransport.com | GUO Transport
 travel | bolt.eu | Bolt
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 cars | autochek.africa | Autochek
 housing | privateproperty.ng | Private Property Nigeria
 jobs | jobzilla.ng | Jobzilla
@@ -8041,7 +8070,7 @@ shop | shopee.ph | Shopee Philippines
 shop | lazada.com.ph | Lazada Philippines
 shop | watsons.com.ph | Watsons Philippines
 shop | datablitz.com.ph | DataBlitz
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 food | foodpanda.ph | Foodpanda
 food | snrshopping.com | S&R
 food | smmarkets.ph | SM Markets
@@ -8054,16 +8083,16 @@ home | convergeict.com | Converge
 home | lbcexpress.com | LBC
 home | jtexpress.ph | J&T Express Philippines
 home | tntph.com | Tntph
-home | smcinema.com | Smcinema
+home | smcinema.com | SM Cinema
 travel | cebupacificair.com | Cebu Pacific
 travel | philippineairlines.com | Philippine Airlines
 travel | klook.com | Klook
 travel | agoda.com | Agoda
 travel | booking.com | Booking
 travel | trip.com | Trip
-jobs | onlinejobs.ph | Onlinejobs
+jobs | onlinejobs.ph | OnlineJobs.ph
 jobs | indeed.com | Indeed
-jobs | workabroad.ph | Workabroad
+jobs | workabroad.ph | WorkAbroad
 school | ateneo.edu | Ateneo de Manila
 school | sti.edu | STI
 school | upou.edu.ph | Upou
@@ -8079,7 +8108,7 @@ news | gmanetwork.com | GMA Network
 news | manilatimes.net | The Manila Times
 news | bandera.inquirer.net | Bandera
 news | interaksyon.philstar.com | Interaksyon
-news | cebudailynews.inquirer.net | Cebudailynews
+news | cebudailynews.inquirer.net | Cebu Daily News
 video | iwanttfc.com | iWant
 video | bilibili.tv | Bilibili
 biz | sprout.ph | Sprout
@@ -8088,13 +8117,13 @@ shop | abenson.com | Abenson
 shop | ansons.ph | Ansons
 shop | easypc.com.ph | EasyPC
 shop | uniqlo.com | Uniqlo
-shop | southstardrug.com.ph | Southstardrug
+shop | southstardrug.com.ph | Southstar Drug
 shop | wilcon.com.ph | Wilcon
-shop | mandauefoam.ph | Mandauefoam
+shop | mandauefoam.ph | Mandaue Foam
 shop | kimstore.com | Kimstore
 food | grab.com | Grab
 food | landers.ph | Landers
-food | panlasangpinoy.com | Panlasangpinoy
+food | panlasangpinoy.com | Panlasang Pinoy
 food | kfc.com.ph | KFC
 home | meralco.com.ph | Meralco
 home | mayniladwater.com.ph | Maynilad
@@ -8134,6 +8163,16 @@ news | spin.ph | Spin
 news | pep.ph | PEP
 news | sunstar.com.ph | Sunstar
 news | tribune.net.ph | Tribune
+food | jollibee.com.ph | Jollibee
+shop | adidas.com.ph | adidas
+shop | cln.com.ph | CLN
+school | benilde.edu.ph | Benilde
+school | mmsu.edu.ph | MMSU
+school | 51talk.com | 51Talk
+school | novakidschool.com | Novakid
+video | clickthecity.com | ClickTheCity
+home | gofiber.ph | GoFiber
+jobs | remotasks.com | Remotasks
 
 # HK
 shop | hktvmall.com | HKTVmall | HKTVmall
@@ -8297,38 +8336,38 @@ shop | elarabygroup.com | ELARABY
 shop | 2b.com.eg | 2B
 shop | raneen.com | Raneen
 shop | homzmart.com | Homzmart
-shop | elghazawy.com | Elghazawy
-shop | compumarts.com | Compumarts
-shop | dream2000.com | Dream2000
-shop | rayashop.com | Rayashop
-shop | cairosales.com | Cairosales
-shop | dubaiphone.net | Dubaiphone
-shop | shein.com | Shein
-shop | townteam.com | Townteam
-shop | lcwaikiki.eg | Lcwaikiki
-shop | ikea.com | Ikea
+shop | elghazawy.com | El Ghazawy
+shop | compumarts.com | CompuMarts
+shop | dream2000.com | Dream 2000
+shop | rayashop.com | RayaShop
+shop | cairosales.com | Cairo Sales
+shop | dubaiphone.net | Dubai Phone
+shop | shein.com | SHEIN
+shop | townteam.com | Town Team
+shop | lcwaikiki.eg | LC Waikiki
+shop | ikea.com | IKEA
 shop | decathlon.eg | Decathlon
-shop | defacto.com.eg | Defacto
+shop | defacto.com.eg | DeFacto
 shop | vodafone.com.eg | Vodafone
 shop | chefaa.com | Chefaa
 shop | vezeeta.com | Vezeeta
 food | talabat.com | Talabat
 food | carrefouregypt.com | Carrefour Egypt
 food | elmenus.com | Elmenus
-food | seoudisupermarket.com | Seoudisupermarket
+food | seoudisupermarket.com | Seoudi Supermarket
 home | orange.eg | Orange Egypt
 home | te.eg | WE
 home | my.te.eg | MY
 home | tazkarti.com | Tazkarti
-home | ticketsmarche.com | Ticketsmarche
+home | ticketsmarche.com | TicketsMarché
 home | bosta.co | Bosta
-home | elcinema.com | Elcinema
+home | elcinema.com | elCinema
 home | voxcinemas.com | Voxcinemas
 home | petrotrade.com.eg | Petrotrade
 home | scenecinemas.com | Scenecinemas
 travel | booking.com | Booking
 cars | hatla2ee.com | Hatla2Ee
-cars | contactcars.com | Contactcars
+cars | contactcars.com | ContactCars
 housing | aqarmap.com.eg | Aqarmap
 housing | propertyfinder.eg | Property Finder Egypt
 jobs | wuzzuf.net | Wuzzuf
@@ -8346,13 +8385,13 @@ school | tanta.edu.eg | Tanta
 school | aun.edu.eg | AUN
 school | must.edu.eg | Must
 news | youm7.com | Youm7
-news | almasryalyoum.com | Almasryalyoum
+news | almasryalyoum.com | Al-Masry Al-Youm
 news | masrawy.com | Masrawy
 news | ahram.org.eg | Al-Ahram
 news | shorouknews.com | Shorouknews
 news | yallakora.com | Yallakora
 news | filgoal.com | Filgoal
-news | elwatannews.com | Elwatannews
+news | elwatannews.com | El Watan News
 news | vetogate.com | Vetogate
 news | elbalad.news | Elbalad
 news | cairo24.com | Cairo24
@@ -8361,24 +8400,24 @@ news | btolat.com | Btolat
 video | tod.tv | TOD
 shop | egyptlaptop.com | Egyptlaptop
 shop | sigma-computer.com | Sigma Computer
-shop | tradelinestores.com | Tradelinestores
+shop | tradelinestores.com | TradelineStores
 shop | kenzz.com | Kenzz
 shop | elnekhelytechnology.com | Elnekhelytechnology
 shop | trendyol.com | Trendyol
-shop | sourcebeauty.com | Sourcebeauty
-shop | hyperone.com.eg | Hyperone
+shop | sourcebeauty.com | Source Beauty
+shop | hyperone.com.eg | Hyper One
 shop | diwanegypt.com | Diwanegypt
 shop | elbadrgroupeg.store | Elbadrgroupeg
-shop | mobilemasr.com | Mobilemasr
+shop | mobilemasr.com | MobileMasr
 shop | mahgoub.com | Mahgoub
 shop | seif-online.com | Seif Online
 shop | elezabypharmacy.com | Elezabypharmacy
 food | breadfast.com | Breadfast
-food | gourmetegypt.com | Gourmetegypt
+food | gourmetegypt.com | Gourmet Egypt
 food | spinneys-egypt.com | Spinneys Egypt
 food | instashop.com | Instashop
 food | papajohnsegypt.com | Papajohnsegypt
-food | buffaloburger.com | Buffaloburger
+food | buffaloburger.com | Buffalo Burger
 home | etisalat.eg | e& Egypt
 home | eand.com.eg | Eand
 home | aramex.com | Aramex
@@ -8386,17 +8425,17 @@ home | waffarha.com | Waffarha
 home | mylerz.net | Mylerz
 home | jtexpress-eg.com | Jtexpress Eg
 money | axa-egypt.com | Axa Egypt
-travel | egyptair.com | Egyptair
+travel | egyptair.com | EgyptAir
 travel | aircairo.com | Aircairo
-travel | superjet.com.eg | Superjet
+travel | superjet.com.eg | Super Jet
 travel | flyin.com | Flyin
 travel | wego.com | Wego
 travel | eastdelta-travel.com | Eastdelta Travel
-cars | yallamotor.com | Yallamotor
+cars | yallamotor.com | YallaMotor
 cars | sylndr.com | Sylndr
 housing | nawy.com | Nawy
 housing | bayut.eg | Bayut Egypt
-housing | semsarmasr.com | Semsarmasr
+housing | semsarmasr.com | Semsar Masr
 jobs | bayt.com | Bayt
 jobs | indeed.com | Indeed
 jobs | tanqeeb.com | Tanqeeb
@@ -8467,7 +8506,7 @@ travel | booking.com | Booking
 travel | dublinairport.com | Dublin Airport
 cars | carzone.ie | Carzone
 cars | eflow.ie | eFlow
-cars | carsireland.ie | Carsireland
+cars | carsireland.ie | Cars Ireland
 cars | ncts.ie | NCT
 housing | daft.ie | Daft
 housing | myhome.ie | MyHome.ie
@@ -8516,23 +8555,23 @@ shop | avito.ma | Avito
 shop | jumia.ma | Jumia Maroc
 shop | electroplanet.ma | Electroplanet
 shop | marjane.ma | Marjane
-shop | marjanemall.ma | Marjanemall
+shop | marjanemall.ma | Marjane Mall
 shop | decathlon.ma | Decathlon Maroc
-shop | ikea.com | Ikea
+shop | ikea.com | IKEA
 shop | hmizate.ma | Hmizate
 shop | moteur.ma | Moteur
 shop | iris.ma | Iris
 shop | bim.ma | BIM
 shop | ultrapc.ma | Ultrapc
-shop | nextlevelpc.ma | Nextlevelpc
+shop | nextlevelpc.ma | Next Level PC
 shop | kitea.com | Kitea
 shop | bricoma.ma | Bricoma
-shop | mrbricolage.ma | Mrbricolage
-shop | planetsport.ma | Planetsport
-shop | defacto.com | Defacto
+shop | mrbricolage.ma | Mr.Bricolage
+shop | planetsport.ma | Planet Sport
+shop | defacto.com | DeFacto
 shop | lcwaikiki.ma | Lcwaikiki
-shop | shein.com | Shein
-shop | parachezvous.ma | Parachezvous
+shop | shein.com | SHEIN
+shop | parachezvous.ma | Para Chez Vous
 shop | glovoapp.com | Glovoapp
 shop | uno.ma | UNO
 shop | techspace.ma | Techspace
@@ -8543,17 +8582,17 @@ food | carrefour.ma | Carrefour Maroc
 home | iam.ma | Maroc Telecom
 home | orange.ma | Orange Maroc
 home | inwi.ma | Inwi
-home | ozonexpress.ma | Ozonexpress
+home | ozonexpress.ma | OzonExpress
 home | sendit.ma | Sendit
 home | win.ma | WIN
 home | yoxo.ma | Yoxo
 home | tawssil.ma | Tawssil
 home | srm-cs.ma | Srm Cs
-travel | royalairmaroc.com | Royalairmaroc
+travel | royalairmaroc.com | Royal Air Maroc
 travel | oncf-voyages.ma | Oncf Voyages
 travel | ctm.ma | CTM
 travel | booking.com | Booking
-travel | airarabia.com | Airarabia
+travel | airarabia.com | Air Arabia
 travel | ryanair.com | Ryanair
 travel | transavia.com | Transavia
 travel | markoub.ma | Markoub
@@ -8562,13 +8601,13 @@ housing | mubawab.ma | Mubawab
 housing | agenz.ma | Agenz
 jobs | rekrute.com | Rekrute
 jobs | emploi.ma | Emploi
-jobs | dreamjob.ma | Dreamjob
+jobs | dreamjob.ma | DreamJob
 jobs | alwadifa-maroc.com | Alwadifa Maroc
 jobs | indeed.com | Indeed
-jobs | marocannonces.com | Marocannonces
+jobs | marocannonces.com | Maroc Annonces
 jobs | wadifa-info.com | Wadifa Info
 school | moutamadris.ma | Moutamadris
-school | alloschool.com | Alloschool
+school | alloschool.com | AlloSchool
 school | uca.ma | UCA
 school | um5.ac.ma | Université Mohammed V
 school | uiz.ac.ma | Université Ibn Zohr
@@ -8592,7 +8631,7 @@ news | hesport.com | Hesport
 news | akhbarona.com | Akhbarona
 news | rue20.com | Rue20
 news | lesiteinfo.com | Lesiteinfo
-news | ledesk.ma | Ledesk
+news | ledesk.ma | Le Desk
 news | al3omk.com | Al3Omk
 news | nadorcity.com | Nadorcity
 news | howiyapress.com | Howiyapress
@@ -8604,7 +8643,7 @@ shop | livremoi.ma | Livremoi
 shop | zara.com | Zara
 shop | tangerois.ma | Tangerois
 shop | mediazone.ma | Mediazone
-shop | aswakassalam.com | Aswakassalam
+shop | aswakassalam.com | Aswak Assalam
 shop | mymarket.ma | Mymarket
 shop | kifal.ma | Kifal
 food | mcdonalds.ma | Mcdonalds
@@ -8615,17 +8654,17 @@ home | redal.ma | Redal
 home | megarama.ma | Megarama
 home | pathe.ma | Pathe
 home | ticket.ma | Ticket
-money | rmaassurance.com | Rmaassurance
+money | rmaassurance.com | RMA Assurance
 money | sanlam.ma | Sanlam
 money | atlantasanad.ma | Atlantasanad
 money | mamda-mcma.ma | Mamda Mcma
 travel | oncf.ma | Oncf
 travel | supratours.ma | Supratours
-travel | casatramway.ma | Casatramway
+travel | casatramway.ma | Casa Tramway
 travel | airbnb.com | Airbnb
 travel | balearia.com | Balearia
 travel | adm.co.ma | ADM
-cars | indrive.com | Indrive
+cars | indrive.com | inDrive
 housing | sarouty.ma | Sarouty
 housing | yakeey.com | Yakeey
 jobs | bayt.com | Bayt
@@ -8641,9 +8680,9 @@ school | dyrassa.com | Dyrassa
 news | leconomiste.com | L'Économiste
 news | assabah.ma | Assabah
 news | barlamane.com | Barlamane
-news | aujourdhui.ma | Aujourdhui
+news | aujourdhui.ma | Aujourd'hui Le Maroc
 news | h24info.ma | H24Info
-news | lavieeco.com | Lavieeco
+news | lavieeco.com | La Vie éco
 news | mapexpress.ma | Mapexpress
 news | tanja24.com | Tanja24
 news | hibasport.com | Hibasport
@@ -8667,7 +8706,7 @@ shop | rahvaraamat.ee | Rahva Raamat
 shop | k-rauta.ee | K Rauta
 shop | bauhof.ee | Bauhof
 shop | decora.ee | Decora
-shop | espak.ee | Espak
+shop | espak.ee | ESPAK
 shop | bauhaus.ee | BAUHAUS Eesti
 shop | jysk.ee | Jysk
 shop | zalando.ee | Zalando
@@ -8715,13 +8754,13 @@ travel | luxexpress.eu | Lux Express
 travel | praamid.ee | Praamid
 travel | booking.com | Booking
 travel | vikingline.ee | Vikingline
-travel | airbaltic.com | Airbaltic
+travel | airbaltic.com | airBaltic
 travel | pilet.ee | Pilet
-travel | eckeroline.ee | Eckeroline
+travel | eckeroline.ee | Eckerö Line
 travel | chilli.ee | Chilli
 travel | tallinn.ee | Tallinn
 travel | peatus.ee | Peatus
-travel | wizzair.com | Wizzair
+travel | wizzair.com | Wizz Air
 travel | ryanair.com | Ryanair
 cars | auto24.ee | Auto24
 cars | autoportaal.ee | Autoportaal
@@ -8729,9 +8768,9 @@ housing | kv.ee | KV
 housing | city24.ee | City24
 housing | kinnisvara24.ee | Kinnisvara24
 jobs | cv.ee | CV
-jobs | cvkeskus.ee | Cvkeskus
+jobs | cvkeskus.ee | CV Keskus
 jobs | tootukassa.ee | Töötukassa
-jobs | goworkabit.com | Goworkabit
+jobs | goworkabit.com | GoWorkaBit
 school | ekool.eu | eKool
 school | stuudium.com | Stuudium
 school | ut.ee | Tartu Ülikool
@@ -8741,7 +8780,7 @@ school | tlu.ee | Tallinna Ülikool
 school | ois2.ut.ee | Ois2
 school | sais.ee | Sais
 school | emu.ee | EMU
-school | taskutark.ee | Taskutark
+school | taskutark.ee | TaskuTark
 news | postimees.ee | Postimees
 news | delfi.ee | Delfi
 news | err.ee | ERR
@@ -8750,7 +8789,7 @@ news | ohtuleht.ee | Õhtuleht
 news | tv3.ee | TV3 Eesti
 news | ekspress.delfi.ee | Ekspress
 news | parnu.postimees.ee | Parnu
-news | lounaeestlane.ee | Lounaeestlane
+news | lounaeestlane.ee | Lõunaeestlane
 news | maaleht.delfi.ee | Maaleht
 video | jupiter.err.ee | Jupiter
 video | duoplay.ee | Duoplay
@@ -8763,10 +8802,10 @@ shop | motonet.ee | Motonet
 food | prismamarket.ee | Prisma Eesti
 food | bolt.eu | Bolt
 food | wolt.com | Wolt
-food | grossitoidukaubad.ee | Grossitoidukaubad
+food | grossitoidukaubad.ee | Grossi Toidukaubad
 food | partnerkaart.ee | Partnerkaart
 home | stv.ee | STV
-home | kinosoprus.ee | Kinosoprus
+home | kinosoprus.ee | Kino Sõprus
 money | ergo.ee | ERGO Eesti
 money | salva.ee | Salva
 money | pzu.ee | PZU
@@ -8781,8 +8820,8 @@ cars | autodoc.ee | Autodoc
 housing | rendin.ee | Rendin
 housing | uusmaa.ee | Uusmaa
 school | avita.ee | Avita
-video | elisaelamus.ee | Elisaelamus
-biz | simplbooks.ee | Simplbooks
+video | elisaelamus.ee | Elisa Elamus
+biz | simplbooks.ee | SimplBooks
 
 # KZ
 shop | olx.kz | OLX
@@ -8863,11 +8902,11 @@ home | post.kz | Post
 home | naimi.kz | Naimi
 home | dpd.kz | DPD
 home | sxodim.com | Sxodim
-home | cdek.kz | Cdek
+home | cdek.kz | CDEK
 home | izi.me | IZI
 money | nsk.kz | NSK
 money | ffins.kz | Ffins
-travel | airastana.com | Airastana
+travel | airastana.com | Air Astana
 travel | scat.kz | Scat
 travel | onay.kz | Onay
 travel | infobus.kz | Infobus
@@ -8906,7 +8945,7 @@ home | safaricom.com | Safaricom
 home | airtelkenya.com | Airtel Kenya
 home | zuku.co.ke | Zuku
 home | kplc.co.ke | Kenya Power
-home | selfservice.kplc.co.ke | Selfservice
+home | selfservice.kplc.co.ke | Kenya Power
 home | centurycinemax.co.ke | Century Cinemax
 money | oldmutual.co.ke | Old Mutual Kenya
 travel | kenya-airways.com | Kenya Airways
@@ -8977,7 +9016,7 @@ news | taifaleo.nation.africa | Taifa Leo
 news | peopledaily.digital | People Daily
 news | kenyamoja.com | KenyaMOJA
 news | nairobinews.nation.africa | Nairobi News
-video | dstv.com | Dstv
+video | dstv.com | DStv
 biz | truehost.co.ke | Truehost
 shop | masoko.com | Masoko
 shop | pigiame.co.ke | PigiaMe
@@ -8987,7 +9026,7 @@ shop | opalnet.co.ke | Opalnet
 shop | priceinkenya.com | Price in Kenya
 shop | beautyclick.co.ke | BeautyClick
 shop | shopzetu.com | ShopZetu
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | greenspoon.co.ke | Greenspoon
 food | javahouseafrica.com | Java House
 home | telkom.co.ke | Telkom Kenya
@@ -8997,7 +9036,7 @@ home | ticketsasa.com | Ticketsasa
 home | kenyabuzz.com | KenyaBuzz
 home | fargocourier.co.ke | Fargo Courier
 home | pickupmtaani.com | Pickup Mtaani
-home | mtickets.com | Mtickets
+home | mtickets.com | mTickets
 home | ticketyetu.com | TicketYetu
 home | liquidhome.tech | Liquid Home
 money | britam.com | Britam
@@ -9043,11 +9082,11 @@ shop | encuentra24.com | Encuentra24
 shop | icon.co.cr | iCon
 shop | officedepot.co.cr | Office Depot Costa Rica
 shop | siman.com | Siman
-shop | tiendamonge.com | Tiendamonge
+shop | tiendamonge.com | Tienda Monge
 shop | pricesmart.com | Pricesmart
 shop | aliss.cr | Aliss
 food | automercado.cr | Auto Mercado
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | masxmenos.cr | Mas x Menos
 food | maxipali.co.cr | Maxi Palí
 food | didiglobal.com | Didiglobal
@@ -9098,17 +9137,17 @@ news | lateja.cr | La Teja
 news | semanariouniversidad.com | Semanario Universidad
 news | elmundo.cr | El Mundo CR
 news | diarioextra.com | Diario Extra
-news | amprensa.com | Amprensa
+news | amprensa.com | AM Prensa
 news | delfino.cr | Delfino.cr
 news | everardoherrera.com | Everardoherrera
 news | observador.cr | El Observador
 news | ameliarueda.com | Ameliarueda
 news | ticotimes.net | The Tico Times
-shop | farmaciasfischel.com | Farmaciasfischel
-shop | lacuracaonline.com | Lacuracaonline
+shop | farmaciasfischel.com | Farmacias Fischel
+shop | lacuracaonline.com | La Curacao
 food | pedidosya.cr | PedidosYa Costa Rica
 food | freshmarket.co.cr | Freshmarket
-food | mcdonalds.co.cr | Mcdonalds
+food | mcdonalds.co.cr | McDonald's
 food | vindi.cr | Vindi
 home | specialticket.net | Special Ticket
 home | esph-sa.com | ESPH
@@ -9119,7 +9158,7 @@ travel | flysansa.com | SANSA
 travel | airbnb.com | Airbnb
 travel | wingo.com | Wingo
 travel | arajet.com | Arajet
-travel | jetblue.com | Jetblue
+travel | jetblue.com | JetBlue
 jobs | tecoloco.co.cr | Tecoloco
 jobs | jooble.org | Jooble
 school | ulacit.ac.cr | ULACIT
@@ -9127,10 +9166,10 @@ school | ulatina.ac.cr | Universidad Latina
 school | uam.ac.cr | UAM
 school | ucenfotec.ac.cr | CENFOTEC
 school | uia.ac.cr | UIA
-school | uaca.ac.cr | Uaca
-school | castrocarazo.ac.cr | Castrocarazo
+school | uaca.ac.cr | UACA
+school | castrocarazo.ac.cr | Universidad Castro Carazo
 school | cuc.ac.cr | CUC
-school | ccpa.or.cr | Ccpa
+school | ccpa.or.cr | CCPA
 news | columbia.co.cr | Columbia
 news | laprensalibre.cr | Laprensalibre
 biz | alegra.com | Alegra
@@ -9144,7 +9183,7 @@ shop | multimax.com.ve | Multimax
 shop | epaenlinea.com | EPA
 shop | damascovzla.com | Damasco
 shop | farmadon.com.ve | Farmadon
-shop | farmaciasnuevosiglo.com | Farmaciasnuevosiglo
+shop | farmaciasnuevosiglo.com | Farmacias Nuevo Siglo
 shop | farmanselmo.com.ve | Farmanselmo
 shop | moob.club | Moob
 shop | tucarro.com.ve | Tucarro
@@ -9152,7 +9191,7 @@ shop | minisove.com | Minisove
 shop | autopartes2006.com.ve | Autopartes2006
 shop | tuntunmarket.com | Tuntunmarket
 shop | tealca.com | Tealca
-shop | titaniccenter.com | Titaniccenter
+shop | titaniccenter.com | Titanic Center
 shop | soytechno.com | Soy Techno
 shop | locanto.com.ve | Locanto
 food | polarenlinea.com | Polar en línea
@@ -9164,7 +9203,7 @@ home | inter.com.ve | Inter
 home | simple.com.ve | SimpleTV
 home | corpoelec.com.ve | Corpoelec
 home | mrwve.com | MRW
-home | zoom.red | Zoom
+home | zoom.red | ZOOM
 home | cinesunidos.com | Cines Unidos
 home | cinex.com.ve | Cinex
 home | thundernet.com.ve | Thundernet
@@ -9175,7 +9214,7 @@ home | wow.com.ve | WOW
 home | maketicket.online | Maketicket
 home | todoticketve.com | TodoTicket
 home | mercadoenvios.com.ve | Mercadoenvios
-home | libertyexpress.com | Libertyexpress
+home | libertyexpress.com | Liberty Express
 home | globalticket-ve.com | Globalticket Ve
 home | miboleto.net | Mi Boleto
 home | mdticket.com | MDTicket
@@ -9197,7 +9236,7 @@ school | urbe.edu | URBE
 school | unefm.net | Unefm
 school | unerg.edu.ve | Unerg
 school | cursoscleveland.com | Cleveland
-school | openenglish.com | Openenglish
+school | openenglish.com | Open English
 news | elnacional.com | El Nacional
 news | eluniversal.com | El Universal
 news | elpitazo.net | El Pitazo
@@ -9214,9 +9253,9 @@ news | primicia.com.ve | Primicia
 news | laverdad.com | La Verdad
 news | 2001online.com | 2001
 news | elperiodicodemonagas.com.ve | El Periódico de Monagas
-news | laverdaddemonagas.com | Laverdaddemonagas
-news | alertas24.com | Alertas24
-news | noticiaalminuto.com | Noticiaalminuto
+news | laverdaddemonagas.com | La Verdad de Monagas
+news | alertas24.com | Alertas 24
+news | noticiaalminuto.com | Noticia Al Minuto
 news | lvbp.com | LVBP
 news | lacalle.com.ve | La Calle
 news | lanacionweb.com | La Nación
@@ -9228,9 +9267,9 @@ shop | traki.com | Traki
 shop | farmaciasaas.com | SAAS
 food | yummyrides.com | Yummyrides
 food | pedidosya.com.ve | PedidosYa Venezuela
-food | tuzonamarket.com | Tuzonamarket
+food | tuzonamarket.com | Tu Zona Market
 home | somosthunder.net | Somosthunder
-money | estarseguros.com | Estarseguros
+money | estarseguros.com | Estar Seguros
 money | segurospiramide.com | Seguros Pirámide
 travel | conviasa.aero | Conviasa
 travel | laserairlines.com | LASER Airlines
@@ -9241,7 +9280,7 @@ travel | ridery.app | Ridery
 travel | copaair.com | Copaair
 travel | wingo.com | Wingo
 travel | booking.com | Booking
-housing | century21.com.ve | Century21
+housing | century21.com.ve | Century 21
 housing | remax.com.ve | Remax
 housing | wasi.co | Wasi
 jobs | bumeran.com.ve | Bumeran Venezuela
@@ -9257,14 +9296,14 @@ school | unet.edu.ve | Unet
 school | unesr.edu.ve | Unesr
 school | upel.edu.ve | UPEL
 news | talcualdigital.com | TalCual
-news | noticierodigital.com | Noticierodigital
+news | noticierodigital.com | Noticiero Digital
 news | venevision.com | Venevisión
 news | el-carabobeno.com | El Carabobeño
 news | elimpulso.com | El Impulso
 news | elestimulo.com | El Estímulo
 news | finanzasdigital.com | Finanzas Digital
-news | elperiodiquito.com | Elperiodiquito
-news | eldiario.com | Eldiario
+news | elperiodiquito.com | El Periodiquito
+news | eldiario.com | El Diario
 video | televen.com | Televen
 
 # GT
@@ -9285,7 +9324,7 @@ shop | sophosenlinea.com | Sophos
 shop | click.gt | Click
 shop | tecnofacil.com.gt | Tecno Fácil
 shop | pricesmart.com | Pricesmart
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | officedepot.com.gt | Office Depot Guatemala
 shop | agenciasway.com.gt | Agencias Way
 shop | elgallomasgallo.com.gt | El Gallo más Gallo Guatemala
@@ -9307,7 +9346,7 @@ travel | volaris.com | Volaris
 travel | avianca.com | Avianca
 travel | booking.com | Booking
 travel | litegua.com | Litegua
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 cars | encuentra24.com | Encuentra24
 cars | excelautomotriz.com | Excel Automotriz
 jobs | tecoloco.com.gt | Tecoloco Guatemala
@@ -9324,7 +9363,7 @@ school | uspg.edu.gt | USPG
 school | urural.edu.gt | Universidad Rural
 school | udv.edu.gt | UDV
 school | iga.edu | IGA
-school | ingenieria.usac.edu.gt | Ingenieria
+school | ingenieria.usac.edu.gt | USAC Ingeniería
 news | prensalibre.com | Prensa Libre
 news | guatemala.com | Guatemala.com
 news | soy502.com | Soy502
@@ -9338,7 +9377,7 @@ news | aprende.guatemala.com | Aprende
 news | tvaztecaguate.com | TV Azteca Guate
 shop | mercadolibre.com.gt | Mercado Libre Guatemala
 shop | imeqmo.com | Imeqmo
-food | ubereats.com | Ubereats
+food | ubereats.com | Uber Eats
 food | kfc.com.gt | KFC
 home | empagua.com | Empagua
 home | todoticket.com | Todoticket
@@ -9359,6 +9398,20 @@ news | tn23.tv | TN23
 news | prensacomunitaria.org | Prensa Comunitaria
 video | tigosports.gt | Tigo Sports
 biz | infile.com | INFILE
+video | albacinema.com.gt | Alba Cinema
+shop | cruzverde.com.gt | Cruz Verde
+shop | distribuidoramariscal.com.gt | Distribuidora Mariscal
+shop | electroma.com.gt | Electroma
+shop | guatemaladigital.com | Guatemala Digital
+shop | casainstrumental.com | Casa Instrumental
+shop | meatpack.com | Meatpack
+shop | sears.com.gt | Sears
+shop | steren.com.gt | Steren
+food | campero.com | Pollo Campero
+food | pizzahut.com.gt | Pizza Hut
+food | tacobell.com.gt | Taco Bell
+home | cargo-expreso.com | Cargo Expreso
+school | mesoamericana.edu.gt | Universidad Mesoamericana
 
 # LK
 shop | daraz.lk | Daraz Sri Lanka
@@ -9367,24 +9420,24 @@ shop | kapruka.com | Kapruka
 shop | singersl.com | Singer Sri Lanka
 shop | buyabans.com | Abans
 shop | damro.lk | Damro
-shop | coolplanet.lk | Coolplanet
-shop | kellyfelder.com | Kellyfelder
+shop | coolplanet.lk | Cool Planet
+shop | kellyfelder.com | Kelly Felder
 shop | thilakawardhana.com | Thilakawardhana
-shop | lifemobile.lk | Lifemobile
+shop | lifemobile.lk | Life Mobile
 shop | luxuryx.lk | Luxuryx
 shop | celltronics.lk | Celltronics
-shop | simplytek.lk | Simplytek
+shop | simplytek.lk | SimplyTek
 shop | nanotek.lk | Nanotek
 shop | barclays.lk | Barclays
 shop | laptop.lk | Laptop
-shop | dinapalagroup.lk | Dinapalagroup
-shop | mimosaforever.com | Mimosaforever
+shop | dinapalagroup.lk | Dinapala Group
+shop | mimosaforever.com | Mimosa Forever
 shop | spaceylon.com | Spaceylon
 shop | gflock.lk | Gflock
 shop | patpat.lk | Patpat
 shop | bigdeals.lk | Bigdeals
 shop | smartmobile.lk | Smartmobile
-shop | onei.lk | Onei
+shop | onei.lk | ONEi
 shop | wishque.com | Wishque
 shop | lassana.com | Lassana
 shop | duino.lk | Duino
@@ -9404,11 +9457,11 @@ home | sltmobitel.lk | SLT-MOBITEL
 home | hutch.lk | Hutch
 home | ceb.lk | CEB
 home | scopecinemas.com | Scopecinemas
-home | koombiyodelivery.lk | Koombiyodelivery
+home | koombiyodelivery.lk | Koombiyo Delivery
 home | waterboard.lk | Waterboard
 money | aialife.com.lk | Aialife
 money | softlogiclife.lk | Softlogiclife
-money | echannelling.com | Echannelling
+money | echannelling.com | eChannelling
 travel | srilankan.com | SriLankan Airlines
 travel | busseat.lk | Busseat
 travel | magiya.lk | Magiya
@@ -9418,7 +9471,7 @@ travel | trainschedule.lk | Trainschedule
 travel | sltb.eseat.lk | Sltb
 cars | riyasewana.com | Riyasewana
 cars | autostream.lk | Autostream
-housing | lankapropertyweb.com | Lankapropertyweb
+housing | lankapropertyweb.com | Lanka Property Web
 housing | primelands.lk | Primelands
 jobs | topjobs.lk | Topjobs
 jobs | xpress.jobs | Xpress
@@ -9448,7 +9501,7 @@ news | nethnews.lk | Nethnews
 news | ft.lk | Daily FT
 news | island.lk | Island
 news | divaina.lk | Divaina
-news | gossiplankanews.com | Gossiplankanews
+news | gossiplankanews.com | Gossip Lanka News
 news | elakiri.com | Elakiri
 news | lankacnews.com | Lankacnews
 news | lankahotnews.net | Lankahotnews
@@ -9459,7 +9512,7 @@ news | bbc.com | BBC
 video | baiscope.lk | Baiscope
 video | cineru.lk | Cineru
 shop | wasi.lk | Wasi
-shop | abansgroup.com | Abansgroup
+shop | abansgroup.com | Abans Group
 shop | softlogic.lk | Softlogic
 shop | mysoftlogic.lk | Mysoftlogic
 shop | odel.lk | Odel
@@ -9469,17 +9522,17 @@ shop | dialcom.lk | Dialcom
 shop | redtech.lk | Redtech
 shop | gamestreet.lk | Gamestreet
 shop | chamacomputers.lk | Chamacomputers
-shop | idealz.lk | Idealz
+shop | idealz.lk | iDealz
 shop | healthguard.lk | Healthguard
-shop | mooseclothingcompany.com | Mooseclothingcompany
+shop | mooseclothingcompany.com | Moose Clothing Company
 shop | hitad.lk | Hitad
 shop | sarasavi.lk | Sarasavi
 shop | makeenbooks.com | Makeenbooks
 shop | jumpbooks.lk | Jumpbooks
-shop | mdgunasena.com | Mdgunasena
+shop | mdgunasena.com | M.D. Gunasena
 shop | onlinekade.lk | Onlinekade
 shop | tudo.lk | Tudo
-shop | xmobile.lk | Xmobile
+shop | xmobile.lk | X Mobile
 shop | innovex.lk | Innovex
 shop | zigzag.lk | Zigzag
 food | keells.com | Keells
@@ -9487,11 +9540,11 @@ food | spar2u.lk | Spar2U
 food | elephanthouse.lk | Elephanthouse
 home | airtel.lk | Airtel
 home | leco.lk | Leco
-home | eapmovies.com | Eapmovies
-home | mytickets.lk | Mytickets
-home | ticketsministry.com | Ticketsministry
+home | eapmovies.com | EAP Movies
+home | mytickets.lk | MyTickets
+home | ticketsministry.com | TicketsMinistry
 home | domex.lk | Domex
-home | prontolanka.lk | Prontolanka
+home | prontolanka.lk | Pronto Lanka
 money | ceylincolife.com | Ceylincolife
 money | ceylinco-insurance.com | Ceylinco Insurance
 money | janashakthi.com | Janashakthi
@@ -9499,11 +9552,11 @@ money | unionassurance.com | Unionassurance
 travel | findmyfare.com | Findmyfare
 travel | 12go.asia | 12Go
 travel | jetwinghotels.com | Jetwinghotels
-travel | cinnamonhotels.com | Cinnamonhotels
-cars | motorguide.lk | Motorguide
+travel | cinnamonhotels.com | Cinnamon Hotels
+cars | motorguide.lk | Motor Guide
 cars | dimolanka.com | Dimolanka
 housing | house.lk | House
-housing | homelandsskyline.lk | Homelandsskyline
+housing | homelandsskyline.lk | Home Lands Skyline
 jobs | rooster.jobs | Rooster
 school | mrt.ac.lk | University of Moratuwa
 school | dpeducation.lk | DP Education
@@ -9513,23 +9566,23 @@ school | kdu.ac.lk | KDU
 school | uwu.ac.lk | UWU
 school | agaram.lk | Agaram
 school | lol.lk | LOL
-news | newsfirst.lk | Newsfirst
+news | newsfirst.lk | News 1st
 news | economynext.com | Economynext
 news | sundaytimes.lk | Sundaytimes
 news | mawbima.lk | Mawbima
 news | ada.lk | ADA
 news | dinamina.lk | Dinamina
 news | virakesari.lk | Virakesari
-news | thepapare.com | Thepapare
-news | srilankamirror.com | Srilankamirror
+news | thepapare.com | ThePapare
+news | srilankamirror.com | Sri Lanka Mirror
 news | mawratanews.lk | Mawratanews
 news | vikatan.com | Vikatan
-news | dailynews.lk | Dailynews
+news | dailynews.lk | Daily News
 news | themorning.lk | Themorning
-news | jaffnamuslim.com | Jaffnamuslim
+news | jaffnamuslim.com | Jaffna Muslim
 video | sirasatv.lk | Sirasatv
 video | itn.lk | ITN
-video | hirutv.lk | Hirutv
+video | hirutv.lk | Hiru Tv
 video | zoom.lk | Zoom
 
 # LV
@@ -9574,7 +9627,7 @@ home | bilesuparadize.lv | Biļešu Paradīze
 home | bilesuserviss.lv | Biļešu Serviss
 home | balticom.lv | Balticom
 home | ignitis.lv | Ignitis
-home | forumcinemas.lv | Forumcinemas
+home | forumcinemas.lv | Forum Cinemas
 home | apollokino.lv | Apollokino
 money | balta.lv | BALTA
 money | bta.lv | BTA
@@ -9587,7 +9640,7 @@ travel | booking.com | Booking
 travel | bezrindas.lv | Bezrindas
 travel | riga-airport.com | Riga Airport
 travel | ryanair.com | Ryanair
-travel | davanuserviss.lv | Davanuserviss
+travel | davanuserviss.lv | Dāvanu serviss
 cars | lursoft.lv | Lursoft
 housing | city24.lv | City24
 housing | ss.lv | SS
@@ -9602,13 +9655,13 @@ school | lu.lv | Latvijas Universitāte
 school | rtu.lv | RTU
 school | rsu.lv | RSU
 school | letonika.lv | Letonika
-school | maconis.zvaigzne.lv | Maconis
+school | maconis.zvaigzne.lv | Māconis
 school | skolo.lv | Skolo
 school | siic.lu.lv | Siic
 school | lbtu.lv | Lbtu
 school | tezaurs.lv | Tezaurs
 news | delfi.lv | Delfi
-news | tvnet.lv | Tvnet
+news | tvnet.lv | TVNET
 news | la.lv | Latvijas Avīze
 news | diena.lv | Diena
 news | lsm.lv | LSM
@@ -9621,7 +9674,7 @@ news | santa.lv | Santa
 news | liepajniekiem.lv | Liepajniekiem
 news | zz.lv | ZZ
 news | staburags.lv | Staburags
-news | bauskasdzive.lv | Bauskasdzive
+news | bauskasdzive.lv | Bauskas Dzīve
 video | play.tv3.lv | Play
 video | go3.lv | Go3 Latvija
 video | replay.lsm.lv | Replay
@@ -9641,7 +9694,7 @@ food | elvi.lv | Elvi
 food | mego.lv | Mego
 home | sadalestikls.lv | Sadalestikls
 home | enefit.lv | Enefit
-home | rigasudens.lv | Rigasudens
+home | rigasudens.lv | Rīgas ūdens
 home | unisend.lv | Unisend
 home | gaso.lv | Gaso
 home | cinamonkino.com | Cinamonkino
@@ -9657,15 +9710,15 @@ travel | novatours.lv | Novatours
 travel | ecolines.net | Ecolines
 travel | flixbus.lv | Flixbus
 travel | tallink.com | Tallink
-travel | wizzair.com | Wizzair
+travel | wizzair.com | Wizz Air
 travel | mobilly.lv | Mobilly
 travel | liveriga.com | Liveriga
 travel | atd.lv | ATD
-cars | citybee.lv | Citybee
+cars | citybee.lv | CityBee
 cars | europark.lv | Europark
 cars | reklama.lv | Reklama
 housing | latio.lv | Latio
-jobs | workingday.lv | Workingday
+jobs | workingday.lv | WorkingDay
 jobs | prakse.lv | Prakse
 news | ir.lv | IR
 news | edruva.lv | Edruva
@@ -9709,7 +9762,7 @@ shop | milyperfumerias.com.uy | Milyperfumerías
 shop | jysk.uy | JYSK Uruguay
 shop | kiabi.uy | Kiabi Uruguay
 shop | bigbox.com.uy | Big Box
-shop | once.com.uy | Once
+shop | once.com.uy | ONCE
 shop | balton.com.uy | Balton
 shop | casanova.com.uy | Casanova
 shop | eldorado.com.uy | El Dorado
@@ -9718,20 +9771,20 @@ shop | circuit.com.uy | Circuit
 shop | magiccenter.com.uy | Magic Center
 shop | petitland.com.uy | Petitland
 shop | inboxstore.com.uy | Inboxstore
-shop | elreydelentretenimiento.com | Elreydelentretenimiento
+shop | elreydelentretenimiento.com | El Rey del entretenimiento
 shop | papaleonuruguay.uy | Papaleonuruguay
 shop | zonatecno.com.uy | ZonaTecno
-shop | nuvo.com.uy | Nuvo
+shop | nuvo.com.uy | Nuvó
 shop | banifox.com | Banifox
-shop | minisouruguay.com.uy | Minisouruguay
+shop | minisouruguay.com.uy | Miniso Uruguay
 food | pedidosya.com.uy | PedidosYa Uruguay
 food | tata.com.uy | Ta-Ta
 food | disco.com.uy | Disco
 food | devoto.com.uy | Devoto
-food | geant.com.uy | Géant
+food | geant.com.uy | Geant
 food | tiendainglesa.com.uy | Tienda Inglesa
 food | supermatch.com.uy | Supermatch
-food | congeladosmarmatu.com.uy | Congeladosmarmatu
+food | congeladosmarmatu.com.uy | Congelados Marmatu
 home | antel.com.uy | Antel
 home | claro.com.uy | Claro Uruguay
 home | ute.com.uy | UTE
@@ -9798,12 +9851,12 @@ news | eltelegrafo.com | El Telégrafo de Paysandú
 news | canal10.com.uy | Canal 10
 news | delsol.uy | Del Sol
 news | infonegocios.biz | InfoNegocios
-news | paulinacocina.net | Paulinacocina
+news | paulinacocina.net | Paulina Cocina
 video | directvgo.com | DGO
 video | vera.com.uy | Vera
-biz | facturalista.com.uy | Facturalista
+biz | facturalista.com.uy | FacturaLista
 biz | biller.uy | Biller
-biz | mvdfactura.uy | Mvdfactura
+biz | mvdfactura.uy | MVD Factura
 food | rappi.com.uy | Rappi Uruguay
 home | montecable.com | Montecable
 home | tcc.com.uy | TCC
@@ -9846,7 +9899,7 @@ shop | fatales.tn | Fatales
 shop | beautystore.tn | Beauty Store
 shop | pointm.tn | Point M
 shop | xiaomistore.tn | Xiaomi Store Tunisie
-shop | pstore.tn | Pstore
+shop | pstore.tn | PStore+
 food | carrefour.tn | Carrefour Tunisie
 food | geantdrive.tn | Géant Drive
 food | aziza.tn | Aziza
@@ -9963,7 +10016,7 @@ news | radionationale.tn | Radionationale
 news | letemps.news | Letemps
 news | africanmanager.com | African Manager
 news | radioexpressfm.com | Express FM
-video | beinsports.com | Beinsports
+video | beinsports.com | beIN SPORTS
 
 # CN
 shop | taobao.com | Taobao | 淘宝
@@ -10148,7 +10201,7 @@ news | news.day.az | News
 news | azpolitika.info | AzPolitika
 news | marja.az | Marja
 news | unikal.az | Unikal
-news | yenisabah.az | Yenisabah
+news | yenisabah.az | Yeni Sabah
 shop | almali.az | Almalı
 shop | libraff.az | Libraff
 shop | embawood.az | Embawood
@@ -10210,7 +10263,7 @@ shop | carousell.sg | Carousell
 shop | courts.com.sg | Courts
 shop | harveynorman.com.sg | Harvey Norman Singapore
 shop | challenger.sg | Challenger
-shop | bestdenki.com.sg | Bestdenki
+shop | bestdenki.com.sg | Best Denki
 shop | decathlon.sg | Decathlon Singapore
 shop | uniqlo.com | Uniqlo
 shop | sephora.sg | Sephora Singapore
@@ -10224,31 +10277,31 @@ home | singtel.com | Singtel
 home | starhub.com | Starhub
 home | m1.com.sg | M1
 home | simba.sg | Simba
-home | singpost.com | Singpost
+home | singpost.com | SingPost
 home | ninjavan.co | Ninjavan
 home | sistic.com.sg | Sistic
 home | ticketmaster.sg | Ticketmaster Singapore
 home | gv.com.sg | Golden Village
 home | shaw.sg | Shaw Theatres
 money | income.com.sg | Income
-money | singsaver.com.sg | Singsaver
-money | greateasternlife.com | Greateasternlife
+money | singsaver.com.sg | SingSaver
+money | greateasternlife.com | Great Eastern Life
 money | prudential.com.sg | Prudential
-travel | singaporeair.com | Singaporeair
+travel | singaporeair.com | Singapore Airlines
 travel | flyscoot.com | Scoot
 travel | klook.com | Klook
 travel | agoda.com | Agoda
 travel | trip.com | Trip
-travel | changiairport.com | Changiairport
+travel | changiairport.com | Changi Airport
 travel | mandai.com | Mandai
 travel | ktmb.com.my | Ktmb
-travel | busonlineticket.com | Busonlineticket
+travel | busonlineticket.com | BusOnlineTicket
 cars | sgcarmart.com | Sgcarmart
-housing | propertyguru.com.sg | Propertyguru
+housing | propertyguru.com.sg | PropertyGuru
 housing | 99.co | 99
 housing | srx.com.sg | SRX
-housing | edgeprop.sg | Edgeprop
-jobs | fastjobs.sg | Fastjobs
+housing | edgeprop.sg | EdgeProp
+jobs | fastjobs.sg | FastJobs
 jobs | indeed.com | Indeed
 jobs | glassdoor.sg | Glassdoor
 school | sls.moe.edu.sg | Student Learning Space
@@ -10263,18 +10316,18 @@ news | businesstimes.com.sg | The Business Times
 news | channelnewsasia.com | CNA
 news | mothership.sg | Mothership
 news | zaobao.com.sg | Zaobao
-news | asiaone.com | Asiaone
+news | asiaone.com | AsiaOne
 news | hardwarezone.com.sg | Hardwarezone
-news | stomp.straitstimes.com | Stomp
-news | theindependent.sg | Theindependent
+news | stomp.straitstimes.com | STOMP
+news | theindependent.sg | The Independent
 video | mewatch.sg | Mewatch
 shop | watsons.com.sg | Watsons Singapore
 shop | guardian.com.sg | Guardian Singapore
 shop | castlery.com | Castlery
 shop | hipvan.com | Hipvan
 shop | metro.com.sg | Metro
-shop | tangs.com | Tangs
-shop | petloverscentre.com | Petloverscentre
+shop | tangs.com | TANGS
+shop | petloverscentre.com | Pet Lovers Centre
 food | coldstorage.com.sg | Cold Storage
 food | shengsiong.com.sg | Sheng Siong
 food | chope.co | Chope
@@ -10282,14 +10335,14 @@ home | circles.life | Circles
 home | giga.com.sg | Giga
 home | spgroup.com.sg | SP Group
 home | geneco.sg | Geneco
-home | myrepublic.net | Myrepublic
+home | myrepublic.net | MyRepublic
 home | eventbrite.sg | Eventbrite
 money | aia.com.sg | AIA
-money | moneysmart.sg | Moneysmart
+money | moneysmart.sg | MoneySmart
 travel | simplygo.com.sg | SimplyGo
 travel | gojek.com | Gojek
 travel | cdgtaxi.com.sg | Cdgtaxi
-travel | rwsentosa.com | Rwsentosa
+travel | rwsentosa.com | RWSentosa
 housing | qanvast.com | Qanvast
 school | koobits.com | Koobits
 school | geniebook.com | Geniebook
@@ -10299,7 +10352,7 @@ school | tp.edu.sg | Temasek Polytechnic
 school | nyp.edu.sg | NYP
 school | rp.edu.sg | RP
 school | ite.edu.sg | ITE
-news | dollarsandsense.sg | Dollarsandsense
+news | dollarsandsense.sg | DollarsAndSense
 
 # PY
 shop | nissei.com | Nissei
@@ -10309,7 +10362,7 @@ shop | bristol.com.py | Bristol
 shop | tupi.com.py | Tupi
 shop | gonzalezgimenez.com.py | González Giménez
 shop | megaeletronicos.com | Mega Eletrônicos
-shop | comprasparaguai.com.br | Comprasparaguai
+shop | comprasparaguai.com.br | Compras Paraguai
 shop | tiendamovil.com.py | Tienda Móvil
 shop | puntofarma.com.py | Punto Farma
 shop | farmacenter.com.py | Farmacenter
@@ -10318,8 +10371,8 @@ shop | farmatotal.com.py | Farmatotal
 shop | decathlon.com.py | Decathlon Paraguay
 shop | electroban.com.py | Electroban
 shop | chacomer.com.py | Chacomer
-shop | compumarket.com.py | Compumarket
-shop | megaelectronicos.com.py | Megaelectronicos
+shop | compumarket.com.py | CompuMarket
+shop | megaelectronicos.com.py | Mega Electrónicos
 shop | unicentro.com.py | Unicentro
 shop | kenton.com.py | Kenton
 shop | purosol.com.py | Puro Sol
@@ -10329,8 +10382,8 @@ shop | tiendagonzalito.com.py | Tienda Gonzalito
 shop | compulandia.com.py | Compulandia
 shop | olier.com.py | Olier
 shop | vitaminshoppeparaguay.com.py | Vitaminshoppeparaguay
-shop | turegalopy.com | Turegalopy
-shop | puntotienda.com.py | Puntotienda
+shop | turegalopy.com | Tu Regalo Py
+shop | puntotienda.com.py | Punto Tienda
 shop | casarica.com.py | Casa Rica
 shop | laperfumeria.com.py | Laperfumeria
 shop | electropar.com.py | Electropar
@@ -10339,7 +10392,7 @@ shop | inverfin.com.py | Inverfin
 shop | alex.com.py | Alex
 shop | atacadoconnect.com | Atacado Connect
 shop | talisman.com.py | Talisman
-shop | tiendalincoln.com.py | Tiendalincoln
+shop | tiendalincoln.com.py | Tienda Lincoln
 shop | musichall.com.py | Music Hall
 shop | senete.com.py | Señete
 shop | sallustro.com.py | Sallustro
@@ -10356,7 +10409,7 @@ food | biggie.com.py | Biggie
 food | arete.com.py | Areté
 food | salemmaonline.com.py | Salemma
 food | supermas.com.py | Supermás
-food | micocacola.com.py | Micocacola
+food | micocacola.com.py | Mi Coca-Cola
 home | tigo.com.py | Tigo Paraguay
 home | personal.com.py | Personal Paraguay
 home | claro.com.py | Claro Paraguay
@@ -10393,10 +10446,10 @@ school | uni.edu.py | UNI
 school | snpp.edu.py | SNPP
 school | uep.edu.py | UEP
 school | ucsa.edu.py | UCSA
-school | derechouna.com | Derechouna
+school | derechouna.com | Derecho UNA
 school | une.edu.py | UNE
-school | unibe.edu.py | Unibe
-school | facen.una.py | Facen
+school | unibe.edu.py | UNIBE
+school | facen.una.py | FACEN
 school | pol.una.py | POL
 school | eco.una.py | ECO
 school | upe.edu.py | UPE
@@ -10445,7 +10498,7 @@ school | ccpa.edu.py | CCPA
 news | adndigital.com.py | Adndigital
 news | unicanal.com.py | Unicanal
 news | 5dias.com.py | 5Dias
-news | lapoliticaonline.com | Lapoliticaonline
+news | lapoliticaonline.com | La Política Online
 
 # GE
 shop | extra.ge | Extra.ge
@@ -10473,7 +10526,7 @@ shop | jysk.ge | JYSK Georgia
 shop | nova.ge | Nova
 shop | ideal.ge | Ideal
 shop | daydelivery.ge | Daydelivery
-shop | megasmart.ge | Megasmart
+shop | megasmart.ge | MegaSmart - !
 shop | ultra.ge | Ultra
 shop | allmarket.ge | Allmarket
 shop | superstore.ge | Superstore
@@ -10501,7 +10554,7 @@ home | usa2georgia.com | USA2Georgia
 home | gpost.ge | Georgian Post
 home | camex.ge | Camex Georgia
 home | spacecargo.ge | Spacecargo
-home | skytel.ge | Skytel
+home | skytel.ge | SkyTel
 home | inex.ge | INEX
 home | onway.ge | OnWay
 home | tnet.ge | TNET
@@ -10630,8 +10683,8 @@ shop | buitanda.com | Buitanda
 shop | shoprite.co.ao | Shoprite Angola
 shop | kibabo.co.ao | Kibabo
 shop | ubuy.co.ao | Ubuy
-shop | aliexpress.com | Aliexpress
-shop | shein.com | Shein
+shop | aliexpress.com | AliExpress
+shop | shein.com | SHEIN
 shop | electropanga.com | Electro Panga
 shop | ncrangola.com | NCR Angola
 shop | superbuy.com | Superbuy
@@ -10651,7 +10704,7 @@ travel | flytap.com | TAP Air Portugal
 travel | yango.com | Yango
 travel | tdhotels.com | TD Hotels
 cars | angocarro.com | AngoCarro
-cars | ngolaauto.com | Ngolaauto
+cars | ngolaauto.com | NgolaAuto
 jobs | jobartis.com | Jobartis
 jobs | angoemprego.com | AngoEmprego
 jobs | net-empregos.com | Net-Empregos
@@ -10675,7 +10728,7 @@ school | fecuan.net | FECUAN
 school | gestescola.com | Gestescola
 school | angoschool.com | AngoSchool
 school | ipil.ao | IPIL
-school | edukkap.com | Edukkap
+school | edukkap.com | EduKKap
 news | jornaldeangola.ao | Jornal de Angola
 news | angop.ao | ANGOP
 news | novojornal.co.ao | Novo Jornal
@@ -10706,6 +10759,24 @@ news | makaangola.org | Maka Angola
 news | voaportugues.com | VOA Português
 news | jornalf8.net | Folha 8
 biz | primaverabss.com | Cegid
+shop | hiper.ao | Hiper
+shop | ishop.co.ao | iShop
+shop | tchacosport.ao | Tchaco Sport
+shop | electromax.co.ao | Electromax
+shop | pep.co.ao | PEP
+shop | dakaza.co.ao | Dakaza
+shop | easymport.ao | Easymport
+shop | aldoshoes.ao | ALDO
+home | appysaude.co.ao | Appy Saúde
+travel | huamboexpresso.ao | Huambo Expresso
+travel | flytaag.com | TAAG
+housing | casasapo.ao | Casa Sapo
+jobs | angorecruta.com | AngoRecruta
+school | forlearn.ao | ForLearn
+school | isptundavala.ao | ISPT
+school | uor.edu.ao | Universidade Óscar Ribas
+school | ispaj.co.ao | ISPAJ
+news | angolahoje.ao | Angola Hoje
 
 # AE
 shop | noon.com | Noon
@@ -10714,18 +10785,18 @@ shop | namshi.com | Namshi
 shop | sharafdg.com | Sharaf DG
 shop | ounass.ae | Ounass
 shop | centrepointstores.com | Centrepoint
-shop | homecentre.com | Homecentre
-shop | ikea.com | Ikea
+shop | homecentre.com | Home Centre
+shop | ikea.com | IKEA
 shop | sssports.com | Sun & Sand Sports
 shop | adidas.ae | Adidas
-shop | firstcry.ae | Firstcry
+shop | firstcry.ae | FirstCry
 shop | lifepharmacy.com | Lifepharmacy
-shop | bookmyshow.com | Bookmyshow
+shop | bookmyshow.com | BookMyShow
 shop | desertcart.ae | Desertcart
 shop | danubehome.com | Danubehome
 shop | bloomingdales.ae | Bloomingdale's UAE
 shop | levelshoes.com | Level Shoes
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 food | talabat.com | Talabat
 food | deliveroo.ae | Deliveroo UAE
@@ -10735,44 +10806,44 @@ home | du.ae | DU
 home | aramex.com | Aramex
 home | platinumlist.net | Platinumlist
 home | voxcinemas.com | VOX Cinemas
-home | etihadwe.ae | Etihadwe
+home | etihadwe.ae | EtihadWE
 money | sukoon.com | Sukoon
 travel | emirates.com | Emirates
 travel | etihad.com | Etihad
-travel | flydubai.com | Flydubai
-travel | airarabia.com | Airarabia
+travel | flydubai.com | flydubai
+travel | airarabia.com | Air Arabia
 travel | booking.com | Booking
 travel | cleartrip.ae | Cleartrip
 travel | agoda.com | Agoda
 travel | dubai.platinumlist.net | Dubai
 travel | yasisland.com | Yas Island
-travel | etihadrail.ae | Etihadrail
+travel | etihadrail.ae | Etihad Rail
 cars | cars24.ae | Cars24
-cars | adnocdistribution.ae | Adnocdistribution
+cars | adnocdistribution.ae | ADNOC Distribution
 housing | bayut.com | Bayut
 housing | propertyfinder.ae | Property Finder
 jobs | bayt.com | Bayt
 jobs | naukrigulf.com | Naukrigulf
-jobs | gulftalent.com | Gulftalent
+jobs | gulftalent.com | GulfTalent
 jobs | indeed.com | Indeed
-jobs | khaleejtimes.com | Khaleejtimes
+jobs | khaleejtimes.com | Khaleej Times
 school | alefed.com | Alef Education
 school | gemseducation.com | Gemseducation
 news | gulfnews.com | Gulf News
 news | thenationalnews.com | The National
 news | emaratalyoum.com | Emaratalyoum
 news | albayan.ae | Albayan
-news | arabianbusiness.com | Arabianbusiness
-news | skynewsarabia.com | Skynewsarabia
-news | timeoutdubai.com | Timeoutdubai
-video | starzplay.com | Starzplay
+news | arabianbusiness.com | Arabian Business
+news | skynewsarabia.com | Sky News Arabia
+news | timeoutdubai.com | Time Out Dubai
+video | starzplay.com | STARZPLAY
 shop | jumbo.ae | Jumbo Electronics
 shop | virginmegastore.ae | Virgin Megastore
 shop | aceuae.com | ACE UAE
 shop | decathlon.ae | Decathlon UAE
 shop | mumzworld.com | Mumzworld
 shop | ubuy.ae | Ubuy
-shop | brandsforless.com | Brandsforless
+shop | brandsforless.com | Brands For Less
 shop | jashanmal.com | Jashanmal
 shop | eros.ae | Eros
 shop | hm.com | HM
@@ -10787,8 +10858,8 @@ food | grandiose.ae | Grandiose
 home | etisalat.ae | e& UAE
 home | virginmobile.ae | Virgin Mobile UAE
 home | emiratespost.ae | Emirates Post
-home | reelcinemas.com | Reelcinemas
-home | novocinemas.com | Novocinemas
+home | reelcinemas.com | Reel Cinemas
+home | novocinemas.com | Novo Cinemas
 home | justlife.com | Justlife
 home | mawgif.com | Mawgif
 home | coca-cola-arena.com | Coca Cola Arena
@@ -10799,22 +10870,22 @@ money | adnic.ae | Adnic
 money | gig-gulf.com | Gig Gulf
 travel | musafir.com | Musafir
 travel | dnata.com | Dnata
-travel | visitdubai.com | Visitdubai
+travel | visitdubai.com | Visit Dubai
 travel | jumeirah.com | Jumeirah
 travel | rotana.com | Rotana
 travel | headout.com | Headout
 travel | cobone.com | Cobone
 travel | groupon.ae | Groupon
-cars | dubicars.com | Dubicars
-cars | yallamotor.com | Yallamotor
-cars | carswitch.com | Carswitch
-cars | emiratesauction.com | Emiratesauction
+cars | dubicars.com | DubiCars
+cars | yallamotor.com | YallaMotor
+cars | carswitch.com | CarSwitch
+cars | emiratesauction.com | Emirates Auction
 cars | autotraders.ae | Autotraders
-cars | drivearabia.com | Drivearabia
+cars | drivearabia.com | DriveArabia
 cars | uae.yallamotor.com | UAE
 cars | oneclickdrive.com | Oneclickdrive
-cars | albacars.ae | Albacars
-cars | alfuttaim.com | Alfuttaim
+cars | albacars.ae | Alba Cars
+cars | alfuttaim.com | Al-Futtaim
 jobs | drjobs.ae | Drjobs
 school | uaeu.ac.ae | UAE University
 school | hct.ac.ae | Higher Colleges of Technology
@@ -10832,16 +10903,16 @@ news | 24.ae | 24
 news | gulfbusiness.com | Gulfbusiness
 video | osnplus.com | OSN+
 video | tod.tv | TOD
-video | beinsports.com | Beinsports
+video | beinsports.com | beIN SPORTS
 
 # NP
 shop | daraz.com.np | Daraz Nepal
-shop | hamrobazaar.com | Hamrobazaar
+shop | hamrobazaar.com | HamroBazaar
 shop | hukut.com | Hukut
 shop | mudita.com.np | Mudita
 shop | evostore.com.np | Evostore
-shop | gadgetbytenepal.com | Gadgetbytenepal
-shop | prettyclickcosmetics.com | Prettyclickcosmetics
+shop | gadgetbytenepal.com | Gadgetbyte Nepal
+shop | prettyclickcosmetics.com | Pretty Click Cosmetics
 food | bhojdeals.com | Bhojdeals
 home | ntc.net.np | Nepal Telecom
 home | worldlink.com.np | WorldLink
@@ -10851,18 +10922,18 @@ home | classic.com.np | Classic
 home | subisu.net.np | Subisu
 home | nea.org.np | NEA
 home | qfxcinemas.com | QFX Cinemas
-home | fcubecinemas.com | Fcubecinemas
+home | fcubecinemas.com | FCube Cinemas
 home | upaya.com.np | Upaya
-money | nepallife.com.np | Nepallife
+money | nepallife.com.np | Nepal Life
 travel | buddhaair.com | Buddha Air
 travel | yetiairlines.com | Yeti Airlines
 travel | booking.com | Booking
-travel | shreeairlines.com | Shreeairlines
-travel | onlinekhabar.com | Onlinekhabar
+travel | shreeairlines.com | Shree Airlines
+travel | onlinekhabar.com | Online Khabar
 jobs | merojob.com | Merojob
-jobs | jobsnepal.com | Jobsnepal
-jobs | kumarijob.com | Kumarijob
-jobs | merorojgari.com | Merorojgari
+jobs | jobsnepal.com | JobsNepal
+jobs | kumarijob.com | Kumari Job
+jobs | merorojgari.com | Mero Rojgari
 school | tuexam.edu.np | Tuexam
 school | tu.edu.np | Tribhuvan University
 school | pu.edu.np | PU
@@ -10871,43 +10942,43 @@ school | ctevt.org.np | Ctevt
 news | ekantipur.com | Kantipur
 news | setopati.com | Setopati
 news | ratopati.com | Ratopati
-news | nagariknews.nagariknetwork.com | Nagariknews
+news | nagariknews.nagariknetwork.com | Nagarik News
 news | kathmandupost.com | The Kathmandu Post
-news | myrepublica.nagariknetwork.com | Myrepublica
-news | annapurnapost.com | Annapurnapost
+news | myrepublica.nagariknetwork.com | My Republica
+news | annapurnapost.com | Annapurna Post
 news | gorkhapatraonline.com | Gorkhapatraonline
 news | bizmandu.com | Bizmandu
 news | nepalpress.com | Nepalpress
 news | baahrakhari.com | Baahrakhari
 news | bbc.com | BBC
-video | nettv.com.np | Nettv
-shop | neostore.com.np | Neostore
+video | nettv.com.np | NETTV
+shop | neostore.com.np | Neo Store
 shop | itti.com.np | ITTI
 shop | jeevee.com | Jeevee
-shop | goldstarshoes.com | Goldstarshoes
+shop | goldstarshoes.com | Goldstar Shoes
 shop | ultima.com.np | Ultima
 shop | brother-mart.com | Brother Mart
-shop | cgdigital.com.np | Cgdigital
-shop | fatafatsewa.com | Fatafatsewa
+shop | cgdigital.com.np | CG Digital
+shop | fatafatsewa.com | Fatafat Sewa
 shop | thuprai.com | Thuprai
 shop | booksmandala.com | Booksmandala
 shop | dealayo.com | Dealayo
 shop | mobilemandu.com | Mobilemandu
-shop | samsungplaza.com.np | Samsungplaza
+shop | samsungplaza.com.np | Samsung Plaza
 food | foodmandu.com | Foodmandu
 food | pathao.com | Pathao
 home | ncell.com.np | Ncell
 home | neabilling.com | Neabilling
-home | bigmovies.com.np | Bigmovies
+home | bigmovies.com.np | Big Movies
 travel | nepalairlines.com.np | Nepal Airlines
 travel | bussewa.com | Bussewa
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 school | ku.edu.np | Kathmandu University
 school | edusanjal.com | Edusanjal
 school | collegenp.com | Collegenp
 school | nou.edu.np | NOU
-news | thehimalayantimes.com | Thehimalayantimes
-news | techpana.com | Techpana
+news | thehimalayantimes.com | The Himalayan Times
+news | techpana.com | TechPana
 news | ukeraa.com | Ukeraa
 news | nepalnews.com | Nepalnews
 news | khabarhub.com | Khabarhub
@@ -10958,9 +11029,9 @@ home | tomsarkgh.am | Tomsarkgh
 home | kinopark.am | KinoPark
 home | globbing.com | Globbing
 home | onex.am | Onex
-home | elib.am | Elib
+home | elib.am | ELIB
 home | vjur.am | Vjur
-home | parkingfood.am | Parkingfood
+home | parkingfood.am | Parking Food
 home | ticketon.am | Ticketon Armenia
 home | hesc.am | Hesc
 travel | zvartnots.aero | Zvartnots
@@ -11059,11 +11130,11 @@ biz | armsoft.am | Armsoft
 shop | opensooq.com | OpenSooq
 shop | leaders.jo | Leaders Center
 shop | smartbuy-me.com | SmartBuy
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | bcitechstore.com | BCI
 shop | jafarshop.com | Jafar Shop
 shop | dumyah.com | Dumyah
-shop | beautyboxjo.com | Beautyboxjo
+shop | beautyboxjo.com | Beauty Box
 shop | newvision.jo | New Vision
 shop | citycenter.jo | City Center Jordan
 shop | realcosmetics.jo | Real Cosmetics
@@ -11120,7 +11191,7 @@ school | minhaji.net | Minhaji
 school | asas4edu.net | Asas4Edu
 school | wise.edu.jo | WISE
 school | ajyalplatform.com | Ajyal
-school | tajclass.com | Tajclass
+school | tajclass.com | Taj Class
 school | derastak.com | Derastak
 school | alphaplatform.net | Alpha
 school | joacademy.net | Joacademy
@@ -11181,14 +11252,14 @@ shop | casaideas.com.bo | Casa&Ideas Bolivia
 shop | farmaciaschavez.com.bo | Farmacias Chávez
 shop | farmacorp.com | Farmacorp
 shop | libreriairbe.com | Librería IRBE
-shop | libreriayachaywasi.com | Libreriayachaywasi
+shop | libreriayachaywasi.com | LIbrería Yachaywasi
 shop | locanto.com.bo | Locanto
 shop | enzstore.com | Enzstore
-shop | lukamarquina.com.bo | Lukamarquina
+shop | lukamarquina.com.bo | Luka Marquina
 shop | sawers.com.bo | Sawers
 shop | totto.com | Totto
 shop | imcruz.com | Imcruz
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 food | pedidosya.com.bo | PedidosYa Bolivia
 food | hipermaxi.com | Hipermaxi
 food | yango.com | Yango
@@ -11206,11 +11277,11 @@ home | cinecenter.com.bo | Cinecenter
 home | tigocloud.net | Tigocloud
 home | mc4.com.bo | MC4
 travel | boa.bo | BoA
-travel | boliviabooking.com | Boliviabooking
+travel | boliviabooking.com | Bolivia Booking
 travel | transcopacabanasa.com.bo | Transcopacabanasa
 travel | booking.com | Booking
 travel | cloudbusbolivia.com | Cloudbusbolivia
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 cars | changan.com.bo | Changan
 jobs | trabajopolis.bo | Trabajópolis
 jobs | trabajito.com.bo | Trabajito
@@ -11253,19 +11324,19 @@ news | noticiasfides.com | Noticias Fides
 news | eju.tv | eju!
 news | vision360.bo | Visión 360
 news | panamericana.bo | Radio Panamericana
-news | diez.bo | Diez
+news | diez.bo | DIEZ
 news | elfocorojo.com | Elfocorojo
 biz | univida.bo | UNIVida
 biz | nacionalseguros.com.bo | Nacional Seguros
-biz | qservus.com | Qservus
+biz | qservus.com | QServus
 shop | mercadolibre.com.bo | Mercadolibre
 shop | ubuy.com.bo | Ubuy
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 food | fidalga.com | Fidalga
 food | amarket.com.bo | Amarket
 food | burgerking.com.bo | Burgerking
-home | viva.com.bo | Viva
+home | viva.com.bo | VIVA
 home | elfec.bo | ELFEC
 home | epsas.com.bo | Epsas
 home | comteco.com.bo | Comteco
@@ -11297,7 +11368,7 @@ biz | lbc.bo | LBC
 # TZ
 shop | jiji.co.tz | Jiji Tanzania
 shop | zoomtanzania.net | ZoomTanzania
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
 shop | tronic.co.tz | Tronic Tanzania
 shop | mainstore.co.tz | Mainstore
@@ -11360,12 +11431,12 @@ news | dailynews.co.tz | Daily News
 news | mwanaspoti.co.tz | Mwanaspoti
 news | bbc.com | BBC
 news | cloudsmediatz.com | Clouds Media
-news | nyimbokali.com | Nyimbokali
+news | nyimbokali.com | Nyimbo Kali
 biz | creditinfo.co.tz | Creditinfo Tanzania
 biz | gsb.co.tz | GSB
 biz | tanzlii.org | TanzLII
 shop | kupatana.com | Kupatana
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 home | yas.co.tz | Yas Tanzania
 home | halotel.co.tz | Halotel
@@ -11383,6 +11454,17 @@ news | michuzi.co.tz | Michuzi
 news | malunde.com | Malunde
 news | simbasc.co.tz | Simba SC
 news | fullshangweblog.co.tz | Full Shangwe
+video | azamtvmax.com | AzamTV Max
+jobs | ajiriwa.net | Ajiriwa
+jobs | ajiraweb.com | AjiraWeb
+school | nit.ac.tz | National Institute of Transport
+school | kcmcu.ac.tz | KCMC University
+school | tudarco.ac.tz | TUDARCo
+school | shule.co.tz | Shule
+school | darasahuru.ac.tz | Darasa Huru
+home | expresstz.co.tz | Express TZ
+news | swahilitimes.co.tz | Swahili Times
+cars | auto-xpress.co.tz | AutoXpress
 
 # PA
 shop | encuentra24.com | Encuentra24
@@ -11398,7 +11480,7 @@ shop | felix.com.pa | Félix
 shop | rodelag.com | Rodelag
 shop | yoytec.com | Yoytec
 shop | pricesmart.com | Pricesmart
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | officedepot.com.pa | Office Depot Panamá
 shop | sportline.com.pa | Sportline
 food | ribasmith.com | Riba Smith
@@ -11420,7 +11502,7 @@ travel | booking.com | Booking
 travel | mibus.com.pa | MiBus
 travel | wingo.com | Wingo
 travel | avianca.com | Avianca
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 travel | ena.com.pa | ENA
 cars | toyotarp.com | Toyotarp
 housing | compreoalquile.com | Compreoalquile
@@ -11455,10 +11537,41 @@ travel | airpanama.com | Air Panama
 travel | panapass.com.pa | Panapass
 housing | mlsacobir.com | MLS ACOBIR
 school | uip.edu.pa | UIP
-school | umip.ac.pa | Umip
+school | umip.ac.pa | UMIP
 news | ecotvpanama.com | ECO
-news | newsroompanama.com | Newsroompanama
+news | newsroompanama.com | Newsroom Panama
 news | ellas.pa | Ellas
+home | eticket.pa | eTicket
+shop | econoprecios.com.pa | Econo Precios
+shop | elfuerte.com.pa | El Fuerte
+shop | decathlon.com.pa | Decathlon
+shop | macstore.com.pa | Mac Store
+shop | steren.com.pa | Steren
+shop | xiaomistore.com.pa | Xiaomi Store
+shop | farmavalue.com | FarmaValue
+jobs | mipleo.com | Mipleo
+school | santillanacompartir.com | Santillana Compartir
+shop | homecenterpanama.com | Home Center
+shop | hopsa.com | HOPSA
+food | kfc-panama.com | KFC
+food | dominospanama.com | Domino's
+shop | melopetandgarden.com | Melo Pet & Garden
+shop | metromallonline.com | Metromall
+shop | felipemotta.store | Felipe Motta
+home | ticketpluspty.com | Ticketplus
+video | tvnpass.com | TVN Pass
+shop | adidas.pa | adidas
+shop | crocs.com.pa | Crocs
+food | papajohns.com.pa | Papa Johns
+jobs | buscojobs.com.pa | BuscoJobs
+housing | edifito.com.pa | Edifito
+home | cwpanama.com | +Móvil
+school | ulatina.edu.pa | ULATINA
+school | usantander.edu.pa | Universidad Santander
+school | isaeuniversidad.ac.pa | ISAE Universidad
+school | unicyt.edu.pa | UNICyT
+cars | automarket.com.pa | Automarket
+travel | airbox.com.pa | Airbox
 
 # BH
 shop | virginmegastore.bh | Virgin Megastore Bahrain
@@ -11479,15 +11592,15 @@ shop | bmmishops.com | BMMI Shops
 shop | nasserpharmacy.com | Nasser Pharmacy
 shop | neobooksandcoffee.com | Neobooksandcoffee
 shop | adidas.bh | Adidas
-shop | ikea.com | Ikea
-shop | shein.com | Shein
+shop | ikea.com | IKEA
+shop | shein.com | SHEIN
 shop | noon.com | noon
 shop | valuesdealsbh.com | Valuesdealsbh
 shop | cazasouq.com | Cazasouq
 shop | osmaperfumes.com | Osmaperfumes
 food | talabat.com | Talabat
 food | jahez.net | Jahez
-food | luluhypermarket.com | Lulu Hypermarket
+food | luluhypermarket.com | LuLu Hypermarket
 home | batelco.com | Batelco
 home | zain.com | Zain
 home | bh.zain.com | Zain Bahrain
@@ -11505,7 +11618,7 @@ travel | bahrainairport.bh | Bahrain Airport
 travel | bahrainbus.bh | Bahrain Bus
 travel | booking.com | Booking
 travel | wego.com | Wego
-travel | flyjinnah.com | Flyjinnah
+travel | flyjinnah.com | Fly Jinnah
 travel | globaltravelbh.com | Globaltravelbh
 travel | bdutyfree.com | Bahrain Duty Free
 travel | airarabia.com | Air Arabia
@@ -11524,7 +11637,7 @@ jobs | naukrigulf.com | Naukrigulf
 jobs | bahrainjobshere.com | Bahrainjobshere
 jobs | sniperhire.net | Sniperhire
 jobs | indeed.com | Indeed
-jobs | gulfhr.com | Gulfhr
+jobs | gulfhr.com | gulfHR
 school | uob.edu.bh | University of Bahrain
 school | polytechnic.bh | Bahrain Polytechnic
 school | edunet.bh | EduNet
@@ -11577,18 +11690,18 @@ shop | cellstop.com.na | Cellstop Namibia
 shop | totaltools.com.na | Total Tools Namibia
 shop | yormarket.com | Yormarket
 shop | specials.na | Specials
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 shop | bloomandstyles.com | Bloomandstyles
 shop | agra.com.na | Agra
 shop | dischem.co.za | Dischem
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | homecorp.com.na | HomeCorp Namibia
 shop | welwitchia.com.na | Welwitchia Pharmacies
-shop | langerhanspharmacy.com | Langerhanspharmacy
+shop | langerhanspharmacy.com | Langerhans Pharmacy
 shop | savanna.promo | Savanna
 shop | namlits.com | Namlits
-shop | wheelquiptools.com.na | Wheelquiptools
+shop | wheelquiptools.com.na | Wheelquip Tools
 food | shoprite.com.na | Shoprite Namibia
 food | woermannfresh.com | Woermann Fresh
 food | hungrylion.co.na | Hungry Lion Namibia
@@ -11662,7 +11775,7 @@ news | maroelamedia.co.za | Maroelamedia
 news | kosmos.com.na | Kosmos
 news | today.com.na | Today
 news | nmh.com.na | NMH
-news | namibiapapers.com | Namibiapapers
+news | namibiapapers.com | Namibia Papers
 biz | namhost.com | NamHost
 biz | namiblii.org | NamibLII
 biz | unifiedtenders.com | Unifiedtenders
@@ -11684,7 +11797,7 @@ news | radiowave.com.na | Radiowave
 news | nampa.org | NAMPA
 news | 99fm.com.na | 99FM
 biz | sage.com | Sage
-biz | ncci.org.na | Ncci
+biz | ncci.org.na | NCCI
 biz | nida.com.na | NIDA
 
 # GH
@@ -11774,6 +11887,24 @@ news | ghanaiantimes.com.gh | Ghanaian Times
 video | gotvafrica.com | GOtv
 biz | wigal.com.gh | Wigal
 biz | arkesel.com | Arkesel
+travel | wakanow.com.gh | Wakanow
+shop | maxbuy.com.gh | Maxbuy
+cars | cars45.com.gh | Cars45
+shop | decathlon.com.gh | Decathlon
+shop | electrolandgh.com | Electroland
+jobs | jobs.com.gh | Jobs.com.gh
+school | presbyuniversity.edu.gh | Presbyterian University
+school | stu.edu.gh | Sunyani Technical University
+school | acity.edu.gh | Academic City University
+shop | get4lessghana.com | Get4Less
+shop | 590mobile.com.gh | 590 Mobile
+shop | exenfurniture.com.gh | Exen Furniture
+food | papaspizzaghana.com | Papa's Pizza
+shop | hisense.com.gh | Hisense
+travel | stcgh.com | STC
+shop | sarfoscophones.com | Sarfosco Phones
+jobs | careerjet.com.gh | Careerjet
+cars | autoline.com.gh | Autoline
 
 # BW
 shop | ubuy.co.bw | Ubuy
@@ -11783,7 +11914,7 @@ shop | takealot.com | Takealot
 shop | cellcity.co.bw | Cell City
 shop | amrod.co.bw | Amrod
 shop | game.co.bw | Game Botswana
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 shop | homecorp.co.bw | HomeCorp
 shop | cbstores.co.bw | CB Stores
@@ -11791,7 +11922,7 @@ shop | lerato.co.bw | Lerato
 shop | incredible.co.za | Incredible
 shop | cellphonewarehousebw.com | Cellphone Warehouse Botswana
 shop | notwanepharmacy.store | Notwane Pharmacy
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | tileafrica.co.za | Tileafrica
 food | spar.co.bw | SPAR Botswana
 food | spar2u.co.bw | SPAR2U Botswana
@@ -11870,7 +12001,7 @@ shop | opensooq.com | OpenSooq
 shop | miswag.com | Miswag
 shop | elryan.com | Elryan
 shop | baly.iq | Baly
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | alnabaa.com | Alnabaa
 shop | sadairaqchat.com | Sadairaqchat
 shop | spexopages.com | Spexopages
@@ -11915,7 +12046,7 @@ home | fast-link.com | Fastlink
 travel | iraqiairways.com.iq | Iraqi Airways
 travel | booking.com | Booking
 travel | wego.com | Wego
-travel | airarabia.com | Airarabia
+travel | airarabia.com | Air Arabia
 travel | trip.com | Trip
 cars | iqcars.net | iQ Cars
 jobs | bayt.com | Bayt
@@ -11949,7 +12080,36 @@ news | kurdsat.tv | Kurdsat
 news | basnews.com | BasNews
 news | winwin.com | Winwin
 video | 1001.tv | 1001
-video | beinsports.com | Beinsports
+video | beinsports.com | beIN SPORTS
+shop | lcwaikiki.iq | LC Waikiki
+shop | alamani.iq | Alamani
+school | eschool.iq | eSchool
+shop | estore.iq | eStore
+home | giganet.iq | Giganet
+shop | istyle.iq | iStyle
+school | newton.iq | Newton
+home | supercell.iq | Supercell
+shop | switch.com.iq | Switch
+travel | sindibad.iq | Sindibad
+shop | pandoraonlinestore.iq | Pandora
+school | auib.edu.iq | AUIB
+school | alfarabiuc.edu.iq | Al-Farabi University College
+school | uob.edu.iq | University of Babylon
+school | alameed.edu.iq | Al-Ameed University
+school | school.iq | School.iq
+jobs | baghdad-jobs.com | Baghdad Jobs
+home | hi-express.co | Hi-Express
+home | modon-express.net | Modon Express
+shop | icenter-iraq.com | iCenter
+shop | masterstoreiq.com | Master Store
+shop | casioiraq.com | Casio
+shop | jabi.iq | Jabi
+home | nbtel.iq | NBTel
+news | alsabaah.iq | Al-Sabaah
+jobs | honjob.com | HonJob
+shop | wholesale.iq | Wholesale
+home | logisty.express | Logisty
+school | iraqiteacher.com | Iraqi Teacher
 
 # KW
 shop | xcite.com | X-cite
@@ -11977,7 +12137,7 @@ shop | midasfurniture.com | Midas
 shop | almessilapharmacy.com | Al Messila Pharmacy
 shop | alsultanpharmacy.com | Al Sultan Pharmacy
 shop | pharmazone.com | Pharmazone
-shop | quadrastores.com | Quadrastores
+shop | quadrastores.com | Quadra Stores
 shop | dropsgroup.com | Dropsgroup
 shop | q84sale.com | 4Sale
 shop | nike.com.kw | Nike
@@ -11985,9 +12145,9 @@ shop | nextstore.com.kw | NextStore
 shop | switch.com.kw | Switch
 shop | fantasyworldtoys.com | Fantasy World
 shop | hm.com | HM
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 food | talabat.com | Talabat
-food | luluhypermarket.com | Lulu Hypermarket
+food | luluhypermarket.com | LuLu Hypermarket
 food | coopsdelivery.com | Coops Delivery
 food | cityhyper.com | City Hypermarket
 food | makanifoods.com | Makani
@@ -12069,8 +12229,8 @@ shop | panhomestores.com | PAN Home
 shop | adidas.qa | Adidas
 shop | nike.qa | Nike
 shop | next.qa | Next Qatar
-shop | shein.com | Shein
-shop | alaneesqatar.qa | Alaneesqatar
+shop | shein.com | SHEIN
+shop | alaneesqatar.qa | Al Anees Qatar
 shop | souqscent.com | Souqscent
 shop | store974.com | Store974
 shop | petsqtr.com | Petsqtr
@@ -12079,7 +12239,7 @@ shop | magrabi.com | Magrabi
 food | talabat.com | Talabat
 food | snoonu.com | Snoonu
 food | gorafeeq.com | Rafeeq
-food | luluhypermarket.com | Lulu Hypermarket
+food | luluhypermarket.com | LuLu Hypermarket
 food | monoprix.qa | Monoprix Qatar
 food | mykeeta.com | Keeta
 food | rawabihypermarket.com | Rawabi
@@ -12170,7 +12330,7 @@ shop | coinafrique.com | CoinAfrique
 shop | djokstore.ci | DjokStore
 shop | decathlon.ci | Decathlon Côte d'Ivoire
 shop | cotedivoireall.com | Cotedivoireall
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
 food | yango.com | Yango
 home | orange.ci | Orange Côte d'Ivoire
@@ -12206,7 +12366,7 @@ news | apanews.net | APA
 news | jeuneafrique.com | Jeune Afrique
 news | l-frii.com | L-FRII
 video | nci.ci | NCI
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 food | glovoapp.com | Glovoapp
 food | carrefour.ci | Carrefour Côte d'Ivoire
@@ -12217,7 +12377,7 @@ home | pathe.ci | Pathé Côte d'Ivoire
 travel | aircotedivoire.com | Air Côte d'Ivoire
 travel | ethiopianairlines.com | Ethiopian Airlines
 travel | royalairmaroc.com | Royal Air Maroc
-travel | turkishairlines.com | Turkishairlines
+travel | turkishairlines.com | Turkish Airlines
 travel | flycorsair.com | Corsair
 jobs | rmo-jobcenter.com | RMO
 school | univ-fhb.edu.ci | Université Félix Houphouët-Boigny
@@ -12230,15 +12390,40 @@ news | 7info.ci | 7info
 news | sport-ivoire.ci | Sport-Ivoire
 news | connectionivoirienne.net | Connectionivoirienne
 news | afriksoir.net | AfrikSoir
+video | majesticcinema.ci | Majestic Cinéma
+shop | xiaomiboutique.ci | Xiaomi Boutique
+shop | auchan.ci | Auchan
+cars | auto24.ci | Auto24
+cars | voitures.ci | Voitures.ci
+shop | orca.ci | ORCA
+shop | electroshop.ci | Electroshop
+shop | sociam.ci | Sociam
+shop | megamarche.ci | Mega Marché
+shop | ivoirshop.ci | IvoirShop
+shop | mrgadget.ci | Mr Gadget
+shop | pcmarket.ci | PC Market
+shop | toutici.ci | Tout Ici
+travel | sotra.ci | SOTRA
+school | iua.ci | IUA
+school | eduweb.ci | Eduweb
+school | ecolepay.ci | EcolePay
+school | expertpro.ci | ExpertPro
+news | pulse.ci | Pulse
+jobs | optioncarriere.ci | Option Carrière
+jobs | job-abidjan.com | Job Abidjan
+jobs | emploirapide.net | Emploi Rapide
+shop | bonprix.ci | bonprix
+shop | technoworld.ci | Techno World
+cars | autoline.ci | Autoline
 
 # UG
 shop | jumia.ug | Jumia Uganda
 shop | jiji.ug | Jiji Uganda
 shop | mobileshop.ug | MobileShop Uganda
 shop | ubuy.ug | Ubuy
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
-shop | gadgetcraze.ug | Gadgetcraze
+shop | gadgetcraze.ug | Gadget Craze
 shop | pcuganda.com | Pcuganda
 food | cafejavas.co.ug | Cafe Javas
 home | mtn.co.ug | MTN Uganda
@@ -12298,7 +12483,7 @@ news | radio.co.ug | Radio
 video | movviez.com | Movviez
 biz | gsb.ug | GSB
 biz | ulii.org | ULII
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 shop | dombelo.com | Dombelo
 food | glovoapp.com | Glovoapp
@@ -12336,12 +12521,24 @@ news | ugandaradionetwork.net | Uganda Radio Network
 news | ceo.co.ug | CEO East Africa
 news | dailyexpress.co.ug | Daily Express
 news | fufa.co.ug | FUFA
+home | canalbox.ug | CanalBox
+home | tilyexpress.ug | Tily Express
+shop | bhtstore.ug | BHT Store
+shop | goodprice.ug | Good Price
+shop | dreamhomestore.ug | Dream Home Store
+cars | eezycars.co.ug | Eezy Cars
+cars | autoline.co.ug | Autoline
+video | centurycinemax.co.ug | Century Cinemax
+jobs | careerjet.ug | Careerjet
+school | iuea.ac.ug | IUEA
+school | isbatuniversity.ac.ug | ISBAT University
+school | schoolsuite.co.ug | SchoolSuite
 
 # MM
 shop | myashop.com.mm | Mya Shop
 shop | citymall.com.mm | City Mall
 shop | shweohhpharmacy.com.mm | Shwe Ohh Pharmacy
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | smilecodemm.com | Smilecodemm
 home | mytel.com.mm | Mytel
 home | atom.com.mm | ATOM
@@ -12357,7 +12554,7 @@ news | news-eleven.com | Eleven Media
 news | gnlm.com.mm | Global New Light of Myanmar
 shop | shop.com.mm | Shop.com.mm
 shop | alibaba.com | Alibaba
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 food | foodpanda.com.mm | foodpanda Myanmar
 food | grab.com | Grab
 home | mpt.com.mm | MPT
@@ -12381,6 +12578,25 @@ news | burmese.dvb.no | DVB Burmese
 news | dvb.no | DVB
 news | myanmar-now.org | Myanmar Now
 video | iq.com | IQ
+jobs | alote.com.mm | Alote
+jobs | 24jobs.com.mm | 24Jobs
+home | mglexpress.com.mm | MGL Express
+travel | shwemandalarexpress.com.mm | Shwe Mandalar Express
+school | dast.edu.mm | DAST
+school | auston.edu.mm | Auston
+school | parami.edu.mm | Parami University
+school | royal.edu.mm | Royal University
+school | sld.edu.mm | SLD
+shop | skincare.com.mm | Skincare
+shop | ubuy.com.mm | Ubuy
+shop | linn.com.mm | Linn
+home | hti.net.mm | HTI
+shop | edge.com.mm | Edge
+food | foodnetwork.com.mm | Food Network
+school | ucmt.edu.mm | UCMT
+school | yuoe.edu.mm | Yangon University of Education
+school | mtu.edu.mm | Mandalay Technological University
+news | npnewsmm.com | NP News
 
 # ZM
 shop | ubuy.com.zm | Ubuy
@@ -12388,8 +12604,8 @@ shop | gsb.co.zm | GSB
 shop | tigmooshopnship.com | Tigmoo
 shop | abcauctions.co.zm | ABC Auctions Zambia
 shop | takealot.com | Takealot
-shop | shein.com | Shein
-shop | aliexpress.com | Aliexpress
+shop | shein.com | SHEIN
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
 shop | pep.co.zm | PEP Zambia
 shop | radianonline.co.zm | Radian
@@ -12464,6 +12680,24 @@ school | unicaf.org | Unicaf
 news | znbc.co.zm | ZNBC
 news | dailynationzambia.com | Daily Nation Zambia
 news | times.co.zm | Times of Zambia
+home | tickethost.co.zm | TicketHost
+cars | usedcars.co.zm | Used Cars
+cars | auto-xpress.co.zm | AutoXpress
+shop | ishopww.com | iShop Worldwide
+shop | bymart.co.zm | ByMart
+shop | istore.co.zm | iStore
+shop | cartrite.co.zm | Cartrite
+food | nandos.co.zm | Nando's
+food | pedroschicken.co.zm | Pedros
+housing | pamgolding.co.zm | Pam Golding
+jobs | nchito.work | Nchito
+jobs | careerjet.co.zm | Careerjet
+home | zamnet.zm | Zamnet
+school | edenuniversity.edu.zm | Eden University
+school | lamu.edu.zm | LAMU
+school | mukuba.edu.zm | Mukuba University
+school | zaou.ac.zm | Zambian Open University
+school | zcas.ac.zm | ZCAS University
 
 # OM
 shop | opensooq.com | OpenSooq
@@ -12475,15 +12709,15 @@ shop | panhomestores.com | PAN Home
 shop | muscatdutyfree.com | Muscat Duty Free
 shop | noon.com | noon
 shop | istyle.om | iSTYLE Oman
-shop | shein.com | Shein
-shop | xhawi.com | Xhawi
+shop | shein.com | SHEIN
+shop | xhawi.com | XHAWI
 shop | homecentre.com | Home Centre
 shop | reefperfumes.com | Reefperfumes
 shop | gadgetsoman.com | Gadgets Oman
 shop | maxfashion.com | Max Fashion
 shop | swissarabian.com | Swissarabian
 food | talabat.com | Talabat
-food | luluhypermarket.com | Lulu Hypermarket
+food | luluhypermarket.com | LuLu Hypermarket
 food | mcd.om | McDonald's Oman
 home | omantel.om | Omantel
 home | ooredoo.om | Ooredoo Oman
@@ -12575,8 +12809,8 @@ shop | decathlon.sn | Decathlon Sénégal
 shop | discount-senegal.com | Discount Senegal
 shop | electromenager-dakar.com | Electromenager Dakar
 shop | geekclub.sn | Geekclub
-shop | aliexpress.com | Aliexpress
-shop | shein.com | Shein
+shop | aliexpress.com | AliExpress
+shop | shein.com | SHEIN
 shop | soumari.com | Soumari
 shop | hometech.sn | Hometech
 shop | fabellashop.com | Fabellashop
@@ -12645,12 +12879,33 @@ school | xarala.co | Xarala
 news | xibaaru.sn | Xibaaru
 news | enqueteplus.com | EnQuête+
 news | rewmi.com | Rewmi
-news | emedia.sn | Emedia
+news | emedia.sn | EMedia
 news | walf-groupe.com | Walf
 news | financialafrik.com | Financial Afrik
 news | kawtef.com | Kawtef
 news | xalimasn.com | Xalima
 news | au-senegal.com | Au-Sénégal
+home | expressotelecom.sn | Expresso
+food | croust.sn | Croust
+food | yumyum.sn | Yum-Yum
+jobs | jobalma.sn | Jobalma
+jobs | jobsenegal.com | Job Sénégal
+jobs | optioncarriere.sn | Option Carrière
+shop | electroniccorp.sn | Electronic Corp
+shop | americanbazar.sn | American Bazar
+shop | compustore.sn | Compustore
+shop | sakanal.sn | Sakanal
+shop | ericfavrestore.sn | Eric Favre
+school | groupeism.sn | Groupe ISM
+school | estm.sn | ESTM
+school | cesag.sn | CESAG
+school | force-n.sn | FORCE-N
+school | samabac.sn | Sama Bac
+news | sikafinance.com | Sika Finance
+news | pulse.sn | Pulse
+home | bringme.sn | BringMe
+cars | autoline.sn | Autoline
+video | seanema.sn | Seanema
 
 # RW
 shop | murukali.com | Murukali
@@ -12658,7 +12913,7 @@ shop | ubuy.rw | Ubuy Rwanda
 shop | kigalistore.com | Kigalistore
 shop | nihemart.com | NiheMart
 shop | lulu.rw | Lulu
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
 shop | simbaonlineshopping.com | Simba
 shop | efashe.com | Efashe
@@ -12715,7 +12970,7 @@ news | bbc.com | BBC
 news | insinzi.com | Insinzi
 video | netflix.com | Netflix
 biz | urubuto.rw | Urubuto
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 home | canalplus-afrique.com | Canal+ Afrique
 home | startimestv.com | StarTimes
@@ -12728,14 +12983,40 @@ news | radiotv10.rw | Radio TV10
 news | isimbi.rw | Isimbi
 news | taarifa.rw | Taarifa
 news | topafricanews.com | Top Africa News
-news | igicumbinews.co.rw | Igicumbinews
+news | igicumbinews.co.rw | Igicumbi News
+jobs | findjob.rw | FindJob
+jobs | elitejobs.rw | Elite Jobs
+jobs | job-rwanda.com | Job Rwanda
+jobs | kigalijob.com | Kigali Job
+jobs | imyanya.rw | Imyanya
+cars | auto24.rw | Auto24
+cars | auto-xpress.co.rw | AutoXpress
+home | mango4g.rw | Mango 4G
+food | kfc.rw | KFC
+shop | shopit.rw | ShopIt
+shop | milmall.rw | Milmall
+shop | kigalidiscount.com | Kigali Discount
+travel | tegabus.com | Tegabus
+housing | kigaliproperty.com | Kigali Property
+school | eaur.ac.rw | East African University Rwanda
+school | utab.ac.rw | UTAB
+school | utb.ac.rw | UTB
+school | keplercollege.ac.rw | Kepler College
+school | mkur.ac.rw | Mount Kigali University
+school | cur.ac.rw | Catholic University of Rwanda
+school | shuleplus.rw | Shule Plus
+school | oslearn.rw | OS Learn
+school | piass.ac.rw | PIASS
+video | monaflix.rw | Monaflix
+home | bevents.rw | B Events
+news | rwandatribune.rw | Rwanda Tribune
 
 # ET
 shop | jiji.com.et | Jiji Ethiopia
 shop | ubuy.et | Ubuy
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 home | ethiotelecom.et | Ethio telecom
 home | safaricom.et | Safaricom Ethiopia
 home | esw.et | ESW
@@ -12776,7 +13057,7 @@ school | portal.aau.edu.et | Portal
 school | ethiocoders.et | 5 Million Ethiopian Coders
 school | du.edu.et | Dilla University
 school | ambou.edu.et | Ambo University
-school | freshmanexam.com | Freshmanexam
+school | freshmanexam.com | FreshmanExam
 school | ethiobookreview.com | Ethio Book Review
 school | temari.et | Temari
 school | wcu.edu.et | Wachemo University
@@ -12784,13 +13065,13 @@ news | fanamc.com | Fana
 news | ena.et | ENA
 news | birrmetrics.com | Birr Metrics
 news | bbc.com | BBC
-news | habeshavideos.com | Habeshavideos
+news | habeshavideos.com | Habesha Videos
 video | vuclip.et | Vuclip
 biz | yegara.com | Yegara Host
 shop | engocha.com | Engocha
 shop | ashewa.com | Ashewa
 food | deliveraddis.com | Deliver Addis
-home | dstv.com | Dstv
+home | dstv.com | DStv
 travel | ethiopianskylighthotel.com | Ethiopianskylighthotel
 travel | yango.com | Yango
 cars | mekina.net | Mekina.net
@@ -12818,6 +13099,26 @@ news | soccerethiopia.net | Soccer Ethiopia
 news | dw.com | DW
 video | ebstv.tv | EBS TV
 biz | hahucloud.com | HaHuCloud
+jobs | ethio-jobs.net.et | Ethio-Jobs
+jobs | ethiopianjobs.et | Ethiopian Jobs
+jobs | ethiojobshub.com | Ethio Jobs Hub
+jobs | palmjobs.et | Palm Jobs
+jobs | careerjet.com.et | Careerjet
+jobs | metbaber.com.et | Metbaber
+shop | hulumarket.com.et | Hulu Market
+shop | gojoshop.et | Gojo Shop
+shop | unicart.et | Unicart
+shop | abol.et | Abol
+travel | guzo.et | Guzo
+travel | fly.et | Fly.et
+biz | onebid.et | OneBid
+video | teleplay.et | TelePlay
+school | dtu.edu.et | Debre Tabor University
+school | mwu.edu.et | Madda Walabu University
+school | obu.edu.et | Oda Bultum University
+school | unico.edu.et | Unico
+school | smuc.edu.et | St. Mary's University
+school | etegelearn.et | Etege Learn
 
 # LB
 shop | olx.com.lb | OLX Lebanon
@@ -12831,8 +13132,8 @@ shop | antoineonline.com | Antoine
 shop | buyrouth.com | Buyrouth
 shop | hicart.com | HiCart
 shop | houzecart.com | HouzeCart
-shop | beirutcart.com | Beirutcart
-shop | hamdanelectronics.com | Hamdanelectronics
+shop | beirutcart.com | BeirutCart
+shop | hamdanelectronics.com | Hamdan Electronics
 shop | mobilitop.com | Mobilitop
 shop | ubuy.com.lb | Ubuy Lebanon
 shop | decathlon.com.lb | Decathlon Lebanon
@@ -12840,20 +13141,20 @@ shop | istyle.com.lb | iSTYLE Lebanon
 shop | faces.com.lb | Faces Lebanon
 shop | adidas.com.lb | Adidas
 shop | englishhome.com.lb | Englishhome
-shop | rachidihome.com | Rachidihome
+shop | rachidihome.com | Rachidi Home
 shop | freeshoplebanon.com | Freeshoplebanon
 shop | superdokan.com | SuperDokan
 shop | thisislebanon.com | This Is Lebanon
 shop | joueclubliban.com | JouéClub Liban
 shop | kikocosmetics.com.lb | Kikocosmetics
-shop | kantastores.com | Kantastores
-shop | shein.com | Shein
+shop | kantastores.com | Kanta Stores
+shop | shein.com | SHEIN
 shop | feel22.com | Feel22
 shop | dslr-zone.com | Dslr Zone
 shop | wildwillytoys.com | Wildwillytoys
 shop | electroslab.com | Electroslab
 shop | sleepcomfort.com | Sleep Comfort
-shop | taminaonline.com | Taminaonline
+shop | taminaonline.com | Tamina Online
 shop | bejoucosmetics.com | Bejoucosmetics
 shop | ezonelb.com | Ezonelb
 shop | mojitech.net | Mojitech
@@ -12925,7 +13226,7 @@ news | jadidouna.com | Jadidouna
 news | almayadeen.net | Al Mayadeen
 news | vdlnews.com | VDL News
 news | lobnanlyawm.com | Lobnanlyawm
-biz | lebanonon.com | Lebanonon
+biz | lebanonon.com | Lebanon ON
 shop | trendyol.com | Trendyol
 shop | khouryhome.com | Khoury Home
 food | carrefourlebanon.com | Carrefour Lebanon
@@ -12933,7 +13234,7 @@ home | antoineticketing.com | Antoineticketing
 home | aramex.com | Aramex
 home | libanpost.com | LibanPost
 home | sodetel.net.lb | Sodetel
-travel | airarabia.com | Airarabia
+travel | airarabia.com | Air Arabia
 travel | trip.com | Trip
 jobs | naukrigulf.com | Naukrigulf
 jobs | tanqeeb.com | Tanqeeb
@@ -12943,7 +13244,7 @@ school | rhu.edu.lb | RHU
 news | bintjbeil.org | Bint Jbeil
 news | legal-agenda.com | Legal Agenda
 video | osnplus.com | OSN+
-video | beinsports.com | Beinsports
+video | beinsports.com | beIN SPORTS
 
 # MZ
 shop | shoppingmz.co.mz | Shopping MZ
@@ -12951,9 +13252,9 @@ shop | bazara.co.mz | Bazara
 shop | sovendas.co.mz | Só Vendas
 shop | maisvendas.co.mz | Mais Vendas
 shop | recheio.co.mz | Recheio
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | pep.co.mz | PEP Moçambique
 shop | fastako.co.mz | Fastako
 home | vm.co.mz | Vodacom Moçambique
@@ -12998,7 +13299,7 @@ school | isctem.ac.mz | ISCTEM
 school | apolitecnica.ac.mz | A Politécnica
 school | ustm.ac.mz | USTM
 school | isutc.ac.mz | ISUTC
-school | edumoz.co.mz | Edumoz
+school | edumoz.co.mz | Edu Moz
 school | ujc.ac.mz | Universidade Joaquim Chissano
 news | clubofmozambique.com | Club of Mozambique
 news | opais.co.mz | O País
@@ -13024,12 +13325,22 @@ travel | flytap.com | TAP Air Portugal
 travel | intercape.co.za | Intercape
 cars | toyota.co.mz | Toyota Moçambique
 jobs | sdo.co.mz | SDO
-school | iscim.ac.mz | Iscim
+school | iscim.ac.mz | ISCIM
 news | verdade.co.mz | @Verdade
 news | tvm.co.mz | TVM
-news | evidencias.co.mz | Evidências
+news | evidencias.co.mz | Evidencias
 news | 360mozambique.com | 360 Mozambique
 news | jornaldomingo.co.mz | Domingo
+video | cinetop.co.mz | CineTop
+video | movtv.co.mz | MOVTV
+home | mticket.co.mz | mTicket
+school | isdb.ac.mz | ISDB
+school | iscam.ac.mz | ISCAM
+school | udm.ac.mz | UDM
+school | unitiva.ac.mz | Unitiva
+school | unisced.edu.mz | UnISCED
+school | eduskills.co.mz | EduSkills
+news | diarioeconomico.co.mz | Diário Económico
 
 # ZW
 shop | classifieds.co.zw | Classifieds
@@ -13042,8 +13353,8 @@ shop | abcauctions.co.zm | Abcauctions
 shop | unionhardware.co.zw | Union Hardware
 shop | clickeasy.co.zw | Click Easy
 shop | takealot.com | Takealot
-shop | shein.com | Shein
-shop | aliexpress.com | Aliexpress
+shop | shein.com | SHEIN
+shop | aliexpress.com | AliExpress
 shop | books.co.zw | Books
 shop | fazakafrica.com | Fazakafrica
 food | dial-a-delivery.online | Dial-a-Delivery
@@ -13060,7 +13371,7 @@ travel | fastjet.com | Fastjet
 travel | booking.com | Booking
 travel | citylinkcoaches.co.zw | Citylink
 travel | ethiopianairlines.com | Ethiopian Airlines
-travel | indrive.com | Indrive
+travel | indrive.com | inDrive
 cars | cars.co.zw | Cars.co.zw
 cars | zimauto.co.zw | ZimAuto
 cars | beforward.jp | BE FORWARD
@@ -13267,7 +13578,7 @@ shop | coinafrique.com | CoinAfrique
 shop | glotelho.cm | Glotelho
 shop | iziway.cm | Iziway
 shop | locanto.cm | Locanto
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | alibaba.com | Alibaba
 shop | okflashcameroon.com | Okflashcameroon
 shop | kmerphone.com | KmerPhone
@@ -13304,7 +13615,7 @@ news | camfoot.com | Camfoot
 news | ecomatin.net | EcoMatin
 news | lebledparle.com | Le Bled Parle
 news | investiraucameroun.com | Investir au Cameroun
-shop | shein.com | Shein
+shop | shein.com | SHEIN
 shop | temu.com | Temu
 food | yango.com | Yango
 food | carrefour.cm | Carrefour Cameroun
@@ -13327,11 +13638,35 @@ news | 237actu.com | 237Actu
 news | theguardianpostcameroon.com | The Guardian Post
 news | camer.be | Camer.be
 news | digitalbusiness.africa | Digital Business Africa
+travel | camrail.cm | Camrail
+travel | bluebirdexpress.cm | Blue Bird Express
+travel | unitedexpress.cm | United Express
+travel | touristique.cm | Touristique Express
+video | majesticcinema.cm | Majestic Cinema
+shop | ubuy.cm | Ubuy
+shop | guestmarkets.cm | Guest Markets
+shop | mrsolde.cm | Mr Solde
+shop | nkclmarket.cm | NKCL Market
+shop | bayamsell.store | Bayam Sell
+news | ekiosque.cm | eKiosque
+news | businessincameroon.com | Business in Cameroon
+news | camerounactuel.com | Cameroun Actuel
+school | schooly.cm | Schooly
+school | yibs.edu.cm | YIBS
+school | studirium.cm | Studirium
+school | easyschoolweb.cm | EasySchool
+school | univ-garoua.cm | Université de Garoua
+jobs | optioncarriere.cm | Option Carrière
+jobs | emploiscameroun.com | Emplois Cameroun
+cars | carcameroun.com | Car Cameroun
+cars | autoline-cm.com | Autoline
+home | fujisat.cm | Fujisat
+home | jfiexpress.cm | JFI Express
 
 # KH
 shop | khmer24.com | Khmer24
 shop | shopeekh.com | Shopeekh
-shop | aliexpress.com | Aliexpress
+shop | aliexpress.com | AliExpress
 shop | pntstorediamond.com | Pntstorediamond
 shop | theangeltopup.com | Theangeltopup
 food | grab.com | Grab
@@ -13393,4 +13728,25 @@ news | popular.com.kh | Popular Magazine
 news | business-cambodia.com | Business Cambodia
 news | cambodianess.com | Cambodianess
 video | iq.com | IQ
-video | wetv.vip | Wetv
+video | wetv.vip | WeTV
+home | mekongnet.com.kh | MekongNet
+home | angkornet.com.kh | AngkorNet
+news | freshnews.com.kh | Fresh News
+shop | decathlon.com.kh | Decathlon
+shop | pedroshoes.com.kh | PEDRO
+shop | psccomputer.com.kh | PSC Computer
+shop | ptc-computer.com.kh | PTC Computer
+shop | ione.com.kh | iOne
+shop | loda.com.kh | Loda
+shop | stmarket.com.kh | ST Market
+shop | arystorephone.com | Ary Store Phone
+shop | chamnarbookstore.com | Chamnar Bookstore
+school | puthisastra.edu.kh | University of Puthisastra
+school | cam-ed.edu.kh | CamEd Business School
+school | iic.edu.kh | IIC University
+school | usea.edu.kh | University of South-East Asia
+school | acecambodia.org | ACE
+school | mjqeducation.edu.kh | MJQE
+jobs | dodojob.com | DodoJob
+travel | cflbbus.com | CFLB Bus
+home | cats.com.kh | CATS
