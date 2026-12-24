@@ -1,0 +1,75 @@
+# Opens every service in data/connectors/countries.txt in a real browser and writes down where its
+# sign-in is (scripts/country-signins.mjs has the rules): data/connectors/signins.json. Signs in to
+# nothing, types nothing. Sixteen machines share the list; one joins what they found and commits it to
+# the branch it was run on, so it is reviewed like code.
+name: country-signins
+on:
+  # Also on a push that changes the request file, so it can run from a working
+  # branch before the workflow reaches main (dispatch needs it on main first).
+  push:
+    branches: ['claude/**']
+    paths: ['data/connectors/signins-request.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: country-signins-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      # Pinned to commits for the reason given in test.yml (AMV-058).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      # The Chrome that comes with the machine: the browser most people have.
+      - name: Open every site of this part
+        timeout-minutes: 50
+        env:
+          AMV_CHROME: chrome
+        run: xvfb-run -a node scripts/country-signins.mjs --part=${{ matrix.part }}/16 --out=signins-${{ matrix.part }}.json --lanes=8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: signins-${{ matrix.part }}
+          path: signins-${{ matrix.part }}.json
+          retention-days: 7
+          if-no-files-found: error
+  join:
+    needs: look
+    # A part that failed leaves its sites as they were; the rest is still written down.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+      - name: What every part found
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} --pattern 'signins-*' --dir "$RUNNER_TEMP/parts"
+      - run: node scripts/country-signins.mjs --join="$RUNNER_TEMP/parts"
+      - name: Commit the data
+        run: |
+          git config user.name "amv-data-bot"
+          git config user.email "amv-data-bot@users.noreply.github.com"
+          git add data/connectors/signins.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Where each country's services let somebody sign in"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((i * 7))
+          done
+          exit 1

@@ -1,0 +1,4 @@
+# Change this file on a claude/** branch to look again where each country's services let somebody sign in
+# (country-signins.yml writes data/connectors/signins.json).
+# Runs: 1 (Dec 24)
+2026-12-24 the first look at every service in countries.txt
