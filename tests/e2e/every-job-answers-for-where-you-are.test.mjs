@@ -74,7 +74,10 @@ async function openConnectors(from, width = 1280) {
     catch (e) { return String(e && e.message); }
   }, email);
   if (r !== 'ok') errors.push('sign-up failed: ' + r);
+  /* The chat first, whole. Asked for while its loader still stood there, Connections turned that loader into its
+     own, and the page's movement was counted for it - which a browser never does when a person pressed. */
   await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.querySelector('#vc-load.on'), null, { timeout: 15000 });
   await page.evaluate(() => { window.__cls = 0; window.__src = []; setTab('integrations'); });
   return { ctx, page };
 }

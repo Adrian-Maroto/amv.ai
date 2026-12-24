@@ -35,9 +35,8 @@ const AMVFinance = {
     const base=this._base();
     if(!base) return { ok:false, stale:true, code:'needs_service', ready:this.ready(), linked:this.linked() };
     try{
-      await AMV_API.ready();
       const r = await fetchDeadline(base + '/v1/finance/status', {
-        method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
+        method:'POST', headers: await this._auth(),
         body:'{}' });
       const d = await r.json().catch(()=>({}));
       /* ok:false marks these as the LAST KNOWN values rather than a fresh
@@ -55,7 +54,7 @@ const AMVFinance = {
     const base=this._base();
     if(!base){ const e=new Error('Connect the AMV backend first.'); e.code='needs_service'; throw e; }
     const r = await fetchDeadline(base + '/v1/finance/link/start', {
-      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
+      method:'POST', headers: await this._auth(),
       /* Which country's banks to offer. The server accepts it only where this
          deployment may link banks, and otherwise uses the network's country. */
       body: JSON.stringify({ country: (typeof _cwCountryGuess === 'function' ? _cwCountryGuess() : '') || '',
@@ -74,7 +73,7 @@ const AMVFinance = {
     const base=this._base();
     if(!base) return { ok:false, code:'needs_service' };
     const r = await fetchDeadline(base + '/v1/finance/link/finish', {
-      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
+      method:'POST', headers: await this._auth(),
       body:'{}' });
     const d = await r.json().catch(()=>({}));
     if(d && d.ok){ try{ saveStr('amv_fin_linked','1'); }catch(e){} return { ok:true }; }
@@ -85,7 +84,7 @@ const AMVFinance = {
     const base=this._base();
     if(!base){ const e=new Error('Connect the AMV backend first.'); e.code='needs_service'; throw e; }
     const r = await fetchDeadline(base + '/v1/finance/unlink', {
-      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
+      method:'POST', headers: await this._auth(),
       body:'{}' });
     const d = await r.json().catch(()=>({}));
     if(!r.ok){ const e=new Error(_refusalText(d, 'Could not disconnect.')); e.code=d.code||'provider_error'; throw e; }
@@ -96,6 +95,8 @@ const AMVFinance = {
   _base(){ try{ return (apiBase()||'').replace(/\/$/,''); }catch(e){ return ''; } },
   /* The live token, wherever it is being held. Read off disk this returned
      nothing in cookie mode and every finance call went out unauthenticated. */
+  /* In the first second after a refresh the sign-in is still on its way: a question asked then waits for it. */
+  async _auth(){ if(window.AMV_API) await AMV_API.ready(); return { 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() }; },
   _tok(){ try{ return (window.AMV_API && AMV_API.token)||''; }catch(e){ return ''; } },
 
   /* Every call goes through OUR server, never straight to the bank from the
@@ -105,7 +106,7 @@ const AMVFinance = {
     if(!base){ const e=new Error('Connect the AMV backend first - bank data is read server-side so your tokens never touch the browser.'); e.code='needs_service'; throw e; }
     if(!this.linked()){ const e=new Error('No bank account is linked yet. Link one in Settings and these run automatically.'); e.code='needs_auth'; throw e; }
     const r = await fetchDeadline(base + '/v1/finance/' + path, {
-      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
+      method:'POST', headers: await this._auth(),
       body: JSON.stringify(body||{})
     });
     const d = await r.json().catch(()=>({}));

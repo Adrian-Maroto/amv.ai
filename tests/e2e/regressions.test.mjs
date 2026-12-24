@@ -244,12 +244,15 @@ ok(projectsPane.hasProjectsPane, 'and renders the projects grid there');
    tab routes to the team screen instead of bouncing to chat. The behaviour that
    still matters is that it renders SOMETHING rather than leaving an empty view
    - the redirect existed because there was no screen to show. */
-const teamTab = await page.evaluate(() => {
+const teamTab = await page.evaluate(async () => {
   setTab('team');
-  return { tab: S.tab, filled: ((document.getElementById('set-modal') || document.getElementById('vc')).textContent || '').trim().length > 40 };
+  /* Rows of its own until the server has said which team; the screen it was opened from is gone at once. */
+  const vc = document.getElementById('vc'), first = !!vc.querySelector('[data-team-wait]') || /team/i.test(vc.textContent);
+  for (const end = Date.now() + 5000; Date.now() < end && vc.querySelector('[data-wait]');) await new Promise(r => setTimeout(r, 30));
+  return { tab: S.tab, first, filled: !document.getElementById('set-modal') && /team/i.test(vc.textContent) && vc.textContent.trim().length > 40 };
 });
 ok(teamTab.tab === 'team', 'the Team tab routes to the team screen', teamTab.tab);
-ok(teamTab.filled, 'and renders content rather than an empty view', teamTab);
+ok(teamTab.first && teamTab.filled, 'and renders content rather than an empty view', teamTab);
 
 /* The owner analytics dashboard once shipped broken: an edit dropped the
    `const el=$('adm-body')` line and _admRenderTab threw "el is not defined".

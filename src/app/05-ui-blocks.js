@@ -1509,7 +1509,7 @@ function _sysWorkspace(){
 const _typeWarm = () => { try { const l = document.documentElement.lang || '', x = ' ' + ({ ru: 'я', vi: 'ệ', tr: 'ğ' }[l] || ''); for (const f of ['Source Serif 4', 'JetBrains Mono']) document.fonts.load("1em '" + f + "'", x).catch(() => {}); } catch (e) {} };
 let _idleAs = null;
 const _idleFetch = () => { _idleAs = !!S.user; _typeWarm(); if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
-const _idleSoon = () => window.requestIdleCallback ? requestIdleCallback(_idleFetch, { timeout: 4000 }) : setTimeout(_idleFetch, 1500);
+function _idleSoon(){ return window.requestIdleCallback ? requestIdleCallback(_idleFetch, { timeout: 4000 }) : setTimeout(_idleFetch, 1500); }
 _idleSoon();
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};

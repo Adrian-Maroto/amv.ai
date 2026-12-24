@@ -231,7 +231,7 @@ section('A queued instruction leaves the queue only when it is sent (B20-C07)');
 
 section('A long generation says when it ran out of room (B20-C09)');
 {
-  const c = ctx({ S: { model: 'x' }, _aiBase: () => '/x', _aiHeaders: () => ({}), _aiStopLink: () => ({ begin: () => '', end: () => {}, signal: undefined }), _usageTag: () => ({}),
+  const c = ctx({ S: { model: 'x' }, AMV_API: { ready: async () => {} }, _aiBase: () => '/x', _aiHeaders: () => ({}), _aiStopLink: () => ({ begin: () => '', end: () => {}, signal: undefined }), _usageTag: () => ({}),
     _langInstruction: () => '', fetchDeadline: async () => ({ ok: true, headers: { get: () => '' } }), _isAbort: () => false, _AI_LAST: {}, _resolveModel: (m) => m, _modelString: (m) => m,
     _aiReadStream: async () => ({ content: [{ text: 'part of a file' }], stop_reason: 'max_tokens' }) });
   run(c, fns('aiCompleteLong'));
@@ -263,10 +263,10 @@ section('A handoff is all from the project it was asked for (L20-12)');
 section('A late Team screen does not replace the one now open (L20-13)');
 {
   let finish;
-  const mkEl = () => { const el = { isConnected: true, _kids: [], get innerHTML() { return this._html; }, set innerHTML(v) { this._html = v; this._kids = [{ v }]; }, get firstElementChild() { return this._kids[0] || null; }, contains(k) { return this._kids.includes(k); } }; el.innerHTML = ''; return el; };
+  const mkEl = () => { const el = { isConnected: true, _kids: [], querySelector: () => null, get innerHTML() { return this._html; }, set innerHTML(v) { this._html = v; this._kids = [{ v }]; }, get firstElementChild() { return this._kids[0] || null; }, contains(k) { return this._kids.includes(k); } }; el.innerHTML = ''; return el; };
   const vc = mkEl();
-  const c = ctx({ escH: (x) => x, _teamProjLoad: () => new Promise(r => { finish = r; }) });
-  run(c, fns('_renderTeamManage'));
+  const c = ctx({ escH: (x) => x, _waitRows: () => 'rows to come', _teamProjLoad: () => new Promise(r => { finish = r; }) });
+  run(c, fns('_teamWait', '_renderTeamManage'));
   run(c, '_renderTeamManage')(vc, { id: 't1' });
   vc.innerHTML = 'the Chat screen';
   c.window._renderTeamManageNow = (el, t) => { el.innerHTML = 'Team ' + t.id; };

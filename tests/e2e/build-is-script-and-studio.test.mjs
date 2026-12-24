@@ -3,7 +3,7 @@
    Build no longer opens a screen with "Design it / Build an app / Work on
    code". Pressing it opens two entries under it, Script and Studio, and the
    screen stays where it was. Each opens a page of its own: AMV's sidebar steps
-   aside, the top-left reads "AMV.AI › Script", the page has its own left bar
+   aside, the top-left names the page, the page has its own left bar
    (Script: Search, New script, Plugins, More; Studio: New design, Search, Your
    library, Plugins, More) with that place's Recents only, and the main area
    is its library - previews, search, filters, New. New saves the session that
@@ -69,7 +69,7 @@ section('Build opens Script and Studio under it, and the screen stays');
   }));
   ok(pg.tab === 'script', 'the Script tab is open', pg.tab);
   ok(pg.sb === 'none' && pg.side === 'flex', "AMV's sidebar steps aside for Script's own left bar", pg);
-  ok(/›\s*Coding/.test(pg.crumb), 'the top-left reads "AMV.AI › Coding"', pg.crumb);
+  ok(pg.crumb.trim() === 'Coding', 'the top-left reads "Coding"', pg.crumb);
   ok(pg.back, 'with a way back', pg.back);
   /* Dec 11: Search moved to the library's own box; the library stays in the bar. */
   ok(pg.nav.join('|') === 'New project|Your code|Plugins|More', "Coding's left bar in the owner's order", pg.nav);
@@ -161,7 +161,7 @@ section('Studio: its own bar, its own designs, a live preview, and "What should 
   }));
   ok(st.nav.join('|') === 'New design|Your designs|Plugins|More', "Studio's left bar in the owner's order", st.nav);
   ok(st.rec.join('|') === 'Coffee landing page', 'its Recents are designs only', st.rec);
-  ok(/›\s*Studio/.test(st.crumb), 'the top-left reads Studio', st.crumb);
+  ok(st.crumb.trim() === 'Studio', 'the top-left reads "Studio"', st.crumb);
   ok(st.frame === 'allow-scripts', 'the preview is the design itself, in the sandboxed preview frame (no same-origin)', st.frame);
   await p.click('#ws-side .ws-nav-i[data-ws="new"]');
   await p.waitForSelector('#dsn-prompt', { timeout: 10000 });
