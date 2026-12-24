@@ -920,8 +920,8 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       ta.rows = 2; ta.placeholder = tr('Describe a change to this design');
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } });
       const row = el('div', 'st-box-row');
-      const plus = el('button', 'dvi-plus st-plus'); plus.type = 'button'; plus.setAttribute('aria-label', tr('Add a design')); plus.title = tr('Add a design');
-      plus.appendChild(svg(IC.add, 16)); plus.addEventListener('click', () => { if (typeof _studioAddPrompt === 'function') _studioAddPrompt(); });
+      const plus = el('button', 'dvi-plus st-plus'); plus.type = 'button'; plus.setAttribute('aria-haspopup', 'menu'); plus.setAttribute('aria-label', tr('Add files and more')); plus.title = tr('Add files and more');
+      plus.appendChild(svg(IC.add, 16)); plus.addEventListener('click', () => menu(plus, [{ label: tr('Attach a file'), go: () => boxPick('studio') }, { label: tr('Add a design'), go: () => _studioAddPrompt() }]));
       const model = document.getElementById('studio-model-c');
       go.textContent = ''; go.className = 'dev-send st-send'; go.setAttribute('aria-label', tr('Apply change')); go.title = tr('Apply change'); go.appendChild(svg(IC.send, 15));
       /* Point at a part of the design, then say what to change about it. */
@@ -942,9 +942,9 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       /* What is being asked, so the conversation shows it at once. Runs
          after the aim is put in front (registered second, both capture). */
       wrap.addEventListener('click', (e) => {
-        if (!e.target.closest || !e.target.closest('#studio-refine-go') || !ta.value.trim()) return;
+        if (!e.target.closest || !e.target.closest('#studio-refine-go') || !(ta.value.trim() || _boxFiles.studio.length)) return;
         const at = typeof _studioActive === 'function' ? _studioActive() : null;
-        const n0 = _studioVersions(at), raw = ta.value.trim();
+        const n0 = _studioVersions(at), raw = _boxMsg(ta.value.trim() || tr('Use the attached file.'), _boxFiles.studio);
         /* Read once the other capture handler has put the aimed part in front. */
         queueMicrotask(() => { if (at) stTx.pending = { id: at.id, n: n0, text: (ta.value.trim() || raw) }; const lg = document.getElementById('st-log'); if (lg) drawLog(lg); });
       }, true);

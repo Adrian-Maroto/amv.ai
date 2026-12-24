@@ -190,6 +190,9 @@
 #cib:has(.usage-mark) #voice-btn{grid-column:6}
 #cib:has(.usage-mark) #voicemode-btn,#cib:has(.usage-mark) #snd{grid-column:7}
 #cib.cib-tall .usage-mark{grid-row:3}
+.dev-shell .dev-input-v2 .dvi-bar:has(.usage-mark){grid-template-columns:44px auto minmax(0,1fr) auto 44px!important}
+.dev-shell .dev-input-v2 .dvi-bar .usage-mark{grid-column:4;grid-row:1}
+.dev-shell .dev-input-v2 .dvi-bar:has(.usage-mark) .dev-send{grid-column:5!important}
 `;
   document.head.appendChild(st);
   place();

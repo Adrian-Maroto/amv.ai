@@ -398,6 +398,9 @@ try{ window.openCrewConnect=openCrewConnect; }catch(e){}
    it, and only that one - a connection somebody made from the Connectors page
    for its own sake must not silently switch a job on. */
 async function cwConnectResume(){
+  /* Asked for in a talk on Crew: back into it, and its card says it is connected. */
+  const talk=_cwConnWant();
+  if(talk&&talk.talk){ _cwConnWant(null); if(Date.now()-talk.at<30*60000){ setTab('crew'); if(await _loadCrewView()) await window.crewTalkOn(true); } return; }
   /* Back from connecting an account, Crew may never have been opened - and
      resuming a job needs its definition. */
   if(!(await _loadCrewData())) return;

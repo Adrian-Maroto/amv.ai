@@ -80,7 +80,7 @@ const AUTO_CAPABILITIES = [
     needs: 'the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up',
     where: 'the job itself',
     match: /\b(?:(?:send (?:(?:it|this|them) )?|email (?:it|this|them) )to\b(?!\s+(?:me|myself|us|my (?:own )?(?:e-?mail|mail|inbox|mailbox|address|phone))\b)|send (?:it|this|them) off\b|submit (?:it|this|them)\b|hand (?:it|this|them) in\b|hand in (?:my|the|this) (?:homework|assignment|essay|coursework|paper|project|report|work)\b|email (?:my|the) (?:teacher|professor|tutor|boss|manager)\b)/i,
-    has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!c.school },
+    has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!(item && item.sendTo && item.sendTo.to) || !!c.school },
 
   /* GitHub is a Connected account, held on the server like Google, so a
      scheduled run CAN read a repository through it (`repo.read`). This row
@@ -211,6 +211,11 @@ async function _autoConnected(env, email) {
    standing instruction never mentioned Drive. That is the whole reason this is
    computed per run rather than once when the job was created. */
 function _autoNeedsFor(item, connected, extra) {
+  const missing = _autoNeedsAll(item, connected, extra).filter((n) => !n.met).map(({ met, ...n }) => n);
+  return { ready: missing.length === 0, missing };
+}
+/* Everything it opens, with which of it is there: a job is proposed with both halves on it. */
+function _autoNeedsAll(item, connected, extra) {
   const text = String((item && item.detail) || '');
   const asked = new Set((Array.isArray(extra) ? extra : []).map(String));
   /* What the job DECLARED it opens, folded in through the one table. `boosts`
@@ -220,14 +225,13 @@ function _autoNeedsFor(item, connected, extra) {
     const cap = AUTO_USE_TO_CAPABILITY[String(u)];
     if(cap) asked.add(cap);
   }
-  const missing = [];
+  const all = [];
   for (const cap of AUTO_CAPABILITIES) {
     if (!(asked.has(cap.id) || cap.match.test(text))) continue;
-    if (cap.has(connected || {}, item)) continue;
-    missing.push({ id: cap.id, label: cap.label, needs: cap.needs, where: cap.where,
-                   why: asked.has(cap.id) ? 'discovered' : 'instruction' });
+    all.push({ id: cap.id, label: cap.label, needs: cap.needs, where: cap.where,
+               why: asked.has(cap.id) ? 'discovered' : 'instruction', met: !!cap.has(connected || {}, item) });
   }
-  return { ready: missing.length === 0, missing };
+  return all;
 }
 
 /* WHEN AN ACCOUNT GOES, THE JOBS THAT USE IT SAY SO AT ONCE (Build 26 audit
@@ -253,7 +257,7 @@ async function _autoAfterDisconnect(env, email) {
       if (!ids.some(id => was.indexOf(id) < 0)) continue;
       item.lastNeeds = ids;
       rec.results = (rec.results || []).concat({
-        id: _resultId(now), autoId: item.id, detail: item.detail, at: now, read: false,
+        id: _resultId(now), autoId: item.id, ..._jobSaid(item), at: now, read: false,
         kind: 'needs_access', outcome: 'needs_access', costUSD: 0,
         needs: needs.missing, out: _autoNeedsMessage({ ...item, lang: _jobLang(rec, item) }, needs.missing, now),
       }).slice(-AUTO_MAX_RESULTS);

@@ -65,9 +65,13 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 
 ## 4. Then, in this order
 
-1. **57 and 65:** Crew's box is a real conversation led by the AI: no set questions, it names the job, says what it
-   needs, takes PDFs, ends in Run; honest fallback to today's rules without the engine key. PDFs can be pasted
-   wherever something can be typed (chat, Crew, Coding, Studio). A job may then carry a short `title`.
+1. **57 and 65 (built Dec 24):** Crew's box is a conversation led by the engine (`_cv...` in `src/crew/mission-control.js`).
+   Whatever it proposes is asked of the server first (`POST /auto/create` with `check:true`: worked out like the real
+   thing, nothing kept) and stands there as a card; only a press on the card makes or changes a job. Without the
+   engine's key the three old questions are asked in the same window. A job may carry a short `title`. Files go
+   wherever something can be typed (`_boxTake`, `_fileWords`, 05-ui-blocks.js). Suites: `you-tell-amv-and-press-run`,
+   `a-file-goes-wherever-you-can-type`, `the-crew-box-is-a-conversation` (without the engine),
+   `a-job-is-checked-before-it-is-made`; the stand-in for the engine is `tests/lib/engine.mjs`.
 2. **60:** the silly jobs that can only run once go from "Browse more examples" and "Jobs for ..."; keep the good ones.
 3. **61:** Connections, See more: one plain list on a page of its own, the country in brackets behind the name, only
    category titles, more as you scroll, sixty to seventy a country, every one really connectable.

@@ -823,11 +823,34 @@ const JOB_NEEDS_PRO = 'Running work in the background is part of Pro. Upgrade an
 /* At the plan's ceiling: how many it runs, and the two ways out. (A line here
    used to say the free plan runs one job a week. It runs none: the check above
    each use answers a free account first.) */
-function _autoAtLimit(budget){
-  return json({ error: budget.max === 1
+function _autoLimitSaid(budget){
+  return { error: budget.max === 1
       ? 'Your plan runs 1 background job. Remove one to add another, or upgrade for more.'
       : 'Your plan runs ' + budget.max + ' background jobs. Remove one to add another, or upgrade for more.',
-    code:'job_limit', have: budget.max }, 429);
+    code:'job_limit', have: budget.max };
+}
+const _autoAtLimit = (budget) => json(_autoLimitSaid(budget), 429);
+const _autoNeedsPlan = () => ({ error: JOB_NEEDS_PRO, code: 'plan_required', requires: AUTO_MIN_PLAN, jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] });
+/* A JOB'S SHORT NAME (Dec 24). Its instruction says everything and makes a poor name for a row, a subject
+   line or a notice on a phone. One line, kept only when somebody gave one; without it the instruction is
+   the name, as it always was. */
+const JOB_TITLE_MAX = 80;
+const _jobTitle = (v) => typeof v === 'string'
+  ? [...v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, JOB_TITLE_MAX).join('').trim() : '';
+const _jobName = (item) => String((item && (item.title || item.detail)) || '');
+/* What a result remembers of its job, which may be gone when somebody reads it. */
+const _jobSaid = (item) => ({ detail: item.detail, ...(item.title ? { title: item.title } : {}) });
+/* A PROPOSAL IS WORKED OUT LIKE THE REAL THING, AND NOT MADE (`check:true`, Dec 24). The card Crew's
+   conversation ends in says when the job would run on their clock, what it would open and which of it is
+   connected, where its work goes and how far it may act. All of that is decided here for a job that is made,
+   so a proposal takes the same path to the last line before anything is written: the card cannot promise
+   what pressing Run then refuses. A plan without jobs, or a full list, does not hide the card - it is
+   said beside it, and pressing Run answers the same. */
+async function _autoChecked(env, email, items, more){
+  const connected = await _autoConnected(env, email), needs = new Map();
+  for(const it of items) for(const n of _autoNeedsAll(it, connected)) if(!needs.has(n.id) || !n.met) needs.set(n.id, n);
+  const shown = items.map(({ id, created, runs, lastError, active, hook, after, ...it }) => it);
+  return json(Object.assign({ ok: true, check: true, needs: [...needs.values()] }, items.length > 1 ? { items: shown } : { item: shown[0] }, more));
 }
 function _crewDetailTooLong(){
   return json({ error:'A running job keeps its instructions under ' + CREW_DETAIL_MAX.toLocaleString('en-US')
@@ -854,7 +877,8 @@ async function autoCreate(request, env){
     ] });
   }
   if(Array.isArray(body.steps)) return _autoCreateSteps(request, env, user, body);
-  const detail = String(body.detail||'').trim();
+  const check = body.check === true;
+  const detail = String(body.detail||'').trim(), title = _jobTitle(body.title);
   const repeat = String(body.repeat||'daily').toLowerCase();
   const kind = (body.kind === 'research' || body.kind === 'invest') ? body.kind : 'task';
   const notify = (body.notify === 'email') ? 'email' : 'app';
@@ -953,7 +977,7 @@ async function autoCreate(request, env){
      The reply names the KIND and never echoes the text, and nothing about the
      refusal is logged beyond that - a rejection that quotes the secret back has
      stored it in a log instead of a record, which is not an improvement. */
-  const _sec = _detailSecrets(detail);
+  const _sec = _detailSecrets(detail + '\n' + title);
   if(_sec.length){
     return json({ error:'credentials_in_detail', kinds:_sec,
       message:'AMV does not store passwords, card numbers or security codes. Nothing was saved. '+
@@ -980,11 +1004,8 @@ async function autoCreate(request, env){
      - including a team's, and including a fallback read when the caller handed
        us a user object without one. Reading the raw field here would refuse a
      paying customer whenever it happened to be missing. */
-  if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: JOB_NEEDS_PRO,
-                  code: 'plan_required', requires: AUTO_MIN_PLAN,
-                  jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
-  }
+  const noPlan = _planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN);
+  if(noPlan && !check) return json(_autoNeedsPlan(), 402);
   /* Email delivery is the whole point of "have it ready when I wake up", and it
      only works if an email provider is configured. Rather than accepting the
      request and delivering nowhere, we downgrade to in-app and SAY which one
@@ -1007,7 +1028,8 @@ async function autoCreate(request, env){
      needs the budget in scope; it is the early exit, not the enforcement. */
   /* A one-time job that has run is finished: it stays listed so its row can
      say so, and it no longer holds one of the plan's places. */
-  if(_autoLiveCount(rec.items) >= budget.max){
+  const full = _autoLiveCount(rec.items) >= budget.max;
+  if(full && !check){
     /* Name the number they have and the number the next plan gives, because
        "you have reached your limit" without either is an error a customer
        cannot act on. */
@@ -1017,13 +1039,14 @@ async function autoCreate(request, env){
      because searching is the expensive part - and it is told so rather than
      silently getting something other than what it asked for. */
   /* A one-time job is not reshaped: one run is already less than a weekly one. */
-  const shapedRepeat = (budget.free && repeat !== 'once') ? FREE_AUTO_REPEAT : repeat;
+  const free = budget.free && !noPlan;
+  const shapedRepeat = (free && repeat !== 'once') ? FREE_AUTO_REPEAT : repeat;
   /* An investing check-in is never reshaped into a plain task: a "task" version
      of it would be a model guessing at balances, which is the one outcome this
      must not have. It costs no model tokens either, so there is nothing to
      shape. */
-  const shapedKind   = (budget.free && kind !== 'invest') ? 'task' : kind;
-  const shaped = budget.free && kind !== 'invest' && (shapedRepeat !== repeat || kind !== 'task');
+  const shapedKind   = (free && kind !== 'invest') ? 'task' : kind;
+  const shaped = free && kind !== 'invest' && (shapedRepeat !== repeat || kind !== 'task');
 
   // Honour the user's requested first-run time if given, else one interval out.
   const interval = Math.max(AUTO_MIN_INTERVAL, AUTO_INTERVALS[shapedRepeat] || AUTO_INTERVALS.daily);
@@ -1055,7 +1078,7 @@ async function autoCreate(request, env){
   }
   /* A free account runs one job once a week. It keeps the time and the day
      it asked for - the first of them - rather than losing the schedule. */
-  if(sched && budget.free && kind !== 'invest'){
+  if(sched && free && kind !== 'invest'){
     if(sched.cad === 'daily') sched = Object.assign({}, sched, { cad: 'weekly', days: [_zoneParts(sched.tz, _schedNextAt(sched, Date.now())).wd] });
     else if(sched.cad === 'weekly') sched = Object.assign({}, sched, { days: sched.days.slice(0, 1) });
   }
@@ -1065,7 +1088,7 @@ async function autoCreate(request, env){
   if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
-    detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
+    detail, ...(title ? { title } : {}), repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
     ...(sched ? { sched } : tzHere ? { tz: tzHere } : {}),
     ...(shapedRepeat === 'once' ? { onceAt: next } : {}),
     /* Stored, so an unattended run knows which connected account it may open.
@@ -1097,6 +1120,8 @@ async function autoCreate(request, env){
      whole thing back after - so a result the tick produced meanwhile is
      erased, and so is a `next` it had just moved. Appending inside the lock
      touches only the list this request is adding to. */
+  if(check) return _autoChecked(env, user.email, [item], { emailReady, deliveryDowngraded: notify === 'email' && !emailReady,
+    ...(noPlan ? { blocked: _autoNeedsPlan() } : full ? { blocked: _autoLimitSaid(budget) } : {}) });
   let overBudget = false, first = null;
   await _withAuto(env, key, (fresh) => {
     if(!fresh) return;
@@ -1193,12 +1218,10 @@ async function _autoCreateSteps(request, env, user, body){
   if(steps.every(s => s.after.length)) return json({ error:'At least one step has to start without waiting.', code:'step_after' }, 400);
 
   const budget = await _budgetFor(env, user);
-  if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: JOB_NEEDS_PRO,
-                  code: 'plan_required', requires: AUTO_MIN_PLAN, jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
-  }
+  const check = body.check === true, noPlan = _planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN);
+  if(noPlan && !check) return json(_autoNeedsPlan(), 402);
   const approval = _autoApprovalOf(body.approval, 'require');
-  const notify = (body.notify === 'email' && await _emailReachesNow(env)) ? 'email' : 'app';
+  const emailReady = await _emailReachesNow(env), notify = body.notify === 'email' && emailReady ? 'email' : 'app';
   const country = _jobCountry(body.country, request);
   const now = Date.now();
   const group = 'g' + now.toString(36) + _randId(11);
@@ -1225,6 +1248,14 @@ async function _autoCreateSteps(request, env, user, body){
     };
   });
   const key = _autoKey(user.email);
+  const noRoom = () => ({ error:'This task has ' + items.length + ' steps and each one runs as a background job. Your plan runs '
+                  + budget.max + ' at once, so there is not room for all of them. Nothing was set up. Remove a job, use fewer steps, or upgrade for more.',
+                  code:'job_limit', have: budget.max, need: items.length });
+  if(check){
+    const rec = await DB.get(env, 'auto', key), full = _autoLiveCount(rec && rec.items) + items.length > budget.max;
+    return _autoChecked(env, user.email, items, { approval, notify, emailReady, deliveryDowngraded: body.notify === 'email' && !emailReady,
+      ...(noPlan ? { blocked: _autoNeedsPlan() } : full ? { blocked: noRoom() } : {}) });
+  }
   let over = false;
   await _withAuto(env, key, (fresh) => {
     if(!fresh) return;
@@ -1232,11 +1263,7 @@ async function _autoCreateSteps(request, env, user, body){
     fresh.items = (fresh.items || []).concat(items);
     if(items[0] && items[0].lang) fresh.lang = items[0].lang;
   }, { items:[], results:[] });
-  if(over){
-    return json({ error:'This task has ' + items.length + ' steps and each one runs as a background job. Your plan runs '
-                  + budget.max + ' at once, so there is not room for all of them. Nothing was set up. Remove a job, use fewer steps, or upgrade for more.',
-                  code:'job_limit', have: budget.max, need: items.length }, 429);
-  }
+  if(over) return json(noRoom(), 429);
   audit(env, 'auto_steps_created', { email: user.email, group, steps: items.length });
   return json({ ok:true, group, items, approval, notify,
                 startsWithinMin: 1 });

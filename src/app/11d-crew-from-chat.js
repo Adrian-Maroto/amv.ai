@@ -44,7 +44,7 @@ async function _crewFind(input){
   if(!q) return { error:'Which job? Call crew_list, then pass the id of the one they mean.' };
   const words = q.split(/\s+/).filter(w => w.length > 2);
   const hits = items.filter(x => {
-    const hay = String(x.detail || '').toLowerCase();
+    const hay = (String(x.title || '') + ' ' + String(x.detail || '')).toLowerCase();
     return hay.includes(q) || (words.length > 0 && words.every(w => hay.includes(w)));
   });
   if(hits.length === 1) return { item: hits[0], items };
@@ -167,7 +167,7 @@ function _crewLine(x){
        + ({ auto:', results delivered automatically',
             suggest:', suggest only - it does not run until asked',
             require:', each result waits for approval' }[String(x.approval||'require')] || '')
-       + ': ' + String(x.detail || '').slice(0, 220);
+       + ': ' + (x.title ? '"' + x.title + '", ' : '') + String(x.detail || '').slice(0, 220);
 }
 
 /* Repaint whatever is on screen, so a job created in chat is visible in Crew
@@ -213,6 +213,61 @@ function _whenSay(w){
 }
 try{ window._whenSay = _whenSay; }catch(e){}
 
+/* WHAT A JOB COMES TO, ONCE (Dec 24): chat's tools make it, the conversation in Crew's box shows it
+   first and makes it when Run is pressed. {body} is what the server is sent; {ask} is what is still
+   missing, in the words the engine is told. */
+function _crewBody(name, input){
+  input = input || {};
+  const title = String(input.title || '').trim().slice(0, 80), named = title ? { title } : {};
+  const detail = String(input.detail || '').trim(), level = ['suggest','require','auto'].includes(input.approval) ? input.approval : '';
+  if(name === 'crew_steps'){
+    const raw = Array.isArray(input.steps) ? input.steps : [];
+    const steps = raw.map(s => ({ title: String((s && s.title) || '').trim().slice(0, 80), detail: String((s && s.detail) || '').trim(),
+                                  ...(s && s.role === 'critic' ? { role: 'critic' } : {}),
+                                  ...(s && Number.isInteger(s.after) ? { after: s.after }
+                                      : s && Array.isArray(s.after) && s.after.length ? { after: s.after.filter(Number.isInteger).slice(0, 4) } : {}) }));
+    if(steps.length < 2 || steps.length > 5 || steps.some(s => !s.detail))
+      return { ask:'A task in steps needs two to five steps, each saying what it does. For one step, use crew_add or just do it now.' };
+    return { body:{ steps, approval: level === 'auto' ? 'auto' : 'require', notify:'app' } };
+  }
+  if(name === 'crew_watch'){
+    const when = _crewWatchOf(input), src = when.source || 'mail';
+    const ask = !detail ? 'A watch needs to say what to do when something matches. Ask the user.'
+      : src === 'page' && !/^https:\/\//i.test(when.url) ? 'A page watch needs the page\u2019s full https address. Ask the user for it.'
+      : src === 'page' && !when.appears.length && !when.disappears.length ? 'A page watch needs words to look for - appearing on the page, or disappearing from it. Ask the user which.'
+      : src === 'github' && !/^[\w.-]+\/[\w.-]+$/.test(when.repo.replace(/^https:\/\/github\.com\//i, '').replace(/\.git$|\/$/g, '')) ? 'A GitHub watch needs the repository as owner/name. Ask the user which.'
+      : src === 'calendar' && !when.words.length ? 'A calendar watch needs words to look for in new events. Ask the user which.'
+      : src === 'mail' && !when.from.length && !when.subject.length && !when.words.length ? 'A watch needs something to watch for - a sender, words in the subject, or words in the message. Ask the user which.' : '';
+    return ask ? { ask } : { body: Object.assign({ detail, repeat:'10min', when, kind:'task', notify:'app', approval: level === 'require' ? 'require' : 'auto', sendTo: _crewSendTo(input) }, named) };
+  }
+  if(!detail) return { ask:'A job needs to say what it does. Ask the user what they want it to do each time it runs.' };
+  const asked = String(input.repeat || '');
+  if(asked === 'now') return { body: Object.assign({ detail, repeat:'once', runNow:true, kind:'research', approval: level || 'auto', notify:'app' }, named) };
+  if(asked === 'once'){
+    const at = _crewOnceAt(input);
+    return at ? { body: Object.assign({ detail, repeat:'once', firstRunAt:at, kind:'task', approval: level || 'require', notify:'app', sendTo: _crewSendTo(input) }, named) }
+      : { ask:'A one-time job needs a date ("YYYY-MM-DD") and a time ("HH:MM") that are still to come and within a year. Ask the user exactly when, then call again.' };
+  }
+  const sched = _crewSchedOf(asked || 'daily', input);
+  if(asked === 'monthly' && !sched) return { ask:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was created.' };
+  return { body: Object.assign({ detail, repeat: asked === 'monthly' ? 'weekly' : _CREW_REPEATS.includes(asked) ? asked : 'daily', kind:'task', approval: level || 'require', notify:'app', sendTo: _crewSendTo(input) }, named, sched ? { sched } : {}) };
+}
+/* And what a change to one comes to: {patch, assumed}, or {error}. A new time keeps the cadence it
+   has unless a new one was given; a change to monthly always carries its schedule: the time it had,
+   or the default, said out loud. */
+function _crewPatch(item, input){
+  const patch = { id:item.id, action:'edit' }, asked = String(input.repeat || ''), moved = _crewNewSched(item, input), goes = _crewSendTo(input);
+  if(moved.error) return { error: moved.error };
+  if(String(input.title || '').trim()) patch.title = String(input.title).trim().slice(0, 80);
+  if(typeof input.detail === 'string' && input.detail.trim()) patch.detail = input.detail.trim();
+  if(asked === 'monthly') patch.repeat = 'weekly';
+  else if(_CREW_REPEATS.includes(asked)) patch.repeat = asked;
+  if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }
+  if(['suggest','require','auto'].includes(input.approval)) patch.approval = input.approval;
+  if(goes !== undefined) patch.sendTo = goes;
+  if(Object.keys(patch).length < 3) return { error:'Nothing was actually changed - no new instruction, time, frequency, place to send it or approval setting was given. Ask the user what they want changed.' };
+  return { patch, assumed: moved.assumed || '' };
+}
 async function _crewTool(name, input){
   /* A TEMPORARY CHAT LEAVES NOTHING BEHIND (Nov 1 audit OPS-006). A job,
      a task in steps, a watch or a standing instruction is text from this
@@ -245,104 +300,67 @@ async function _crewTool(name, input){
   }
 
   if(name === 'crew_add'){
-    const detail = String(input.detail || '').trim();
-    if(!detail) return { text:'A job needs to say what it does. Ask the user what they want it to do each time it runs.', render:null };
+    const b = _crewBody(name, input), want = b.body;
+    if(!want) return { text: b.ask, render:null };
     const asked = String(input.repeat || '');
-    const approval = ['suggest','require','auto'].includes(input.approval) ? input.approval : 'require';
+    let d;
+    try{ d = await _autoApi('/auto/create', want); }
+    catch(e){ return { text: _crewErr(e), render:null }; }
+    _crewSynced();
+    const made = (d && d.item) || {}, level = String(made.approval || want.approval);
     /* TOO LONG FOR THIS ANSWER (Nov 1 audit TASK-013): handed to the
        servers as a one-time job due now, which the minute's run picks up -
        it carries on with AMV closed and its result lands in Crew. The answer
        here ends rather than holding a request open for minutes. */
-    if(asked === 'now'){
-      const nowApproval = ['suggest','require','auto'].includes(input.approval) ? input.approval : 'auto';
-      let o;
-      try{ o = await _autoApi('/auto/create', { detail, repeat:'once', runNow:true, kind:'research', approval:nowApproval, notify:'app' }); }
-      catch(e){ return { text: _crewErr(e), render:null }; }
-      _crewSynced();
-      const id = o && o.item && o.item.id;
-      return { text:'Started in the background' + (id ? ' (job ' + id + ')' : '') + '. It begins on AMV\u2019s servers within about a minute and carries on with their computer off and AMV closed; the result arrives in their Crew tab'
-        + ({ auto:'.', require:' and waits for their approval before it counts as delivered.', suggest:' - but it is set to suggest only, so it will NOT run until they ask.' }[String((o && o.item && o.item.approval) || nowApproval)] || '.')
+    if(asked === 'now')
+      return { text:'Started in the background' + (made.id ? ' (job ' + made.id + ')' : '') + '. It begins on AMV\u2019s servers within about a minute and carries on with their computer off and AMV closed; the result arrives in their Crew tab'
+        + ({ auto:'.', require:' and waits for their approval before it counts as delivered.', suggest:' - but it is set to suggest only, so it will NOT run until they ask.' }[level] || '.')
         + ' Tell them that in a sentence and stop: do not also attempt the work in this answer.', render:null };
-    }
-    if(asked === 'once'){
-      const at = _crewOnceAt(input);
-      if(!at) return { text:'A one-time job needs a date ("YYYY-MM-DD") and a time ("HH:MM") that are still to come and within a year. Ask the user exactly when, then call again.', render:null };
-      let o;
-      try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }); }
-      catch(e){ return { text: _crewErr(e), render:null }; }
-      _crewSynced();
-      return { text:'Created. It runs once, ' + new Date(at).toLocaleString(_loc(), { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
+    if(asked === 'once')
+      return { text:'Created. It runs once, ' + new Date(want.firstRunAt).toLocaleString(_loc(), { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
         + ' on their clock, on AMV\u2019s servers - with their computer off and AMV closed - and is then finished. It is in their Crew tab now.'
-        + (_crewGoesTo(o.item) || ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
-             require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || '')), render:null };
-    }
-    const repeat = asked === 'monthly' ? 'weekly' : _CREW_REPEATS.includes(asked) ? asked : 'daily';
-    const sched = _crewSchedOf(asked || 'daily', input);
-    if(asked === 'monthly' && !sched)
-      return { text:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was created.', render:null };
-    const assumed = !!sched && !input.time;
-    let d;
-    try{
-      d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }, sched ? { sched } : {}));
-    }catch(e){ return { text: _crewErr(e), render:null }; }
-    _crewSynced();
+        + (_crewGoesTo(made) || ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
+             require:' The result waits for their approval.' }[level] || '')), render:null };
     /* The server is allowed to give a free account something smaller than was
        asked for. Saying "done, every 10 minutes" when it made a weekly job is
        the exact lie this whole path is built to avoid, so the model is handed
        the shaping message and told to pass it on. */
-    const made = d.item || {};
-    const gotRepeat = String(made.repeat || repeat);
-    const shaped = gotRepeat !== repeat || d.shaped;
+    const gotRepeat = String(made.repeat || want.repeat);
+    const shaped = gotRepeat !== want.repeat || d.shaped;
     const firstAt = Number(made.next) ? new Date(Number(made.next)).toLocaleString(_loc(), { weekday:'long', hour:'numeric', minute:'2-digit' }) : '';
     return { text:'Created. It is in their Crew tab now and runs ' + _crewWhen(made)
       + ' on AMV\u2019s servers - with their computer off and AMV closed.'
       + (firstAt ? ' First run: ' + firstAt + '.' : '')
-      + (assumed ? ' No time given: it runs at ' + CREW_DEFAULT_TIME + ' their time - say so.' : '')
+      + (want.sched && !input.time ? ' No time given: it runs at ' + CREW_DEFAULT_TIME + ' their time - say so.' : '')
       + (_crewGoesTo(made) || ({ auto:' Results are delivered without review.',
            suggest:' It will NOT run on its own - AMV tells them it is due and waits to be asked, which costs nothing.',
-           require:' Each result waits for their approval.' }[String(made.approval||'require')] || ''))
+           require:' Each result waits for their approval.' }[level] || ''))
       + (shaped ? ' IMPORTANT - tell the user this part: ' + (d.shapedWhy || 'their plan runs it ' + (_CREW_EVERY[gotRepeat]||'less often') + ' rather than what was asked for.') : ''),
       render:null };
   }
 
   if(name === 'crew_steps'){
-    const raw = Array.isArray(input.steps) ? input.steps : [];
-    const steps = raw.map(s => ({ title: String((s && s.title) || '').trim().slice(0, 80), detail: String((s && s.detail) || '').trim(),
-                                  ...(s && s.role === 'critic' ? { role: 'critic' } : {}),
-                                  ...(s && Number.isInteger(s.after) ? { after: s.after }
-                                      : s && Array.isArray(s.after) && s.after.length ? { after: s.after.filter(Number.isInteger).slice(0, 4) } : {}) }));
-    if(steps.length < 2 || steps.length > 5 || steps.some(s => !s.detail))
-      return { text:'A task in steps needs two to five steps, each saying what it does. For one step, use crew_add or just do it now.', render:null };
-    const approval = input.approval === 'auto' ? 'auto' : 'require';
+    const b = _crewBody(name, input), want = b.body;
+    if(!want) return { text: b.ask, render:null };
     let d;
-    try{ d = await _autoApi('/auto/create', { steps, approval, notify:'app' }); }
+    try{ d = await _autoApi('/auto/create', want); }
     catch(e){ return { text: _crewErr(e), render:null }; }
     _crewSynced();
     const made = d.items || [];
     return { text:'Started. ' + made.length + ' steps are in their Crew tab, running on AMV\u2019s servers: the first starts within about '
       + ((d.startsWithinMin || 1) === 1 ? 'a minute' : d.startsWithinMin + ' minutes') + ', and each later step starts when the step or steps it waits for have finished, building on their results. '
       + 'It keeps going with their computer off and AMV closed. '
-      + (approval === 'auto' ? 'The final result is delivered without review. ' : 'The final result waits for their approval. ')
+      + (want.approval === 'auto' ? 'The final result is delivered without review. ' : 'The final result waits for their approval. ')
       + 'If a step fails, the steps after it do not run, and Crew says which one stopped it. Do NOT say it has finished or describe results - nothing has run yet.',
       render: _crewStepsCard(made) };
   }
 
   if(name === 'crew_watch'){
-    const detail = String(input.detail || '').trim();
-    const when = _crewWatchOf(input), src = when.source || 'mail';
-    if(!detail) return { text:'A watch needs to say what to do when something matches. Ask the user.', render:null };
-    if(src === 'page' && !/^https:\/\//i.test(when.url))
-      return { text:'A page watch needs the page\u2019s full https address. Ask the user for it.', render:null };
-    if(src === 'page' && !when.appears.length && !when.disappears.length)
-      return { text:'A page watch needs words to look for - appearing on the page, or disappearing from it. Ask the user which.', render:null };
-    if(src === 'github' && !/^[\w.-]+\/[\w.-]+$/.test(when.repo.replace(/^https:\/\/github\.com\//i, '').replace(/\.git$|\/$/g, '')))
-      return { text:'A GitHub watch needs the repository as owner/name. Ask the user which.', render:null };
-    if(src === 'calendar' && !when.words.length)
-      return { text:'A calendar watch needs words to look for in new events. Ask the user which.', render:null };
-    if(src === 'mail' && !when.from.length && !when.subject.length && !when.words.length)
-      return { text:'A watch needs something to watch for - a sender, words in the subject, or words in the message. Ask the user which.', render:null };
+    const b = _crewBody(name, input), want = b.body;
+    if(!want) return { text: b.ask, render:null };
+    const when = want.when, src = when.source || 'mail';
     let d;
-    try{ d = await _autoApi('/auto/create', { detail, repeat:'10min', when, kind:'task', notify:'app', approval: input.approval === 'require' ? 'require' : 'auto', sendTo: _crewSendTo(input) }); }
+    try{ d = await _autoApi('/auto/create', want); }
     catch(e){ return { text: _crewErr(e), render:null }; }
     _crewSynced();
     if(src === 'hook'){
@@ -401,7 +419,7 @@ async function _crewTool(name, input){
   const found = await _crewFind(input);
   if(found.error) return { text: found.error, render:null };
   const item = found.item;
-  const what = String(item.detail || '').slice(0, 90);
+  const what = String(item.title || item.detail || '').slice(0, 90);
 
   try{
     if(name === 'crew_pause'){
@@ -422,24 +440,13 @@ async function _crewTool(name, input){
       return { text:'Deleted "' + what + '" and its history. It will not run again. If they only wanted it stopped for now, tell them it can be set up again.', render:null };
     }
     if(name === 'crew_update'){
-      const patch = { id:item.id, action:'edit' };
-      if(typeof input.detail === 'string' && input.detail.trim()) patch.detail = input.detail.trim();
-      const askedRepeat = String(input.repeat || '');
-      if(askedRepeat === 'monthly') patch.repeat = 'weekly';
-      else if(_CREW_REPEATS.includes(askedRepeat)) patch.repeat = askedRepeat;
-      /* A new time keeps the cadence it has unless a new one was given. A
-         change to monthly always carries its schedule: the time it had, or
-         the default, said out loud. */
-      const moved = _crewNewSched(item, input), assumedTime = moved.assumed || '';
-      if(moved.error) return { text: moved.error, render:null };
-      if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }
-      if(['suggest','require','auto'].includes(input.approval)) patch.approval = input.approval;
-      const goes = _crewSendTo(input); if(goes !== undefined) patch.sendTo = goes;
-      if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched && goes === undefined)
-        return { text:'Nothing was actually changed - no new instruction, time, frequency, place to send it or approval setting was given. Ask the user what they want changed.', render:null };
+      const p = _crewPatch(item, input), patch = p.patch;
+      if(!patch) return { text: p.error, render:null };
+      const goes = patch.sendTo, assumedTime = p.assumed;
       await _autoApi('/auto/update', patch);
       _crewSynced();
       return { text:'Updated "' + what + '".'
+        + (patch.title ? ' It is now called "' + patch.title + '".' : '')
         + (patch.detail ? ' It now does: ' + patch.detail.slice(0,120) + '.' : '')
         + (patch.sched ? ' It now runs ' + _crewWhen({ sched: patch.sched }) + ' on their clock.'
            + (assumedTime ? ' No time was given, so it keeps ' + assumedTime + ' - say so.' : '')

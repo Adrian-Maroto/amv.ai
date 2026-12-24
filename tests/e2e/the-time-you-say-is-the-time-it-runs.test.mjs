@@ -40,6 +40,19 @@ section('The Crew box hears the time, to the minute, and the days');
   ok(r.weekend.cad === 'weekly' && r.weekend.days.join() === '0,6' && r.weekend.minute === 15, '"every weekend at 10:15" is Saturday and Sunday at 10:15', r.weekend);
 }
 
+section('One moment is that moment, not now');
+{
+  const r = await page.evaluate(() => {
+    const now = new Date(), at = (t) => { const w = _parseWhen(t); return { kind: w.kind, freq: w.freq, at: w.at }; }, day = (n, h, m) => { const d = new Date(now); d.setDate(d.getDate() + n); d.setHours(h, m, 0, 0); return d.getTime(); };
+    const friday = ((5 - now.getDay() + 7) % 7) || 7;
+    return { tomorrow: at('tomorrow at 9 remind me about the dentist'), soon: at('in 20 minutes check the price'), friday: at('friday at 5pm tell me what is on'), none: at('compare three laptops'), was: at('summarise today\u2019s news'), want: { tomorrow: day(1, 9, 0), friday: day(friday, 17, 0), now: now.getTime() } };
+  });
+  ok(r.tomorrow.freq === 'once' && r.tomorrow.at === r.want.tomorrow, '"tomorrow at 9" is tomorrow at 9', r);
+  ok(r.friday.at === r.want.friday, '"friday at 5pm" is the next Friday at 17:00', r);
+  ok(Math.abs(r.soon.at - r.want.now - 20 * 6e4) < 6e4, '"in 20 minutes" is in 20 minutes', r);
+  ok(r.none.at === undefined && r.none.freq === undefined && r.was.at === undefined, 'and where no moment was said there is none, so it is asked', r);
+}
+
 section('And sends it to the server that runs it overnight');
 {
   const body = await page.evaluate(async () => {

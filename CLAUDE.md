@@ -360,6 +360,17 @@ Companion docs (do not duplicate them here - read them):
   "not sent". A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
   only for something the person can actually give. The permission question
   (consent.js) reads the same object the action will send. LESSONS 751-765.
+- **You tell AMV what to do, and press Run** (`crewConverse`, `_cv...` in `src/crew/mission-control.js`): Crew's box opens a
+  talk the engine leads. It can only PROPOSE - each proposal is asked of the server first (`/auto/create` with `check:true`,
+  worked out like the real thing, nothing written) and stands there as a card, and `_cvRun`, a person's press, is the only
+  place a job is made or changed. A result for the person themselves simply arrives; what is for somebody else always
+  waits. The talk is kept in this tab for this account, its files never. No engine: the old three questions, same window.
+  A suite that needs the engine uses `tests/lib/engine.mjs` with the real server (`tests/lib/whole-site.mjs`); each part
+  has a person of its own, because an account may ask about twenty times a minute. LESSONS 803.
+- **A file goes wherever somebody can type.** Chat keeps its own way (`handleFiles`); the boxes that ask AMV for something
+  (Crew, Coding, Studio) take files through `_boxTake` and hand them over with their request (`_boxGive`, `_boxBlocks`,
+  `opts.files` of `aiComplete`/`aiCompleteLong`); a field that only holds words takes the words of the file (`_fileWords`),
+  or puts it in the window's own place for files when it names one (`data-files="id"`). What cannot go is named.
 - **One window for a job** (`crewJob('cat|id' | 'srv|id')`, `src/crew/mission-control.js`): from the list or in somebody's
   own words, on or not, it is the same window, and `_crewWin` (LAYER A601) is the frame of every small window of Crew.
   A new thing to set is a row in its one list (`_jwRow`), something done now and then goes behind the three dots, and

@@ -17862,3 +17862,17 @@ were all of Crew. The suite that walks every screen said it, on the last station
 **Rule:** after styles are taken out, the old sheet and the new one are compared rule by rule, and every rule that is gone and
 still had a living name in it is read by a person. And the suite that walks every screen is run beside the ones of the screen
 that changed: a style sheet belongs to all of them.
+
+## 803 (Dec 24) - a proposal is worked out like the real thing, and not made
+
+Crew's box used to ask three set questions and then make the job. Led by an engine it could have been worse: something that
+writes well says "done, it runs every morning" about a job the server refuses, or makes one nobody agreed to. So the engine
+was given no way to make anything. What it proposes goes down the very road a real job takes, to the last line before
+something is written, and comes back as what would have been made: the time on the person's clock, the accounts it opens and
+which of them are missing, where the result goes. The card shows that, and only a press makes it. A card can no longer
+promise what Run then refuses - and a proposal the server will not have is never shown; the engine is told why and mends it.
+Two older faults came to light on that road. "Tomorrow at 9" had no moment in it and ran at once. And the keyboard went back
+to the box it began in instead of on to the new job, because whoever closes a window also gives the focus back.
+**Rule:** whatever proposes an action gets the answer the action would get, from the same code, with nothing kept - never a
+second copy of the rules on the page. And in a suite, one person asks about twenty times a minute at most: each part of a
+long suite has a person of its own, or the server is right to say no.

@@ -188,7 +188,7 @@ function _renderProjectPanel(id){
   const used = files.reduce((n, f) => n + String(f.text || '').length, 0);
   body.innerHTML = '<div id="pj-team"></div>'
     + '<h3 class="shelf-h3"><label for="pj-instr">' + escH(T('Instructions')) + '</label></h3>'
-    + '<textarea id="pj-instr" class="pj-instr" rows="4" maxlength="' + PROJ_INSTR_MAX + '" placeholder="'
+    + '<textarea id="pj-instr" data-files="pj-file" class="pj-instr" rows="4" maxlength="' + PROJ_INSTR_MAX + '" placeholder="'
       + escH(T('How AMV should work in this project - who it is for, tone, what to always or never do.')) + '">'
       + escH(ws.instructions || '') + '</textarea>'
     + '<div class="pj-row"><button type="button" class="btn mc-mini" id="pj-save">' + escH(T('Save instructions')) + '</button><span class="pj-note" id="pj-saved" role="status"></span></div>'

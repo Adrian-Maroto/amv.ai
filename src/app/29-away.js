@@ -35,7 +35,7 @@ function _awaySnippet(text, n){
 }
 
 function _awayCardHTML(){
-  const l = _awayUnread(), at = _awayBatchId(l), one = l.length === 1 ? l[0] : null, say = one ? _awaySnippet(one.detail, 200) : '', name = say.length > 60 ? say.slice(0, 60).replace(/\s+\S*$/, '') + '\u2026' : say;
+  const l = _awayUnread(), at = _awayBatchId(l), one = l.length === 1 ? l[0] : null, say = one ? _awaySnippet(one.title || one.detail, 200) : '', name = say.length > 60 ? say.slice(0, 60).replace(/\s+\S*$/, '') + '\u2026' : say;
   if(!l.length || (at && loadStr(AWAY_DISMISS_KEY) === at)) return '';
   return '<div class="away-line"><button type="button" class="away-open" data-dact="awayOpen" data-darg="'+escH(one ? String(one.id || '') : '')+'">'+
     escH(name ? _tf('While you were away, AMV finished \u201c{0}\u201d.', _iso(name)) : _tf('While you were away, AMV finished {0} things for you to read.', l.length))+
@@ -85,7 +85,7 @@ function awayShare(id){
   const rec = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).find(r => String(r.id) === String(id));
   const out = (rec && rec.out) || '';
   if(!out){ try{ toast('This run produced nothing to share.', 'info'); }catch(e){} return; }
-  const title = _awaySnippet(rec.detail, 70) || 'What AMV did on its own';
+  const title = _awaySnippet(rec.title || rec.detail, 70) || 'What AMV did on its own';
   const ovr = document.getElementById('ovr'); if(!ovr) return;
   /* WHICH OF THE TWO SHARES THIS WILL BE, decided here the same way the share
      itself decides it, because the sentence describing it has to be true.

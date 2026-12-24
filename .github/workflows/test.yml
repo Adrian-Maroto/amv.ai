@@ -105,16 +105,20 @@ jobs:
       # Xvfb, xdotool and ImageMagick: `amv-uses-the-screen-only-when-you-
       # started-it-so` drives the bridge's screen control against a real
       # virtual display and fails, rather than skipping, without them.
+      # A download that stands still is tried again, not waited for: on Dec 24
+      # one machine's stood still for 21 minutes, and the live server waited.
       - name: Install bubblewrap for the fence suites, and the screen tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq bubblewrap xvfb xdotool imagemagick
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-try-again >/dev/null
+          get() { for n in 1 2 3; do sudo timeout -k 10 240 "$@" && return 0; echo "::warning::Not finished in time (try $n): $*"; sudo dpkg --configure -a; done; return 1; }
+          get apt-get update -qq
+          get apt-get install -y -qq bubblewrap xvfb xdotool imagemagick
           # The four Postgres suites (accounts and plans, read proofs, the
           # money schema, the backfill) start a real server and FAIL without
           # one - they never skip (Nov 1 audit TEST-001). The runner image
           # has carried one so far; installed here so a new image cannot
           # take it away, and its version printed for the record.
-          ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1 || sudo apt-get install -y -qq postgresql
+          ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1 || get apt-get install -y -qq postgresql
           ls -d /usr/lib/postgresql/*/bin && /usr/lib/postgresql/*/bin/postgres --version
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bwrap --ro-bind / / --unshare-user true && echo "bubblewrap works"

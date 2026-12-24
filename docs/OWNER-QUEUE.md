@@ -764,7 +764,7 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     is actually running; then what is coming up in the next hours; then what is already done, "which you can
     X out". "And then below that are the continuously running ones, things that happen every couple hours,
     every day. But that's not part of running now. That's a whole other section."
-57. **PDFs can be pasted**, wherever something can be typed: the chat, Crew, Coding, Studio.
+57. **(Done Dec 24.) PDFs can be pasted**, wherever something can be typed: the chat, Crew, Coding, Studio.
 58. **(Done Dec 23.) A refresh shows the ghost of the screen**, not a mark and not the thin blue line: "the whole screen
     ... it's like a loader ... it should show literally like loading."
 59. **(Done Dec 23.) The recent chats are much smaller**, in chat, Studio and Coding (asked three times: "they look
@@ -791,7 +791,7 @@ than what was asked, said plainly. All of it holds at every text size, not only 
 64. **Messages sent while AMV cannot answer yet are kept and answered.** "I'm queuing messages for when my
     limits reset, and I know that you're going to read these. How does AMV do that? What if I stop? How do
     I add things to the queue?"
-65. **Crew's box is a conversation.** Typing is the main way in, more than picking a job. No set questions:
+65. **(Done Dec 24.) Crew's box is a conversation.** Typing is the main way in, more than picking a job. No set questions:
     you say what you want, AMV answers like an AI, recognises what it is and what it will need, takes a
     PDF, asks for what is missing, and when it all sounds right you press Run and see it.
 66. **(Done Dec 23.) The sidebar is wider**, like the leading assistants' ("they have some pretty thick sidebars").

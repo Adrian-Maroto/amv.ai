@@ -534,10 +534,11 @@ function renderDesignView(){
             The engine picker, Design DNA and the send button live in the box
             you type into; the DNA's colours are its swatch, not a bar and two
             more lines of explanation under it. */ ''}
-      <div class="dsn-input-wrap dsn-compose">
+      <div class="dsn-input-wrap dsn-compose" data-bxd="studio">
+        <div class="bx-files" data-bxf="studio" hidden></div>
         <textarea id="dsn-prompt" rows="3" placeholder="A site for my small business - what we offer, opening hours, how to find us&hellip;"></textarea>
         <div class="dsn-compose-row">
-          <button class="dna-btn" type="button" data-dact="openDNA" title="${escH(T('Your reusable style guide - set it once and everything AMV designs follows it. Optional.'))}"><span class="dna-sw" aria-hidden="true">${_DNA.colors.slice(0,4).map(c2=>`<i style="background:${escH(c2.hex)}"></i>`).join('')}</span>Design DNA</button>
+          ${_boxPlus('studio')}<button class="dna-btn" type="button" data-dact="openDNA" title="${escH(T('Your reusable style guide - set it once and everything AMV designs follows it. Optional.'))}"><span class="dna-sw" aria-hidden="true">${_DNA.colors.slice(0,4).map(c2=>`<i style="background:${escH(c2.hex)}"></i>`).join('')}</span>Design DNA</button>
           <span class="dsn-opts" id="dsn-opts"></span>
           <button class="dsn-go" type="button" data-dact="designGo" aria-label="Generate design">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -628,7 +629,7 @@ function _dsnFit(ta){
    listener per render would pile up. */
 try{ window.addEventListener('resize',()=>{ const t=$('dsn-prompt'); if(t) _dsnFit(t); },{passive:true}); }catch(e){}
 
-function designGo(){ const t=$('dsn-prompt'); const v=t?t.value.trim():''; if(!v){ toast('Describe what to design first','error'); return; } _studioCreate(v); }
+function designGo(){ const t=$('dsn-prompt'), v=t?t.value.trim():'', files=_boxGive('studio'); if(!v && !files.length){ toast('Describe what to design first','error'); return; } _studioCreate(v || T('Use the attached file.'), files); }
 function designStart(kind){ _studioCreate('A '+String(kind).toLowerCase()); }
 
 /* ===== STUDIO - standalone multi-artifact design canvas (never touches chat) =====
@@ -760,8 +761,9 @@ function _studioRead(resp){
 }
 /* A long page is finished rather than cut off: past one answer's length the
    engine is handed what it wrote and carries on. */
-async function _studioAsk(prompt, sys){
-  const o={ max_tokens:16000, model:_sectionModel('design') }, out=await aiComplete(prompt, sys, o);
+async function _studioAsk(prompt, sys, a){
+  const o={ max_tokens:16000, model:_sectionModel('design') }, kept=_boxKept.get(a); if(kept) o.files=await _boxBlocks(kept);
+  const out=await aiComplete(prompt, sys, o);
   return /<html[\s>]/i.test(out) && !/<\/html>/i.test(out) ? aiCompleteLong(prompt, sys, Object.assign({ resume:out, maxRounds:4 }, o)) : out;
 }
 /* The conversation so far, or "yes" to a question it asked reaches the engine
@@ -784,14 +786,14 @@ function _studioTake(a, ask, resp){
 }
 /* Research F074, F083: made-up figures are labelled, and motion stops for people who ask. */
 const _STUDIO_HONEST='Label any figures, prices, names or chart data you invent as sample data where they appear. Any motion stops under prefers-reduced-motion. ';
-async function _studioCreate(brief){
+async function _studioCreate(brief, files){
   _STUDIO.prompt=brief;
   // detect the kind of deliverable
   const type=window._studioKindPick||(/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page');
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
-  const mine=_studioNewArtifact(name, type, brief);
+  const mine=_studioNewArtifact(name, type, brief); if(files && files.length) _boxKept.set(mine, files);
   _studioShowCanvas(brief);
-  await _studioFirst(mine, brief, brief);
+  await _studioFirst(mine, brief, _boxMsg(brief, files));
 }
 /* The first version of a design - asked for again when the last try gave none. */
 async function _studioFirst(mine, brief, ask){
@@ -804,18 +806,19 @@ async function _studioFirst(mine, brief, ask){
   const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Do not ask anything before making this first version: choose sensibly, and ask after. First write your reply to the person, then the COMPLETE HTML in one ```html block.'+_REPLY_RULE+_QUALITY_UI+_userStyle();
   try{
     _studioStatus('Designing…');
-    _studioTake(mine, ask, await _studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys));
+    _studioTake(mine, ask, await _studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, mine));
   }catch(err){ _studioStatus(_errText(err)); }
 }
 async function _studioRefine(){
-  const inp=$('studio-refine'); const msg=inp?inp.value.trim():''; if(!msg) return;
+  const inp=$('studio-refine'), said=inp?inp.value.trim():''; if(!said && !_boxFiles.studio.length) return;
   const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
+  const files=_boxGive('studio'), msg=_boxMsg(said || T('Use the attached file.'), files); if(files.length) _boxKept.set(a, files);
   if(inp) inp.value='';
   if(!a.html){ await _studioFirst(a, String(a.brief||'')+'\n\n'+_studioTalk(a)+'User: '+msg, msg); return; }
   _studioStatus('Refining…');
   const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write your reply to the person, then the COMPLETE updated HTML in one ```html block. If they only asked a question, or what they want could mean very different things and a wrong guess would waste their time, reply in words alone with no code: the design then stays as it is.'+_REPLY_RULE+_userStyle();
   try{
-    _studioTake(a, msg, await _studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys));
+    _studioTake(a, msg, await _studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, a));
   }catch(err){ _studioStatus(_errText(err)); }
 }
 function _studioShowCanvas(brief){
@@ -829,7 +832,8 @@ function _studioShowCanvas(brief){
       <div class="studio-arts-h">Designs in this project</div>
       <div class="studio-arts" id="studio-arts"></div>
       <button class="btn bs studio-add" id="studio-add">+ Add a design</button>
-      <div class="studio-refine-wrap">
+      <div class="studio-refine-wrap" data-bxd="studio">
+        <div class="bx-files" data-bxf="studio" hidden></div>
         <textarea id="studio-refine" placeholder="Refine it… e.g. 'make it darker', 'add a pricing section'" rows="3"></textarea>
         <button class="btn bp" id="studio-refine-go">Apply change</button>
       </div>

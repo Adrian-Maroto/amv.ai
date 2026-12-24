@@ -10861,11 +10861,34 @@ const JOB_NEEDS_PRO = 'Running work in the background is part of Pro. Upgrade an
 /* At the plan's ceiling: how many it runs, and the two ways out. (A line here
    used to say the free plan runs one job a week. It runs none: the check above
    each use answers a free account first.) */
-function _autoAtLimit(budget){
-  return json({ error: budget.max === 1
+function _autoLimitSaid(budget){
+  return { error: budget.max === 1
       ? 'Your plan runs 1 background job. Remove one to add another, or upgrade for more.'
       : 'Your plan runs ' + budget.max + ' background jobs. Remove one to add another, or upgrade for more.',
-    code:'job_limit', have: budget.max }, 429);
+    code:'job_limit', have: budget.max };
+}
+const _autoAtLimit = (budget) => json(_autoLimitSaid(budget), 429);
+const _autoNeedsPlan = () => ({ error: JOB_NEEDS_PRO, code: 'plan_required', requires: AUTO_MIN_PLAN, jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] });
+/* A JOB'S SHORT NAME (Dec 24). Its instruction says everything and makes a poor name for a row, a subject
+   line or a notice on a phone. One line, kept only when somebody gave one; without it the instruction is
+   the name, as it always was. */
+const JOB_TITLE_MAX = 80;
+const _jobTitle = (v) => typeof v === 'string'
+  ? [...v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, JOB_TITLE_MAX).join('').trim() : '';
+const _jobName = (item) => String((item && (item.title || item.detail)) || '');
+/* What a result remembers of its job, which may be gone when somebody reads it. */
+const _jobSaid = (item) => ({ detail: item.detail, ...(item.title ? { title: item.title } : {}) });
+/* A PROPOSAL IS WORKED OUT LIKE THE REAL THING, AND NOT MADE (`check:true`, Dec 24). The card Crew's
+   conversation ends in says when the job would run on their clock, what it would open and which of it is
+   connected, where its work goes and how far it may act. All of that is decided here for a job that is made,
+   so a proposal takes the same path to the last line before anything is written: the card cannot promise
+   what pressing Run then refuses. A plan without jobs, or a full list, does not hide the card - it is
+   said beside it, and pressing Run answers the same. */
+async function _autoChecked(env, email, items, more){
+  const connected = await _autoConnected(env, email), needs = new Map();
+  for(const it of items) for(const n of _autoNeedsAll(it, connected)) if(!needs.has(n.id) || !n.met) needs.set(n.id, n);
+  const shown = items.map(({ id, created, runs, lastError, active, hook, after, ...it }) => it);
+  return json(Object.assign({ ok: true, check: true, needs: [...needs.values()] }, items.length > 1 ? { items: shown } : { item: shown[0] }, more));
 }
 function _crewDetailTooLong(){
   return json({ error:'A running job keeps its instructions under ' + CREW_DETAIL_MAX.toLocaleString('en-US')
@@ -10892,7 +10915,8 @@ async function autoCreate(request, env){
     ] });
   }
   if(Array.isArray(body.steps)) return _autoCreateSteps(request, env, user, body);
-  const detail = String(body.detail||'').trim();
+  const check = body.check === true;
+  const detail = String(body.detail||'').trim(), title = _jobTitle(body.title);
   const repeat = String(body.repeat||'daily').toLowerCase();
   const kind = (body.kind === 'research' || body.kind === 'invest') ? body.kind : 'task';
   const notify = (body.notify === 'email') ? 'email' : 'app';
@@ -10991,7 +11015,7 @@ async function autoCreate(request, env){
      The reply names the KIND and never echoes the text, and nothing about the
      refusal is logged beyond that - a rejection that quotes the secret back has
      stored it in a log instead of a record, which is not an improvement. */
-  const _sec = _detailSecrets(detail);
+  const _sec = _detailSecrets(detail + '\n' + title);
   if(_sec.length){
     return json({ error:'credentials_in_detail', kinds:_sec,
       message:'AMV does not store passwords, card numbers or security codes. Nothing was saved. '+
@@ -11018,11 +11042,8 @@ async function autoCreate(request, env){
      - including a team's, and including a fallback read when the caller handed
        us a user object without one. Reading the raw field here would refuse a
      paying customer whenever it happened to be missing. */
-  if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: JOB_NEEDS_PRO,
-                  code: 'plan_required', requires: AUTO_MIN_PLAN,
-                  jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
-  }
+  const noPlan = _planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN);
+  if(noPlan && !check) return json(_autoNeedsPlan(), 402);
   /* Email delivery is the whole point of "have it ready when I wake up", and it
      only works if an email provider is configured. Rather than accepting the
      request and delivering nowhere, we downgrade to in-app and SAY which one
@@ -11045,7 +11066,8 @@ async function autoCreate(request, env){
      needs the budget in scope; it is the early exit, not the enforcement. */
   /* A one-time job that has run is finished: it stays listed so its row can
      say so, and it no longer holds one of the plan's places. */
-  if(_autoLiveCount(rec.items) >= budget.max){
+  const full = _autoLiveCount(rec.items) >= budget.max;
+  if(full && !check){
     /* Name the number they have and the number the next plan gives, because
        "you have reached your limit" without either is an error a customer
        cannot act on. */
@@ -11055,13 +11077,14 @@ async function autoCreate(request, env){
      because searching is the expensive part - and it is told so rather than
      silently getting something other than what it asked for. */
   /* A one-time job is not reshaped: one run is already less than a weekly one. */
-  const shapedRepeat = (budget.free && repeat !== 'once') ? FREE_AUTO_REPEAT : repeat;
+  const free = budget.free && !noPlan;
+  const shapedRepeat = (free && repeat !== 'once') ? FREE_AUTO_REPEAT : repeat;
   /* An investing check-in is never reshaped into a plain task: a "task" version
      of it would be a model guessing at balances, which is the one outcome this
      must not have. It costs no model tokens either, so there is nothing to
      shape. */
-  const shapedKind   = (budget.free && kind !== 'invest') ? 'task' : kind;
-  const shaped = budget.free && kind !== 'invest' && (shapedRepeat !== repeat || kind !== 'task');
+  const shapedKind   = (free && kind !== 'invest') ? 'task' : kind;
+  const shaped = free && kind !== 'invest' && (shapedRepeat !== repeat || kind !== 'task');
 
   // Honour the user's requested first-run time if given, else one interval out.
   const interval = Math.max(AUTO_MIN_INTERVAL, AUTO_INTERVALS[shapedRepeat] || AUTO_INTERVALS.daily);
@@ -11093,7 +11116,7 @@ async function autoCreate(request, env){
   }
   /* A free account runs one job once a week. It keeps the time and the day
      it asked for - the first of them - rather than losing the schedule. */
-  if(sched && budget.free && kind !== 'invest'){
+  if(sched && free && kind !== 'invest'){
     if(sched.cad === 'daily') sched = Object.assign({}, sched, { cad: 'weekly', days: [_zoneParts(sched.tz, _schedNextAt(sched, Date.now())).wd] });
     else if(sched.cad === 'weekly') sched = Object.assign({}, sched, { days: sched.days.slice(0, 1) });
   }
@@ -11103,7 +11126,7 @@ async function autoCreate(request, env){
   if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
-    detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
+    detail, ...(title ? { title } : {}), repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
     ...(sched ? { sched } : tzHere ? { tz: tzHere } : {}),
     ...(shapedRepeat === 'once' ? { onceAt: next } : {}),
     /* Stored, so an unattended run knows which connected account it may open.
@@ -11135,6 +11158,8 @@ async function autoCreate(request, env){
      whole thing back after - so a result the tick produced meanwhile is
      erased, and so is a `next` it had just moved. Appending inside the lock
      touches only the list this request is adding to. */
+  if(check) return _autoChecked(env, user.email, [item], { emailReady, deliveryDowngraded: notify === 'email' && !emailReady,
+    ...(noPlan ? { blocked: _autoNeedsPlan() } : full ? { blocked: _autoLimitSaid(budget) } : {}) });
   let overBudget = false, first = null;
   await _withAuto(env, key, (fresh) => {
     if(!fresh) return;
@@ -11231,12 +11256,10 @@ async function _autoCreateSteps(request, env, user, body){
   if(steps.every(s => s.after.length)) return json({ error:'At least one step has to start without waiting.', code:'step_after' }, 400);
 
   const budget = await _budgetFor(env, user);
-  if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: JOB_NEEDS_PRO,
-                  code: 'plan_required', requires: AUTO_MIN_PLAN, jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
-  }
+  const check = body.check === true, noPlan = _planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN);
+  if(noPlan && !check) return json(_autoNeedsPlan(), 402);
   const approval = _autoApprovalOf(body.approval, 'require');
-  const notify = (body.notify === 'email' && await _emailReachesNow(env)) ? 'email' : 'app';
+  const emailReady = await _emailReachesNow(env), notify = body.notify === 'email' && emailReady ? 'email' : 'app';
   const country = _jobCountry(body.country, request);
   const now = Date.now();
   const group = 'g' + now.toString(36) + _randId(11);
@@ -11263,6 +11286,14 @@ async function _autoCreateSteps(request, env, user, body){
     };
   });
   const key = _autoKey(user.email);
+  const noRoom = () => ({ error:'This task has ' + items.length + ' steps and each one runs as a background job. Your plan runs '
+                  + budget.max + ' at once, so there is not room for all of them. Nothing was set up. Remove a job, use fewer steps, or upgrade for more.',
+                  code:'job_limit', have: budget.max, need: items.length });
+  if(check){
+    const rec = await DB.get(env, 'auto', key), full = _autoLiveCount(rec && rec.items) + items.length > budget.max;
+    return _autoChecked(env, user.email, items, { approval, notify, emailReady, deliveryDowngraded: body.notify === 'email' && !emailReady,
+      ...(noPlan ? { blocked: _autoNeedsPlan() } : full ? { blocked: noRoom() } : {}) });
+  }
   let over = false;
   await _withAuto(env, key, (fresh) => {
     if(!fresh) return;
@@ -11270,11 +11301,7 @@ async function _autoCreateSteps(request, env, user, body){
     fresh.items = (fresh.items || []).concat(items);
     if(items[0] && items[0].lang) fresh.lang = items[0].lang;
   }, { items:[], results:[] });
-  if(over){
-    return json({ error:'This task has ' + items.length + ' steps and each one runs as a background job. Your plan runs '
-                  + budget.max + ' at once, so there is not room for all of them. Nothing was set up. Remove a job, use fewer steps, or upgrade for more.',
-                  code:'job_limit', have: budget.max, need: items.length }, 429);
-  }
+  if(over) return json(noRoom(), 429);
   audit(env, 'auto_steps_created', { email: user.email, group, steps: items.length });
   return json({ ok:true, group, items, approval, notify,
                 startsWithinMin: 1 });
@@ -11762,7 +11789,7 @@ const AUTO_STEPS_MAX = 5;
 const AUTO_STEP_JOIN_MAX = 4;
 const AUTO_STEP_JOINED_MAX = 12000;
 function _autoStepTitle(item){
-  return String((item && item.step && item.step.title) || (item && item.detail) || 'the step before').slice(0, 80);
+  return String((item && item.step && item.step.title) || _jobName(item) || 'the step before').slice(0, 80);
 }
 /* What a step waits for, as a list, whichever way it was stored. */
 function _autoStepAfter(d){
@@ -12122,6 +12149,13 @@ async function autoUpdate(request, env){
       }
       items[i].detail = detail;
     }
+    /* Its name, on its own or with the rest. Emptied, the instruction is the name again. */
+    if(typeof body.title === 'string'){
+      const title = _jobTitle(body.title), kinds = _detailSecrets(title);
+      if(kinds.length) return json({ error:'credentials_in_detail', kinds,
+        message:'AMV does not store passwords, card numbers or security codes. The job was not changed.' }, 400);
+      if(title) items[i].title = title; else delete items[i].title;
+    }
     if(body.repeat != null){
       const repeat = String(body.repeat).toLowerCase();
       if(!AUTO_INTERVALS[repeat]) return json({ error: JOB_RHYTHM }, 400);
@@ -12321,7 +12355,7 @@ async function _enqueueApproval(env, email, item, out, o){
   const entry = {
     id: _approvalId(now),
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
-    title: String(item.detail || 'Scheduled task').slice(0,140),
+    title: (_jobName(item) || 'Scheduled task').slice(0,140),
     actionType: item.notify === 'email' ? 'send' : 'review',
     /* One that is a message for somebody else (26a-send-as-you.js) is held as the
        message: its subject, its text, and apart from both what AMV has to say about
@@ -12332,7 +12366,7 @@ async function _enqueueApproval(env, email, item, out, o){
       preview: d.body.slice(0, 4000), ...(d.note ? { note: d.note } : {}),
     } : {
       resultType: 'doc',
-      result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
+      result: { type:'doc', title: _jobName(item).slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
       preview: String(out||'').slice(0,4000),
     }),
     ...(o && o.resultId ? { fromResult: o.resultId } : {}),
@@ -14835,7 +14869,7 @@ async function _autoEmailBatch(env, email, entries){
 /* ---- Deliver an automation result by email ---- */
 async function _autoEmailResult(env, email, item, out, say){
   const isResearch = item.kind === 'research';
-  const label = String(item.detail||'').slice(0, 80);
+  const label = _jobName(item).slice(0, 80);
   const L = item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), kind = isResearch ? 'watch' : 'update';
   const subject = w('subject.' + kind, { what: label });
   const esc = _autoMailEsc;
@@ -15653,7 +15687,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       if(item.next > now) continue;
       item.waiting = false; item.active = false; item.done = true; item.doneAt = now; item.next = 0;
       item.lastError = 'did not run - the step it waits for did not finish within three days';
-      rec.results = (rec.results||[]).concat({ id: _resultId(now), autoId: item.id, detail: item.detail, at: now,
+      rec.results = (rec.results||[]).concat({ id: _resultId(now), autoId: item.id, ..._jobSaid(item), at: now,
         read: false, kind: 'failed', approval: item.approval, outcome: 'failed', costUSD: 0,
         out: 'This step did not run, so nothing was spent on it. The step it was waiting for did not finish within three days. Set the task up again to try once more.' });
       _autoSettleSteps(rec, item, false, '', now, 'an earlier step did not finish');
@@ -15858,7 +15892,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
     if(level === 'suggest'){
       rec.results = (rec.results||[]).concat({
         id: _resultId(),
-        autoId: item.id, detail: item.detail, at: Date.now(), read: false,
+        autoId: item.id, ..._jobSaid(item), at: Date.now(), read: false,
         /* Zero, stated rather than left absent. The timeline adds these up,
            and a missing field reads as unknown where the whole point of this
            level is that the answer is nothing. */
@@ -15889,7 +15923,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const needsMsg = _autoNeedsMessage(item, needs.missing, now);
       rec.results = (rec.results||[]).concat({
         id: _resultId(),
-        autoId: item.id, detail: item.detail, at: now, read: false,
+        autoId: item.id, ..._jobSaid(item), at: now, read: false,
         kind: 'needs_access', approval: level, outcome: 'needs_access', costUSD: 0,
         /* Carried as data as well as prose so the interface can list them,
            link each one to the place it is fixed, and stop showing it the
@@ -16022,7 +16056,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       rec.results = (rec.results||[]).concat({
         id: resultId,
         /* What went to their mailbox, and what they stopped themselves, is not news here. */
-        autoId: item.id, detail: item.detail, out, at: Date.now(), read: outcome === 'emailed' || stopped, kind: item.kind||'task',
+        autoId: item.id, ..._jobSaid(item), out, at: Date.now(), read: outcome === 'emailed' || stopped, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
            thing that will have changed by the time anybody reads it back. */
@@ -16069,7 +16103,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       /* And one that went to their mailbox rings there, not here as well (owner, Dec 23: "if they
          choose email, it shouldn't show up on AMV"). */
-      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ id: resultId, detail: String(item.detail || ''), waiting: level === 'require' });
+      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ id: resultId, detail: _jobName(item), waiting: level === 'require' });
       if(stopped){ /* nothing goes anywhere */ }
       else if(level === 'require'){
         try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
@@ -16096,7 +16130,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          booked goes back only when the engine was never asked; otherwise nobody knows what it cost. */
       if((e && e.__stopped) || !(await _autoStep(item, 'end'))){
         if(e && e.__stopped) await releaseItem();
-        rec.results = (rec.results||[]).concat({ id: _resultId(), autoId: item.id, detail: item.detail, out: '', at: Date.now(), read: true, kind: 'stopped', approval: level, outcome: 'stopped', costUSD: 0 }).slice(-AUTO_MAX_RESULTS);
+        rec.results = (rec.results||[]).concat({ id: _resultId(), autoId: item.id, ..._jobSaid(item), out: '', at: Date.now(), read: true, kind: 'stopped', approval: level, outcome: 'stopped', costUSD: 0 }).slice(-AUTO_MAX_RESULTS);
         item.runs = (item.runs||0) + 1; item.next = _autoNextAfter(item, now, 'ran'); changed = true;
         if(item.done) _autoSettleSteps(rec, item, false, '', now, 'it was stopped');
         continue;
@@ -16134,7 +16168,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          and with whether the job has now been switched off for repeating. */
       rec.results = (rec.results||[]).concat({
         id: _resultId(),
-        autoId: item.id, detail: item.detail, at: Date.now(), read: false,
+        autoId: item.id, ..._jobSaid(item), at: Date.now(), read: false,
         kind: 'failed', approval: level, outcome: 'failed', costUSD: 0,
         /* A failing run says how many attempts are behind it, so "it is
            still trying" is visible rather than assumed - and the last one
@@ -16175,7 +16209,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const m of mails){ m.item.lastError = why;
         /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
         const r = m.id && rec.results.find(x => x && x.id === m.id);
-        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ id: m.id, detail: String(m.item.detail || ''), waiting: false }); } }
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ id: m.id, detail: _jobName(m.item), waiting: false }); } }
     }
     changed = true;
   }
@@ -47991,7 +48025,7 @@ const AUTO_CAPABILITIES = [
     needs: 'the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up',
     where: 'the job itself',
     match: /\b(?:(?:send (?:(?:it|this|them) )?|email (?:it|this|them) )to\b(?!\s+(?:me|myself|us|my (?:own )?(?:e-?mail|mail|inbox|mailbox|address|phone))\b)|send (?:it|this|them) off\b|submit (?:it|this|them)\b|hand (?:it|this|them) in\b|hand in (?:my|the|this) (?:homework|assignment|essay|coursework|paper|project|report|work)\b|email (?:my|the) (?:teacher|professor|tutor|boss|manager)\b)/i,
-    has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!c.school },
+    has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!(item && item.sendTo && item.sendTo.to) || !!c.school },
 
   /* GitHub is a Connected account, held on the server like Google, so a
      scheduled run CAN read a repository through it (`repo.read`). This row
@@ -48122,6 +48156,11 @@ async function _autoConnected(env, email) {
    standing instruction never mentioned Drive. That is the whole reason this is
    computed per run rather than once when the job was created. */
 function _autoNeedsFor(item, connected, extra) {
+  const missing = _autoNeedsAll(item, connected, extra).filter((n) => !n.met).map(({ met, ...n }) => n);
+  return { ready: missing.length === 0, missing };
+}
+/* Everything it opens, with which of it is there: a job is proposed with both halves on it. */
+function _autoNeedsAll(item, connected, extra) {
   const text = String((item && item.detail) || '');
   const asked = new Set((Array.isArray(extra) ? extra : []).map(String));
   /* What the job DECLARED it opens, folded in through the one table. `boosts`
@@ -48131,14 +48170,13 @@ function _autoNeedsFor(item, connected, extra) {
     const cap = AUTO_USE_TO_CAPABILITY[String(u)];
     if(cap) asked.add(cap);
   }
-  const missing = [];
+  const all = [];
   for (const cap of AUTO_CAPABILITIES) {
     if (!(asked.has(cap.id) || cap.match.test(text))) continue;
-    if (cap.has(connected || {}, item)) continue;
-    missing.push({ id: cap.id, label: cap.label, needs: cap.needs, where: cap.where,
-                   why: asked.has(cap.id) ? 'discovered' : 'instruction' });
+    all.push({ id: cap.id, label: cap.label, needs: cap.needs, where: cap.where,
+               why: asked.has(cap.id) ? 'discovered' : 'instruction', met: !!cap.has(connected || {}, item) });
   }
-  return { ready: missing.length === 0, missing };
+  return all;
 }
 
 /* WHEN AN ACCOUNT GOES, THE JOBS THAT USE IT SAY SO AT ONCE (Build 26 audit
@@ -48164,7 +48202,7 @@ async function _autoAfterDisconnect(env, email) {
       if (!ids.some(id => was.indexOf(id) < 0)) continue;
       item.lastNeeds = ids;
       rec.results = (rec.results || []).concat({
-        id: _resultId(now), autoId: item.id, detail: item.detail, at: now, read: false,
+        id: _resultId(now), autoId: item.id, ..._jobSaid(item), at: now, read: false,
         kind: 'needs_access', outcome: 'needs_access', costUSD: 0,
         needs: needs.missing, out: _autoNeedsMessage({ ...item, lang: _jobLang(rec, item) }, needs.missing, now),
       }).slice(-AUTO_MAX_RESULTS);

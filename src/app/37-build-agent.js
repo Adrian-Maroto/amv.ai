@@ -495,7 +495,7 @@ const _AGENT_SYS =
 + 'file, a private key or a credential store, and do not echo one you happen to see. If you need to '
 + 'know whether a variable is set, test for it rather than printing it.';
 
-async function _devSendAgent(msg, stat){
+async function _devSendAgent(msg, stat, files){
   /* FILES LOADED IN THE BROWSER, AND A REAL FOLDER ON DISK, ARE TWO PROJECTS.
 
      When a computer is connected the folder is the one being worked on, and
@@ -559,6 +559,7 @@ async function _devSendAgent(msg, stat){
       prompt: _hist
             + (typeof projBlock === 'function' ? projBlock() : '')
             + 'You are in the folder "' + folder + '".\n\nREQUEST: ' + msg,
+      files,
       tools: bridgeToolsOffered().concat(typeof mcpTools === 'function' ? mcpTools() : []),
       model: _sectionModel('code'),
       effort: _devEffort(),
@@ -569,8 +570,9 @@ async function _devSendAgent(msg, stat){
          rather than waiting for the whole job to end. */
       steer: () => {
         const q = (typeof _devQueue === 'function') ? _devQueue() : [];
-        if(!q.length) return [];
-        const took = q.splice(0, q.length);
+        /* One with a file waits for a turn of its own, and so does what was typed after it. */
+        const till = q.findIndex(t => typeof t !== 'string'), took = q.splice(0, till < 0 ? q.length : till);
+        if(!took.length) return [];
         try{ _devRenderQueue(); }catch(e){}
         return took;
       },

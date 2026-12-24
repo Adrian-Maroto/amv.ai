@@ -514,6 +514,25 @@
    "ko": "94daba1afb31",
    "ta": "ed2393327b41"
   },
+  "AMV does not keep passwords, card numbers or security codes, so that was not sent. Take it out and send it again. An account is connected on its own sign-in page.": {
+   "es": "866c5984e292",
+   "zh": "3940b32447d0",
+   "hi": "791e334a838a",
+   "ar": "1dfd35d601ee",
+   "pt": "0927999d784a",
+   "fr": "4856f66516d6",
+   "de": "bb2158d32566",
+   "ja": "6d7a231801d7",
+   "ru": "156404ee7d8c",
+   "id": "684cf337e13a",
+   "bn": "e93a7f7b54d4",
+   "ur": "e681be6e33b9",
+   "tr": "0e7d2d374ac7",
+   "vi": "d802ac84e678",
+   "it": "c457804d3f52",
+   "ko": "8bcea909df4b",
+   "ta": "0a2257c36421"
+  },
   "AMV does not store passwords, card numbers or security codes. Nothing was saved. Connect the account instead, or describe the task without the credential.": {
    "es": "41d494a3207d",
    "zh": "5974c24e333f",

@@ -1217,7 +1217,7 @@ async function _autoEmailBatch(env, email, entries){
 /* ---- Deliver an automation result by email ---- */
 async function _autoEmailResult(env, email, item, out, say){
   const isResearch = item.kind === 'research';
-  const label = String(item.detail||'').slice(0, 80);
+  const label = _jobName(item).slice(0, 80);
   const L = item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), kind = isResearch ? 'watch' : 'update';
   const subject = w('subject.' + kind, { what: label });
   const esc = _autoMailEsc;
@@ -2035,7 +2035,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       if(item.next > now) continue;
       item.waiting = false; item.active = false; item.done = true; item.doneAt = now; item.next = 0;
       item.lastError = 'did not run - the step it waits for did not finish within three days';
-      rec.results = (rec.results||[]).concat({ id: _resultId(now), autoId: item.id, detail: item.detail, at: now,
+      rec.results = (rec.results||[]).concat({ id: _resultId(now), autoId: item.id, ..._jobSaid(item), at: now,
         read: false, kind: 'failed', approval: item.approval, outcome: 'failed', costUSD: 0,
         out: 'This step did not run, so nothing was spent on it. The step it was waiting for did not finish within three days. Set the task up again to try once more.' });
       _autoSettleSteps(rec, item, false, '', now, 'an earlier step did not finish');
@@ -2240,7 +2240,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
     if(level === 'suggest'){
       rec.results = (rec.results||[]).concat({
         id: _resultId(),
-        autoId: item.id, detail: item.detail, at: Date.now(), read: false,
+        autoId: item.id, ..._jobSaid(item), at: Date.now(), read: false,
         /* Zero, stated rather than left absent. The timeline adds these up,
            and a missing field reads as unknown where the whole point of this
            level is that the answer is nothing. */
@@ -2271,7 +2271,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const needsMsg = _autoNeedsMessage(item, needs.missing, now);
       rec.results = (rec.results||[]).concat({
         id: _resultId(),
-        autoId: item.id, detail: item.detail, at: now, read: false,
+        autoId: item.id, ..._jobSaid(item), at: now, read: false,
         kind: 'needs_access', approval: level, outcome: 'needs_access', costUSD: 0,
         /* Carried as data as well as prose so the interface can list them,
            link each one to the place it is fixed, and stop showing it the
@@ -2404,7 +2404,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       rec.results = (rec.results||[]).concat({
         id: resultId,
         /* What went to their mailbox, and what they stopped themselves, is not news here. */
-        autoId: item.id, detail: item.detail, out, at: Date.now(), read: outcome === 'emailed' || stopped, kind: item.kind||'task',
+        autoId: item.id, ..._jobSaid(item), out, at: Date.now(), read: outcome === 'emailed' || stopped, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
            thing that will have changed by the time anybody reads it back. */
@@ -2451,7 +2451,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       /* And one that went to their mailbox rings there, not here as well (owner, Dec 23: "if they
          choose email, it shouldn't show up on AMV"). */
-      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ id: resultId, detail: String(item.detail || ''), waiting: level === 'require' });
+      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ id: resultId, detail: _jobName(item), waiting: level === 'require' });
       if(stopped){ /* nothing goes anywhere */ }
       else if(level === 'require'){
         try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
@@ -2478,7 +2478,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          booked goes back only when the engine was never asked; otherwise nobody knows what it cost. */
       if((e && e.__stopped) || !(await _autoStep(item, 'end'))){
         if(e && e.__stopped) await releaseItem();
-        rec.results = (rec.results||[]).concat({ id: _resultId(), autoId: item.id, detail: item.detail, out: '', at: Date.now(), read: true, kind: 'stopped', approval: level, outcome: 'stopped', costUSD: 0 }).slice(-AUTO_MAX_RESULTS);
+        rec.results = (rec.results||[]).concat({ id: _resultId(), autoId: item.id, ..._jobSaid(item), out: '', at: Date.now(), read: true, kind: 'stopped', approval: level, outcome: 'stopped', costUSD: 0 }).slice(-AUTO_MAX_RESULTS);
         item.runs = (item.runs||0) + 1; item.next = _autoNextAfter(item, now, 'ran'); changed = true;
         if(item.done) _autoSettleSteps(rec, item, false, '', now, 'it was stopped');
         continue;
@@ -2516,7 +2516,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          and with whether the job has now been switched off for repeating. */
       rec.results = (rec.results||[]).concat({
         id: _resultId(),
-        autoId: item.id, detail: item.detail, at: Date.now(), read: false,
+        autoId: item.id, ..._jobSaid(item), at: Date.now(), read: false,
         kind: 'failed', approval: level, outcome: 'failed', costUSD: 0,
         /* A failing run says how many attempts are behind it, so "it is
            still trying" is visible rather than assumed - and the last one
@@ -2557,7 +2557,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const m of mails){ m.item.lastError = why;
         /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
         const r = m.id && rec.results.find(x => x && x.id === m.id);
-        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ id: m.id, detail: String(m.item.detail || ''), waiting: false }); } }
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ id: m.id, detail: _jobName(m.item), waiting: false }); } }
     }
     changed = true;
   }

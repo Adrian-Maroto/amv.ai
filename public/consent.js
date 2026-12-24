@@ -204,6 +204,7 @@ async function _consentAsk(name, input, origin){
     if(said) detail += '\n\n' + said;
   }
   const goes = _consentGoes(input), far = v => [T(_HOW_FAR[String((_crewSendTo(input) ? 'require' : v) || 'require')] || _HOW_FAR.require), goes].filter(Boolean).join(' ');
+  const named = String(input.title||'').trim() ? _tf('Title: {0}', String(input.title).trim().slice(0, 80)) + '\n\n' : '';
   if(name==='deploy_site') detail=_tf('Page title: {0}', input.title||'');
   else if(name==='run_command') detail=String(input.command||'');
   else if(name==='run_code'||name==='fix_code') detail=String(input.code||'').slice(0,600);
@@ -212,7 +213,7 @@ async function _consentAsk(name, input, origin){
      in the abstract, and this is the last point before it starts costing
      money on a timer. */
   else if(name==='crew_add')
-    detail = _consentWhen(input)
+    detail = named + _consentWhen(input)
            + '\n\n' + T(/^(now|once)$/.test(String(input.repeat)) ? 'What it does:' : 'What it does each time:') + '\n' + String(input.detail||'').slice(0,600)
            + '\n\n' + far(input.approval);
   else if(name==='crew_steps'){
@@ -256,9 +257,10 @@ async function _consentAsk(name, input, origin){
              + line('Sender: {0}', w.from) + line('Subject contains: {0}', w.subject) + line('It mentions: {0}', w.words)
              + '\n\n' + T('When something matches, it will:') + does
              + T('Checks that find nothing cost nothing. It reads your mail; it never sends or replies.');
+    detail = named + detail;
   }
   else if(name==='crew_update')
-    detail = [ input.detail ? T('New instruction:') + '\n' + String(input.detail).slice(0,500) : '',
+    detail = [ named.trim(), input.detail ? T('New instruction:') + '\n' + String(input.detail).slice(0,500) : '',
                _consentWhen(input, which.it || {}), _HOW_FAR[input.approval] || goes ? far(input.approval) : ''
              ].filter(Boolean).join('\n\n');
   else if(name==='paper_order')

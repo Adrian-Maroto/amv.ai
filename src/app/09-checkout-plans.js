@@ -1467,7 +1467,7 @@ function renderUpgradeView(){
 function _payTopPlans(){ _payTop('upg-back', T('Back to plans'), () => { _upgradeFor = ''; setTab('plans'); }); }
 function _payTop(id, label, go){
   const vc = $('vc'); if(!vc) return;
-  const job = S.plansFrom && S.plansFrom.job, mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
+  const from = S.plansFrom || {}, job = from.job || from.talk, mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
   const top = mk('header', 'pay-top'), b = mk('button', 'upg-back'), say = mk('span', 'pay-back-t'), mark = mk('button', 'pay-mark');
   /* The app's own arrow and name, so both are drawn as they are everywhere else. */
   const copy = (from, to) => { const n = $(from); if(n) [...n.children].forEach(k => to.append(k.cloneNode(true))); };
@@ -1478,7 +1478,8 @@ function _payTop(id, label, go){
   on(b, 'click', go || (() => {
     S.plansFrom = null; _upgradeFor = '';
     if(!job){ setTab('chat'); return; }
-    setTab('crew'); setTimeout(() => { try{ cwPeek(job); }catch(e){} }, 0);
+    setTab('crew'); if(from.talk){ _loadCrewView().then(ok => { if(ok) window.crewTalkOn(true); }); return; }
+    setTimeout(() => { try{ cwPeek(job); }catch(e){} }, 0);
   }));
   top.append(mark, b); vc.prepend(top);
 }

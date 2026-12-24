@@ -97,7 +97,7 @@ section('A job that does something asks when, and says it will ask first');
   const j = (await page.evaluate(() => window.__made))[0] || {};
   ok(j.approval === 'require' && j.notify === 'app', 'it is created to ask first, told in AMV', j);
   ok(/here in AMV/.test(b.t) && /asks you before it sends or changes anything/.test(b.t), 'and says so', b.t);
-  await page.click('#cv-x');
+  await page.click('#cv-bg [data-crwx]');
 }
 
 section('No email from this deployment: it says so instead of promising one');
@@ -108,7 +108,7 @@ section('No email from this deployment: it says so instead of promising one');
   await page.waitForTimeout(400);
   const d = await last();
   ok(/here in AMV/.test(d.t) && /Email cannot be sent/.test(d.t) && !/AMV tells you by email/.test(d.t), 'the conversation tells the truth about where it will hear', d.t);
-  await page.click('#cv-x');
+  await page.click('#cv-bg [data-crwx]');
 }
 
 section('A failure is said, and the conversation stays');
@@ -121,7 +121,7 @@ section('A failure is said, and the conversation stays');
   ok(/scheduler is busy/.test(d.t) && !/Done/.test(d.t), 'the server’s reason is shown, nothing claims done', d.t);
   ok(await page.evaluate(() => !!document.querySelector('#ovr .cv') && !document.querySelector('#cv-in').disabled), 'and the conversation is still open to try again');
   await page.keyboard.press('Escape');
-  await page.click('#cv-x').catch(() => {});
+  await page.click('#cv-bg [data-crwx]').catch(() => {});
 }
 
 section('On a phone it fills the screen, and the answer box is reachable');
@@ -134,7 +134,7 @@ section('On a phone it fills the screen, and the answer box is reachable');
   ok(r.w === 390 && r.h >= 800, 'the conversation is the whole screen', r);
   ok(r.inBottom <= 844 && r.inH >= 40, 'the answer box is on screen and big enough to hit', r);
   ok(r.sw <= 390, 'nothing runs off the side', r.sw);
-  await page.click('#cv-x');
+  await page.click('#cv-bg [data-crwx]');
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 

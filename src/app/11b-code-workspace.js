@@ -889,9 +889,7 @@ function _devQueue(){ if(!Array.isArray(_DEV.queue)) _DEV.queue=[]; return _DEV.
 
 function _devRenderQueue(){
   const host=$('dev-queue'); if(!host) return;
-  const q=_devQueue();
-  if(!q.length){ host.hidden=true; host.innerHTML=''; return; }
-  host.hidden=false;
+  const q=_devQueue(); host.hidden=!q.length;
   /* Send now is offered ONLY when there is something that can actually be
      stopped. The agent turn checks a flag between steps, so asking it to stop
      means something; an in-browser turn is a single model call with nothing to
@@ -900,14 +898,14 @@ function _devRenderQueue(){
      happen, which is the honest half of the same sentence. */
   let canStop=false;
   try{ canStop = !!(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running); }catch(e){}
-  host.innerHTML='<div class="dvq-head">'
+  host.innerHTML=!q.length ? '' : '<div class="dvq-head">'
       + '<span class="dvq-n">'+q.length+' queued</span>'
       /* An agent turn takes it at its next step (steering, Nov 25); a
          single in-browser answer has no next step, so it goes after. */
-      + '<span class="dvq-w">'+escH(T(canStop ? 'Joins this turn at its next step' : 'Sends when this turn finishes'))+'</span>'
+      + '<span class="dvq-w">'+escH(T(canStop && typeof q[0]==='string' ? 'Joins this turn at its next step' : 'Sends when this turn finishes'))+'</span>'
       + (canStop ? '<button class="dvq-now" id="dev-queue-now" type="button">'+escH(T('Stop and send now'))+'</button>' : '')
     + '</div>'
-    + q.map((t,i)=>'<div class="dvq-item"><span class="dvq-t">'+escH(t)+'</span>'
+    + q.map((t,i)=>'<div class="dvq-item"><span class="dvq-t">'+escH(typeof t==='string' ? t : _boxMsg(t.text, t.files))+'</span>'
         + '<button class="dvq-x" data-dvq="'+i+'" type="button" aria-label="'+escH(T('Remove this queued message'))+'">\u2715</button></div>').join('');
   on($('dev-queue-now'),'click',_devQueueNow);
   host.querySelectorAll('[data-dvq]').forEach(b=>on(b,'click',()=>{
@@ -967,18 +965,18 @@ try{ window._devDrainQueue=_devDrainQueue; }catch(e){}
 
 async function _devSend(given){
   const ta=$('dev-msg');
-  const fromQueue = typeof given === 'string';
+  /* Words, or words with the files that came with them. */
+  const fromQueue = typeof given === 'string' || !!(given && Array.isArray(given.files));
+  const said = (typeof given === 'string' ? given : fromQueue ? given.text : ta ? ta.value : '').trim(), files = fromQueue ? given.files || [] : _boxGive('dev');
+  if(!said && !files.length) return;
+  if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
   if(_DEV.busy){
     /* Queued, not dropped. See _devQueue above. */
-    const q=fromQueue ? given.trim() : (ta?ta.value.trim():'');
-    if(!q) return;
-    _devQueue().push(q);
-    if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
+    _devQueue().push(files.length ? { text:said, files } : said);
     _devRenderQueue();
     return;
   }
-  const msg=fromQueue ? given.trim() : (ta?ta.value.trim():''); if(!msg) return;
-  if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
+  const msg=_boxMsg(said || T('Use the attached file.'), files);
   /* Cleared at the START of a turn, not the end: a Stop pressed during the
      previous one must not silently cancel this one. */
   _DEV.stop=false;
@@ -993,12 +991,14 @@ async function _devSend(given){
   /* Asking for something is leaving home, the same way opening a design is in
      Studio - otherwise the hero would stay up over the answer. */
   _DEV.atHome=false;
-  _DEV.log.push({role:'user',text:msg}); _devRenderLog(); _DEV.busy=true;
+  const mine={role:'user',text:msg}, along=files.length ? files : _boxLast(_DEV.log); if(files.length) _boxKept.set(mine, files);
+  _DEV.log.push(mine); _devRenderLog(); _DEV.busy=true;
   try{ _devBusy(true,'Building'); }catch(e){}
   /* A project still being read back is read first: asked a moment after it was
      opened, AMV was sent a project with no files in it. */
   if(_DEV.opening){ await _DEV.opening; if(_gone()) return; }
   try{ _sessTouch('dev'); }catch(e){}
+  const blocks=along.length ? await _boxBlocks(along) : []; if(_gone()) return;
   const stat=$('dev-prev-s'); if(stat) stat.textContent='building…';
   /* THERE IS A COMPUTER CONNECTED, SO THE COMPUTER IS THE PROJECT.
 
@@ -1007,7 +1007,7 @@ async function _devSend(given){
      in a browser tab beside it would leave two versions of every file and
      no answer to which one is true. */
   if(_agentReady()){
-    try{ await _devSendAgent(msg, stat); }
+    try{ await _devSendAgent(msg, stat, blocks); }
     catch(err){
       _DEV.log.push({role:'ai',text:'',_snag:_errText(err),
                      _snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')});
@@ -1076,7 +1076,7 @@ async function _devSend(given){
       const _hist=await _ctxDevHistory();
       const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI.\n\n':'')+_hist+_devProjectContext()+'\n\nCHANGE REQUEST: '+msg;
       let _howM='complete';
-      const resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),
+      const resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'), files:blocks,
         effort:_devEffort(),
         onOutcome:(o)=>{ _howM=o; },
         /* Stop is real on this path too: a long completion is a run of
@@ -1152,7 +1152,7 @@ async function _devSend(given){
     const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI/visual output.\n\n':'')+await _ctxDevHistory()+
       (hasCurrent?('Current '+(_DEV.curLang||_DEV.lang)+' code:\n```\n'+_DEV.curCode+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated program.'):msg);
     let _how='complete';
-    let resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),
+    let resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'), files:blocks,
       effort:_devEffort(),
       onOutcome:(o)=>{ _how=o; },
       shouldStop:()=>_DEV.stop===true,

@@ -76,6 +76,14 @@ function _parseWhen(raw){
     }
     const sc={cad:'daily',hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)};
   }
-  return {kind:'once', label:raw.trim()};
+  /* ONE MOMENT (Dec 24). "Tomorrow at 9" came back as "once" with no moment in it, and the job then
+     ran there and then. `at` is that moment on this clock; where there is none, the person is asked. */
+  const now=new Date(), at=new Date(now), n=s.match(/\bin\s+(an?|one|two|three|\d{1,3})\s+(min|hour|day|week)/), num=n&&({a:1,an:1,one:1,two:2,three:3}[n[1]]||parseInt(n[1],10));
+  const clock=/\d\s*(am|pm)\b|\bat\s+\d|\b\d{1,2}:\d{2}\b|\b(morning|noon|midday|afternoon|evening|tonight|night)\b/.test(s), t=timeFrom(s);
+  let day=n&&n[2]==='day'?num:n&&n[2]==='week'?num*7:/\btomorrow\b(?!['\u2019]s)/.test(s)?1:/\b(today|tonight|this (morning|afternoon|evening))\b/.test(s)&&clock?0:-1;
+  if(day<0){ const d=s.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/); if(d) day=((DOW[d[1]]-now.getDay()+7)%7)||7; }
+  if(n&&/^(min|hour)$/.test(n[2])) at.setTime(now.getTime()+num*(n[2]==='min'?6e4:36e5));
+  else if(day>=0){ at.setDate(at.getDate()+day); at.setHours(t.hour,t.minute,0,0); }
+  return Object.assign({kind:'once', label:raw.trim()}, at>now ? {at:at.getTime(), freq:'once'} : {});
 }
 window.apvClose=apvClose;

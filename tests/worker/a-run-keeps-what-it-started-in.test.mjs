@@ -126,7 +126,7 @@ function studio() {
   const pending = [];
   const c = ctx({ _rid: () => Math.random().toString(36).slice(2), _sessTouch: () => {}, _persistSessions: () => {}, _studioShowCanvas: () => {}, _studioStatus: () => {},
     _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _DNA: {} /* the page's DNA; a design remembers its token version from it */, _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '', _STUDIO_HONEST: '', _REPLY_RULE: '', _studioMade: () => '', _studioSaveAway: () => {}, DSN_VERSIONS: 30, DSN_CHARS: 400000, DSN_WORDS: 400,
-    extractCode: (s) => s, $: () => ({ value: 'refine it' }), _errText: (e) => String(e), _STUDIO: { artifacts: [], activeId: '', prompt: '' },
+    extractCode: (s) => s, $: () => ({ value: 'refine it' }), _boxFiles: { studio: [] }, _boxGive: () => [], _boxMsg: (t) => t, _boxKept: new WeakMap(), _boxBlocks: async () => [], _errText: (e) => String(e), _STUDIO: { artifacts: [], activeId: '', prompt: '' },
     aiComplete: (prompt) => new Promise(resolve => pending.push(resolve)) });
   run(c, fns('_studioActive', '_studioNewArtifact', '_studioTrim', '_studioSetHTML', '_studioIsShown', '_studioRead', '_studioAsk', '_studioTalk', '_studioTake', '_studioFirst', '_studioCreate', '_studioRefine'));
   return { c, pending };
@@ -233,7 +233,7 @@ section('A long generation says when it ran out of room (B20-C09)');
 {
   const c = ctx({ S: { model: 'x' }, AMV_API: { ready: async () => {} }, _aiBase: () => '/x', _aiHeaders: () => ({}), _aiStopLink: () => ({ begin: () => '', end: () => {}, signal: undefined }), _usageTag: () => ({}),
     _langInstruction: () => '', fetchDeadline: async () => ({ ok: true, headers: { get: () => '' } }), _isAbort: () => false, _AI_LAST: {}, _resolveModel: (m) => m, _modelString: (m) => m,
-    _aiReadStream: async () => ({ content: [{ text: 'part of a file' }], stop_reason: 'max_tokens' }) });
+    _aiContent: (p) => p, _aiReadStream: async () => ({ content: [{ text: 'part of a file' }], stop_reason: 'max_tokens' }) });
   run(c, fns('aiCompleteLong'));
   let how = '';
   const out = await run(c, "aiCompleteLong('make it','',{maxRounds:2,onOutcome:o=>{globalThis.__how=o}})"); how = c.__how;

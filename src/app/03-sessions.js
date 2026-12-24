@@ -2570,7 +2570,7 @@ function _emptyThePage(){
   try{
     for(let i = sessionStorage.length - 1; i >= 0; i--){
       const k = sessionStorage.key(i);
-      if(k && k.indexOf('amv_mcp_env_') === 0) sessionStorage.removeItem(k);
+      if(k && (k.indexOf('amv_mcp_env_') === 0 || k === 'amv_crew_talk')) sessionStorage.removeItem(k);
     }
   }catch(e){}
 

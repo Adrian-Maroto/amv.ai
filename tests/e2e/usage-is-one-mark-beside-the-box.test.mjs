@@ -69,6 +69,9 @@ section('Coding and Studio have it too, beside Send');
   await page.waitForTimeout(400);
   const c = await marks(page);
   ok(c.some(x => x.next === 'dev-send' && /84%/.test(x.label)), 'Coding: beside Send', c);
+  /* It used to fall onto a line of its own under the plus: the row had a place for four things, and it was the fifth (Dec 24). */
+  const mid = await page.evaluate(() => ['.usage-mark', '#dev-add', '#dev-model', '#dev-send'].map(q => { const e = [...document.querySelectorAll('.dvi-bar ' + q)].find(x => x.offsetWidth); if (!e) return null; const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+  ok(mid.every(y => y !== null && Math.abs(y - mid[0]) <= 2), 'on one line with the plus, the engine and the arrow', mid);
   await page.evaluate(async () => { window._wsNew('studio'); await new Promise(x => setTimeout(x, 800)); });
   const s0 = await marks(page);
   ok(s0.some(x => /dsn-go/.test(x.next) && /84%/.test(x.label)), 'Studio, a new design: beside Send', s0);
@@ -96,6 +99,24 @@ const row = () => page.evaluate(() => {
     whole: pen.measureText(o.text).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= sel.offsetWidth + .5, box: Math.round(box.width) };
 });
 const fine = (r) => !r.out.length && !r.oval.length && !r.over.length && r.ring && r.n === 7 && r.whole;
+section('A new design on a phone: both menus can be read, and nothing lies over anything');
+{
+  for (const w of [390, 320]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.evaluate(async () => { window._wsNew('studio'); for (let k = 0; k < 100 && !document.querySelector('.dsn-compose-row .usage-mark'); k++) await new Promise(x => setTimeout(x, 50)); });
+    await page.waitForTimeout(250);
+    const r = await page.evaluate(() => {
+      const box = document.querySelector('.dsn-compose').getBoundingClientRect(), all = [...document.querySelectorAll('.dsn-compose-row :is(button,select)')].filter(e => e.offsetWidth).map(e => ({ is: e.id || e.className, b: e.getBoundingClientRect() }));
+      const over = []; all.forEach((x, i) => all.slice(i + 1).forEach(y => { if (x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 1 && y.b.top < x.b.bottom - 1) over.push(x.is + ' and ' + y.is); }));
+      return { n: all.length, over, out: all.filter(x => x.b.left < box.left || x.b.right > box.right).map(x => x.is), menus: all.filter(x => /^(studio-model|dsn-kind)$/.test(x.is)).map(x => Math.round(x.b.width)) };
+    });
+    ok(r.n === 6 && !r.over.length && !r.out.length && r.menus.length === 2 && r.menus.every(m => m >= (w === 390 ? 90 : 60)), 'six controls inside the box at ' + w + ' pixels', r);
+  }
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.evaluate(async () => { const a = _studioNewArtifact('Poster', 'page', 'a poster'); a.html = '<h1>x</h1>'; a.history = [{ brief: 'a poster', html: a.html, ts: Date.now() }]; _STUDIO.atHome = false; renderDesignView(); });
+  await page.waitForSelector('.st-send', { timeout: 8000 }); await page.waitForTimeout(300);
+}
+
 section('In a design, beside its preview, everything in that row is whole');
 {
   await page.evaluate(() => { if (!document.querySelector('.studio-canvas.st-open')) document.querySelector('.st-seg [data-tx="preview"]').click(); });

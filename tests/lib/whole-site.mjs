@@ -11,9 +11,11 @@
                                                   before a refresh goes on asking until it is gone
      const g = v.gate(/^\/auth\/refresh/);        their requests that match wait here until g.open()
      v.down(/^\/v1\//)                            these fail as an unreachable server does; v.down(null) ends it
-     await v.calm()                               until nothing is under way and nothing new is asked */
+     await v.calm()                               until nothing is under way and nothing new is asked
+     L.asking()                                   while the server asks somebody else: for which visitor */
 import { createServer, request as httpRequest } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { dirname, join } from 'node:path';
 import { BROWSER, LAUNCH } from './harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from './live-backend.mjs';
@@ -23,7 +25,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export async function wholeSite({ env: more = {}, country = 'US' } = {}) {
   const worker = (await import(join(ROOT, 'amv-backend.js'))).default;
   const outbound = makeOutbound(); outbound.on(/resend|mail/i, () => ({ id: 'e1' }));
-  const people = new Map(), somebody = () => ({ all: [], busy: 0, gates: new Set(), off: null }), nobody = somebody(); let env, files;
+  const asking = new AsyncLocalStorage(), people = new Map(), somebody = () => ({ all: [], busy: 0, gates: new Set(), off: null }), nobody = somebody(); let env, files;
   const front = createServer(async (req, res) => {
     if (!/^\/api(\/|$)/.test(req.url)) {
       const p = httpRequest({ host: '127.0.0.1', port: files.address().port, path: req.url, method: req.method, headers: req.headers }, r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
@@ -40,12 +42,17 @@ export async function wholeSite({ env: more = {}, country = 'US' } = {}) {
     if (who.ip) headers.set('CF-Connecting-IP', who.ip);
     const q = new Request(url + req.url, { method: req.method, headers, body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks) });
     Object.defineProperty(q, 'cf', { value: { country } });
-    let r; try { r = await worker.fetch(q, env, { waitUntil(p) { Promise.resolve(p).catch(() => {}); }, passThroughOnException() {} }); }
+    let r; try { r = await asking.run(req.headers['x-visitor'], () => worker.fetch(q, env, { waitUntil(p) { Promise.resolve(p).catch(() => {}); }, passThroughOnException() {} })); }
     catch (e) { r = new Response(String(e && e.message), { status: 500 }); }
     one.status = r.status; noted();
     const out = {}; r.headers.forEach((v, k) => { if (k !== 'set-cookie') out[k] = v; });
     const cookies = r.headers.getSetCookie(); if (cookies.length) out['set-cookie'] = cookies;
-    res.writeHead(r.status, out); res.end(Buffer.from(await r.arrayBuffer()));
+    res.writeHead(r.status, out);
+    /* An answer of the engine's arrives as it is written; a page that stopped listening ends it. */
+    if (!/event-stream/.test(out['content-type'] || '') || !r.body) { res.end(Buffer.from(await r.arrayBuffer())); return; }
+    const words = r.body.getReader(); res.on('close', () => { words.cancel().catch(() => {}); });
+    try { for (let c; !(c = await words.read()).done;) res.write(c.value); } catch (e) { /* ended by the page */ }
+    res.end();
   });
   await new Promise(r => front.listen(0, r));
   const url = 'http://localhost:' + front.address().port;
@@ -53,7 +60,7 @@ export async function wholeSite({ env: more = {}, country = 'US' } = {}) {
   env = makeEnv({ APP_URL: url, ALLOWED_ORIGIN: url, ...more });
   const browser = await BROWSER.launch(LAUNCH);
   return {
-    url, env, worker, outbound, browser,
+    url, env, worker, outbound, browser, asking: () => asking.getStore(),
     async visitor(email, { init, ...opts } = {}) {
       const who = Object.assign(somebody(), { ip: '66.7.' + (people.size >> 8) + '.' + (people.size % 250 + 1) }); people.set(email, who);
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: { 'x-visitor': email }, ...opts }); if (init) await ctx.addInitScript(init);

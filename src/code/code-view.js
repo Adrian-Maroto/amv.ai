@@ -57,6 +57,7 @@ function renderCodeView(){
       <div class="dev-input dev-input-v2">
         <select id="dev-lang" class="lab-sel" style="display:none"><option value="js">JavaScript</option><option value="python">Python</option></select>
         <div class="dvq" id="dev-queue" hidden></div>
+        <div class="bx-files" data-bxf="dev" hidden></div>
         <textarea id="dev-msg" rows="1" placeholder="Describe what to build\u2026"></textarea>
         <div class="dvp" id="dev-paste-offer" hidden></div>
         ${_devComposerBarHTML()}
@@ -272,6 +273,11 @@ function renderCodeView(){
        they are kept beside the project on this device (big-project.js). */
     const ASSET=/\.(png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i, AS_ONE=10e6, AS_ALL=60e6;
     if(!_DEV.assets) _DEV.assets={};
+    /* A PDF or an Office file given by itself is not code: it goes with the next request, where AMV reads
+       it. One inside a project stays what it was there: named as left out. */
+    const read=Array.from(fileList||[]).filter(f=>!f.webkitRelativePath && /\.(pdf|docx?|docm|xlsx?|xlsm|pptx?|pptm)$/i.test(f.name)); list=list.filter(f=>!read.includes(f));
+    if(read.length) _boxTake('dev', read);
+    if(!list.length && !said.length) return;
     let kept=0, keptBytes=Object.values(_DEV.assets).reduce((n,d)=>n+d.length*0.75,0);
     const asDataUrl=(buf, name)=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error);
       r.readAsDataURL(new Blob([buf],{ type:(window._wsMime&&window._wsMime(name))||'application/octet-stream' })); });
@@ -317,6 +323,7 @@ function renderCodeView(){
     const left=skipped.slice(0,2).concat(skipped.length>2?['…']:[]);
     toast(opened+(added?'':pics)+out(left), (added||kept)?(skipped.length?'info':'success'):'error', skipped.length?7000:3500);
   };
+  window._devIngest=ingestFiles; _boxDraw('dev');
   const addMenu=$('dev-add-menu');
   on($('dev-add'),'click',(e)=>{ e.stopPropagation();
     if(!addMenu) return;

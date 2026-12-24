@@ -41,6 +41,8 @@ section('It names the job, the memory or the draft - and that one is what is act
   await page.evaluate(() => { S.memory = [{ id: 'm1', text: 'Allergic to nuts' }, { id: 'm2', text: 'Lives in Leeds' }]; });
   const m = await ask('memory_forget', { match: 'nuts' });
   ok(m.body.includes('What AMV remembers: Allergic to nuts') && !m.body.includes('Leeds'), 'which memory', m.body);
+  const t = await ask('crew_add', { title: 'Rent watch', detail: 'Every morning check the rent and tell me.', repeat: 'daily', time: '08:00' });
+  ok(/Title: Rent watch/.test(t.body) && t.body.includes('Every morning check the rent and tell me.'), 'a new job is asked about by its name and its instruction', t.body);
   const u = await ask('crew_remove', { match: 'nothing like it' });
   ok(u.body.includes('AMV could not look up which one this is. Press Deny unless you are sure.'), 'and when it cannot be found, that is said', u.body);
 }

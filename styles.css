@@ -15163,11 +15163,9 @@ body.light .cj-box:focus-within,body.light .cj-find:focus-within,body.light .cdi
 
 /* Crew's box: one slim line, wide, the text at reading size. */
 .cj .cj-box{align-items:center;gap:var(--sp-3);min-height:60px;padding-block:8px;padding-inline:var(--sp-4) 8px;border-radius:var(--r-xl)}
-.cj-box-ic{flex:0 0 auto;display:flex;color:var(--accent);opacity:.9}
 #app .cj .cj-box textarea.cj-input{font-size:var(--t-lg);line-height:1.45;padding:10px 0;min-height:44px}
 .cj .cj-run{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-block:0;padding-inline:var(--sp-5) var(--sp-4);border-radius:var(--r-pill);font-weight:500;letter-spacing:.01em;transition:background .15s var(--ease),transform .15s var(--ease)}
 .cj .cj-run svg{transition:transform .15s var(--ease)}
-.cj .cj-run:hover svg{transform:translateX(2px)}
 .cj .cj-run:active{transform:scale(.98)}
 .cj .cj-run:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
@@ -15181,9 +15179,7 @@ body.light .cj-box:focus-within,body.light .cj-find:focus-within,body.light .cdi
   .cj-hero .cj-ask-top h1{font-size:var(--t-xl)}
   .cj-promise{font-size:var(--t-sm)}
   .cj .cj-box{min-height:56px;padding-block:6px;padding-inline:var(--sp-3) 6px;gap:var(--sp-2)}
-  .cj-box-ic{display:none}
   .cj .cj-run{width:44px;min-width:44px;padding:0;justify-content:center}
-  .cj .cj-run .cj-run-t{display:none}
   #app .cj .cj-box textarea.cj-input{font-size:var(--t-lg)}
 }
 @media (prefers-reduced-motion:reduce){.cj .cj-run,.cj .cj-run svg,.cj-box,.cj-find{transition:none}}
@@ -15336,36 +15332,6 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
    What is running, starting, just finished or failed - one quiet panel, the
    same surface and radius as the box above it, a dot per state. */
 
-
-/* ========== LAYER A376 (Nov 17): the Crew box as a conversation ==========
-   AMV on the left, you on the right in the accent, choices as chips under
-   AMV's question, the answer box at the foot. A panel on a laptop, the whole
-   screen on a phone. */
-.cv{width:min(560px,calc(100vw - 32px));height:min(640px,calc(100dvh - 48px));display:flex;flex-direction:column;
-  background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-xl);box-shadow:var(--sh-xl);overflow:hidden}
-.cv-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd)}
-.cv-head h2{margin:0;font-size:var(--t-md);font-weight:500}
-.cv-log{flex:1;overflow-y:auto;padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3);overscroll-behavior:contain}
-.cv-msg{display:flex;flex-direction:column;gap:var(--sp-2);max-width:85%}
-.cv-msg.amv{align-self:flex-start}
-.cv-msg.you{align-self:flex-end;align-items:flex-end}
-.cv-bubble{margin:0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);font-size:var(--t-base);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.cv-msg.amv .cv-bubble{background:var(--s2);color:var(--tx);border-end-start-radius:var(--r-xs)}
-.cv-msg.you .cv-bubble{background:var(--accent);color:var(--on-accent,#fff);border-end-end-radius:var(--r-xs)}
-.cv-msg.busy .cv-bubble{color:var(--mu)}
-.cv-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.cv-chip{min-height:36px;padding:0 var(--sp-4);border-radius:var(--r-pill);border:1px solid var(--bd);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}
-.cv-chip:hover{border-color:var(--accent);color:var(--accent)}
-.cv-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.cv-form{display:flex;align-items:flex-end;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--bd)}
-.cv-in{flex:1;min-height:44px;max-height:140px;resize:none;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);border:1px solid var(--bd);
-  background:var(--bg);color:var(--tx);font:inherit;font-size:var(--t-base);line-height:1.4;field-sizing:content}
-.cv-in:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.cv-send{flex:0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
-@media (max-width:560px){#ovr .ov.cv-bg{padding:0!important;align-items:stretch}.cv{width:100vw;height:100dvh;max-height:none;border-radius:0;border:0}}
-.cv-x{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);background:var(--s2);color:var(--mu);font-size:var(--t-md);line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.cv-x:hover{color:var(--tx)}
-.cv-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* ========== LAYER A377 (Nov 17): the chat box is one pill ==========
    The owner's reference: "+" on the left, the text, the engine, the mic, and
@@ -16370,7 +16336,6 @@ body.light #anav{ background:var(--bg); }
    around the words, as the home composer has; it still grows as you type. */
 #app .cj .cj-box{min-height:84px;padding-block:12px;padding-inline:var(--sp-5) 12px;border-radius:28px;align-items:flex-end}
 #app .cj .cj-box textarea.cj-input{min-height:56px;padding:8px 0;font-size:var(--t-lg);line-height:1.5}
-#app .cj .cj-box .cj-box-ic{align-self:flex-start;margin-top:10px}
 @media (max-width:560px){
   #app .cj .cj-box{min-height:76px;padding-block:10px;padding-inline:var(--sp-4) 10px;border-radius:24px}
   #app .cj .cj-box textarea.cj-input{min-height:48px}
@@ -17830,7 +17795,7 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
    16px, so on a notched phone a dialog taller than the screen had its x under
    the status bar at the top of its scroll and its last button on the home bar
    at the bottom. The backdrop is the one thing that scrolls, so it is the one
-   place that needs the inset. Sheets with their own padding (.cpk-ov, .cv-bg)
+   place that needs the inset. Sheets with their own padding (.cpk-ov)
    are more specific and keep it. */
 .ov,#ovr.on:has(>.wn-modal),#ovr.on:has(>.share-modal),#ovr.on:has(>.rw-modal){padding-block:max(16px,env(safe-area-inset-top) + 8px) max(16px,env(safe-area-inset-bottom) + 8px);padding-inline:max(16px,env(safe-area-inset-left) + 8px) max(16px,env(safe-area-inset-right) + 8px)}
 /* The full-bleed connect step fills the screen itself, so its own x and its
@@ -18535,21 +18500,8 @@ body.light :is(input[type="time"],input[type="date"],input[type="datetime-local"
 
 /* ══ LAYER A596 - A JOB IS SET UP IN ONE CALM WINDOW ══ (Dec 23)
    The owner: "when you click on a job and you run it ... I want it to look nice, sleek, clean".
-   Three things were in the way on a computer: the button that sends your answer was a blank white
-   oval (a rule for Run squeezed its arrow to nothing), what you said was bright blue and what AMV
-   said sat in a box, unlike every other conversation here, and each step of connecting an account
-   blanked the whole screen. Now the button is the round one chat has, the conversation reads like
-   chat, and every step opens in the window the job itself opens in, over the page it came from. */
-.cv-send{border:0;background:var(--accent-fill,var(--accent-d));color:#fff;cursor:pointer;transition:background .15s var(--ease)}
-.cv-send svg{flex:none;width:18px;height:18px}
-.cv-send:hover{background:var(--accent-d)}
-.cv-send:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.cv-msg.amv{max-width:100%}
-.cv-msg.amv .cv-bubble{padding:0;border-radius:0;background:none}
-.cv-msg.you .cv-bubble{border-radius:20px;background:var(--s3);color:var(--tx)}
-body.light .cv-msg.you .cv-bubble{background:var(--s2)}
-.cv-log{gap:var(--sp-5)}
-.cv-msg{gap:var(--sp-3)}
+   Each step of connecting an account blanked the whole screen on a computer. Now every step opens in
+   the window the job itself opens in, over the page it came from. (Its conversation: LAYER A602.) */
 @media (min-width:761px){
   .ov.cwc-ov{align-items:safe center!important;justify-content:center!important;padding:var(--sp-6)!important}
   .ov.cwc-ov > .cwc,.ov.cwc-ov > .cwk.bank-dlg{width:min(560px,100%);height:auto;max-height:min(88vh,800px);overscroll-behavior:contain;
@@ -18926,3 +18878,84 @@ html[dir="rtl"] .cwp-more[open]>summary::after{ transform:rotate(-225deg); }
 .crw-win .ape-next:empty{ display:none; }
 .crw-win :is(.ape-f input,.ape-f select,.ape-f textarea,.fp-in){ width:100%; min-height:44px; border:1px solid var(--bd); border-radius:var(--r-md); background-color:var(--bg); color:var(--tx); font-size:var(--t-md); }
 
+/* ========== LAYER A602 (Dec 24): telling AMV what to do is a conversation ==========
+   The window every other window of Crew is (A600), a little wider. Inside, it reads like chat: what you
+   said in a rounded bubble, what AMV says as plain text, the working line small and muted. What AMV
+   proposes is one framed card of rows with one button. The box is chat's: a file on the left, a round
+   Send on the right that is Stop while AMV answers. */
+.crw-win.cv{ width:min(680px,100%); height:min(760px,calc(100dvh - 2*var(--sp-6))); }
+.crw-win.cv .crw-win-b{ flex:1; gap:0; padding:0; overflow:hidden; }
+.crw-win.cv .crw-win-f{ display:block; padding:var(--sp-2) var(--sp-5) var(--sp-5); border-top:0; }
+.crw-win-b>.cv-log{ flex:1; display:flex; flex-direction:column; gap:var(--sp-4); min-height:0; padding:var(--sp-2) var(--sp-5) var(--sp-4); overflow-y:auto; overscroll-behavior:contain; }
+.cv-msg{ display:flex; flex:none; flex-direction:column; align-items:flex-start; gap:var(--sp-3); min-width:0; max-width:100%; }
+.cv-msg.you{ align-self:flex-end; align-items:flex-end; gap:var(--sp-2); max-width:85%; }
+.cv-msg.cv-card{ padding:0; border:0; background:none; }
+.cv-bubble{ margin:0; max-width:100%; font-size:var(--t-md); line-height:1.6; color:var(--tx); overflow-wrap:anywhere; }
+p.cv-bubble{ white-space:pre-wrap; }
+:root .cv-msg .cv-bubble.mb{ font-size:var(--t-md)!important; line-height:1.6; }
+.cv-msg.you .cv-bubble{ padding:10px var(--sp-4); border-radius:20px; background:var(--s3); }
+body.light .cv-msg.you .cv-bubble{ background:var(--s2); }
+.cv-msg.busy .cv-bubble,.cv-work{ margin:0; font-size:var(--t-sm); line-height:1.6; color:var(--mu); }
+.cv-chips,.cv-files{ display:flex; flex-wrap:wrap; gap:var(--sp-2); min-width:0; }
+.cv-msg.you .cv-files{ justify-content:flex-end; }
+.cv-chip{ min-height:36px; padding:0 var(--sp-4); border:1px solid var(--bd); border-radius:var(--r-pill); background:none; color:var(--tx); font:inherit; font-size:var(--t-base); cursor:pointer; }
+.cv-chip:hover{ background:var(--s2); }
+.cv-chip:focus-visible,.cv-send:focus-visible,.bx-add:focus-visible,.bx-x:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+/* The card: a name, what there is to know in rows, one button. */
+.cv-msg.cv-has-job{ align-self:stretch; align-items:stretch; }
+.cv-j{ border:1px solid var(--bd); border-radius:var(--r-lg); overflow:hidden; }
+.cv-j-t{ margin:0; padding:14px var(--sp-4) var(--sp-1); font-size:var(--t-md); font-weight:500; line-height:1.45; color:var(--tx); overflow-wrap:anywhere; }
+.cv-j .crw-set{ min-height:44px; }
+.cv-j .cwp-more{ padding:var(--sp-2) var(--sp-4); border-top:1px solid var(--bd); }
+.cv-j-e{ margin:0; padding:0 var(--sp-4) var(--sp-3); font-size:var(--t-base); color:var(--red-txt); }
+.cv-j-f{ display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--sp-2) var(--sp-4); padding:var(--sp-3) var(--sp-4); border-top:1px solid var(--bd); }
+.cv-j-f>:is(.cj-p-plan,.cv-j-ok){ flex:1 1 200px; min-width:0; margin:0; font-size:var(--t-base); color:var(--mu); }
+:root:not(#_a):not(#_b):not(#_c) .cv-j-f .btn{ min-width:96px; min-height:44px; margin:0; padding:0 var(--sp-5); font-size:var(--t-base); font-weight:500; }
+/* What was typed while AMV answers, until it is its turn. */
+.cv-wait{ margin-bottom:var(--sp-2); }
+.cv-w{ display:flex; align-items:center; gap:var(--sp-2); margin:0; padding-inline-start:var(--sp-4); font-size:var(--t-base); color:var(--mu); }
+.cv-w>span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cv-form{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--sp-1); padding:6px; border:1px solid var(--bd); border-radius:28px; background:var(--bg); transition:border-color .15s var(--ease); }
+.cv-form:focus-within{ border-color:var(--bdl); }
+body.light .cv-form{ background:var(--s1); }
+#ovr .cv-form textarea.cv-in{ flex:1 1 0; min-width:0; min-height:44px!important; max-height:160px; margin:0; padding:10px var(--sp-2); border:0!important; border-radius:0; outline:0; background:none!important; box-shadow:none!important; color:var(--tx); font:inherit; font-size:var(--t-md); line-height:1.5; resize:none; }
+#ovr .cv-form:not([data-bxd]) textarea.cv-in{ padding-inline-start:var(--sp-4); }
+.cv-send{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:var(--accent-fill,var(--accent-d)); color:#fff; cursor:pointer; transition:background .15s var(--ease); }
+.cv-send:hover{ background:var(--accent-d); }
+.cv-send svg{ flex:none; }
+.cv-send.stop{ background:var(--s3); color:var(--tx); }
+.cv-send.stop:hover{ background:var(--s4); }
+.cv-send .cv-stop,.cv-send.stop .cv-go{ display:none; }
+.cv-send.stop .cv-stop{ display:block; }
+/* A file, in any box that is not chat's own: a card over the words, a press that adds one, a frame that lights up under one held over it. */
+.bx-files{ display:flex; flex:none; flex-wrap:wrap; align-items:flex-start; gap:var(--sp-2); width:100%; min-width:0; padding:var(--sp-1); }
+.bx-files[hidden]{ display:none; }
+.bx-f{ position:relative; display:inline-flex; min-width:0; max-width:100%; }
+.bx-f .att-card{ padding-inline-end:36px; }
+.bx-f[aria-busy] .att-meta{ color:var(--mu); }
+.bx-x{ position:absolute; inset-block-start:50%; inset-inline-end:4px; width:28px; height:28px; margin-block-start:-14px; padding:0; border:0; border-radius:50%; background:none; color:var(--mu); font-size:var(--t-base); line-height:1; cursor:pointer; }
+.bx-x:hover{ background:var(--s2); color:var(--tx); }
+.bx-add{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:var(--mu); cursor:pointer; }
+.bx-add:hover{ background:var(--s2); color:var(--tx); }
+.bx-over{ outline:2px solid var(--accent); outline-offset:2px; }
+.dsn-compose-row .bx-add{ margin-inline-start:-8px; }
+/* Coding's arrow stands on the middle line of its row, like everything beside it. */
+.dev-shell .dev-input-v2 .dvi-bar .dev-send{ align-self:center!important; }
+/* On a phone the row is two: the file and Design DNA, then both menus wide enough to read, beside the ring and the arrow. */
+@media (max-width:560px){
+  .dsn-compose-row{ flex-wrap:wrap; }
+  .dsn-compose-row .dsn-opts{ flex:1 1 calc(100% - 112px); }
+}
+/* Crew's own box: the same, and under it the talk that was put aside. */
+#app .cj .cj-hero .cj-box{ flex-wrap:wrap; gap:var(--sp-1); padding:8px; }
+#app .cj .cj-hero .cj-box textarea.cj-input{ flex:1 1 0; padding:9px var(--sp-1); }
+:root:not(#_a):not(#_b) #app .cj .cj-run{ flex:none; width:44px; min-width:44px; height:44px; padding:0!important; border-radius:50%; justify-content:center; }
+.cj-goon{ display:flex; align-items:center; justify-content:center; gap:var(--sp-1); margin-top:var(--sp-2); }
+.cj-goon[hidden]{ display:none; }
+.cj-goon .crw-link{ min-width:0; flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; display:block; color:var(--tx); }
+@media (max-width:640px){
+  #ovr .crw-ov:has(>.cv){ padding:0!important; }
+  .crw-win.cv{ width:100%; height:100dvh; max-height:none; border:0; border-radius:0; }
+  .crw-win.cv .crw-win-f{ padding:var(--sp-2) var(--sp-3) max(var(--sp-3),env(safe-area-inset-bottom)); }
+  .cv-chip{ min-height:44px; }
+}

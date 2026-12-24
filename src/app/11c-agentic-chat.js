@@ -102,6 +102,7 @@ const AMV_TOOLS = [
     name:'crew_add',
     description:'Create a real background job that runs on AMV\'s servers on a schedule - overnight, at 8 every morning, every Monday - with their computer off and AMV closed, and appears in the Crew tab. Use when they ask for something to happen regularly ("every morning at 8", "each Friday at 5pm", "on the 1st of every month", "keep an eye on"), or ONCE at a later time ("on Friday at 9, check whether tickets are on sale" - repeat "once" with date and time). Pass the time they said; it runs at that time on THEIR clock. Also repeat "now": ONE piece of work too long to wait for in this answer - deep research across many sources, a long report - started on the servers within about a minute, carrying on with AMV closed, its result arriving in Crew. Say so and stop; do not also attempt it here. Not for one-off work you can just do now in this answer.',
     input_schema:{ type:'object', properties:{
+      title:{type:'string', description:'What it is called in their list: 2 to 5 words, in their language ("Rent reminder").'},
       detail:{type:'string', description:'Exactly what the job should do on each run, written as an instruction to whoever runs it. Be specific - this is all it will have.'},
       repeat:{type:'string', enum:['now','once','10min','30min','hourly','daily','weekly','monthly'], description:'How often it runs. "once" runs one time, at date and time, and is then finished. "now" runs one time, starting within about a minute, in the background.'},
       date:{type:'string', description:'For "once" only: the day it runs, "YYYY-MM-DD" on their calendar, within the next year. Work out the real date from what they said ("Friday" is the coming Friday).'},
@@ -138,6 +139,7 @@ const AMV_TOOLS = [
     name:'crew_watch',
     description:'Set up a background job that WATCHES something and acts only WHEN a match appears. source "mail" (default): "when my landlord emails, summarize what she wants", "when an invoice arrives, pull out the amount and due date" - give at least one of from / subject / words. source "calendar": "when a new meeting with the board is added, prepare a brief" - give words. source "page": a public web page - "tell me when tickets go on sale at <url>", "when the price page stops saying sold out" - give url and appears and/or disappears. source "hook": another service (a shop, a payment provider, a form, their own code) sends a request to an address AMV gives the job - "when my shop gets an order, summarize it"; words optional. source "github": one repository through their GitHub connection - "when someone opens a pull request on acme/site, review what it changes" - give repo, and events and words if they say which. Checked every ten minutes on AMV\'s servers with their computer off; a check that finds nothing costs nothing and posts nothing. Its first look only records what is already there. Not for a regular digest of everything (use crew_add), not for pages behind a sign-in, and not for something to do now.',
     input_schema:{ type:'object', properties:{
+      title:{type:'string', description:'What it is called in their list: 2 to 5 words, in their language ("Rent reminder").'},
       detail:{type:'string', description:'What to do when it matches, as an instruction. It sees the matching emails\' sender, subject and preview, the new events, or the page as it now reads.'},
       source:{type:'string', enum:['mail','calendar','page','hook','github'], description:'What to watch. Default mail.'},
       repo:{type:'string', description:'GitHub only: the repository, as owner/name.'},
@@ -158,6 +160,7 @@ const AMV_TOOLS = [
     input_schema:{ type:'object', properties:{
       id:{type:'string', description:'The job id from crew_list. Preferred.'},
       match:{type:'string', description:'Only if you have no id: words from the job, used to find exactly one. Ambiguous matches are refused rather than guessed.'},
+      title:{type:'string', description:'Its new name, if it is changing.'},
       detail:{type:'string', description:'The new instruction, if it is changing.'},
       repeat:{type:'string', enum:['10min','30min','hourly','daily','weekly','monthly'], description:'The new frequency, if it is changing.'},
       time:{type:'string', description:'The new time, 24-hour "HH:MM" on their clock, if it is changing ("move it to 7am" is "07:00").'},

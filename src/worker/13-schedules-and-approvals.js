@@ -276,7 +276,7 @@ const AUTO_STEPS_MAX = 5;
 const AUTO_STEP_JOIN_MAX = 4;
 const AUTO_STEP_JOINED_MAX = 12000;
 function _autoStepTitle(item){
-  return String((item && item.step && item.step.title) || (item && item.detail) || 'the step before').slice(0, 80);
+  return String((item && item.step && item.step.title) || _jobName(item) || 'the step before').slice(0, 80);
 }
 /* What a step waits for, as a list, whichever way it was stored. */
 function _autoStepAfter(d){
@@ -636,6 +636,13 @@ async function autoUpdate(request, env){
       }
       items[i].detail = detail;
     }
+    /* Its name, on its own or with the rest. Emptied, the instruction is the name again. */
+    if(typeof body.title === 'string'){
+      const title = _jobTitle(body.title), kinds = _detailSecrets(title);
+      if(kinds.length) return json({ error:'credentials_in_detail', kinds,
+        message:'AMV does not store passwords, card numbers or security codes. The job was not changed.' }, 400);
+      if(title) items[i].title = title; else delete items[i].title;
+    }
     if(body.repeat != null){
       const repeat = String(body.repeat).toLowerCase();
       if(!AUTO_INTERVALS[repeat]) return json({ error: JOB_RHYTHM }, 400);
@@ -835,7 +842,7 @@ async function _enqueueApproval(env, email, item, out, o){
   const entry = {
     id: _approvalId(now),
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
-    title: String(item.detail || 'Scheduled task').slice(0,140),
+    title: (_jobName(item) || 'Scheduled task').slice(0,140),
     actionType: item.notify === 'email' ? 'send' : 'review',
     /* One that is a message for somebody else (26a-send-as-you.js) is held as the
        message: its subject, its text, and apart from both what AMV has to say about
@@ -846,7 +853,7 @@ async function _enqueueApproval(env, email, item, out, o){
       preview: d.body.slice(0, 4000), ...(d.note ? { note: d.note } : {}),
     } : {
       resultType: 'doc',
-      result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
+      result: { type:'doc', title: _jobName(item).slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
       preview: String(out||'').slice(0,4000),
     }),
     ...(o && o.resultId ? { fromResult: o.resultId } : {}),

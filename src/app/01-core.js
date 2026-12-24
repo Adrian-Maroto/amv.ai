@@ -2451,6 +2451,7 @@ function _dismissOvr(){
   /* A step of connecting what a job needs, put aside by the person on Crew itself: they went
      nowhere, so there is nothing to come back to and the job does not open itself again (Dec 23). */
   if(S.tab==='crew' && document.querySelector('#ovr .cwc')) _cwResumeJob('');
+  if($('cv-bg') && window._cvShut){ window._cvShut(); return; }   /* Crew's conversation: AMV stops answering, and it waits */
   closeOvr();
   if(ended) setTimeout(()=>{ try{ _sessionEndedSettle(); }catch(e){ try{ console.error('AMV: could not settle an ended sign-in', e); }catch(_){} } }, 0);
 }

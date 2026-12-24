@@ -68,7 +68,7 @@
     /* TO READ: what a job made to be read here. Sent by email, answered or put away: not here. */
     runs().forEach(r => {
       if(r.outcome !== 'in-app' || r.cleared || !r.id || (f && _crewAwayIds.has(String(r.id)))) return;
-      const x = f && _crewSrvJob(r.autoId), n = x ? _crewTitle(x) : { t: _awaySnippet(r.detail, 110) || T('Background job'), own: !!r.detail };
+      const x = f && _crewSrvJob(r.autoId), n = x ? _crewTitle(x) : { t: _awaySnippet(r.title || r.detail, 110) || T('Background job'), own: !!(r.title || r.detail) };
       add({ key: 'run:' + r.id, id: String(r.id), kind: 'result', st: 'done', t: n.t, own: n.own, at: +r.at || 0, unread: !r.read, line: ago(r.at), said: _awaySnippet(r.out, 110), go: () => view(() => crewOpenRun(r.id)) });
     });
     return out.sort((a, b) => ((b.need || 0) - (a.need || 0)) || (b.at - a.at));

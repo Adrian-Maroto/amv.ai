@@ -313,6 +313,8 @@ function _usageTakeC(usage, seen, u){
 const _AI_LAST = { effort:'' };
 try{ window._AI_LAST=_AI_LAST; }catch(e){}
 
+/* What goes to the engine: the files first - pictures and PDFs as they are - then the words. */
+const _aiContent = (prompt, files) => files && files.length ? files.concat([{ type:'text', text: String(prompt) }]) : prompt;
 async function aiCompleteLong(prompt, system, opts){
   opts = opts || {};
   /* An unrecognised engine falls back to the BALANCED tier, not the dearest
@@ -328,7 +330,7 @@ async function aiCompleteLong(prompt, system, opts){
   const maxRounds = opts.maxRounds || 14;          // hard ceiling so we can't loop forever
   const onProgress = opts.onProgress;
 
-  const messages = [{ role:'user', content: prompt }];
+  const messages = [{ role:'user', content: _aiContent(prompt, opts.files) }];
   const CARRY_ON = 'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.';
   /* `resume`: an answer already cut off by its length, carried on from. */
   let full = opts.resume || '';
@@ -538,7 +540,7 @@ async function _aiAgentLoopRun(opts){
   const offered = new Set(tools.map(t => String((t && t.name) || '')).filter(Boolean));
   const link = _aiStopLink(opts.signal);
 
-  const messages = [{ role:'user', content: String(opts.prompt || '') }];
+  const messages = [{ role:'user', content: _aiContent(String(opts.prompt || ''), opts.files) }];
   const steps = [];
   let text = '', rounds = 0, why = 'done', endChecks = 0;
 
@@ -720,7 +722,7 @@ async function aiComplete(prompt, system, opts){
   const url = _aiBase();              // throws if backend not ready - never falls back to browser key
   await AMV_API.ready(); const headers = _aiHeaders();
   const maxTok = opts.max_tokens || 4096;
-  const body = { model: modelStr, max_tokens: maxTok, messages: [{role:'user', content: prompt}] };
+  const body = { model: modelStr, max_tokens: maxTok, messages: [{role:'user', content: _aiContent(prompt, opts.files)}] };
   if(system) body.system = system + (opts.noLang?'':_langInstruction());
   else if(!opts.noLang) body.system = _langInstruction();
   if(opts.effort) body.effort = opts.effort;
@@ -1300,7 +1302,7 @@ function renderLabView(){
          box's own row. The six look-overs follow as quiet chips. -->
     <div class="lab-entry" id="lab-entry">
       <div class="lab-entry-grid lab-compose">
-        <textarea id="lab-paste" spellcheck="false" placeholder="${escH(T('Paste your code here, or drop files anywhere on this page…'))}"></textarea>
+        <textarea id="lab-paste" data-files="lab-files" spellcheck="false" placeholder="${escH(T('Paste your code here, or drop files anywhere on this page…'))}"></textarea>
         <div class="lab-compose-row">
           <button type="button" class="lab-drop dvi-plus" id="lab-drop" aria-label="${escH(T('Upload files'))}" title="${escH(T('Upload files'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           <span class="lab-compose-opts" id="lab-entry-opts"></span>
@@ -1346,7 +1348,7 @@ function renderLabView(){
         <div class="lab-chat" id="lab-chat">
           <div class="lab-chat-log" id="lab-chat-log"></div>
           <div class="lab-chat-in">
-            <textarea id="lab-ask" rows="1" placeholder="${escH(T('What should AMV do with this code?'))}"></textarea>
+            <textarea id="lab-ask" data-files="lab-files" rows="1" placeholder="${escH(T('What should AMV do with this code?'))}"></textarea>
             <button id="lab-ask-go" class="lab-ask-go" title="Send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
           </div>
         </div>
