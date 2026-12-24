@@ -177,12 +177,17 @@ section('The server refuses it too, because a client check is a suggestion');
      saying nothing. Named, so a broken slice reads as a broken slice. */
   ok(create.length > 2000,
      'the create handler was actually read from the worker', create.length);
-  ok(/_detailSecrets\(detail\)/.test(create) && /credentials_in_detail/.test(create),
-     'and /auto/create refuses before anything is written');
+  /* What it does and what it is called: a job has a name of its own since Dec 24, and that is a place
+     to leave a password as well. That it really refuses both is driven against the server in
+     worker/a-job-is-checked-before-it-is-made. */
+  const at = create.indexOf("_detailSecrets(detail + '\\n' + title)"), put = create.indexOf('await _withAuto(');
+  ok(at > 0 && /credentials_in_detail/.test(create) && put > at,
+     'and /auto/create refuses before anything is written, in the instruction and in the name', { at, put });
   /* Edit writes to the same field. A guard only on create is not a guard. */
   const edit = worker.slice(worker.indexOf("body.action === 'edit'"), worker.indexOf("body.action === 'edit'") + 1500);
   ok(/_detailSecrets\(detail\)/.test(edit) && /credentials_in_detail/.test(edit),
      'and so does the edit path, which writes to the same field');
+  ok(/_jobTitle\(body\.title\), kinds = _detailSecrets\(title\)/.test(worker), 'and a job cannot be renamed to one');
   /* A rejection that quotes the secret back has stored it in a log. */
   ok(!/kinds:_sec[\s\S]{0,80}detail\b(?!s)/.test(create) || !/message:.*\+\s*detail/.test(create),
      'the refusal never echoes the text it refused');
