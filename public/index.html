@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="8b00ec67ec830f63">
+<meta name="amv-build" content="e98e1d7acfa04eb7">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10704,25 +10704,32 @@ body.light .cv-form{ background:var(--s1); }
 .cpk-wait{ margin-block:0 var(--sp-3); margin-inline:var(--sp-5); font-size:var(--t-sm); line-height:1.5; color:var(--mu); }
 .cpk-wait[hidden]{ display:none; }
 @media (max-width:760px),(pointer:coarse){ .cnp-back{ min-height:44px; } }
-.wq{ margin:0 0 var(--sp-2); padding:var(--sp-1) var(--sp-1) var(--sp-3); border-radius:var(--r-xl); background:var(--s2); }
+.wq{ margin:0 0 var(--sp-3); }
 .wq[hidden]{ display:none; }
-:is(#dev-queue,#studio-q),.quota-notice:has(+ :is(#dev-queue,#studio-q)){ box-sizing:border-box; width:100%; max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important; margin-inline:auto; }
-.wq-l{ list-style:none; margin:0; padding:0; max-height:32vh; overflow-y:auto; overscroll-behavior:contain; }
-.wq-row{ display:flex; align-items:center; gap:var(--sp-1); min-height:40px; border-radius:var(--r-lg); }
-.wq-t{ flex:1 1 auto; min-width:0; padding:var(--sp-2) var(--sp-3); border:0; border-radius:var(--r-lg); background:none; color:var(--tx); font:400 var(--t-md)/1.45 var(--fn); text-align:start; cursor:text; }
-.wq-t:hover{ background:var(--s3); }
-.wq-t:disabled{ cursor:default; background:none; }
-.wq-w{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; }
-.wq-f{ display:block; margin-top:2px; font-size:var(--t-sm); color:var(--mu); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.wq-go{ flex:none; height:32px; padding:0 var(--sp-3); border:0; border-radius:var(--r-pill); background:none; color:var(--tx); font:500 var(--t-base)/1 var(--fn); cursor:pointer; }
-.wq-go:hover{ background:var(--s3); }
-.wq-x{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; margin-inline-end:var(--sp-1); padding:0; border:0; border-radius:50%; background:none; color:var(--mu); cursor:pointer; }
-.wq-x:hover{ background:var(--s3); color:var(--tx); }
+:is(#dev-queue,#studio-q,#dev-queue + .quota-notice,#studio-q + .quota-notice){ box-sizing:border-box; width:100%; max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important; margin-inline:auto; }
+#dev-queue{ padding-inline:20px; }
+#studio-q{ padding-inline:var(--sp-2); }
+.wq-l{ display:flex; flex-direction:column; gap:var(--sp-2); list-style:none; margin:0; padding:0; max-height:34vh; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+.wq-l::-webkit-scrollbar{ display:none; }
+.wq-row{ display:flex; flex:none; align-items:center; justify-content:flex-end; gap:var(--sp-1); }
+.wq-t{ order:1; min-width:0; max-width:min(85%,560px); padding:11px 16px; border:0; border-radius:20px; background:var(--s2); color:var(--mu); font:400 var(--t-md)/1.5 var(--fn); text-align:start; cursor:pointer; transition:background-color .15s var(--ease),color .15s var(--ease); }
+.wq-t:not(:disabled):hover{ background:var(--s3); color:var(--tx); }
+.wq-t:disabled{ cursor:default; }
+.wq-w{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; }
+.wq-f{ display:block; margin-top:2px; font-size:var(--t-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wq-x{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border:0; border-radius:50%; background:none; color:var(--mu); cursor:pointer; }
+.wq-x:hover{ background:var(--s2); color:var(--tx); }
+.wq-e{ flex:0 1 560px; order:1; box-sizing:border-box; min-width:0; min-height:46px; margin:0; padding:10px 15px; border:1px solid var(--bdl); border-radius:20px; background:var(--s2); color:var(--tx); font:400 var(--t-md)/1.5 var(--fn); resize:none; outline:none; }
+.wq-b{ display:flex; align-items:center; justify-content:flex-end; gap:var(--sp-2); }
+.wq-b:has(.wq-go:not([hidden])),.wq-b:has(.wq-s:not(.sr-only)){ margin-top:var(--sp-2); }
+.wq-s{ margin:0; font-size:var(--t-sm); line-height:1.45; color:var(--mu); text-align:end; }
+.wq-go{ flex:none; height:28px; padding:0 10px; border:0; border-radius:var(--r-md); background:var(--s3); color:var(--mu); font:400 var(--t-sm)/1 var(--fn); cursor:pointer; }
+.wq-go[hidden]{ display:none; }
+.wq-go:hover{ background:var(--s4); color:var(--tx); }
 .wq :is(.wq-t,.wq-go,.wq-x):focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
-.wq-e{ flex:1 1 auto; box-sizing:border-box; min-width:0; min-height:40px; margin:0; padding:var(--sp-2) var(--sp-3); border:1px solid var(--bdl); border-radius:var(--r-lg); background:var(--bg); color:var(--tx); font:400 var(--t-md)/1.45 var(--fn); resize:none; outline:none; }
-.wq-s{ margin:var(--sp-1) 0 0; padding:0 var(--sp-3); font-size:var(--t-sm); line-height:1.45; color:var(--mu); }
-.wq-going{ opacity:.6; }
+@media (hover:hover) and (pointer:fine){ .wq-x{ opacity:0; } .wq-row:hover .wq-x,.wq-x:focus-visible{ opacity:1; } }
 .quota-notice{ border:0; border-radius:var(--r-xl); padding-block:var(--sp-2); padding-inline:var(--sp-4) var(--sp-2); min-height:44px; box-sizing:border-box; }
+body:has(#snd.stop) #amv-working{ display:none; }
 #cib #snd-q{ grid-column:6; grid-row:2; justify-self:end; width:40px; height:40px; margin-inline-end:48px; padding:0; border:0; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--s3); color:var(--tx); cursor:pointer; }
 #cib #snd-q[hidden]{ display:none; }
 #cib #snd-q:hover{ background:var(--s4); }
@@ -10734,10 +10741,8 @@ body.light .cv-form{ background:var(--s1); }
 :root:not(#_a):not(#_b):not(#_c) .st-box #studio-stop{ background:var(--accent-fill)!important; color:#fff!important; border:0!important; }
 :root:not(#_a):not(#_b):not(#_c) .st-box #studio-stop:hover{ background:var(--accent-d)!important; }
 @media (max-width:760px),(pointer:coarse){
-.wq-row{ min-height:44px; }
-.wq-t,.wq-e{ min-height:44px; }
-.wq-go{ height:44px; }
-.wq-x{ width:44px; height:44px; margin-inline-end:0; }
+.wq-go{ height:44px; padding:0 var(--sp-3); }
+.wq-x{ width:44px; height:44px; }
 #cib #snd-q{ width:44px; height:44px; margin-inline-end:52px; }
 }
 </style>
@@ -10883,7 +10888,7 @@ body.light .cv-form{ background:var(--s1); }
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.a76541604b2d.js" defer integrity="sha384-zEZeJhJXQA+qi3M7vSOx28/Dq1h1bc0TY1PZXhGTmomGsGwREhoo1U0huQnWjAqV" data-amv-app></script>
+<script src="/app.130d8291306a.js" defer integrity="sha384-LQIGoYuBSSExiOgm9DgGMR3Lh/aIjPs46BWldL9KlUe160fDvLNmZ9VKLx3z8si8" data-amv-app></script>
 <script>(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

@@ -7,7 +7,11 @@
    WHEN IT GOES: after the answer it waited for; at the moment the allowance is back, one at a time over all
    chats, in the order written; when the connection is back. Stop, and an answer that ended in an error, hold
    the list: then it goes when somebody presses Send, and what is written after that goes at once.
-   WHAT CAN BE DONE WITH IT: press the words to change them, Send now (stops the answer and goes first), X.
+   HOW IT LOOKS (the owner's picture, Dec 24): a message that has not gone yet - its bubble at the right end of the
+   conversation, faded, and one small Send now under them all. Nothing is explained while an answer is being
+   written; what has to be known is said in a few words beside it: stopped, or out of usage.
+   WHAT CAN BE DONE WITH IT: press the words to change them; Send now stops the answer, and the first one goes;
+   Cmd or Ctrl and Enter do that from the box, and what is written there goes first; X takes one out.
 
    WHERE IT IS KEPT: one key for each open tab, `amv_wait_<id>`, under the account it belongs to; files and
    long texts in a database of their own, written before the key that names them. A tab holds a lock named
@@ -17,9 +21,10 @@
   const PRE = 'amv_wait_', LONG = 20000, DAY = 864e5, TRIES = 5;
   const HOST = { chat: 'chat-q', dev: 'dev-queue', studio: 'studio-q' };
   const BOX = { chat: 'mta', dev: 'dev-msg', studio: 'studio-refine' };
+  const TALK = { chat: 'cm', dev: 'dev-log', studio: 'st-log' };
   let items = [], who = null, me = '', letGo = null;
   let opened = null, saving = Promise.resolve(), ready = Promise.resolve();
-  let timer = 0, on = '', editing = '', asked = 0, marks = '', quiet = 0;
+  let timer = 0, on = '', editing = '', asked = 0, marks = '', quiet = 0, hurry = '';
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const rest = (ms) => new Promise(r => setTimeout(r, ms));
@@ -98,7 +103,9 @@
     if (!x.id) x.id = 'w' + Date.now().toString(36) + _rid(3);
     x.names = nameList(x); if (quotaLocked()) x.lim = 1;
     if (front) items.unshift(x); else items.push(x);
-    draw(); mark(); x.saving = keep(x).then(save).then(() => soon()); return x;
+    x.saving = keep(x).then(save).then(() => soon());
+    if (hurry === x.where) { hurry = ''; press(x); }
+    draw(); mark(); end(x.where); return x;
   }
   function out(x) {
     const i = items.indexOf(x); if (i < 0) return;
@@ -167,7 +174,7 @@
   function press(x) {
     mine(x.where, x.to).forEach(y => { y.hold = false; y.why = ''; });
     items.splice(items.indexOf(x), 1); items.unshift(x);
-    if (busy(x.where, x.to)) {
+    if (busy(x.where, x.to) && !quotaLocked()) {
       x.now = true; save(); draw();
       if (x.where === 'chat') stopGenerating(); else if (x.where === 'dev') _devStop(); else _studioStop(x.to);
       return;
@@ -175,6 +182,24 @@
     if (quotaLocked() && _quotaLockUntil > Date.now()) { x.lim = 1; save(); draw(); return; }   // released: it goes when the usage is back
     if (quotaLocked()) quotaUnlock(true);
     save(); send(x, false);
+  }
+  /* Cmd or Ctrl and Enter in a box while AMV answers there: what is written goes first; with an empty box, what waits. */
+  async function now(w) {
+    const x = mine(w, shown(w)).find(y => !y.going);
+    if (!box(w).value.trim() && !(w === 'chat' ? S.att : _boxFiles[w].length)) { if (x) press(x); return; }
+    hurry = w;
+    try { await (w === 'chat' ? sendMsg() : w === 'dev' ? _devSend() : _studioRefine()); } finally { hurry = ''; }
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.isComposing || e.keyCode === 229) return;
+    const w = Object.keys(BOX).find(k => e.target === box(k)); if (!w || !busy(w, shown(w))) return;
+    e.preventDefault(); e.stopPropagation(); now(w);
+  }, true);
+  /* What an empty box says about it. A finger has no such keys. */
+  function keys() {
+    const b = _boxHere(), w = b && Object.keys(BOX).find(k => BOX[k] === b.id); if (!w || who !== acct()) return '';
+    return !quotaLocked() && busy(w, shown(w)) && mine(w, shown(w)).some(x => !x.going) && matchMedia('(hover:hover) and (pointer:fine)').matches
+      ? _isMac() ? '\u2318\u23ce to send now' : 'Ctrl+Enter to send now' : '';
   }
   /* An answer has ended there. Stopped or failed holds what waits - unless it was stopped to send one of them. */
   function ended(w, to, how) {
@@ -281,23 +306,27 @@
     if (busy(w, to)) return T(w === 'dev' && _AGENT.running && !go[0].names.length ? 'Joins this turn at its next step' : 'Sent when this answer is done. Stop keeps it here.');
     return T(navigator.onLine === false ? 'Sent when you are online again.' : 'Sending…');
   }
+  /* A bubble more or less makes the conversation above shorter or longer: somebody at its end stays there. */
+  const atEnd = (e) => !!e && e.scrollHeight - e.scrollTop - e.clientHeight < 60;
+  function end(w) { const l = document.querySelector('#' + HOST[w] + ' .wq-l'); if (l) l.scrollTop = l.scrollHeight; }
   function draw() {
     if (editing && !document.querySelector('.wq-e')) editing = '';   // the screen it was on has gone
     for (const w in HOST) {
       const h = document.getElementById(HOST[w]); if (!h) continue;
-      const to = shown(w), l = who === acct() ? mine(w, to) : []; h.hidden = !l.length;
-      if (!l.length) { if (h.firstChild) h.replaceChildren(); continue; }
-      let ul = h.querySelector('.wq-l'), say = h.querySelector('.wq-s');
+      const to = shown(w), l = who === acct() ? mine(w, to) : [], talk = document.getElementById(TALK[w]), low = atEnd(talk); h.hidden = !l.length;
+      if (!l.length) { if (h.firstChild) { if (h.contains(document.activeElement) && box(w)) box(w).focus(); h.replaceChildren(); } continue; }
+      let ul = h.querySelector('.wq-l'), say = h.querySelector('.wq-s'), go = h.querySelector('.wq-go');
       if (!ul) {
         h.setAttribute('role', 'group'); h.setAttribute('aria-label', T('Waiting to be sent'));
-        ul = el('ul', 'wq-l'); say = el('p', 'wq-s'); say.setAttribute('role', 'status'); h.replaceChildren(ul, say);
+        ul = el('ul', 'wq-l'); say = el('p', 'wq-s'); say.setAttribute('role', 'status'); go = el('button', 'wq-go'); go.type = 'button';
+        go.addEventListener('click', () => { const x = mine(w, shown(w)).find(y => !y.going); if (x) press(x); });
+        const foot = el('div', 'wq-b'); foot.append(say, go); h.replaceChildren(ul, foot);
       }
       const rows = new Map([...ul.children].map(r => [r.dataset.w, r]));
       l.forEach((x, i) => {
-        const go = x.going ? '' : busy(w, to) ? 'Send now' : x.hold || (quotaLocked() && !(_quotaLockUntil > 0)) ? 'Send' : '';
-        const sig = [x.text, x.names, go, x.going].join('\u0001'); let r = rows.get(x.id); rows.delete(x.id);
+        const sig = [x.text, x.names, x.going].join('\u0001'); let r = rows.get(x.id); rows.delete(x.id);
         if (!r || (r._sig !== sig && editing !== x.id)) {
-          const n = row(x, go), f = r && r.contains(document.activeElement) ? document.activeElement.className : ''; n._sig = sig;
+          const n = row(x), f = r && r.contains(document.activeElement) ? document.activeElement.className : ''; n._sig = sig;
           if (r) r.replaceWith(n); r = n;
           if (f) { const b = [...n.children].find(c => c.className === f && !c.disabled) || box(w); if (b) b.focus(); }
         }
@@ -305,20 +334,27 @@
       });
       rows.forEach(r => r.remove());
       const t = line(l, w, to); if (say.textContent !== t) say.textContent = t;
+      /* While an answer is being written the look says it all; the words are there for a screen reader, and on the button. */
+      const at = busy(w, to), plain = at && !quotaLocked() && l.some(x => !x.hold), can = l.some(x => !x.going)
+        ? quotaLocked() ? (!(_quotaLockUntil > 0) || l.some(x => x.hold) ? 'Send' : '') : at ? 'Send now' : l.some(x => x.hold) ? 'Send' : '' : '';
+      say.classList.toggle('sr-only', plain); go.title = plain ? t : '';
+      if (!can && go === document.activeElement && box(w)) box(w).focus();
+      go.hidden = !can; if (can && go.textContent !== T(can)) go.textContent = T(can);
+      if (low) talk.scrollTop = talk.scrollHeight;
     }
+    _boxNow();
   }
   function cross() {
     const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
     for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
     p.setAttribute('d', 'M6 6l12 12M18 6L6 18'); s.appendChild(p); return s;
   }
-  function row(x, go) {
+  function row(x) {
     const li = el('li', 'wq-row' + (x.going ? ' wq-going' : '')); li.dataset.w = x.id;
     const t = el('button', 'wq-t'), words = el('span', 'wq-w', x.text || x.names.join(', '));
     t.type = 'button'; t.title = T('Edit message'); t.disabled = !!x.going; words.setAttribute('data-no-i18n', ''); _setDir(words, x.text); t.appendChild(words);
     if (x.text && x.names.length) { const f = el('span', 'wq-f', x.names.join(', ')); f.setAttribute('data-no-i18n', ''); t.appendChild(f); }
     t.addEventListener('click', () => edit(x)); li.appendChild(t);
-    if (go) { const b = el('button', 'wq-go', T(go)); b.type = 'button'; b.addEventListener('click', () => press(x)); li.appendChild(b); }
     if (!x.going) {
       const k = el('button', 'wq-x'); k.type = 'button'; k.setAttribute('aria-label', T('Remove this queued message')); k.appendChild(cross());
       k.addEventListener('click', () => { out(x); bare(x); const b = box(x.where); if (b) b.focus(); }); li.appendChild(k);
@@ -352,7 +388,7 @@
   document.addEventListener('visibilitychange', wake); window.addEventListener('focus', wake);
   window.addEventListener('online', () => { draw(); soon(); }); window.addEventListener('offline', draw);
   window._wq = {
-    put, out, again, ended, free, limited, start, run, join, unjoin, look,
+    put, out, again, ended, free, limited, start, run, join, unjoin, look, keys,
     draw: () => { draw(); if (items.length) soon(); },
     first: (id) => { if (who !== acct()) { start(); return ''; } const x = items.find(y => y.to === id); return x ? x.text || x.names.join(', ') : ''; },
     has: (id) => items.some(x => x.to === id),

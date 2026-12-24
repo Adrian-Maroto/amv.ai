@@ -612,6 +612,8 @@ section('A199: every dialog close is a 44px box inside its panel, with a mouse t
       if (typeof window[f] !== 'function') return { f, missing: true };
       try { window[f](); } catch (e) { return { f, threw: String(e) }; }
       await new Promise(x => setTimeout(x, 400));
+      /* A window grows into place as it opens. On a busy machine 400 ms is still inside that, and 44 reads as 43. */
+      await Promise.all(document.getElementById('ovr').getAnimations({ subtree: true }).filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
       const b = [...document.querySelectorAll('#ovr button')].find(x => x.offsetParent && (/^(close|dismiss)/i.test(x.getAttribute('aria-label') || '') || /^[×✕]$/.test(x.textContent.trim())));
       if (!b) return { f, none: true };
       const r = b.getBoundingClientRect(), p = (b.closest('[role="dialog"]') || document.querySelector('#ovr > *')).getBoundingClientRect();

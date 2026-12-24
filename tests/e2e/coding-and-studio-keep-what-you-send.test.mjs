@@ -30,7 +30,7 @@ part('Coding: it stands over the box with its file, and goes after this one', as
   g.open(); await stands(0, Q); await free(); await until(() => E.asked.length === 3); await free(); const w = words(E); ok(/and dogs/.test(w[1]) && /pdf:the terms/.test(w[2]) && /then a page with these terms/.test(w[2]), 'they go one after the other, the file with its words', w.map(t => t.slice(-90)));
   E.next({ text: PAGE('Blue', 'It is blue.'), hold: h.free }, { text: PAGE('Green', 'It is green.') }); await say('make it blue', '#dev-msg'); await page.waitForFunction(() => _DEV.busy); await say('no, green', '#dev-msg'); await stands(1, Q); await page.click('#dev-stop'); await free(); await page.waitForTimeout(900); h.open();
   const s = await list(Q); ok(s && s.rows[0] === 'no, green' && s.says === 'Stopped. Waiting here until you press Send.' && s.press[0] === 'Send' && E.asked.length === 4, 'after Stop it stays, and nothing goes by itself', { s, n: E.asked.length });
-  await row(1, '.wq-go', Q); await stands(0, Q); await until(() => E.asked.length === 5); await free(); ok(/no, green/.test(words(E).pop()), 'and Send sends it', words(E).pop().slice(-80)); ok(await page.getAttribute('#dev-send', 'aria-label') === 'Build', 'at rest the button builds again');
+  await v.go(Q); await stands(0, Q); await until(() => E.asked.length === 5); await free(); ok(/no, green/.test(words(E).pop()), 'and Send sends it', words(E).pop().slice(-80)); ok(await page.getAttribute('#dev-send', 'aria-label') === 'Build', 'at rest the button builds again');
   ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 
@@ -56,7 +56,7 @@ part('Studio: Stop is there, and what is sent meanwhile waits its turn', async (
   g.open(); await stands(0, Q); await until(async () => /with prices/.test(await html())); ok(/add prices/.test(words(E)[1]) && await page.isHidden('#studio-stop') && /The prices are on it/.test(await said()), 'it goes after the first is done, and is answered', await said());
   E.next({ text: PAGE('Red', 'Red.'), hold: h.free }, { text: PAGE('Green menu', 'It is green now.') }); await say('make it red', '#studio-refine'); await page.waitForSelector('#studio-stop:not([hidden])'); await say('no, green', '#studio-refine'); await stands(1, Q); await page.click('#studio-stop'); await page.waitForSelector('#studio-stop', { state: 'hidden' }); h.open(); await page.waitForTimeout(700);
   const s = await list(Q); ok(s.says === 'Stopped. Waiting here until you press Send.' && /with prices/.test(await html()) && /Stopped before it finished, so nothing changed\./.test(await said()), 'Stop ends it: nothing changed, it says so, and what waited stays', { s, said: await said() });
-  await row(1, '.wq-go', Q); await until(async () => /Green menu/.test(await html())); ok(/no, green/.test(words(E).pop()) && !await list(Q), 'and Send sends it', words(E).pop().slice(-60));
+  await v.go(Q); await until(async () => /Green menu/.test(await html())); ok(/no, green/.test(words(E).pop()) && !await list(Q), 'and Send sends it', words(E).pop().slice(-60));
   ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 

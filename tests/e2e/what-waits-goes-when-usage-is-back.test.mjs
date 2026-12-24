@@ -66,7 +66,7 @@ part('A refresh keeps it, and two tabs never send it twice', async (ok) => {
 part('What waited for an answer waits for a press after a refresh', async (ok) => {
   const v = await person('ida'), { E, page, say, stands, list, row } = v, g = gate(); E.next({ text: 'Thinking.', hold: g.free }); await say('one'); await page.waitForFunction(() => _TURNS.size === 1); await say('two'); await stands(1); await until(async () => /two/.test(await kept(page)));
   await page.reload({ waitUntil: 'load' }); await stands(1); await page.waitForTimeout(1500); const l = await list(), n = E.asked.length; ok(l.rows[0] === 'two' && l.says === 'Waiting here until you press Send.' && l.press[0] === 'Send' && !words(E).includes('two'), 'it stands there, and nothing goes by itself', { l, w: words(E) });
-  g.open(); E.next({ text: 'Two.' }); await row(1, '.wq-go'); ok(await until(() => words(E).includes('two')) && E.asked.length <= n + 2, 'a press sends it', words(E)); ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
+  g.open(); E.next({ text: 'Two.' }); await v.go(); ok(await until(() => words(E).includes('two')) && E.asked.length <= n + 2, 'a press sends it', words(E)); ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 
 part('Closed for two hours it goes when AMV is opened, closed for more than a day it waits for a press', async (ok) => {
@@ -81,7 +81,7 @@ part('Closed for two hours it goes when AMV is opened, closed for more than a da
   E.next({ text: 'Good morning.' }); await away('good night', 2); ok(await until(() => E.asked.length === 1) && words(E)[0] === 'good night', 'back two hours ago: it goes as soon as AMV is opened', words(E)); await until(async () => !(await kept(p))); await p.waitForTimeout(500);
   await away('news of yesterday', 25); await p.waitForFunction(() => window._wq.all().length === 1, null, { timeout: 20000 }); await p.evaluate(() => loadConv(window._wq.all()[0].to)); const h = hands(p); await h.stands(1); await p.waitForTimeout(1500); const l = await h.list();
   ok(E.asked.length === 1 && l.says === 'Waiting here until you press Send.' && l.press[0] === 'Send', 'back more than a day ago: it stands there, and nothing goes by itself', { l, n: E.asked.length });
-  E.next({ text: 'Old news.' }); await h.row(1, '.wq-go'); ok(await until(() => E.asked.length === 2) && words(E)[1] === 'news of yesterday', 'a press sends it', words(E)); await v.ctx.close();
+  E.next({ text: 'Old news.' }); await h.go(); ok(await until(() => E.asked.length === 2) && words(E)[1] === 'news of yesterday', 'a press sends it', words(E)); await v.ctx.close();
 });
 
 part('Extra usage: never without a yes, and then nothing keeps waiting', async (ok) => {

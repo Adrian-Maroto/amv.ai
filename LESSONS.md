@@ -17966,3 +17966,11 @@ were green; the one that found it was three months older and about something els
 them fails first.
 **Rule:** how a turn ended is said by the turn, never read from what stands last on the screen. And a suite that describes the
 old behaviour is brought up to date with its whole story - the failed answer before the limit - not cut down to the new case.
+
+## 812 (Dec 24) - 43 pixels were 44, a moment too early
+
+The complete check was red for one close button: 43 by 43, and the rule is 44. Nothing about it had changed. A window grows into
+place as it opens, and the check looked 400 milliseconds after asking for it; on a machine busy with other browsers that is
+still inside the growing, and a button of 44 is drawn at 43. It had passed hundreds of times.
+**Rule:** a size is measured when the thing stands still: wait for the animations of the window to end
+(`getAnimations({ subtree: true })`, the endless ones left out), never for a number of milliseconds.

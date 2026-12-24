@@ -471,11 +471,9 @@ function _devTranscript(){
       if(over()){ dbar.style.minHeight = dbar.offsetHeight + 'px'; sels.forEach(x => lab(x, false)); dbar.classList.add('dev-tx-folded'); requestAnimationFrame(() => sels.forEach(snug)); } }
     sels.forEach(x => { const o = x.options[x.selectedIndex]; x.title = o ? o.dataset.full : ''; });
     /* The hint is one line: a shorter one when the long one would be cut. */
-    /* The page's translator remembers each hint's English and re-applies it,
-       so it is told which English this one now is. */
     const ta = $('dev-msg'); if(ta){ try{ const cs = getComputedStyle(ta), long = 'Describe a task or ask about the code'; cv.font = cs.fontSize + ' ' + cs.fontFamily;
       const en = cv.measureText(T(long)).width <= ta.clientWidth - 4 ? long : 'Describe a task';
-      ta._i18nPhSrc = en; ta._i18nKey = en; ta.placeholder = T(en); }catch(e){} } };
+      _boxNow(ta, en); }catch(e){} } };
   row.querySelectorAll('select').forEach(x => x.addEventListener('change', () => { const folded = dbar && dbar.classList.contains('dev-tx-folded'); fit(); if(folded) more.focus(); }));
   let fitting = 0;
   if(dbar && window.ResizeObserver) new ResizeObserver(() => { if(!fitting) fitting = requestAnimationFrame(() => { fitting = 0; fit(); }); }).observe(dbar);

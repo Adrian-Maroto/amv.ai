@@ -3672,7 +3672,7 @@ function _showWorkingPill(on){
     if(on){
       if(!el){
         el=document.createElement('div'); el.id='amv-working';
-        el.innerHTML='<span class="amv-working-dot"></span><span class="amv-working-tx">AMV is working…</span>';
+        el.innerHTML='<span class="amv-working-dot"></span><span class="amv-working-tx">'+escH(T('AMV is working…'))+'</span>';
         document.body.appendChild(el);
         requestAnimationFrame(()=>el.classList.add('show'));
       }
@@ -4431,7 +4431,7 @@ function quotaUnlock(quiet){
   _quotaLockUntil=0; _quotaLocked=false; _quotaMsg=''; _quotaWhy=null; clearTimeout(_quotaExact);
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
-  const ta=_boxHere(); if(ta && ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; }
+  _boxNow();
   if(!quiet) toast(T(window._wq && window._wq.goes() ? 'Your usage is back. Sending what waited.' : 'Your usage has reset. You can go on.'),'success',3500);
   if(window._wq) window._wq.free(day);
   /* The card under a refused message now offers to send it (A138). */
@@ -4443,11 +4443,16 @@ function quotaLocked(){
 }
 /* What a box says while it is empty. The page's translator remembers the English
    of each and writes it back, so a closed box went back to "Ask anything" in
-   every other language: it is told which English this one is now. Returns the
-   one before. */
-function _boxHint(ta,en){
-  const was=ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder;
-  ta.dataset.i18nPhSrc=ta._i18nPhSrc=ta._i18nKey=en; ta.placeholder=T(en); return was;
+   every other language: it is told which English this one is now.
+   Its own words (`own`, kept while it says something else), unless the allowance ran out, or something waits
+   for the answer being written: then it says which keys send that now. */
+function _boxNow(ta,own){
+  ta=ta||_boxHere(); if(!ta || (!own && !ta.dataset.ph && !_quotaLocked && !window._wq)) return;
+  own=own||ta.dataset.ph||ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder;
+  const en=quotaLocked() ? 'Write now. It waits here until your usage is back.' : (window._wq && window._wq.keys()) || own;
+  if(en===own) delete ta.dataset.ph; else ta.dataset.ph=own;
+  if((ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder)===en) return;
+  ta.dataset.i18nPhSrc=ta._i18nPhSrc=ta._i18nKey=en; ta.placeholder=T(en);
 }
 /* A REQUEST REFUSED BECAUSE THE ALLOWANCE RAN OUT, in Coding or Studio: every screen is told, and the
    request goes back to what waits. False when it was refused for something else. */
@@ -4463,7 +4468,7 @@ function _renderQuotaNotice(){
   if(!n){
     n=document.createElement('div');
     n.id='quota-notice'; n.className='quota-notice';
-    at.parentNode.insertBefore(n, at);
+    at.after(n);
   }
   /* A countdown only when there is something to count down to. Otherwise the
      server's own sentence, which is what it was written for. */
@@ -4482,8 +4487,7 @@ function _renderQuotaNotice(){
     : '<button type="button" class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
   if(n._said!==html){ n._said=html; n.innerHTML=html; }   // drawn again only when it says something else, so its button keeps the keyboard
   /* The box stays open: what is written now waits in the list. */
-  const ta=_boxHere();
-  if(ta && !ta.dataset.ph) ta.dataset.ph=_boxHint(ta,'Write now. It waits here until your usage is back.');
+  _boxNow();
 }
 /* The person's yes to paying for what waits from their extra usage: it goes at once. */
 function creditUse(){ _creditConsentGive(_quotaLockUntil); quotaUnlock(true); }

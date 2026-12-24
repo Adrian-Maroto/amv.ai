@@ -26,10 +26,12 @@ export async function waiting(env = {}) {
       say: async (text, box = '#mta') => { await page.fill(box, text); await page.press(box, 'Enter'); },
       list: (host = '#chat-q') => page.evaluate((h) => { const q = document.querySelector(h); if (!q || q.hidden || !q.offsetParent) return null;
         return { rows: [...q.querySelectorAll('.wq-row')].map(r => (r.querySelector('.wq-w') || r.querySelector('.wq-e')).textContent || (r.querySelector('.wq-e') || {}).value || ''),
-          files: [...q.querySelectorAll('.wq-f')].map(f => f.textContent), press: [...q.querySelectorAll('.wq-go')].map(b => b.textContent), says: q.querySelector('.wq-s').textContent }; }, host),
+          files: [...q.querySelectorAll('.wq-f')].map(f => f.textContent), press: [...q.querySelectorAll('.wq-go')].filter(b => !b.hidden).map(b => b.textContent), says: q.querySelector('.wq-s').textContent }; }, host),
       /* Waits until so many stand in the list: 0 is a list that is gone. */
       stands: (n, host = '#chat-q') => page.waitForFunction(([h, n]) => { const q = document.querySelector(h); return q && (q.hidden ? 0 : q.querySelectorAll('.wq-row').length) === n; }, [host, n], { timeout: 15000 }),
       row: (n, what, host = '#chat-q') => page.click(host + ' .wq-row:nth-child(' + n + ') ' + what),
+      /* The one button under them: Send now, or Send. */
+      go: (host = '#chat-q') => page.click(host + ' .wq-go'),
       idle: () => page.waitForFunction(() => !_TURNS.size, null, { timeout: 20000 }),
       out: () => page.waitForSelector('#quota-notice', { timeout: 15000 }),
       asked: () => page.evaluate(() => getMsgs().filter(m => m.r === 'u').map(m => String(m.d || m.c))),

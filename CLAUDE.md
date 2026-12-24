@@ -381,14 +381,17 @@ Companion docs (do not duplicate them here - read them):
   A new thing to set is a row in its one list (`_jwRow`), something done now and then goes behind the three dots, and
   what is saved is only what changed. The keyboard goes back where it was through `closeOvr`, never by a timer of a window's
   own (LESSONS 801).
-- **What is sent while AMV cannot answer waits over the box** (`src/chat/waiting.js`, `window._wq`; the page's doors to it are
+- **What is sent while AMV cannot answer waits, and looks like a message that has not gone yet** (`src/chat/waiting.js`, `window._wq`; the page's doors to it are
   the `_wait...` functions in 05-ui-blocks.js; LAYER A604): one list for chat, Coding and Studio, for a message written while AMV
   answers there or while the allowance is used up - with its files, its depth and its approved plan. Nothing in it has been
   sent, and the conversation never shows it before it is. It goes after the answer it waited for, or at the reset, one at a
   time over all chats, in the order written; Stop and a failed answer hold it until somebody presses Send. A refusal for
   the allowance puts the message back whole (`_wq.again`), never a card in the chat. One that goes by itself never asks
   about extra usage and never spends it unless that is set to go by itself. Whatever ends a turn anywhere must say so
-  (`_waitEnded(where, id, {stopped, failed})`), or what waits there waits for ever. LESSONS 809-810.
+  (`_waitEnded(where, id, {stopped, failed})`), or what waits there waits for ever. LESSONS 809-811.
+  **The look is the owner's picture (Dec 24):** its bubble faded at the right end of the conversation, one small Send now
+  under them all, nothing else and nothing explained while an answer is being written; a line only when it is stopped, out
+  of usage or offline. Cmd/Ctrl+Enter in the box sends now (`_wq.keys`, said by the box itself through `_boxNow`).
 - **A letter a run wrote is a draft at a press** (`crewLetter`, 26a-send-as-you.js, `/api/approvals/letter`):
   the page names the run and the letter's number, never its words or its address, and it goes out like any
   approved draft - from the person's own mailbox, once. A job stores the language it was made in (`lang`,
