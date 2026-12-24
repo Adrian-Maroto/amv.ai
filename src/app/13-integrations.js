@@ -755,14 +755,23 @@ function _intUse(use){
    AMV on the row, still goes to the site directly. */
 function _siteNeedsComputer(){
   if(bridgeLocal()) return false;
-  toastAction(BRIDGE.cloud ? BRIDGE_CLOUD_LOCAL_ONLY : T('AMV’s browser opens on your computer, so your password never leaves it. Connect your computer first, or use Open website to go there yourself.'),
-    T('Connect your computer'), ()=>{ _connMachineOpen=true; setTab('integrations');
-      setTimeout(()=>{ const d=document.querySelector('details.conn-machine'); if(d){ d.open=true; d.scrollIntoView({ block:'start' }); } }, 250); }, 9000);
+  toastAction(BRIDGE.cloud ? T(BRIDGE_CLOUD_LOCAL_ONLY) : T('AMV’s browser opens on your computer, so your password never leaves it. Connect your computer first, or use Open website to go there yourself.'),
+    T('Connect your computer'), connMachine, 9000);
   return true;
 }
+/* The one place a computer is connected, opened: Connections, with Your computer unfolded and the
+   keyboard on it. */
+function connMachine(){
+  _connMachineOpen=true; setTab('integrations');
+  const go=(n)=>{ const d=S.tab==='integrations' && document.querySelector('details.conn-machine');
+    if(!d){ if(n<40) setTimeout(go,60,n+1); return; }
+    d.open=true; d.scrollIntoView({ block:'start' }); const s=d.querySelector('summary'); if(s) s.focus({ preventScroll:true }); };
+  setTimeout(go,60,0);
+}
+try{ window.connMachine=connMachine; }catch(e){}
 function amvUseSite(name, host){
   if(_siteNeedsComputer()) return;
-  const text='Using AMV\u2019s browser, open '+host+' ('+name+'). I will sign in myself if it asks. Then help me [what you want to do there].';
+  const text=_tf('Using AMV’s browser, open {0} ({1}). I will sign in myself if it asks. Then help me [what you want to do there].', host, name);
   /* A DRAFT IS NEVER WRITTEN OVER (Build 23 audit B23-20). An unsent message -
      in the box, or kept for the chat that is open - stays with its chat, and
      this starts in a new one. */
@@ -1219,10 +1228,13 @@ try{ window._connReturnTo=_connReturnTo; }catch(e){}
    screen is drawn; the country is already kept on the device. */
 function _connSavePlace(provider){
   try{
-    const q = document.getElementById('int-q'), vc = document.getElementById('vc');
-    sessionStorage.setItem('amv_conn_place', JSON.stringify({ at: Date.now(), provider: String(provider || ''),
-      q: q ? String(q.value || '').slice(0, 200) : '', open: window._clOpened ? window._clOpened() : null, y: vc ? vc.scrollTop : 0, wy: window.scrollY || 0 }));
+    const p = (window._clPlace && window._clPlace()) || {};
+    sessionStorage.setItem('amv_conn_place', JSON.stringify(Object.assign({ at: Date.now(), provider: String(provider || '') }, p, { q: String(p.q || '').slice(0, 200) })));
   }catch(e){}
+}
+/* The category that place is in, for whoever opens Connections again. */
+function _connPlacePage(){
+  try{ const pl = JSON.parse(sessionStorage.getItem('amv_conn_place') || 'null'); return pl && Date.now() - (pl.at || 0) < 30 * 60 * 1000 ? String(pl.page || '') : ''; }catch(e){ return ''; }
 }
 function _connTakePlace(){
   try{
@@ -1233,7 +1245,7 @@ function _connTakePlace(){
 }
 try{ window._connSavePlace = _connSavePlace; window._connTakePlace = _connTakePlace; }catch(e){}
 function _connGoBack(){
-  try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); setTab(back); }catch(e){}
+  try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); _connTo=back!=='integrations' ? '' : S.tab===back ? S.connPage : _connPlacePage(); setTab(back); }catch(e){}
 }
 async function _disconnectSaying(pending, said){
   try{

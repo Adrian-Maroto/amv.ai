@@ -17912,3 +17912,24 @@ next key: putting the focus back had noted the wrong place.
 **Rule:** a check of "what we are made of" reads the folder, not the last commit. What was said to somebody moves over when
 its page is drawn again, the element itself, for the same person. And a red that comes "by chance" is asked what chance found
 before the test is touched.
+
+## 807 (Dec 24) - "it never sees it" is measured with the real program
+
+The cards of Connections promise that AMV never sees a password, because it is typed into the real site in a browser on the
+person's own computer. That was true of what AMV asks for, and not of what it could read: the program that drives that
+browser hands the page over as text, and a password somebody has half typed stands in it. Nobody had looked; the stand-in in
+our suites answered with a kind page that had none. Reading with the real program showed it in a minute.
+Now nothing on a page is read while a password or a one-time code stands in a box, and the question is asked twice, before
+the reading and after it, because somebody can start to type in between. No clear answer counts as yes.
+**Rule:** a promise about what AMV cannot see is tested with the real program and a real page, looking for the very thing in
+what comes back. And there is one door for reading: a guard on one of two ways in is a guard on neither.
+
+## 808 (Dec 24) - what is not known yet is not "nothing"
+
+Connections asks the server which sign-ins it can offer. Until that answer was there, a category made only of those had no
+boxes, so a refresh on its own page decided there was no such category and went to the first page - now and then, when the
+answer was a moment late. The suites never saw it, because a browser keeps that answer and gave it at once. In the same way
+Back came out a little beside the button that was pressed: boxes that are not near the window yet have only a guessed height,
+so the place that was put right once was wrong again when they got their own.
+**Rule:** "there is nothing" is said only by an answer; until then the page keeps its name and shows the shape of what is
+coming. And a place is put right until it stands still, never against somebody who is already scrolling.

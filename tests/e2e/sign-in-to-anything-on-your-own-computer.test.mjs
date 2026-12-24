@@ -74,22 +74,30 @@ section('Only a real website address is ever opened');
   ok(bad.buttons[0] && bad.buttons[0].code === 'web:about:blank', 'a refused address from the engine never reaches a button', bad.buttons[0]);
 }
 
-section('No computer connected: it takes them to connect one, and opens nothing');
+/* The window that stands between a press and a browser opening (_connWebPick, integrations-view.js). */
+const win = () => page.evaluate(() => { const w = document.querySelector('#conn-bg .cpk'); return w && { title: w.querySelector('#conn-t').textContent, says: (w.querySelector('.cpk-eyebrow') || {}).textContent || '', body: w.querySelector('#conn-d').textContent, go: document.getElementById('conn-go').textContent, no: (document.getElementById('conn-cancel') || {}).textContent || '', wait: document.getElementById('conn-wait').hidden ? '' : document.getElementById('conn-wait').textContent, err: document.getElementById('conn-err').hidden ? '' : document.getElementById('conn-err').textContent }; });
+
+section('No computer connected: it says what that takes, and comes back once there is one');
 {
   await page.evaluate(() => { window.__calls = []; BRIDGE.connected = false; });
-  await page.evaluate(() => chatConnectGo('web:https://www.bmi.ir/'));
-  await page.waitForTimeout(500);
-  const r = await page.evaluate(() => ({ tab: S.tab, calls: window.__calls.length,
-    machine: !!(document.querySelector('details.conn-machine') || {}).open }));
-  ok(r.calls === 0, 'nothing is asked of a computer that is not there', r.calls);
-  ok(r.tab === 'integrations' && r.machine, 'they land on Your computer, opened', r);
+  await page.evaluate(() => chatConnectGo('web:https://www.bmi.ir/')); await page.waitForSelector('#conn-go');
+  const w = await win(), n = await page.evaluate(() => window.__calls.length);
+  ok(n === 0, 'nothing is asked of a computer that is not there', n);
+  ok(/bmi\.ir/.test(w.title) && /You will sign in at bmi\.ir/.test(w.says) && /on your own computer/.test(w.body) && /never reaches AMV/.test(w.body) && /Setting it up takes a few minutes, once/.test(w.body) && w.go === 'Set up your computer', 'the window says where the sign-in is, that the password stays there, and what it takes', w);
+  await page.click('#conn-go'); await page.waitForFunction(() => S.tab === 'integrations' && (document.querySelector('details.conn-machine') || {}).open, null, { timeout: 15000 });
+  ok(!(await win()), 'and its button is Your computer on Connections, opened');
+  await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.token = 'tok-1'; connAfterPair(); }); const again = await win();
+  ok(again && /bmi\.ir/.test(again.title) && /on this computer/.test(again.body) && again.go === 'Connect' && !(await page.evaluate(() => window.__calls.length)), 'once the computer is connected the same window is back, and opens nothing before it is pressed', again);
+  await page.evaluate(() => { closeOvr(); connAfterPair(); }); ok(!(await win()), 'once, not every time a computer connects');
 }
 
 section('Computer connected: AMV’s browser starts with its safety settings and opens the page');
 {
   await page.evaluate(() => { window.__calls = []; BRIDGE.connected = true; BRIDGE.token = 'tok-1'; setTab('chat'); });
-  await page.evaluate(() => chatConnectGo('web:https://www.bmi.ir/'));
-  await page.waitForFunction(() => window.__calls.some(c => c.route === 'mcp/call'), null, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => { window.__hold = new Promise(r => { window.__go = r; }); const was = window._bridgeCall; window._bridgeCall = async (route, body) => { if (route === 'mcp/call') await window.__hold; return was(route, body); }; });
+  await page.evaluate(() => chatConnectGo('web:https://www.bmi.ir/')); await page.waitForFunction(() => window.__calls.some(c => c.route === 'mcp/start'), null, { timeout: 5000 });
+  const busy = await win(); ok(busy.go === 'Opening…' && /The first time can take a minute/.test(busy.wait), 'the press in chat starts it, and the window says so while it takes its time', busy);
+  await page.evaluate(() => { __go(); }); await page.waitForFunction(() => /is open on your computer/.test((document.getElementById('conn-t') || {}).textContent || ''), null, { timeout: 5000 });
   const r = await page.evaluate(() => window.__calls);
   const start = r.find(c => c.route === 'mcp/start'), nav = r.find(c => c.route === 'mcp/call');
   ok(start && start.body.id === 'amv-browser' && start.body.command === 'npx' && start.body.desktop === true,
@@ -99,8 +107,15 @@ section('Computer connected: AMV’s browser starts with its safety settings and
      'pinned to the version that was read, sign-in kept in memory, no page written to disk', a);
   ok(nav && nav.body.params && nav.body.params.name === 'browser_navigate' && nav.body.params.arguments.url === 'https://www.bmi.ir/',
      'then opens exactly the address on the button', nav && nav.body);
-  await page.waitForTimeout(300);
-  ok(/www\.bmi\.ir is open in a browser window on your computer/.test(await toasts()), 'and says where to sign in', await toasts());
+  const w = await win(); ok(/Check that the address in that window is/.test(w.body) && /asks you before each step/.test(w.body) && !/connected/i.test(w.title + w.body) && w.go === 'Ask AMV', 'and says to check the address, what comes next, and never that it is connected', w);
+  await page.click('#conn-go'); await page.waitForFunction(() => S.tab === 'chat' && /AMV’s browser/.test((document.getElementById('mta') || {}).value || ''), null, { timeout: 5000 });
+  const v = await page.evaluate(() => document.getElementById('mta').value); ok(/bmi\.ir/.test(v) && /I will sign in myself/.test(v), 'Ask AMV writes the start of the request in chat, naming the site', v);
+}
+
+section('A second service gets a tab of its own beside the first');
+{
+  await page.evaluate(() => { window.__calls = []; document.getElementById('mta').value = ''; }); await page.evaluate(() => browserOpen('https://www.example.org/'));
+  const r = await page.evaluate(() => window.__calls); ok(r.length === 1 && r[0].body.params.name === 'browser_tabs' && r[0].body.params.arguments.action === 'new' && r[0].body.params.arguments.url === 'https://www.example.org/', 'the page somebody is signed in to stays as it is', r);
 }
 
 section('The engine is never handed the tools no sign-in needs');

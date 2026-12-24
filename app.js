@@ -7004,6 +7004,7 @@ function _applyBootTab(){
      address that does not match the tab it opens. */
   let was=false;
   try{ was=_NAV.popping; _NAV.popping=true; }catch(e){}
+  if(t==='integrations') _connTo=_IN0||_connPlacePage();
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
@@ -7342,6 +7343,10 @@ const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Obj
    boot draws the remembered tab, which takes it out of the address. Coding
    and Studio open it the first time they are drawn (workspace.js). */
 const _W0=(()=>{ try{ return new URLSearchParams(location.search).get('w')||''; }catch(e){ return ''; } })();
+/* The category of Connections the address names (?in=), read at the same moment; and the one that is
+   about to be opened: whoever opens Connections any other way opens its first page. */
+const _IN0=(()=>{ try{ return (/^[a-z]{2,20}$/.exec(new URLSearchParams(location.search).get('in')||'')||[''])[0]; }catch(e){ return ''; } })();
+let _connTo='';
 let _pathRouting=false;
 function _slugFromPath(){
   try{
@@ -7383,11 +7388,12 @@ try{ window._tabFromURL=_tabFromURL; window._URL_TABS=_URL_TABS;
    the same path. Both go through `navBack`, which moves without recording -
    otherwise Back would record where you left and Back again would bounce. */
 const _NAV = { stack: [], fwd: [], popping: false, MAX: 40 };
-/* A pane is the page inside a tab: the Settings section, or Crew's country
-   pages (S.crewPage). */
+/* A pane is the page inside a tab: the Settings section, Crew's country
+   pages (S.crewPage), or a category of Connections (S.connPage). */
 function _navPane(t){
   if(t === 'settings') return S.settingsPane || null;
   if(t === 'crew') return S.crewPage || null;
+  if(t === 'integrations') return S.connPage || null;
   return null;
 }
 function _navHere(){
@@ -7410,6 +7416,7 @@ function _navGo(to){
   try{
     if(to.tab === 'settings') S.settingsPane = to.pane || null;
     if(to.tab === 'crew') S.crewPage = to.pane || '';
+    if(to.tab === 'integrations') _connTo = to.pane || '';
     setTab(to.tab);
   } finally { _NAV.popping = false; }
   _navPaint();
@@ -7547,6 +7554,10 @@ function setTab(t){
   /* Crew's country pages are pages of Crew: leaving the tab leaves them, and
      coming back opens Crew's own page. The country chosen on them stays. */
   try{ if(t!=='crew' && S.crewPage) S.crewPage=''; }catch(e){}
+  /* Connections is left as it stood, so Back finds the very spot; and it opens on the category that
+     was asked for, or on its first page. */
+  try{ if(S.tab==='integrations' && window._clKeep) window._clKeep(); }catch(e){}
+  S.connPage = t==='integrations' ? _connTo : ''; _connTo='';
   /* The old Build names are Script: moving inside it is not a step to go back through. */
   try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
   S.tab=t; _artStay();
@@ -7577,8 +7588,9 @@ function setTab(t){
      assert from here. */
   try{
     /* The open project or design (?w=, workspace.js) belongs to Coding and
-       Studio only; anywhere else it is taken out of the address. */
-    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); const s=q.toString(); return s?'?'+s:''; })();
+       Studio only; anywhere else it is taken out of the address. So is the
+       category of Connections (?in=) that is open. */
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
     const _slug=_URL_TABS[t];
     if(_slug){
       /* Paths only once this host has shown it serves them (see _tabFromURL).
@@ -7766,7 +7778,7 @@ function _emptyThePage(){
     /* Crew's country pages are a place in this account's visit; the next
        account starts on Crew's own page. (The country itself is in storage,
        which is already per account.) */
-    S.crewPage='';
+    S.crewPage=''; S.connPage='';
     /* A job id the Crew screen was about to highlight belongs to this account. */
     S._focusAuto='';
     /* "Back to the job" on Plans points at this account's job. */
@@ -7845,7 +7857,7 @@ function _emptyThePage(){
   try{
     for(let i = sessionStorage.length - 1; i >= 0; i--){
       const k = sessionStorage.key(i);
-      if(k && (k.indexOf('amv_mcp_env_') === 0 || k === 'amv_crew_talk')) sessionStorage.removeItem(k);
+      if(k && (k.indexOf('amv_mcp_env_') === 0 || k.indexOf('amv_conn_') === 0 || k === 'amv_crew_talk')) sessionStorage.removeItem(k);
     }
   }catch(e){}
 
@@ -34473,14 +34485,23 @@ function _intUse(use){
    AMV on the row, still goes to the site directly. */
 function _siteNeedsComputer(){
   if(bridgeLocal()) return false;
-  toastAction(BRIDGE.cloud ? BRIDGE_CLOUD_LOCAL_ONLY : T('AMV’s browser opens on your computer, so your password never leaves it. Connect your computer first, or use Open website to go there yourself.'),
-    T('Connect your computer'), ()=>{ _connMachineOpen=true; setTab('integrations');
-      setTimeout(()=>{ const d=document.querySelector('details.conn-machine'); if(d){ d.open=true; d.scrollIntoView({ block:'start' }); } }, 250); }, 9000);
+  toastAction(BRIDGE.cloud ? T(BRIDGE_CLOUD_LOCAL_ONLY) : T('AMV’s browser opens on your computer, so your password never leaves it. Connect your computer first, or use Open website to go there yourself.'),
+    T('Connect your computer'), connMachine, 9000);
   return true;
 }
+/* The one place a computer is connected, opened: Connections, with Your computer unfolded and the
+   keyboard on it. */
+function connMachine(){
+  _connMachineOpen=true; setTab('integrations');
+  const go=(n)=>{ const d=S.tab==='integrations' && document.querySelector('details.conn-machine');
+    if(!d){ if(n<40) setTimeout(go,60,n+1); return; }
+    d.open=true; d.scrollIntoView({ block:'start' }); const s=d.querySelector('summary'); if(s) s.focus({ preventScroll:true }); };
+  setTimeout(go,60,0);
+}
+try{ window.connMachine=connMachine; }catch(e){}
 function amvUseSite(name, host){
   if(_siteNeedsComputer()) return;
-  const text='Using AMV\u2019s browser, open '+host+' ('+name+'). I will sign in myself if it asks. Then help me [what you want to do there].';
+  const text=_tf('Using AMV’s browser, open {0} ({1}). I will sign in myself if it asks. Then help me [what you want to do there].', host, name);
   /* A DRAFT IS NEVER WRITTEN OVER (Build 23 audit B23-20). An unsent message -
      in the box, or kept for the chat that is open - stays with its chat, and
      this starts in a new one. */
@@ -34937,10 +34958,13 @@ try{ window._connReturnTo=_connReturnTo; }catch(e){}
    screen is drawn; the country is already kept on the device. */
 function _connSavePlace(provider){
   try{
-    const q = document.getElementById('int-q'), vc = document.getElementById('vc');
-    sessionStorage.setItem('amv_conn_place', JSON.stringify({ at: Date.now(), provider: String(provider || ''),
-      q: q ? String(q.value || '').slice(0, 200) : '', open: window._clOpened ? window._clOpened() : null, y: vc ? vc.scrollTop : 0, wy: window.scrollY || 0 }));
+    const p = (window._clPlace && window._clPlace()) || {};
+    sessionStorage.setItem('amv_conn_place', JSON.stringify(Object.assign({ at: Date.now(), provider: String(provider || '') }, p, { q: String(p.q || '').slice(0, 200) })));
   }catch(e){}
+}
+/* The category that place is in, for whoever opens Connections again. */
+function _connPlacePage(){
+  try{ const pl = JSON.parse(sessionStorage.getItem('amv_conn_place') || 'null'); return pl && Date.now() - (pl.at || 0) < 30 * 60 * 1000 ? String(pl.page || '') : ''; }catch(e){ return ''; }
 }
 function _connTakePlace(){
   try{
@@ -34951,7 +34975,7 @@ function _connTakePlace(){
 }
 try{ window._connSavePlace = _connSavePlace; window._connTakePlace = _connTakePlace; }catch(e){}
 function _connGoBack(){
-  try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); setTab(back); }catch(e){}
+  try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); _connTo=back!=='integrations' ? '' : S.tab===back ? S.connPage : _connPlacePage(); setTab(back); }catch(e){}
 }
 async function _disconnectSaying(pending, said){
   try{
@@ -36750,13 +36774,15 @@ function _cxClean(q){
    address - whole, or one the start of the other from four letters on. The page's own search is
    broader on purpose; a card in the conversation has to be about the thing that was asked for. */
 async function _cxHere(q){
-  const n = _cxNorm(q); if(n.length < 2) return null;
+  const n = _cxNorm(q), raw = String(q || '').normalize('NFKC').toLowerCase().trim(); if(raw.length < 2) return null;
   try{ await _loadPublicConfig(); if(!(await _lazyLoad('integrations-view.js', () => window._intViewHere === true)) || !window._clRows) return null; await window._clLoad(); }
   catch(e){ try{ console.error('AMV: the list of connections could not be read', e); }catch(_){} return null; }
   let best = null;
   for(const r of window._clRows()){
-    const names = [r.name].concat(r.also || [], r.site ? [r.site, r.site.split('.')[0]] : []).map(_cxNorm).filter(Boolean);
-    const near = Math.max(0, ...names.map(m => m === n ? 3 : m.length >= 4 && n.length >= 4 && (n.indexOf(m) === 0 || m.indexOf(n) === 0) ? 2 : 0));
+    const said = [r.name].concat(r.also || [], r.site ? [r.site, r.site.split('.')[0]] : []), names = said.map(_cxNorm).filter(Boolean);
+    /* A name in letters of its own (楽天市場) is compared as it is written. */
+    const near = n.length < 2 ? (said.some(x => String(x).normalize('NFKC').toLowerCase().trim() === raw) ? 3 : 0)
+      : Math.max(0, ...names.map(m => m === n ? 3 : m.length >= 4 && n.length >= 4 && (n.indexOf(m) === 0 || m.indexOf(n) === 0) ? 2 : 0));
     if(near && (!best || near > best.near || (near === best.near && r.p < best.r.p))) best = { r, near };
   }
   return best && best.r;
@@ -36811,17 +36837,17 @@ async function connectAccountTool(input){
   const guest = !(typeof S !== 'undefined' && S && S.user && S.user.email);
   const signIn = guest ? ' They are not signed in: pressing it will ask them to create a free account first, because a connection belongs to an account.' : '';
 
-  /* 1. What Connections lists. */
+  /* 1. What Connections lists. One that opens on their own computer is 3, with the sign-in AMV has read. */
   const hit = await _cxHere(q);
-  if(hit){
+  if(hit && !hit.web){
     const mail = hit.way === 'mail', at = hit.at || hit.site;
     return {
       text:'FOUND in Connections: ' + hit.name + '. A Connect button is now shown in the conversation. '
         + 'Nothing is connected yet: the person has to press it and finish '
         + (mail ? 'the setup, which shows where ' + hit.name + ' gives them an app password' : 'the sign-in at ' + (at || hit.name)) + '. Do NOT say it is connected.' + signIn
         + (hit.listed || /^r:/.test(hit.id) ? ' Once connected, you can use it in this chat and they are asked before each action.' : ''),
-      render:_cxCard(hit.name, hit.sub || hit.site, [{ code:'conn:' + hit.id, label:'Connect ' + hit.name }],
-        mail ? 'The next page shows where ' + hit.name + ' gives you the app password.' : 'You sign in at ' + (at || hit.name) + '. AMV never sees the password.')
+      render:_cxCard(hit.name, hit.sub ? T(hit.sub) : hit.site, [{ code:'conn:' + hit.id, label:_tf('Connect {0}', hit.name) }],
+        mail ? _tf('The next page shows where {0} gives you the app password.', hit.name) : _tf('You sign in at {0}. AMV never sees the password.', at || hit.name))
     };
   }
 
@@ -36831,8 +36857,8 @@ async function connectAccountTool(input){
   /* Every country's catalogue (owner, Nov 25): a service listed in ANY
      country - a UK bank asked for from Spain - is recognised by name, and its
      official address is what the sign-in opens, rather than a blank page. */
-  let known = null;
-  if(!(input && input.url)){
+  let known = hit ? { id:hit.id, name:hit.name, site:hit.site, url:hit.at, kind:'', topic:hit.t, cc:hit.g ? [hit.g] : [] } : null;
+  if(!known && !(input && input.url)){
     try{
       if(typeof _ccReady === 'function' && await _ccReady() && typeof window.ccFindServices === 'function'){
         const f = await window.ccFindServices(q, 1);
@@ -36842,22 +36868,22 @@ async function connectAccountTool(input){
   }
   const reg = await _cxRegistry(q);
   const money = _CX_MONEY.test(asked) || !!(known && (known.kind === 'bank' || known.topic === 'money'));
-  const site = (typeof _browserUrl === 'function') ? _browserUrl((input && input.url) || (known ? 'https://' + known.site : '')) : '';
+  const site = (typeof _browserUrl === 'function') ? _browserUrl((known && known.url) || (input && input.url) || (known ? 'https://' + known.site : '')) : '';
   const siteHost = site && site !== 'about:blank' ? new URL(site).hostname : '';
   const bridged = bridgeLocal();
-  const acts = [{ code:'web:' + (site || 'about:blank'), label:'Sign in to ' + (known ? known.name : q) + ' on your computer' }];
-  reg.servers.forEach(s => acts.push({ code:'reg:' + s.id, label:'Add ' + s.name }));
+  const acts = [known && known.id ? { code:'conn:' + known.id, label:_tf('Connect {0}', known.name) } : { code:'web:' + (site || 'about:blank'), label:_tf('Sign in to {0} on your computer', known ? known.name : q) }];
+  reg.servers.forEach(s => acts.push({ code:'reg:' + s.id, label:_tf('Add {0}', s.name) }));
   const bank = money && _CONN_OWN.indexOf('bank') >= 0, post = _CONN_OWN.indexOf('mail') >= 0;
-  if(bank) acts.push({ code:'how:bank', label:'Link a bank or brokerage' });
-  if(post) acts.push({ code:'how:mail', label:'Connect the mailbox it emails' });
+  if(bank) acts.push({ code:'how:bank', label:T('Link a bank or brokerage') });
+  if(post) acts.push({ code:'how:mail', label:T('Connect the mailbox it emails') });
   const notified = typeof _appNotifiedSet === 'function' && _appNotifiedSet().has(_cxSlug(q));
-  if(!notified) acts.push({ code:'notify:' + _cxSlug(q), notify:_cxSlug(q), name:q, label:'Notify me when ' + q + ' connects' });
+  if(!notified) acts.push({ code:'notify:' + _cxSlug(q), notify:_cxSlug(q), name:q, label:_tf('Tell me when {0} connects', q) });
 
   const regLine = reg.servers.length
     ? 'The open connector registry has ' + reg.servers.length + ' program(s) named for it (' + reg.servers.map(s => s.name + ' - ' + s.id).join('; ') + '). Each runs on THEIR OWN computer through the AMV bridge, which must be connected, and AMV did not write it - say both. Pressing Add shows exactly what will run and what it asks for before anything is added.'
     : (reg.err ? 'The connector registry could not be reached just now (' + reg.err + '), so that option was not checked.'
                : 'The open connector registry has nothing published under that name.');
-  const webLine = 'THE FIRST BUTTON works for any service with a sign-in, in any country: "Sign in to ' + q + ' on your computer" opens '
+  const webLine = 'THE FIRST BUTTON works for any service with a sign-in, in any country: "' + (known && known.id ? 'Connect ' + known.name : 'Sign in to ' + q + ' on your computer') + '" opens '
       + (siteHost ? siteHost : 'a blank page (no address was given - pass `url` with the official website when you know it for certain)')
       + ' in a real browser window ON THEIR OWN COMPUTER, through the AMV bridge'
       + (bridged ? ' (connected)' : ' - which is NOT connected yet, so pressing it first takes them to connect their computer; say so') + '. '
@@ -36867,16 +36893,16 @@ async function connectAccountTool(input){
       + 'Once they say they are signed in, you can use the amv-browser tools (open a page, read it, click, fill a form) to do what they asked - each one asks their permission first. '
       + 'It works while that window is open and AMV is open on their computer; it ends when they close it. A scheduled Crew job on AMV’s servers cannot use it. ';
   const where = known ? (known.cc || []).slice(0, 3).map(cc => { const r = (typeof _cwCountryRow === 'function') ? _cwCountryRow(cc) : null; return r ? r[1] : cc; }).join(', ') : '';
-  const knownLine = known ? 'RECOGNISED in AMV’s catalogue of services by country: ' + known.name + ' (' + known.site + ')'
+  const knownLine = known ? (known.id ? 'LISTED in Connections as one that opens on the person’s own computer: ' : 'RECOGNISED in AMV’s catalogue of services by country: ') + known.name + ' (' + known.site + ')'
       + (where ? ', listed in ' + where : ', used worldwide') + '. That is its official address, so the sign-in button opens it. ' : '';
   return {
-    text: knownLine + 'NOT DIRECTLY CONNECTABLE by name: "' + asked + '" is not in Connections. ' + webLine + regLine + ' '
+    text: knownLine + (known && known.id ? 'AMV has no direct connection to it. ' : 'NOT DIRECTLY CONNECTABLE by name: "' + asked + '" is not in Connections. ') + webLine + regLine + ' '
       + (bank ? 'It sounds financial, so the bank link is offered too: it searches thousands of banks, cards and brokerages at the institution’s own sign-in - if it is not found there, it cannot be linked that way. ' : '')
       + 'Other real options, shown as buttons: ' + (post ? 'connect the mailbox that receives its statements and alerts (AMV then reads those), and ' : '') + 'Notify me, which records the request. They can also upload an export or statement in chat. '
       + 'Tell them plainly what you know about the service, and never claim a connection exists until they have signed in and you have read a page from it.' + signIn,
-    render:_cxCard(known ? known.name : q, (known && where ? where + ' \u00b7 ' : '') + (siteHost ? 'Sign in at ' + siteHost + ', in a browser on your computer.' : 'Sign in in a browser on your computer.'), acts,
-      (siteHost ? 'Check the address bar shows ' + siteHost + ' before you type your password. ' : 'Type its web address in the window that opens. ')
-        + 'AMV never sees your password, and asks before every step it takes there.')
+    render:_cxCard(known ? known.name : q, (known && where ? where + ' \u00b7 ' : '') + (siteHost ? _tf('Sign in at {0}, in a browser on your computer.', siteHost) : T('Sign in in a browser on your computer.')), acts,
+      (siteHost ? _tf('Check the address bar shows {0} before you type your password.', siteHost) : T('Type its web address in the window that opens.')) + ' '
+        + T('AMV never sees your password, and asks before every step it takes there.'))
   };
 }
 
@@ -36887,7 +36913,7 @@ function chatConnectGo(code){
   try{
     if(c.indexOf('conn:') === 0){
       const id = c.slice(5), no = () => toast(T('That could not be loaded. Check your connection and try again.'), 'error');
-      _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => ok && window._clLoad().then(() => window._clById(id) ? window.connGo(id) : connFind(''))).then(r => { if(r === false && !window._intViewHere) no(); }).catch(no);
+      _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => ok && window._clLoad().then(() => window._clById(id) ? window.connGo(id, true) : connFind(''))).then(r => { if(r === false && !window._intViewHere) no(); }).catch(no);
       return;
     }
     /* Cards drawn before Dec 22, in chats that are still there. */
@@ -36918,30 +36944,12 @@ function chatConnectGo(code){
     }
   }catch(e){ try{ toast(String((e && e.message) || 'That could not be opened.'), 'error', 6000); }catch(_e){} }
 }
-/* "Sign in on your computer". No computer yet: take them to the one place that
-   connects it, and say why. Otherwise open the page in AMV's browser there and
-   say what happens next - the next step is theirs, in that window. */
-let _cxWebBusy = false;
+/* "Sign in on your computer", for a service that is not on the list: the same window Connections opens,
+   which says what is missing, opens the page, and says what comes next (integrations-view.js). */
 async function _cxWebGo(url){
-  if(_cxWebBusy) return;
-  if(BRIDGE.cloud){ toast(BRIDGE_CLOUD_LOCAL_ONLY, 'info', 9000); return; }
-  if(!bridgeLocal()){
-    toast('Connect this computer first - the browser opens on it, so your password never leaves it. Then press Sign in again.', 'info', 8000);
-    try{ _connMachineOpen = true; }catch(e){}
-    try{ setTab('integrations'); }catch(e){}
-    setTimeout(() => { try{ const d = document.querySelector('details.conn-machine'); if(d){ d.open = true; d.scrollIntoView({ block:'start' }); } }catch(e){} }, 250);
-    return;
-  }
-  _cxWebBusy = true;
-  toast('Opening a browser on your computer… the first time can take a minute.', 'info', 6000);
-  try{
-    const u = await browserOpen(url);
-    const host = u === 'about:blank' ? '' : new URL(u).hostname;
-    toast((host ? host + ' is open in a browser window on your computer. Check the address, sign in there' : 'A browser window is open on your computer. Go to the site and sign in there')
-      + ', then tell AMV you are in.', 'success', 10000);
-  }catch(e){
-    toast(String((e && e.message) || 'The browser could not be opened.'), 'error', 9000);
-  }finally{ _cxWebBusy = false; }
+  if(!(await _lazyLoad('integrations-view.js', () => window._intViewHere === true)) || !window._connWebPick){ toast(T('That could not be loaded. Check your connection and try again.'), 'error'); return; }
+  let host = ''; try{ host = new URL(url).hostname; }catch(e){}
+  window._connWebPick({ name: host, site: host, at: url, go: true });
 }
 try{ window.connectAccountTool = connectAccountTool; window.chatConnectGo = chatConnectGo; window._cxHere = _cxHere; window._cxWebGo = _cxWebGo; }catch(e){}
 /* ============================================================
@@ -46783,7 +46791,14 @@ async function _bridgeCloudWaitForOne(){
 }
 /* What the cloud computer has to offer this account, from the server: whether
    this deployment runs one, whether the plan includes it, and the minutes. */
-async function bridgeCloudInfo(){
+let _bcInfo = null, _bcAt = 0;
+/* One question for whoever asks within a few seconds: the card asks each time it is drawn, and
+   Connections used to send three of these while it opened. */
+function bridgeCloudInfo(){
+  if(_bcInfo && Date.now() - _bcAt < 8000) return _bcInfo;
+  _bcAt = Date.now(); const p = _bcInfo = _bridgeCloudAsk(); p.then(d => { if(!d && _bcInfo === p) _bcInfo = null; }); return p;
+}
+async function _bridgeCloudAsk(){
   if(!(AMV_API && AMV_API.live && typeof S !== 'undefined' && S.user)) return null;
   try{
     const r = await AMV_API._fetch('/v1/computer/info', { method: 'GET', timeout: 10000 });
@@ -47456,6 +47471,8 @@ function _bridgeWireCard(root){
       say('');
       try{ toast('Connected to ' + BRIDGE.folder + '. AMV can build in that folder now.', 'success', 5000); }catch(e){}
       try{ _refreshIntegrationsUI(); }catch(e){}
+      /* Somebody who came here to connect a service gets that service back. */
+      try{ if(sessionStorage.getItem('amv_conn_after')) _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => { if(ok) window.connAfterPair(); }); }catch(e){}
       /* Build's project panel is keyed off the connected folder, so it has
          something to show only from this moment on. */
       try{ _devRenderProject(); }catch(e){}
@@ -48807,8 +48824,10 @@ async function browserEnsure(){
 async function browserOpen(url){
   const u = _browserUrl(url);
   if(!u) throw Object.assign(new Error('That is not a website address AMV will open.'), { code: 'bad_url' });
-  await browserEnsure();
-  const r = await mcpCall(MCP_BROWSER.id, 'tools/call', { name: 'browser_navigate', arguments: { url: u } });
+  /* A window that is open already keeps what is in it - somebody may be signed in there, or half way
+     through something - and the new page gets a tab of its own beside it. */
+  const had = MCP.live[MCP_BROWSER.id], more = await browserEnsure() === had;
+  const r = await mcpCall(MCP_BROWSER.id, 'tools/call', more ? { name: 'browser_tabs', arguments: { action: 'new', url: u } } : { name: 'browser_navigate', arguments: { url: u } });
   if(r && r.isError){
     const said = ((r.content || []).find(c => c && c.type === 'text') || {}).text || '';
     /* The one failure with a fix the person can make: no Chrome installed. */
@@ -48937,7 +48956,7 @@ try{ window.isMcpTool=isMcpTool; }catch(e){}
 /* Run one. Failures come back as a RESULT rather than a throw, for the same
    reason the bridge's do: a connector saying no is information the model
    should read, not a reason to end the turn. */
-async function runMcpTool(name, args){
+async function runMcpTool(name, args, inner){
   const hit = _mcpSplitName(name);
   if(!hit){
     /* A server that is still running but no longer lists the tool has taken
@@ -48979,12 +48998,17 @@ async function runMcpTool(name, args){
   /* ONE GUARD FOR EVERY SURFACE (build 16 audit, AG-01). Anything that
      writes in AMV's browser - from chat, Build, or whatever comes next - is
      checked here, at the one door to it, so a pay button is never pressed
-     by AMV whoever asked. The guard is loaded first; if it cannot be, the
-     write is not made. */
-  if(hit.id === MCP_BROWSER.id && /^browser_(click|press_key|type|fill_form|select_option|handle_dialog|drag)$/.test(hit.tool.name)){
+     by AMV whoever asked. And anything that reads a page there goes through it
+     too, so a password somebody is typing is not read. The guard is loaded
+     first; if it cannot be, nothing is done. `inner`: the guard's own look at
+     the page, which goes no further than the guard. */
+  const does = hit.id !== MCP_BROWSER.id ? '' : /^browser_(click|press_key|type|fill_form|select_option|handle_dialog|drag)$/.test(hit.tool.name) ? 'check'
+    : !inner && /^browser_(snapshot|find|take_screenshot)$/.test(hit.tool.name) ? 'read' : '';
+  if(does){
     try{ if(!window.amvShop) await _lazyLoad('shopping.js', () => !!window.amvShop); }catch(e){}
-    if(!window.amvShop || typeof window.amvShop.check !== 'function')
+    if(!window.amvShop || typeof window.amvShop[does] !== 'function')
       return { ok:false, text:'AMV could not load the check it makes before acting in its browser, so it did not act. Try again in a moment.' };
+    if(does === 'read') return window.amvShop.read(() => runMcpTool(name, args, true));
     const g = await window.amvShop.check(name, args || {});
     if(g) return g;
   }

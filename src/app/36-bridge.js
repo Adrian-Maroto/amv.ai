@@ -317,7 +317,14 @@ async function _bridgeCloudWaitForOne(){
 }
 /* What the cloud computer has to offer this account, from the server: whether
    this deployment runs one, whether the plan includes it, and the minutes. */
-async function bridgeCloudInfo(){
+let _bcInfo = null, _bcAt = 0;
+/* One question for whoever asks within a few seconds: the card asks each time it is drawn, and
+   Connections used to send three of these while it opened. */
+function bridgeCloudInfo(){
+  if(_bcInfo && Date.now() - _bcAt < 8000) return _bcInfo;
+  _bcAt = Date.now(); const p = _bcInfo = _bridgeCloudAsk(); p.then(d => { if(!d && _bcInfo === p) _bcInfo = null; }); return p;
+}
+async function _bridgeCloudAsk(){
   if(!(AMV_API && AMV_API.live && typeof S !== 'undefined' && S.user)) return null;
   try{
     const r = await AMV_API._fetch('/v1/computer/info', { method: 'GET', timeout: 10000 });
@@ -990,6 +997,8 @@ function _bridgeWireCard(root){
       say('');
       try{ toast('Connected to ' + BRIDGE.folder + '. AMV can build in that folder now.', 'success', 5000); }catch(e){}
       try{ _refreshIntegrationsUI(); }catch(e){}
+      /* Somebody who came here to connect a service gets that service back. */
+      try{ if(sessionStorage.getItem('amv_conn_after')) _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => { if(ok) window.connAfterPair(); }); }catch(e){}
       /* Build's project panel is keyed off the connected folder, so it has
          something to show only from this moment on. */
       try{ _devRenderProject(); }catch(e){}

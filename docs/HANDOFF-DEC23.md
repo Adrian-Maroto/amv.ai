@@ -75,7 +75,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 2. **60 (built Dec 24):** a job that could only ever be run once is marked `gone` where it stands (crew-data.js, the
    fifth field in `CC_CREW`) and is in no list; its place in the file is the id somebody has on, so it is never taken
    out. Suite: `a-job-worth-running-once-is-not-offered`. A ready-made job now sends its name (`title`).
-3. **61:** Connections, See more: one plain list on a page of its own, the country in brackets behind the name, only
+3. **(Done Dec 24.) 61:** Connections, See more: one plain list on a page of its own, the country in brackets behind the name, only
    category titles, more as you scroll, sixty to seventy a country, every one really connectable.
 4. **64:** messages sent while AMV is busy or the limit is reached are kept, shown, editable, and answered in order
    when it can; what Stop does to them is said.
@@ -93,7 +93,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 - `scripts/dev/README.md` has the helpers. The loop: quick check (`npm run check:fast`), the suites that touch the
   change, commit, `pushrun.sh`, `watch.sh` in the background, and only that green commit goes to `main` with `tomain.sh`. Never
   the complete check on this machine while working. After `main`: read its run, then `node scripts/live-behind.mjs`.
-- A new CSS layer goes at the end (last: A599). Next lesson: 799. New sentences: 17 languages, and
+- A new CSS layer goes at the end (last: A603). Next lesson: 809. New sentences: 17 languages, and
   `node scripts/i18n-approve.mjs` for sign-in, money and privacy after reading them.
 - Never force-push. Never let CI retry a failed suite by itself. No pull request unless asked. No other company's
   name, no model name and no co-author lines in the product, the docs or a commit. No image or video generation.

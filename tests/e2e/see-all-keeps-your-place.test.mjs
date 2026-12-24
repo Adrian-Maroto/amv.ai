@@ -1,12 +1,10 @@
-/* SEE ALL KEEPS YOUR PLACE (Nov 23).
+/* SEE ALL KEEPS YOUR PLACE (Nov 23; the page of its own, Dec 24).
 
    The owner: pressing See the remaining (Developer tools, in Connections)
    "sends me all the way" - you had to scroll back to find what you opened.
-   The page was drawn again and its scroll restored to an old offset, so the
-   category moved by thousands of pixels when one above it was open. Now the
-   category's heading is where it was on the screen before and after See more,
-   and the rest of its services appear under it. Crew's Show more likewise leaves the
-   card you were looking at where it was. Measured, desktop and phone. */
+   Connections opens a category on a page of its own now, and Back is back at
+   the very button that was pressed. Crew's Show more leaves the card you were
+   looking at where it was. Measured with the real lists, desktop and phone. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { offerOnPage } from '../lib/offer.mjs';
@@ -21,15 +19,17 @@ for (const [w, h, label] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) {
   await page.waitForTimeout(500);
   for (const topic of ['files', 'dev', 'work']) {
     const r = await page.evaluate(async (topic) => {
-      const sec = () => document.querySelector('#int-catalog [data-topic="' + topic + '"]'), n = () => sec().querySelectorAll('.cnl-row').length;
-      const b = sec() && sec().querySelector('[data-dact="connMore"]'); if (!b) return { none: true };
-      b.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 300));
-      const before = sec().querySelector('.cnl-h').getBoundingClientRect().top, n0 = n();
-      b.click(); await new Promise(r => setTimeout(r, 500));
-      return { before: Math.round(before), after: Math.round(sec().querySelector('.cnl-h').getBoundingClientRect().top), n0, n1: n() };
+      const btn = () => document.querySelector('#int-catalog [data-topic="' + topic + '"] [data-dact="connMore"]'), wait = (t) => new Promise(r => setTimeout(r, t));
+      const b = btn(); if (!b) return { none: true };
+      b.scrollIntoView({ block: 'center' }); await wait(300);
+      const before = b.getBoundingClientRect().top, n0 = document.querySelectorAll('#int-catalog [data-topic="' + topic + '"] .cnl-row').length;
+      b.click(); await wait(400);
+      const there = document.querySelector('.vi-conn').dataset.page, n1 = document.querySelectorAll('#int-catalog .cnl-row').length;
+      document.querySelector('.cnp-back').click(); await wait(500);
+      return { there, n0, n1, before: Math.round(before), after: btn() ? Math.round(btn().getBoundingClientRect().top) : null };
     }, topic);
-    ok(!r.none && r.n1 > r.n0, `${topic}: See more shows more of the category`, r);
-    ok(!r.none && Math.abs(r.after - r.before) <= 2, `${topic}: and it stays where it was on the screen` + (topic === 'files' ? '' : ' (with one above it already open)'), r);
+    ok(!r.none && r.there === topic && r.n1 > r.n0, `${topic}: See more opens the category on a page of its own, with more of it`, r);
+    ok(!r.none && r.after !== null && Math.abs(r.after - r.before) <= 3, `${topic}: and Back is back at the button that was pressed`, r);
   }
   section('Crew, ' + label);
   await page.evaluate(() => setTab('crew'));

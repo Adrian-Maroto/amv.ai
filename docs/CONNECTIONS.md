@@ -6,10 +6,30 @@ seeing things from Germany, from Spain, from China, from the US, from Mexico, It
 these are actually connected, like you could literally click it. It sends you to the website, you
 connect ... and it has to be the most popular ones that you could possibly connect."
 
-So the page is a heading for each category with the dozen most used under it (eight on a phone). See more
-opens the rest in place: what the whole world uses, then each country's own, the visitor's first. Every
-box connects when it is pressed. Nothing else is on the page: no website links, no waiting lists, no
-country to pick. The search looks through all of it, by name, by other names people use, and by address.
+And Dec 23, about See more: "I see 10, I press see more, I get a new tab, then I just keep on scrolling and
+I see various different jobs, kind of all together, not, no titles ... in the parentheses next to the name it
+should say where it's from ... and then I go out of that, and then I scroll down to, for example, money."
+
+So the page is a heading for each category with the dozen most used under it (eight on a phone). **See more
+opens the category on a page of its own**: one long list, sixty boxes and sixty more each time the end comes
+near, no titles in between, where a service is from in brackets behind its name ("(US)", "(Spain)"), nothing
+behind one the whole world uses. Back - the page's own and the browser's - returns to the very button that was
+pressed. The page has an address (`?in=money#/integrations`), so a refresh or a saved link opens it again. Its
+search looks in that category, and when nothing there matches it says so and shows what the others have.
+
+## Two kinds of box, and each says which it is
+
+- **AMV signs in directly** (683 boxes). The service lets an app in: its own page asks for the yes, and AMV
+  then works with it from the server, day and night.
+- **It opens on the person's own computer** (6,107 boxes, the small screen before the address). Most banks,
+  shops, railways, schools and newspapers let no app in. Their own site opens in AMV's browser on the
+  person's computer, they sign in there themselves, and AMV works in that window, asking before each step.
+  It is never called Connected: whether somebody signed in, only they can see. It says "Opened on your
+  computer" while that window is open, and holds until it is closed.
+
+One line under the search says what the small screen means. The second kind needs AMV's program on the computer
+(`bridge/`), and the window that opens at the press says so and leads there; once it is connected the same
+window is back. Without it a phone or a tablet cannot use that kind, and is told to press Connect on a computer.
 
 ## Where the boxes come from
 
@@ -19,6 +39,7 @@ country to pick. The search looks through all of it, by name, by other names peo
 | Services with a connector of their own that AMV has read by hand (`REMOTE_APPS`: Notion, Canva, Stripe, PayPal ...) | 35 | The same, at the service | `CONNECT_KEY` and `APP_URL`; AMV registers itself |
 | Companies from the official public register that somebody here has read (`data/connectors/listed.txt`) | 571, in 63 countries | The same, after one short window that says whose it is and where the sign-in is | The same two |
 | Mailboxes (Yahoo, iCloud, QQ, Naver, WEB.DE, Orange ...) | 51, one of them for any other provider | An app password, made at the mail provider; the window opens the provider's page and says what to press there | `MAIL_CRED_KEY` |
+| What people in each country use (`data/connectors/countries.txt`) | 6,107, in 105 countries | Its own site in AMV's browser on the person's computer | Nothing: AMV's program on that computer |
 | A bank | 1 box; the provider covers 20 countries | The bank's own page, through a licensed bank-data provider | `FINANCE_CLIENT_ID`, `FINANCE_SECRET` |
 
 A connection is offered when it can really be started on this deployment, and not before
@@ -37,6 +58,34 @@ already has always stays in their list, with Disconnect.
 One measure for all of it: the Chrome UX Report's list of the sites people load
 (`scripts/connections.mjs`, docs/RESEARCH.md). By the worldwide band first, inside a band by how many
 countries load it and how much. A company that belongs to one country stands under that country.
+
+On the page: what the world uses and signs in directly, the visitor's country's own that does, then what the
+world uses and the visitor's country's that open on their computer, then every other country's. Those are
+mixed on purpose - every country's first, then every country's second ... - so nobody scrolls through seventy
+of one country before meeting the next.
+
+## Every country's services, and which of them really let somebody sign in
+
+The owner asked for sixty to seventy per country, "all really connectable". Two steps, and both are kept:
+
+1. **Who is on the list** is written by hand: `data/connectors/countries.txt`, about 13,000 lines, a
+   country's most visited services by the Chrome UX Report first. A brand with an address in each country
+   (decathlon.es, decathlon.fr) is one box that opens the address of the person's country.
+2. **Whether somebody can sign in there was looked at**, in a real browser, address by address
+   (`scripts/country-signins.mjs`, the `country-signins` workflow; what it saw stands in
+   `data/connectors/signins.json`). Of 12,155 addresses 5,126 showed a sign-in form and 2,268 a sign-in link;
+   2,240 answer only people and have a sign-in we know of; 2,450 showed none and 71 are gone. The last two are
+   not listed, nor is a sign-in that would send a password without encryption.
+
+Of what is left a country gets its most visited seventy, with no category taking more than its share (twelve,
+shops eighteen) unless it would then have fewer than sixty.
+
+**102 of the 105 countries have sixty or more. Three have fewer, and the page says nothing else: Cameroon 58,
+Cambodia 57, Myanmar 33** - there are not more services there that people visit and can sign in to.
+`node scripts/connections.mjs --countries` prints the number for every country.
+
+To look again: change `data/connectors/signins-request.txt` on a `claude/**` branch (`again: none gone` looks at
+those that ended so, new lines are always looked at), then build.
 
 ## The long list is written by hand
 
@@ -61,6 +110,11 @@ visited first. Read each site, write its line, build.
 ## What protects people
 
 - They sign in and say yes on the company's own page. AMV never sees that password.
+- On their own computer neither: before AMV reads a page in that browser, and again before what it read goes
+  any further, the browser is asked whether a password or a one-time code stands in a box that can be seen.
+  While one does, nothing is read (`_shopRead`, `src/shopping/shopping.js`; LESSONS 807). A card's number is cut to
+  its last four digits and its code is covered.
+- The window names the address the sign-in is at before anything opens, and says to check it in the window.
 - An address comes only from the list in the server. A name that is not on it opens nothing.
 - A listed company sends people back to an address of its own (`/v1/remote/back/<name>`), so it cannot pass
   somebody on to another company's "Allow AMV?" page and keep the answer (`remoteBack`).
@@ -70,7 +124,8 @@ visited first. Read each site, write its line, build.
 - Each action is asked for first, and one press takes the connection back.
 - The big sign-ins and the thirty-five are asked every day whether they still answer (`tools/connector-health.mjs`).
 
-Suites: `connections-are-categories-with-boxes`, `any-listed-service-connects-safely`, `what-is-set-up-is-offered`,
+Suites: `connections-are-categories-with-boxes`, `see-more-is-a-page-of-its-own`, `sign-in-to-anything-on-your-own-computer`,
+`amv-looks-away-while-you-type-a-password`, `any-listed-service-connects-safely`, `what-is-set-up-is-offered`,
 `the-connections-list-is-read-by-hand`, `an-app-connects-by-signing-in`.
 
 ## Trying one with a real account

@@ -784,7 +784,7 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     Still over a million jobs (1,002,731) and 104 to 132 of its own for every country. Two things found on
     the way: a country's monthly jobs all said "weekly", and a ready-made job never told the server its
     name, so emails and notices began with its long instruction - both right now.
-61. **Connections: See more is one plain list on a page of its own.** No country as a title. The country is
+61. **(Done Dec 24.) Connections: See more is one plain list on a page of its own.** No country as a title. The country is
     in brackets behind the name - "(China)", "(US)" - and scrolling brings more, sixty to seventy a
     country. The only titles are the categories: Bank and money, Developer tools, School and learning and
     so on. "Make sure these are actually connectable: you click connect, you go to the website, you
@@ -795,6 +795,13 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     from ... I see 10, I press see more, I get a new tab, then I just keep on scrolling and I see various
     different jobs, kind of all together, not, no titles, none of that, and then I go out of that, and then I
     scroll down to, like, for example, money, then I press see more."
+    **What was built.** A page of its own per category, sixty boxes and sixty more on the way down, the country in
+    brackets behind the name, and Back at the very button that was pressed. 6,107 services of 105 countries beside
+    the 683 AMV signs in to directly, each looked at in a real browser for its sign-in: 102 countries have sixty or
+    more, Cameroon 58, Cambodia 57, Myanmar 33. Most of them let no app in, so they open their own site in AMV's
+    browser on the person's own computer, where they sign in themselves and AMV works after asking; they carry a
+    small screen and never say Connected. Found on the way and closed: that browser could have read a half-typed
+    password (LESSONS 807). `docs/CONNECTIONS.md`.
 62. **(Done Dec 23.) Crew opened a job by itself** when it was opened again from another page. "It happened once only,
     but still fix it."
 63. **(Done Dec 24.) The window a job opens in looks professional.** "I still don't like how it looks when you click on a

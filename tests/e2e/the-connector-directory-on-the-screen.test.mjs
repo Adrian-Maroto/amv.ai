@@ -49,7 +49,9 @@ const open = async () => {
     setTab('chat');
     await new Promise(r => setTimeout(r, 100));
     setTab('integrations');
-    await new Promise(r => setTimeout(r, 900));
+    /* Until the page itself is there, not its shape: how long that takes is not this suite's business. */
+    for (let i = 0; i < 300 && !document.querySelector('.vi-conn[data-page]'); i++) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 300));
   });
 };
 

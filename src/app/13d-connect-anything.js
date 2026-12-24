@@ -42,13 +42,15 @@ function _cxClean(q){
    address - whole, or one the start of the other from four letters on. The page's own search is
    broader on purpose; a card in the conversation has to be about the thing that was asked for. */
 async function _cxHere(q){
-  const n = _cxNorm(q); if(n.length < 2) return null;
+  const n = _cxNorm(q), raw = String(q || '').normalize('NFKC').toLowerCase().trim(); if(raw.length < 2) return null;
   try{ await _loadPublicConfig(); if(!(await _lazyLoad('integrations-view.js', () => window._intViewHere === true)) || !window._clRows) return null; await window._clLoad(); }
   catch(e){ try{ console.error('AMV: the list of connections could not be read', e); }catch(_){} return null; }
   let best = null;
   for(const r of window._clRows()){
-    const names = [r.name].concat(r.also || [], r.site ? [r.site, r.site.split('.')[0]] : []).map(_cxNorm).filter(Boolean);
-    const near = Math.max(0, ...names.map(m => m === n ? 3 : m.length >= 4 && n.length >= 4 && (n.indexOf(m) === 0 || m.indexOf(n) === 0) ? 2 : 0));
+    const said = [r.name].concat(r.also || [], r.site ? [r.site, r.site.split('.')[0]] : []), names = said.map(_cxNorm).filter(Boolean);
+    /* A name in letters of its own (楽天市場) is compared as it is written. */
+    const near = n.length < 2 ? (said.some(x => String(x).normalize('NFKC').toLowerCase().trim() === raw) ? 3 : 0)
+      : Math.max(0, ...names.map(m => m === n ? 3 : m.length >= 4 && n.length >= 4 && (n.indexOf(m) === 0 || m.indexOf(n) === 0) ? 2 : 0));
     if(near && (!best || near > best.near || (near === best.near && r.p < best.r.p))) best = { r, near };
   }
   return best && best.r;
@@ -103,17 +105,17 @@ async function connectAccountTool(input){
   const guest = !(typeof S !== 'undefined' && S && S.user && S.user.email);
   const signIn = guest ? ' They are not signed in: pressing it will ask them to create a free account first, because a connection belongs to an account.' : '';
 
-  /* 1. What Connections lists. */
+  /* 1. What Connections lists. One that opens on their own computer is 3, with the sign-in AMV has read. */
   const hit = await _cxHere(q);
-  if(hit){
+  if(hit && !hit.web){
     const mail = hit.way === 'mail', at = hit.at || hit.site;
     return {
       text:'FOUND in Connections: ' + hit.name + '. A Connect button is now shown in the conversation. '
         + 'Nothing is connected yet: the person has to press it and finish '
         + (mail ? 'the setup, which shows where ' + hit.name + ' gives them an app password' : 'the sign-in at ' + (at || hit.name)) + '. Do NOT say it is connected.' + signIn
         + (hit.listed || /^r:/.test(hit.id) ? ' Once connected, you can use it in this chat and they are asked before each action.' : ''),
-      render:_cxCard(hit.name, hit.sub || hit.site, [{ code:'conn:' + hit.id, label:'Connect ' + hit.name }],
-        mail ? 'The next page shows where ' + hit.name + ' gives you the app password.' : 'You sign in at ' + (at || hit.name) + '. AMV never sees the password.')
+      render:_cxCard(hit.name, hit.sub ? T(hit.sub) : hit.site, [{ code:'conn:' + hit.id, label:_tf('Connect {0}', hit.name) }],
+        mail ? _tf('The next page shows where {0} gives you the app password.', hit.name) : _tf('You sign in at {0}. AMV never sees the password.', at || hit.name))
     };
   }
 
@@ -123,8 +125,8 @@ async function connectAccountTool(input){
   /* Every country's catalogue (owner, Nov 25): a service listed in ANY
      country - a UK bank asked for from Spain - is recognised by name, and its
      official address is what the sign-in opens, rather than a blank page. */
-  let known = null;
-  if(!(input && input.url)){
+  let known = hit ? { id:hit.id, name:hit.name, site:hit.site, url:hit.at, kind:'', topic:hit.t, cc:hit.g ? [hit.g] : [] } : null;
+  if(!known && !(input && input.url)){
     try{
       if(typeof _ccReady === 'function' && await _ccReady() && typeof window.ccFindServices === 'function'){
         const f = await window.ccFindServices(q, 1);
@@ -134,22 +136,22 @@ async function connectAccountTool(input){
   }
   const reg = await _cxRegistry(q);
   const money = _CX_MONEY.test(asked) || !!(known && (known.kind === 'bank' || known.topic === 'money'));
-  const site = (typeof _browserUrl === 'function') ? _browserUrl((input && input.url) || (known ? 'https://' + known.site : '')) : '';
+  const site = (typeof _browserUrl === 'function') ? _browserUrl((known && known.url) || (input && input.url) || (known ? 'https://' + known.site : '')) : '';
   const siteHost = site && site !== 'about:blank' ? new URL(site).hostname : '';
   const bridged = bridgeLocal();
-  const acts = [{ code:'web:' + (site || 'about:blank'), label:'Sign in to ' + (known ? known.name : q) + ' on your computer' }];
-  reg.servers.forEach(s => acts.push({ code:'reg:' + s.id, label:'Add ' + s.name }));
+  const acts = [known && known.id ? { code:'conn:' + known.id, label:_tf('Connect {0}', known.name) } : { code:'web:' + (site || 'about:blank'), label:_tf('Sign in to {0} on your computer', known ? known.name : q) }];
+  reg.servers.forEach(s => acts.push({ code:'reg:' + s.id, label:_tf('Add {0}', s.name) }));
   const bank = money && _CONN_OWN.indexOf('bank') >= 0, post = _CONN_OWN.indexOf('mail') >= 0;
-  if(bank) acts.push({ code:'how:bank', label:'Link a bank or brokerage' });
-  if(post) acts.push({ code:'how:mail', label:'Connect the mailbox it emails' });
+  if(bank) acts.push({ code:'how:bank', label:T('Link a bank or brokerage') });
+  if(post) acts.push({ code:'how:mail', label:T('Connect the mailbox it emails') });
   const notified = typeof _appNotifiedSet === 'function' && _appNotifiedSet().has(_cxSlug(q));
-  if(!notified) acts.push({ code:'notify:' + _cxSlug(q), notify:_cxSlug(q), name:q, label:'Notify me when ' + q + ' connects' });
+  if(!notified) acts.push({ code:'notify:' + _cxSlug(q), notify:_cxSlug(q), name:q, label:_tf('Tell me when {0} connects', q) });
 
   const regLine = reg.servers.length
     ? 'The open connector registry has ' + reg.servers.length + ' program(s) named for it (' + reg.servers.map(s => s.name + ' - ' + s.id).join('; ') + '). Each runs on THEIR OWN computer through the AMV bridge, which must be connected, and AMV did not write it - say both. Pressing Add shows exactly what will run and what it asks for before anything is added.'
     : (reg.err ? 'The connector registry could not be reached just now (' + reg.err + '), so that option was not checked.'
                : 'The open connector registry has nothing published under that name.');
-  const webLine = 'THE FIRST BUTTON works for any service with a sign-in, in any country: "Sign in to ' + q + ' on your computer" opens '
+  const webLine = 'THE FIRST BUTTON works for any service with a sign-in, in any country: "' + (known && known.id ? 'Connect ' + known.name : 'Sign in to ' + q + ' on your computer') + '" opens '
       + (siteHost ? siteHost : 'a blank page (no address was given - pass `url` with the official website when you know it for certain)')
       + ' in a real browser window ON THEIR OWN COMPUTER, through the AMV bridge'
       + (bridged ? ' (connected)' : ' - which is NOT connected yet, so pressing it first takes them to connect their computer; say so') + '. '
@@ -159,16 +161,16 @@ async function connectAccountTool(input){
       + 'Once they say they are signed in, you can use the amv-browser tools (open a page, read it, click, fill a form) to do what they asked - each one asks their permission first. '
       + 'It works while that window is open and AMV is open on their computer; it ends when they close it. A scheduled Crew job on AMV’s servers cannot use it. ';
   const where = known ? (known.cc || []).slice(0, 3).map(cc => { const r = (typeof _cwCountryRow === 'function') ? _cwCountryRow(cc) : null; return r ? r[1] : cc; }).join(', ') : '';
-  const knownLine = known ? 'RECOGNISED in AMV’s catalogue of services by country: ' + known.name + ' (' + known.site + ')'
+  const knownLine = known ? (known.id ? 'LISTED in Connections as one that opens on the person’s own computer: ' : 'RECOGNISED in AMV’s catalogue of services by country: ') + known.name + ' (' + known.site + ')'
       + (where ? ', listed in ' + where : ', used worldwide') + '. That is its official address, so the sign-in button opens it. ' : '';
   return {
-    text: knownLine + 'NOT DIRECTLY CONNECTABLE by name: "' + asked + '" is not in Connections. ' + webLine + regLine + ' '
+    text: knownLine + (known && known.id ? 'AMV has no direct connection to it. ' : 'NOT DIRECTLY CONNECTABLE by name: "' + asked + '" is not in Connections. ') + webLine + regLine + ' '
       + (bank ? 'It sounds financial, so the bank link is offered too: it searches thousands of banks, cards and brokerages at the institution’s own sign-in - if it is not found there, it cannot be linked that way. ' : '')
       + 'Other real options, shown as buttons: ' + (post ? 'connect the mailbox that receives its statements and alerts (AMV then reads those), and ' : '') + 'Notify me, which records the request. They can also upload an export or statement in chat. '
       + 'Tell them plainly what you know about the service, and never claim a connection exists until they have signed in and you have read a page from it.' + signIn,
-    render:_cxCard(known ? known.name : q, (known && where ? where + ' \u00b7 ' : '') + (siteHost ? 'Sign in at ' + siteHost + ', in a browser on your computer.' : 'Sign in in a browser on your computer.'), acts,
-      (siteHost ? 'Check the address bar shows ' + siteHost + ' before you type your password. ' : 'Type its web address in the window that opens. ')
-        + 'AMV never sees your password, and asks before every step it takes there.')
+    render:_cxCard(known ? known.name : q, (known && where ? where + ' \u00b7 ' : '') + (siteHost ? _tf('Sign in at {0}, in a browser on your computer.', siteHost) : T('Sign in in a browser on your computer.')), acts,
+      (siteHost ? _tf('Check the address bar shows {0} before you type your password.', siteHost) : T('Type its web address in the window that opens.')) + ' '
+        + T('AMV never sees your password, and asks before every step it takes there.'))
   };
 }
 
@@ -179,7 +181,7 @@ function chatConnectGo(code){
   try{
     if(c.indexOf('conn:') === 0){
       const id = c.slice(5), no = () => toast(T('That could not be loaded. Check your connection and try again.'), 'error');
-      _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => ok && window._clLoad().then(() => window._clById(id) ? window.connGo(id) : connFind(''))).then(r => { if(r === false && !window._intViewHere) no(); }).catch(no);
+      _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => ok && window._clLoad().then(() => window._clById(id) ? window.connGo(id, true) : connFind(''))).then(r => { if(r === false && !window._intViewHere) no(); }).catch(no);
       return;
     }
     /* Cards drawn before Dec 22, in chats that are still there. */
@@ -210,29 +212,11 @@ function chatConnectGo(code){
     }
   }catch(e){ try{ toast(String((e && e.message) || 'That could not be opened.'), 'error', 6000); }catch(_e){} }
 }
-/* "Sign in on your computer". No computer yet: take them to the one place that
-   connects it, and say why. Otherwise open the page in AMV's browser there and
-   say what happens next - the next step is theirs, in that window. */
-let _cxWebBusy = false;
+/* "Sign in on your computer", for a service that is not on the list: the same window Connections opens,
+   which says what is missing, opens the page, and says what comes next (integrations-view.js). */
 async function _cxWebGo(url){
-  if(_cxWebBusy) return;
-  if(BRIDGE.cloud){ toast(BRIDGE_CLOUD_LOCAL_ONLY, 'info', 9000); return; }
-  if(!bridgeLocal()){
-    toast('Connect this computer first - the browser opens on it, so your password never leaves it. Then press Sign in again.', 'info', 8000);
-    try{ _connMachineOpen = true; }catch(e){}
-    try{ setTab('integrations'); }catch(e){}
-    setTimeout(() => { try{ const d = document.querySelector('details.conn-machine'); if(d){ d.open = true; d.scrollIntoView({ block:'start' }); } }catch(e){} }, 250);
-    return;
-  }
-  _cxWebBusy = true;
-  toast('Opening a browser on your computer… the first time can take a minute.', 'info', 6000);
-  try{
-    const u = await browserOpen(url);
-    const host = u === 'about:blank' ? '' : new URL(u).hostname;
-    toast((host ? host + ' is open in a browser window on your computer. Check the address, sign in there' : 'A browser window is open on your computer. Go to the site and sign in there')
-      + ', then tell AMV you are in.', 'success', 10000);
-  }catch(e){
-    toast(String((e && e.message) || 'The browser could not be opened.'), 'error', 9000);
-  }finally{ _cxWebBusy = false; }
+  if(!(await _lazyLoad('integrations-view.js', () => window._intViewHere === true)) || !window._connWebPick){ toast(T('That could not be loaded. Check your connection and try again.'), 'error'); return; }
+  let host = ''; try{ host = new URL(url).hostname; }catch(e){}
+  window._connWebPick({ name: host, site: host, at: url, go: true });
 }
 try{ window.connectAccountTool = connectAccountTool; window.chatConnectGo = chatConnectGo; window._cxHere = _cxHere; window._cxWebGo = _cxWebGo; }catch(e){}

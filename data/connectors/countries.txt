@@ -642,7 +642,7 @@ video | abema.tv | ABEMA
 video | unext.jp | U-NEXT
 video | nicovideo.jp | Niconico | ニコニコ
 video | tver.jp | TVer
-video | lemino.docomo.ne.jp | Lemino( )
+video | lemino.docomo.ne.jp | Lemino
 video | animestore.docomo.ne.jp | d Anime Store
 video | fod.fujitv.co.jp | FOD
 video | video.dmm.co.jp | Video
@@ -709,7 +709,7 @@ school | waseda.jp | Waseda | 早稲田大学
 school | eiken.or.jp | Eiken | 英検
 school | classi.jp | Classi
 school | kawai-juku.ac.jp | Kawai Juku | 河合塾
-news | hatena.ne.jp | Hatena( ) | はてな
+news | hatena.ne.jp | Hatena | はてな
 video | hulu.jp | Hulu
 video | wowow.co.jp | WOWOW
 video | skyperfectv.co.jp | Skyperfectv | スカパー!
@@ -748,7 +748,7 @@ shop | cobasi.com.br | Cobasi
 shop | estantevirtual.com.br | Estante Virtual
 shop | madeiramadeira.com.br | MadeiraMadeira
 shop | zoom.com.br | Zoom
-shop | buscape.com.br | Buscape
+shop | buscape.com.br | Buscapé
 shop | pelando.com.br | Pelando
 shop | marisa.com.br | Marisa
 shop | vivara.com.br | Vivara
@@ -1571,7 +1571,7 @@ shop | tescoma.cz | Tescoma
 shop | jysk.cz | JYSK Česko
 shop | xxxlutz.cz | XXXLutz Česko
 shop | sconto.cz | Sconto
-shop | superzoo.cz | Super zoo
+shop | superzoo.cz | Superzoo
 shop | smarty.cz | Smarty
 shop | eobuv.cz | Eobuv
 shop | footshop.cz | Footshop
@@ -2477,7 +2477,7 @@ money | mapfre.es | Mapfre
 money | mutua.es | Mutua Madrileña
 money | rastreator.com | Rastreator
 travel | ouigo.com | Ouigo
-travel | balearia.com | Balearia
+travel | balearia.com | Baleària
 travel | destinia.com | Destinia
 jobs | tecnoempleo.com | Tecnoempleo
 
@@ -5168,7 +5168,7 @@ news | clarin.com | Clarín
 news | lanacion.com.ar | La Nación
 news | infobae.com | Infobae
 news | pagina12.com.ar | Página 12
-news | ambito.com | Ambito
+news | ambito.com | Ámbito
 news | perfil.com | Perfil
 news | cronista.com | El Cronista
 news | ole.com.ar | Olé
@@ -5934,7 +5934,7 @@ shop | ultratech.com.bd | Ultratech
 shop | computervillage.com.bd | Computervillage
 shop | globalbrand.com.bd | Globalbrand
 shop | sumashtech.com | Sumashtech
-shop | kryinternational.com | kry International
+shop | kryinternational.com | KRY International
 shop | richmanbd.com | Richmanbd
 shop | easyfashion.com.bd | Easyfashion
 shop | blucheez.fashion | Blucheez
@@ -5979,7 +5979,7 @@ news | ntvbd.com | Ntvbd
 news | channelionline.com | Channel i Online
 news | jamuna.tv | Jamuna
 news | ajkerpatrika.com | Ajkerpatrika
-news | dailynayadiganta.com | Daily Naya Diganta ( )
+news | dailynayadiganta.com | Daily Naya Diganta
 news | dainikamadershomoy.com | Dainikamadershomoy
 video | bongobd.com | Bongobd
 video | tsports.com | Tsports
@@ -6589,7 +6589,7 @@ school | wiut.uz | WIUT
 school | inha.uz | INHA Tashkent
 school | tiiame.uz | TIIAME
 school | ziyonet.uz | ZiyoNET
-school | najottalim.uz | Najot Ta lim | Najot Taʼlim
+school | najottalim.uz | Najot Taʼlim | Najot Taʼlim
 school | cambridgeonline.uz | Cambridgeonline
 school | namdu.uz | Namangan State University
 news | xabar.uz | Xabar.uz
@@ -9781,7 +9781,7 @@ food | pedidosya.com.uy | PedidosYa Uruguay
 food | tata.com.uy | Ta-Ta
 food | disco.com.uy | Disco
 food | devoto.com.uy | Devoto
-food | geant.com.uy | Geant
+food | geant.com.uy | Géant
 food | tiendainglesa.com.uy | Tienda Inglesa
 food | supermatch.com.uy | Supermatch
 food | congeladosmarmatu.com.uy | Congelados Marmatu
@@ -10526,7 +10526,7 @@ shop | jysk.ge | JYSK Georgia
 shop | nova.ge | Nova
 shop | ideal.ge | Ideal
 shop | daydelivery.ge | Daydelivery
-shop | megasmart.ge | MegaSmart - !
+shop | megasmart.ge | MegaSmart
 shop | ultra.ge | Ultra
 shop | allmarket.ge | Allmarket
 shop | superstore.ge | Superstore
@@ -11252,7 +11252,7 @@ shop | casaideas.com.bo | Casa&Ideas Bolivia
 shop | farmaciaschavez.com.bo | Farmacias Chávez
 shop | farmacorp.com | Farmacorp
 shop | libreriairbe.com | Librería IRBE
-shop | libreriayachaywasi.com | LIbrería Yachaywasi
+shop | libreriayachaywasi.com | Librería Yachaywasi
 shop | locanto.com.bo | Locanto
 shop | enzstore.com | Enzstore
 shop | lukamarquina.com.bo | Luka Marquina
@@ -13328,7 +13328,7 @@ jobs | sdo.co.mz | SDO
 school | iscim.ac.mz | ISCIM
 news | verdade.co.mz | @Verdade
 news | tvm.co.mz | TVM
-news | evidencias.co.mz | Evidencias
+news | evidencias.co.mz | Evidências
 news | 360mozambique.com | 360 Mozambique
 news | jornaldomingo.co.mz | Domingo
 video | cinetop.co.mz | CineTop

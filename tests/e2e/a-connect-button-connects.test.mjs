@@ -60,7 +60,7 @@ const left = []; await page.route('https://accounts.google.com/**', r => { left.
 /* Gmail and Google Calendar tested on this deployment (CONNECT_VERIFIED). */
 await offerOnPage(page, 'gmail,google-calendar');
 await page.evaluate(() => setTab('integrations'));
-await page.waitForTimeout(900);
+await page.waitForSelector('#int-catalog [data-conn="gmail"] .cnl-go', { timeout: 15000 });
 
 section('The screen offers Google exactly once as something you connect');
 {

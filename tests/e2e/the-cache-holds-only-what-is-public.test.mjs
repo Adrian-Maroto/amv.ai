@@ -82,7 +82,7 @@ try {
   keys.filter(k => /^\/i18n\/[a-z]{2,3}\.json$/.test(k)).forEach(k => allowed.add(k));
   /* What Connections lists (connections.json, published by the build) - public
      data, fetched with that screen, which the idle prefetch above brings in. */
-  allowed.add('/connections.json');
+  allowed.add('/connections.json'); allowed.add('/connections-more.json');
   /* And the services used worldwide per Connections topic (global-services.json,
      built from data/global) - public data the idle prefetch reads (Nov 23). */
   allowed.add('/global-services.json');

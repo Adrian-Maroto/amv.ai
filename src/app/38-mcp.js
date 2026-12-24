@@ -324,8 +324,10 @@ async function browserEnsure(){
 async function browserOpen(url){
   const u = _browserUrl(url);
   if(!u) throw Object.assign(new Error('That is not a website address AMV will open.'), { code: 'bad_url' });
-  await browserEnsure();
-  const r = await mcpCall(MCP_BROWSER.id, 'tools/call', { name: 'browser_navigate', arguments: { url: u } });
+  /* A window that is open already keeps what is in it - somebody may be signed in there, or half way
+     through something - and the new page gets a tab of its own beside it. */
+  const had = MCP.live[MCP_BROWSER.id], more = await browserEnsure() === had;
+  const r = await mcpCall(MCP_BROWSER.id, 'tools/call', more ? { name: 'browser_tabs', arguments: { action: 'new', url: u } } : { name: 'browser_navigate', arguments: { url: u } });
   if(r && r.isError){
     const said = ((r.content || []).find(c => c && c.type === 'text') || {}).text || '';
     /* The one failure with a fix the person can make: no Chrome installed. */
@@ -454,7 +456,7 @@ try{ window.isMcpTool=isMcpTool; }catch(e){}
 /* Run one. Failures come back as a RESULT rather than a throw, for the same
    reason the bridge's do: a connector saying no is information the model
    should read, not a reason to end the turn. */
-async function runMcpTool(name, args){
+async function runMcpTool(name, args, inner){
   const hit = _mcpSplitName(name);
   if(!hit){
     /* A server that is still running but no longer lists the tool has taken
@@ -496,12 +498,17 @@ async function runMcpTool(name, args){
   /* ONE GUARD FOR EVERY SURFACE (build 16 audit, AG-01). Anything that
      writes in AMV's browser - from chat, Build, or whatever comes next - is
      checked here, at the one door to it, so a pay button is never pressed
-     by AMV whoever asked. The guard is loaded first; if it cannot be, the
-     write is not made. */
-  if(hit.id === MCP_BROWSER.id && /^browser_(click|press_key|type|fill_form|select_option|handle_dialog|drag)$/.test(hit.tool.name)){
+     by AMV whoever asked. And anything that reads a page there goes through it
+     too, so a password somebody is typing is not read. The guard is loaded
+     first; if it cannot be, nothing is done. `inner`: the guard's own look at
+     the page, which goes no further than the guard. */
+  const does = hit.id !== MCP_BROWSER.id ? '' : /^browser_(click|press_key|type|fill_form|select_option|handle_dialog|drag)$/.test(hit.tool.name) ? 'check'
+    : !inner && /^browser_(snapshot|find|take_screenshot)$/.test(hit.tool.name) ? 'read' : '';
+  if(does){
     try{ if(!window.amvShop) await _lazyLoad('shopping.js', () => !!window.amvShop); }catch(e){}
-    if(!window.amvShop || typeof window.amvShop.check !== 'function')
+    if(!window.amvShop || typeof window.amvShop[does] !== 'function')
       return { ok:false, text:'AMV could not load the check it makes before acting in its browser, so it did not act. Try again in a moment.' };
+    if(does === 'read') return window.amvShop.read(() => runMcpTool(name, args, true));
     const g = await window.amvShop.check(name, args || {});
     if(g) return g;
   }

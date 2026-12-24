@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ok, section, report, done } from '../lib/assert.mjs';
-import { buildConnections, listedByHand, connectorSlug } from '../../scripts/connections.mjs';
+import { buildConnections, buildCountryList, listedByHand, connectorSlug } from '../../scripts/connections.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), TMP = join(dirname(fileURLToPath(import.meta.url)), '.build', 'connections-list');
 const NEED = ['src/worker/12-app-connectors.js', 'src/worker/09c-connection-registry.js', 'src/worker/62-global-mail.js', 'src/app/13c-app-catalog.js', 'data/app-reach.json'];
@@ -64,6 +64,32 @@ section('The most used in the world first, then each country’s own');
   const all = Object.values(r.page.own); ok(new Set(all).size === all.length && r.page.own.gmail < 5, 'AMV’s own have places in the same order, Gmail among the very first', r.page.own.gmail);
 }
 
+section('Every country’s services: only where somebody can sign in');
+{
+  /* A small world of our own: what is written down, and what a real browser found at each address. */
+  const world = (lines, sites, direct) => { rmSync(TMP, { recursive: true, force: true }); mkdirSync(join(TMP, 'data/connectors'), { recursive: true });
+    writeFileSync(join(TMP, 'data/connectors/countries.txt'), lines.join('\n') + '\n'); writeFileSync(join(TMP, 'data/connectors/signins.json'), JSON.stringify({ read: '2026-12-24', month: '2026-11', sites })); return buildCountryList(TMP, new Set(direct || [])); };
+  const at = (s, g = 5, st = 'form', path = '/login') => ({ [s]: [st, 'https://www.' + s + path, '', g] }), names = (r) => r.rows.map(x => x[0]).join();
+  const one = world(['# ES', 'money | banco.es | Banco', 'money | nada.es | Nada', 'money | fuera.es | Fuera', 'money | claro.es | Claro', 'money | notion.com | Notion', 'money | visto.es | Visto'], { ...at('banco.es'), ...at('nada.es', 5, 'none'), ...at('fuera.es', 5, 'gone'), 'claro.es': ['form', 'http://claro.es/login', '', 5], ...at('notion.com'), ...at('visto.es', 5, 'closed') }, ['notion.com']);
+  ok(names(one) === 'Banco,Visto', 'no sign-in found, a site that is gone, one that takes a password in the clear and one AMV signs in to itself are not listed', [one.rows, one.left]);
+  ok(one.rows[0][3] === 'banco.es' && one.rows[0][4] === 'www.@/login' && one.rows[1][5] === 1, 'each with where its sign-in is, and whether it wants to see a person', one.rows);
+  const bad = (line, want) => { let m = ''; try { world(['# ES', line], {}); } catch (e) { m = e.message; } ok(want.test(m), line, m); };
+  bad('money | https://banco.es | Banco', /line 2: .*not a site/); bad('money | banco.es | <b>Banco</b>', /line 2: no name/); bad('money | banco.es | ', /line 2: no name/); bad('Money! | banco.es | Banco', /line 2: no category/);
+  let twice = ''; try { world(['# ES', 'money | banco.es | Banco', 'money | banco.es | Banco'], {}); } catch (e) { twice = e.message; } ok(/line 3: banco\.es is there twice in ES/.test(twice), 'one service, two lines', twice);
+
+  const brand = world(['= zara ES', '@ booking.com -', '@ rapido.com CO', '# ES', 'shop | zara.com.es | Zara', 'travel | booking.com | Booking', '# FR', 'shop | zara.fr | Zara', 'travel | booking.com | Booking', '# CO', 'shop | rapido.com | Rapido', '# PE', 'shop | rapido.com | Rapido'], { ...at('zara.com.es'), ...at('zara.fr'), ...at('booking.com', 1), ...at('rapido.com') });
+  ok(names(brand).split(',').sort().join() === 'Booking,Rapido,Zara', 'one company is one box, however many countries it is in', brand.rows);
+  const z = brand.rows.find(x => x[0] === 'Zara'), b = brand.rows.find(x => x[0] === 'Booking'), r = brand.rows.find(x => x[0] === 'Rapido');
+  ok(z[2] === 'ES' && z[3] === 'zara.com.es' && z[7].FR[0] === 'zara.fr' && b[2] === '' && r[2] === 'CO' && r[7] === 'PE', 'it knows whose it is, each country’s own address, and which others use it', [z, b, r]);
+
+  const many = (cc, topic, n) => Array.from({ length: n }, (_, i) => topic + ' | ' + topic + i + '.' + cc.toLowerCase() + ' | ' + topic + cc + i), all = (list) => Object.assign({}, ...list.map(l => at(l.split(' | ')[1])));
+  const es = [...many('ES', 'money', 20), ...many('ES', 'shop', 30), ...many('ES', 'news', 12), ...many('ES', 'food', 12), ...many('ES', 'cars', 12), ...many('ES', 'travel', 12), ...many('ES', 'music', 12)], fr = [...many('FR', 'money', 40), ...many('FR', 'shop', 40)];
+  const big = world(['# ES', ...es, '# FR', ...fr], all([...es, ...fr])), of = (cc, t) => big.rows.filter(x => x[2] === cc && (!t || x[1] === t)).length;
+  ok(big.count.ES === 70 && of('ES') === 70 && of('ES', 'money') === 12 && of('ES', 'shop') === 18, 'seventy of a country and no more, and no category takes more than its share', [big.count, of('ES', 'money'), of('ES', 'shop')]);
+  ok(big.count.FR === 60 && of('FR') === 60, 'unless the country would then have fewer than sixty', big.count);
+  const money = big.rows.filter(x => x[1] === 'money').map(x => x[2]).slice(0, 24); ok(money.join() === Array(12).fill('ES,FR').join(), 'every country’s first, then every country’s second', money);
+}
+
 section('What is on the list today');
 {
   const r = buildConnections(ROOT), page = JSON.parse(r.page), rows = listedByHand(ROOT);
@@ -76,6 +102,12 @@ section('What is on the list today');
   ok(list.every(x => x[0] === connectorSlug(x[3])), 'and its name on the server is made from its site, so a new spelling breaks nobody’s connection');
   const wide = page.list.filter(x => !x[4]).map(x => x[0]), k = new Map(r.list.map(x => [connectorSlug(x.s), x.k])), up = wide.filter((s, i) => i && k.get(s) < k.get(wide[i - 1]));
   ok(up.length === 0, 'in the order of the measure, none lifted by hand', up.slice(0, 4));
+  /* And every country's own (connections-more.json). */
+  const more = JSON.parse(r.more.page), left = Object.entries(r.more.count).filter(([, n]) => n < 60).map(x => x.join(' '));
+  ok(readFileSync(join(ROOT, 'connections-more.json'), 'utf8') === r.more.page, 'the countries’ file is what its sources make - else run node build.mjs');
+  ok(more.list.length > 6000 && Object.keys(r.more.count).length === 105 && left.length <= 3, more.list.length + ' services in 105 countries, sixty or more in each but ' + left.join(', '), left);
+  const odd = more.list.filter(x => !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(x[3]) || !x[0] || /[<>"\\]/.test(x[0] + (x[4] || '')) || !/^([A-Z]{2})?$/.test(x[2])); ok(!odd.length, 'each a name, a country and an address, and nothing else', odd.slice(0, 4));
+  const sites = more.list.map(x => x[3]); ok(new Set(sites).size === sites.length, 'none of them twice'); ok(!sites.some(s => page.list.some(x => x[2] === s)), 'and none that signs in directly');
 }
 
 section('Nobody of the kinds that are never listed');
@@ -87,6 +119,10 @@ section('Nobody of the kinds that are never listed');
   const FIGURES = new Set(['coinmarketcap.com', 'cryptoquant.com', 'tradingeconomics.com']);
   const bad = listedByHand(ROOT).filter(w => !FIGURES.has(w.site)).filter(w => NEVER.test(w.site + ' ' + w.name) || AI.test(w.site + ' ' + w.name)).map(w => w.site + ' ' + w.name);
   ok(bad.length === 0, 'no gambling, adult, trading, throwaway or other assistant on it', bad);
+  /* Read one by one: homes in India, used cars, furniture, a chemist's and a phone shop. */
+  const SOUNDS = new Set(['nobroker.in', 'autotrader.co.uk', 'xxxlutz.at', 'xxxlutz.cz', 'xxxlutz.hu', 'xxxlutz.sk', 'gemini.pl', 'frankotrading.com']);
+  const theirs = readFileSync(join(ROOT, 'data/connectors/countries.txt'), 'utf8').split('\n').filter(l => / \| /.test(l)).map(l => l.split(' | ').slice(1, 3).join(' ')), badly = theirs.filter(w => !SOUNDS.has(w.split(' ')[0]) && (NEVER.test(w) || AI.test(w)));
+  ok(theirs.length > 12000 && !badly.length, 'nor among every country’s ' + theirs.length, badly.slice(0, 30));
   ok(/Left out on purpose/.test(readFileSync(join(ROOT, 'data/connectors/listed.txt'), 'utf8')), 'and the file says at its top who is left out and why');
 }
 rmSync(TMP, { recursive: true, force: true });

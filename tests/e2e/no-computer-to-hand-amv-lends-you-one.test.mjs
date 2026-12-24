@@ -35,14 +35,14 @@ const serve = (answers) => page.evaluate((answers) => {
   window.__calls = [];
   const table = {};
   for (const [k, v] of Object.entries(answers)) table[k] = v;
-  window.__answers = table;
+  window.__answers = table; _bcInfo = null;   /* what was asked a moment ago is remembered for a few seconds; this is another visit */
   AMV_API._fetch = async (path, opts) => {
     window.__calls.push({ path, method: (opts && opts.method) || 'GET', body: opts && opts.body ? JSON.parse(opts.body) : null, timeout: opts && opts.timeout });
     const a = window.__answers[path] || { status: 404, body: { error: 'not_found' } };
     return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => a.body };
   };
 }, answers);
-const setAnswer = (path, status, body) => page.evaluate(([p, s, b]) => { window.__answers[p] = { status: s, body: b }; }, [path, status, body]);
+const setAnswer = (path, status, body) => page.evaluate(([p, s, b]) => { window.__answers[p] = { status: s, body: b }; _bcInfo = null; }, [path, status, body]);
 const calls = () => page.evaluate(() => window.__calls);
 
 /* The card where people find it: Connections, under "Your computer". */

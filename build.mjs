@@ -66,7 +66,7 @@ function assembleWorker() {
      addresses is one of its sources, the page's list a file of its own. Written only when it changed. */
   { const c = buildConnections('.'), at = WORKER_SRC_DIR + '/12c-connector-list.js';
     if (!existsSync(at) || readFileSync(at, 'utf8') !== c.worker) writeFileSync(at, c.worker);
-    writeFileSync('connections.json', c.page); }
+    writeFileSync('connections.json', c.page); writeFileSync('connections-more.json', c.more.page); }
   const full = workerFromSource();
   const prior = existsSync(WORKER_OUT) ? readFileSync(WORKER_OUT, 'utf8') : '';
   const sha = (t) => createHash('sha256').update(Buffer.from(t, 'utf8')).digest('hex');
@@ -1386,6 +1386,7 @@ const PUBLISH = [
   'settings-panes.js',     // what each Settings pane draws, fetched when Settings opens
   'shopping.js',           // shopping in AMV's browser, fetched when the browser runs
   'connections.json',      // what can be connected, most used in the world first (scripts/connections.mjs) - fetched with Connections
+  'connections-more.json', // each country's own services, which open on the person's computer - fetched with Connections
   'global-services.json',  // the services used worldwide, per Integrations topic - fetched with Integrations
   'service-names.json',    // which country lists a service, for recognising one named from anywhere - fetched on the first lookup
   'admin.js',              // the owner console, fetched when the owner opens it

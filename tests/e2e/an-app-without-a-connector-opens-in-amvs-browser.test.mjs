@@ -6,9 +6,11 @@
    signing in themselves - instead of only Notify me. What is held:
      · every address is the app's own, written out (no scheme, no query, no
        search), and every app it names is in the catalogue;
-     · money, health, cloud and smart-home apps are never offered this way,
-       and neither is a country's bank - a signed-in session there could move
-       money or things;
+     · money, health, cloud and smart-home apps are never offered this way by
+       chat or Crew, and neither is a country's bank - a signed-in session there
+       could move money or things. Connections opens one only when the person
+       presses Connect on it themselves (owner, Dec 23), and AMV asks before
+       every step there;
      · pressing Use writes the sentence that names the address, in chat;
      · an app with no website still says Notify me. */
 import { bootApp } from '../lib/harness.mjs';
@@ -46,23 +48,24 @@ section('Each address is the app’s own, and each app is in the catalogue');
   ok(r.risky.length === 0, 'and none is a money, health, cloud, database or security app - dashboards are, pipelines are not', r.risky);
 }
 
-section('Connections offers none of them (Build 26 audit A002, A003, A024, A041)');
+section('Connections asks for nothing but Connect (Build 26 audit A002, A003, A024, A041)');
 {
-  /* Connections lists only what signs in at the provider. Website use, waiting
-     lists, the country's services and the generic bank card are not there,
-     even with every register id offered. */
-  await page.evaluate(() => { document.getElementById('ck')?.remove(); _cwSetCountry('ES'); setTab('integrations'); });
+  /* A box signs in at the service or opens the service's own site on the
+     person's computer (connections-more.json). Waiting lists, links out of the
+     app, the old country cards and "Use" are not there, on the page and on every
+     category's own, even with every register id offered. */
+  await page.evaluate(() => { document.getElementById('ck')?.remove(); Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true }); _cwSetCountry('ES'); setTab('integrations'); });
   await offerOnPage(page, '*');
-  await page.evaluate(() => _paintIntegrations());
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => { _paintIntegrations(); return _clWebRows().length > 1000; }, null, { timeout: 15000 });
   const r = await page.evaluate(async () => {
-    for (const b of [...document.querySelectorAll('#int-catalog .cnl-more button')]) { b.click(); await new Promise(r => setTimeout(r, 20)); }
-    const acts = [...document.querySelectorAll('#int-catalog .cnl-row')].map(c => c.querySelector('.cnl-go').textContent.trim());
-    return { n: acts.length, other: acts.filter(a => a !== 'Connect'), web: document.querySelectorAll('#int-catalog [data-int-use^="web:"], #int-catalog a[href^="http"]').length,
-             notify: document.querySelectorAll('#int-catalog [data-app-notify]').length, svc: document.querySelectorAll('#int-catalog .cc-svc').length };
+    const sum = { n: 0, other: [], web: 0, notify: 0, svc: 0, pages: 0 }, read = () => {
+      const acts = [...document.querySelectorAll('#int-catalog .cnl-row')].map(c => c.querySelector('.cnl-go').textContent.trim()), q = (s) => document.querySelectorAll('#int-catalog ' + s).length;
+      sum.n += acts.length; sum.other.push(...acts.filter(a => a !== 'Connect')); sum.web += q('[data-int-use^="web:"]') + q('a[href]'); sum.notify += q('[data-app-notify]'); sum.svc += q('.cc-svc'); };
+    read(); for (const id of [...document.querySelectorAll('#int-catalog [data-dact="connMore"]')].map(b => b.dataset.darg)) { connMore(id); await new Promise(r => setTimeout(r, 20)); if (document.querySelector('.vi-conn').dataset.page === id) sum.pages++; read(); }
+    return sum;
   });
-  ok(r.n >= 60 && r.other.length === 0, 'every box on Connections says exactly Connect - ' + r.n + ' boxes', r.other.slice(0, 5));
-  ok(r.web === 0 && r.notify === 0 && r.svc === 0, 'and none offers a website, a waiting list or a country service', r);
+  ok(r.pages > 14 && r.n > 1000 && r.other.length === 0, 'every box says exactly Connect - ' + r.n + ' boxes on ' + (r.pages + 1) + ' pages', [r.pages, r.other.slice(0, 5)]);
+  ok(r.web === 0 && r.notify === 0 && r.svc === 0, 'and none offers a link out, a waiting list or the old country card', r);
 }
 
 section('AMV’s browser still writes the sentence, naming the address, in chat');

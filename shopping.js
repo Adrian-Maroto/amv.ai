@@ -91,7 +91,7 @@ const _shopSameWho = (a, b) => !!a && !!b && a.user === b.user && a.conv === b.c
    cannot be read is an error, never an empty page (AG-01). */
 async function _shopSnap(fresh){
   if(!fresh && Date.now() - SHOP.snap.at < 1500) return SHOP.snap;
-  const r = await runMcpTool(_shopAlias('browser_snapshot'), {});
+  const r = await runMcpTool(_shopAlias('browser_snapshot'), {}, true);
   const text = String((r && r.text) || '');
   const m = /Page URL:\s*(\S+)/.exec(text);
   if(!r || r.ok === false || !text || !m) throw new Error('unreadable');
@@ -163,6 +163,33 @@ async function _shopConsent(name, input){
   });
   if(ok === true && host) SHOP.trips.set(host, { who, until: Date.now() + SHOP_TRIP_MS });
   return ok === true;
+}
+
+/* WHAT SOMEBODY IS TYPING IS NOT READ (Dec 24). A page read out of AMV's browser comes with what stands in
+   every text box - measured on the version AMV runs: a password typed and not yet sent was in it in plain
+   letters, in a frame, in a shadow root and with "show password" on as well, while the card says that AMV
+   never sees it. So the browser is asked one thing before a page is read, and once more before what was read
+   goes any further: does a password or a one-time code stand in a box that can be seen? It answers yes or
+   no and nothing else. Yes, or no answer: nothing is read. A card number and its code are covered up
+   instead, because a checkout has to be read for its total. */
+const SHOP_TYPED = ['input[type=password]', 'input[autocomplete~="current-password" i]', 'input[autocomplete~="new-password" i]', 'input[autocomplete~="one-time-code" i]',
+  'input[name*="passw" i]', 'input[id*="passw" i]', 'input[name*="pwd" i]', 'input[id*="pwd" i]'].join(', ');
+const SHOP_LOOK = 'async (page) => { for (const f of page.frames()) { try { if (await f.locator(' + JSON.stringify(SHOP_TYPED) + ').evaluateAll(es => es.some(e => e.value && e.getClientRects().length))) return true; } catch (e) {} } return false; }';
+async function _shopTyping(){
+  const r = await mcpCall(MCP_BROWSER.id, 'tools/call', { name:'browser_run_code_unsafe', arguments:{ code:SHOP_LOOK } });
+  const m = /^### Result\s+(true|false)\b/m.exec(((r && r.content) || []).map(c => (c && c.text) || '').join('\n'));
+  if(!m || r.isError) throw new Error('no answer');
+  return m[1] === 'true';
+}
+const SHOP_CARD_CODE = /^(\s*-\s+(?:textbox|spinbutton)\s+"[^"\n]*(?:\bcv[cv]2?\b|\bcsc\b|\bcid\b|security code|card code|c[oó]d(?:igo|ice)? (?:de |di )?(?:seguridad|segurança|sicurezza|cvv)|code de s[ée]curit[ée]|cryptogramme|pr[üu]f(?:nummer|ziffer)|sicherheitscode|セキュリティ|安全码|보안)[^"\n]*"[^\n]*?\]:\s*)"?\d{3,4}"?\s*$/gimu;
+const _shopCover = (text) => String(text || '').replace(/\b(?:\d[ -]?){12,18}\d\b/g, (r) => { const d = r.replace(/\D/g, ''); return d.length >= 13 && _luhnOk(d) ? 'card number ending in ' + d.slice(-4) : r; }).replace(SHOP_CARD_CODE, '$1(hidden)');
+async function _shopRead(run){
+  const no = { ok:false, text:'Not read: somebody is typing a password or a sign-in code on this page, and AMV does not read a page while one stands there. Ask them to finish signing in, then read it again.' };
+  try{
+    if(await _shopTyping()) return no;
+    const r = await run();
+    return await _shopTyping() ? no : { ok:r.ok, text:_shopCover(r.text) };
+  }catch(e){ return { ok:false, text:'AMV could not make sure that no password was being typed on this page, so it did not read it. Try again in a moment.' }; }
 }
 
 /* THE CHECK before AMV's browser writes anything: a pay button is never
@@ -302,6 +329,7 @@ window.amvShop = {
   mine: (name) => !!_shopTool(name),
   consent: _shopConsent,
   check: _shopCheck,
+  read: _shopRead,
   run: async (name, input) => name === 'propose_purchase' ? _shopPropose(input) : _shopConfirm(input),
   /* A new request ends the last one's shopping trip; signing out ends all. */
   reset: () => { SHOP.trips.clear(); SHOP.pending = null; SHOP.snap = { at: 0, text: '', host: '' }; },

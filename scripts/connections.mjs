@@ -23,9 +23,13 @@
    own catalogue is written in (mail first), then the name. After the world come the companies of one
    country, under it, by the same measure.
 
+   WHAT SEE MORE ADDS (owner, Dec 23, queue 61): the services of each country, from countries.txt, which
+   open their own site in AMV's browser on the person's own computer (buildCountryList, below).
+
    Writes src/worker/12c-connector-list.js (name -> address, the only place the server takes an address
-   from) and connections.json (what the page draws; no address a request goes to is in it). Run by
-   build.mjs, and by hand:
+   from), connections.json (what the page draws; no address a request goes to is in it) and
+   connections-more.json (every country's). Run by build.mjs, and by hand:
+     node scripts/connections.mjs --countries   how many each country has, and what was left out
      node scripts/connections.mjs          how many, and what in listed.txt was not found
      node scripts/connections.mjs --new    companies in the register nobody has read yet, most visited first */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -55,6 +59,73 @@ export function listedByHand(root) {
     if (!/^([A-Z]{2}|-)$/.test(cc || '')) no('"' + cc + '" is not a country'); if (!name || name.length > 40 || /[<>{}"\\]/.test(name)) no('no name'); if (!topic) no('no category');
     return { site, topic, cc: cc === '-' ? '' : cc, name };
   });
+}
+
+/* EVERY COUNTRY'S SERVICES, AS ONE LIST (owner, Dec 23, queue 61): "sixty to seventy per country, all
+   really connectable".
+
+   Who is in it is written by hand in data/connectors/countries.txt; whether somebody can sign in there was
+   looked at in a real browser (data/connectors/signins.json, scripts/country-signins.mjs). A service that
+   showed no sign-in is not listed, nor one that is only reached without encryption - a password would go
+   out in the clear - nor one AMV connects directly. Of the rest, a country's most visited seventy, with no
+   category taking more than its share - unless the country would then have fewer than sixty.
+
+   THE ORDER is the one they are read in, whatever the country: every country's first of a category, then
+   every country's second ... and among those the most visited in the world first. So nobody scrolls through
+   seventy of one country before meeting the next.
+
+   One company is one box: a brand with an address in each country (decathlon.es, decathlon.fr) carries all
+   of them, and the page opens the one of the person's country. */
+const A_COUNTRY = 70, A_FEW = 60, A_TOPIC = 12, A_SHOP = 18;
+export function buildCountryList(root, direct = new Set()) {
+  const file = join(root, 'data/connectors/countries.txt'), out = { read: '', count: {}, left: {}, rows: [], page: '{"read":"","list":[]}\n' };
+  if (!existsSync(file)) return out;
+  const seen = existsSync(join(root, 'data/connectors/signins.json')) ? J(root, 'data/connectors/signins.json') : { read: '', sites: {} };
+  const home = new Map(), shared = new Map(), at = new Map(), order = []; let cc = '';
+  readFileSync(file, 'utf8').split('\n').forEach((l, i) => {
+    const no = (why) => { throw new Error('data/connectors/countries.txt, line ' + (i + 1) + ': ' + why); };
+    let m; if (!l.trim()) return;
+    if ((m = /^= ([a-z0-9-]+) ([A-Z]{2})$/.exec(l))) return void home.set(m[1], m[2]);
+    if ((m = /^@ ([a-z0-9.-]+) ([A-Z]{2}|-)$/.exec(l))) return void shared.set(m[1], m[2] === '-' ? '' : m[2]);
+    if ((m = /^# ([A-Z]{2})$/.exec(l))) { cc = m[1]; if (at.has(cc)) no(cc + ' is there twice'); at.set(cc, []); order.push(cc); return; }
+    if (l[0] === '#') return;
+    const [topic, site, name, own] = l.split(' | ').map(x => x.trim());
+    if (!cc) no('no country above it'); if (!/^[a-z]+$/.test(topic || '')) no('no category');
+    if (!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(site || '')) no('"' + site + '" is not a site');
+    if (!name || name.length > 60 || /[<>{}"\\]/.test(name + (own || ''))) no('no name'); if (at.get(cc).some(r => r.site === site)) no(site + ' is there twice in ' + cc);
+    at.get(cc).push({ topic, site, name, own: own && own !== name ? own : '' });
+  });
+  const label = (h) => { const p = h.split('.'); return p.length > 2 && p[p.length - 2].length <= 3 ? p[p.length - 3] : p[p.length - 2]; }, all = new Map();
+  for (const c of order) {
+    const n = {}, m = {}, spare = [], take = new Set(), left = out.left[c] = { none: 0, gone: 0, direct: 0, over: 0 }; let took = 0;
+    const seenAt = (r) => seen.sites[r.site] || ['none', '', '', 0];
+    for (const r of at.get(c)) {
+      const s = seenAt(r), world = shared.get(r.site) === '';
+      if (direct.has(r.site)) { left.direct++; continue; } if (s[0] === 'none' || s[0] === 'gone') { left[s[0]]++; continue; }
+      if (/^http:/.test(s[1])) { left.gone++; continue; }
+      if (!world && (took >= A_COUNTRY || (n[r.topic] || 0) >= (r.topic === 'shop' ? A_SHOP : A_TOPIC))) { spare.push(r); continue; }
+      n[r.topic] = (n[r.topic] || 0) + 1; if (!world) took++; take.add(r);
+    }
+    for (const r of spare) if (took < A_FEW) { took++; take.add(r); } else left.over++;
+    for (const r of at.get(c)) if (take.has(r)) {
+      const s = seenAt(r), world = shared.get(r.site) === '', many = home.has(label(r.site)) && !shared.has(r.site), key = many ? '=' + label(r.site) : r.site, k = m[r.topic] = (m[r.topic] || 0) + 1;
+      const x = all.get(key) || { name: r.name, own: r.own, topic: r.topic, at: world ? '' : many ? home.get(label(r.site)) : shared.get(r.site) || c, k: 99, g: 9, many, ccs: {}, walls: 0 };
+      x.ccs[c] = [r.site, s[1]]; x.k = Math.min(x.k, k); x.g = Math.min(x.g, s[3] || 9); if (s[0] === 'closed') x.walls++; if (many && c === x.at) { x.name = r.name; x.own = r.own; } all.set(key, x);
+    }
+    out.count[c] = took;
+  }
+  /* An address is written with the site left out of it: "www.@/login" is www.decathlon.es/login. */
+  const brief = (site, url) => !url || url.includes('@') ? '' : url.replace(/^https:\/\//, '').replace(site, '@');
+  const turn = (c) => { const i = order.indexOf(c); return i < 0 ? 999 : i; };
+  out.rows = [...all.values()].sort((a, b) => a.k - b.k || a.g - b.g || turn(a.at) - turn(b.at) || (a.name < b.name ? -1 : 1)).map(x => {
+    const ccs = Object.keys(x.ccs), first = x.ccs[x.at] || x.ccs[ccs[0]], one = [x.name, x.topic, x.at, first[0], brief(first[0], first[1]), x.walls === ccs.length ? 1 : 0, x.own,
+      x.many ? Object.fromEntries(ccs.filter(c => x.ccs[c] !== first).map(c => [c, x.ccs[c][1] ? [x.ccs[c][0], brief(...x.ccs[c])] : x.ccs[c][0]])) : ccs.filter(c => c !== x.at).join(' ')];
+    if (x.many && x.ccs[x.at] === undefined) one[7] = { ...one[7], [ccs[0]]: first[1] ? [first[0], one[4]] : first[0] };
+    while (one.length > 4 && (!one[one.length - 1] || JSON.stringify(one[one.length - 1]) === '{}')) one.pop();
+    return one; });
+  out.read = seen.read || '';
+  out.page = '{"read":' + JSON.stringify(out.read) + ',"list":[\n' + out.rows.map(r => JSON.stringify(r)).join(',\n') + '\n]}\n';
+  return out;
 }
 
 export function buildConnections(root) {
@@ -117,7 +188,7 @@ export function buildConnections(root) {
   if (new Set(srv.map(r => r[0])).size !== srv.length) throw new Error('scripts/connections.mjs: two services share one name');
   const lines = (a) => '[\n' + a.map(r => JSON.stringify(r)).join(',\n') + '\n]';
   return {
-    why, own, list, world, fresh,
+    why, own, list, world, fresh, more: buildCountryList(root, new Set(list.map(x => x.s))),
     page: '{"month":' + JSON.stringify(D.month || '') + ',"ranked":' + ranked + ',"own":' + JSON.stringify(pos) + ',"list":' + lines(page) + '}\n',
     worker: `/* WRITTEN BY THE BUILD (scripts/connections.mjs) from data/connectors.json${D.generated ? ', read ' + D.generated : ''}: ${srv.length} services that let
    an app connect, each on the domain of the company that runs it. [name here, name shown, address,
@@ -131,6 +202,10 @@ const CONNECTOR_LIST = ${JSON.stringify(JSON.stringify(srv))};
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..'), r = buildConnections(root), has = (f) => process.argv.includes(f);
   if (has('--new')) { for (const x of r.fresh) console.log([x.s, x.t || '-', String(x.d || '').slice(0, 90), x.g || '-', (x.c || []).slice(0, 4).join(' ')].join(' | ')); console.log(r.fresh.length + ' companies nobody has read'); process.exit(0); }
+  if (has('--countries')) {
+    const c = r.more.count, few = Object.keys(c).filter(k => c[k] < 60);
+    for (const k of Object.keys(c)) console.log(k, c[k], JSON.stringify(r.more.left[k]));
+    console.log(r.more.rows.length + ' boxes, ' + Object.keys(c).length + ' countries, ' + few.length + ' with fewer than sixty: ' + few.map(k => k + ' ' + c[k]).join(', ')); process.exit(0); }
   for (const w of r.why) console.log(w.join(': '));
   console.log(r.own.length + ' of AMV’s own and ' + r.list.length + ' companies from the register, ' + new Set(r.list.map(x => x.at).filter(Boolean)).size + ' countries');
   if (has('--top')) r.world.slice(0, +process.argv[process.argv.indexOf('--top') + 1] || 60).forEach((x, i) => console.log(i + 1, x.name, x.id || x.h, x.k));

@@ -110,7 +110,7 @@ const openConnectors = async (p) => {
     saveStr('amv_token_exp', String(Date.now() + 3e6));
     setTab('integrations');
   }, BASE);
-  await (p || page).waitForTimeout(1200);
+  await (p || page).waitForSelector('.vi-conn[data-page], .cdir-full', { timeout: 15000 });
 };
 
 await openConnectors();

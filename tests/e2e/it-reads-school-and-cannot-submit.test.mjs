@@ -306,7 +306,8 @@ section('A student can actually get in, which is the part that was missing');
     out.openExists = typeof window.schoolOpen === 'function';
     _CONN_OFFER = offers.l; _CONN_LISTED = true; _CONN_OWN = ['mail', 'bank'];
     setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(r => setTimeout(r, 50));
-    out.catalog = _clRows().map(x => x.name + ' ' + x.sub).join('\n');
+    out.catalog = _clRows().filter(x => !x.web).map(x => x.name + ' ' + x.sub).join('\n');
+    out.site = _clRows().filter(x => x.web && /^Canvas\b/.test(x.name)).map(x => x.site);
     return out;
   }, { l: await offered('*') });
   ok(wired.connectOpenExists && wired.openExists,
@@ -334,7 +335,8 @@ section('A student can actually get in, which is the part that was missing');
   /* Withdrawn from Connections until a school offers browser consent (Build 26
      audit A008): a token copied by hand is not a sign-in at the provider. */
   ok(wired.catalog.length > 9000 && !/^Canvas /m.test(wired.catalog),
-     'before connecting, Connections offers no Canvas box', /^Canvas .*/m.exec(wired.catalog));
+     'before connecting, Connections offers no Canvas sign-in of AMV’s own', /^Canvas .*/m.exec(wired.catalog));
+  ok(wired.site.every(x => /(^|\.)instructure\.com$/.test(x)), 'only its own site, opened on the person’s computer, where nobody is asked for a token', wired.site);
 
   /* And once connected it offers the way IN. This is the half that could never
      happen: the marker the row reads was written by nothing, so the run

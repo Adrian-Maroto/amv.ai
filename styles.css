@@ -18394,7 +18394,6 @@ body.light #app .vi-conn .cnl-row > .int-mono{background:hsl(var(--mono-h,220) 5
 .cnl-go[disabled]{color:var(--mu);cursor:default}
 .cnl-on{flex:none;align-self:center;display:inline-flex;align-items:center;gap:5px;font-size:var(--t-sm);color:var(--mu)}
 .cnl-on svg{color:var(--grn-txt)}
-.cnl-place{grid-column:1/-1;margin:var(--sp-4) 0 0;font-size:var(--t-md);font-weight:500;color:var(--tx)}
 .cnl-more{display:flex;margin:var(--sp-3) 0 0}
 .cnl-none{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;font-size:var(--t-md);color:var(--mu)}
 .cnl-none p{margin:0}
@@ -18959,3 +18958,22 @@ body.light .cv-form{ background:var(--s1); }
   .crw-win.cv .crw-win-f{ padding:var(--sp-2) var(--sp-3) max(var(--sp-3),env(safe-area-inset-bottom)); }
   .cv-chip{ min-height:44px; }
 }
+
+/* ========== LAYER A603 (Dec 24): a category of Connections has a page of its own ==========
+   The owner, Dec 23 (queue 61): See more opens it, the way back above its name; one long list, where a
+   service is from in brackets behind its name, and no titles in between. The small screen stands before
+   the address of one that opens on the person's own computer, and one line under the search says so. */
+.cnp-back{ display:inline-flex; align-items:center; gap:var(--sp-1); min-height:32px; margin-block:0 var(--sp-1); margin-inline-start:-4px; padding-block:0; padding-inline:0 var(--sp-2); border:0; border-radius:var(--r-sm); background:none; color:var(--mu); font-family:inherit; font-size:var(--t-md); font-weight:400; cursor:pointer; }
+.cnp-back:hover{ color:var(--tx); }
+.cnp-back:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+[dir=rtl] .cnp-back svg{ transform:scaleX(-1); }
+.cnl-name{ -webkit-line-clamp:4; }
+.cnl-cc{ font-weight:400; color:var(--mu); }
+.cnl-pc{ display:inline-flex; flex:none; color:var(--mu); }
+.cnl-site .cnl-pc{ margin-inline-end:5px; vertical-align:-2px; }
+.cnl-key{ display:flex; align-items:flex-start; gap:var(--sp-2); margin-block:calc(-1 * var(--sp-3)) var(--sp-5); margin-inline:0; font-size:var(--t-sm); line-height:1.5; color:var(--mu); }
+.cnl-key .cnl-pc{ margin-top:3px; }
+.cnl-else{ margin-block:0 var(--sp-4); margin-inline:0; font-size:var(--t-md); line-height:1.5; color:var(--mu); }
+.cpk-wait{ margin-block:0 var(--sp-3); margin-inline:var(--sp-5); font-size:var(--t-sm); line-height:1.5; color:var(--mu); }
+.cpk-wait[hidden]{ display:none; }
+@media (max-width:760px),(pointer:coarse){ .cnp-back{ min-height:44px; } }

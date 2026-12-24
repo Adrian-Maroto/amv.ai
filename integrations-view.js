@@ -574,42 +574,77 @@ async function _tkLoad(key){
 /* launchUnique (the "Only on AMV" cards' doors) left with that section, Nov 15. */
 let _taskCat=null;
 
-/* ══ CONNECTIONS (owner, Dec 22, queue 43) ══════════════════════════════════
+/* ══ CONNECTIONS (owner, Dec 22 and 23, queue 43 and 61) ════════════════════
 
    "It's like email, money, home, housing, these categories, and then the boxes below. You only
-   see the main ones, and then you press see more, then you see hundreds, and as you scroll down
-   you're seeing things from Germany, from Spain, from China, from the US, from Mexico, Italy. And
-   make sure that these are actually connected: you could literally click it, it sends you to the
-   website, you connect. And it has to be the most popular ones that you could possibly connect."
+   see the main ones, and then you press see more." And See more is a page of its own: "I get a new
+   tab, then I just keep on scrolling and I see various different jobs, kind of all together, not, no
+   titles, none of that, and then I go out of that, and then I scroll down to, for example, money,
+   then I press see more." Where a service is from stands in brackets behind its name.
 
-   So: a heading per category, the dozen the world uses most under it, and See more, which opens
-   the rest of that category in place - what the world uses first, then what each country uses,
-   the visitor's first. Everything here can be connected by pressing it: AMV's own connections
-   (what the server says is set up, _CONN_OFFER) and every service on the public register that lets
-   an app sign somebody in (connections.json, built from data/connectors.json). Nothing else is
-   listed. The search looks through all of it. How the order is made: scripts/connections.mjs,
-   docs/RESEARCH.md. */
-const CONN_STEP = 48;
+   TWO KINDS OF SERVICE STAND IN IT, and a box says which it is.
+     - Those AMV signs in to directly: its own connections (what the server says is set up,
+       _CONN_OFFER) and every service on the public register that lets an app sign somebody in
+       (connections.json).
+     - Those people in each country use that have no such door (connections-more.json): their own
+       site opens in AMV's browser on the person's own computer, they sign in there themselves, and
+       AMV works in that window. They carry the small screen, and never say Connected: AMV cannot
+       see whether somebody signed in.
+   Every one was opened in a real browser and its sign-in found. Nothing else is listed. The search
+   looks through all of it. How the list and its order are made: scripts/connections.mjs,
+   docs/CONNECTIONS.md, docs/RESEARCH.md. */
+const CONN_STEP = 60;
 const _clFirst = () => window.innerWidth <= 760 ? 8 : 12;
 /* The one of AMV's own that is used in one country. */
 const CONN_AT = { 'r:zomato': 'IN' };
-let _clOwn = {}, _clList = [], _clRanked = 1e6, _clHere = false, _clP = null, _clWaited = false, _clEye = null;
-/* How many of each category are on the screen, for the ones somebody opened. Kept while the page
-   is, so a list that was opened is still open after connecting something in it. */
-const _clOpen = new Map();
+let _clOwn = {}, _clList = [], _clMore = [], _clHere = false, _clP = null, _clWait = 0, _clEye = null;
+const _clFile = (f) => fetch(f).then(r => { if(!r.ok) throw new Error(f + ' answered ' + r.status); return r.json(); });
 function _clLoad(){
   if(_clP) return _clP;
-  _clP = fetch('connections.json').then(r => r.ok ? r.json() : null).then(d => {
+  /* Without the countries' own the page still has everything that signs in directly; they are asked
+     for again the next time it is opened. */
+  const more = _clFile('connections-more.json').catch(e => { try{ console.warn('[AMV] the countries\u2019 services could not be read', e); }catch(_){} return null; });
+  _clP = Promise.all([_clFile('connections.json'), more]).then(([d, m]) => {
     if(!d || !d.own || typeof d.own !== 'object' || !Array.isArray(d.list)) throw new Error('connections.json is not the list');
-    const taken = new Set(Object.values(d.own)); let p = 0;
+    const taken = new Set(Object.values(d.own)), ranked = Number.isInteger(d.ranked) ? d.ranked : 1e6; let p = 0;
     _clList = d.list.filter(x => Array.isArray(x) && /^x-[a-z0-9-]{3,36}$/.test(x[0]) && x[1] && /^[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(x[2])).map(x => {
       while(taken.has(p)) p++;
-      return { id: x[0], name: String(x[1]).slice(0, 60), site: x[2], at: String(x[3] || x[2]), cc: /^[A-Z]{2}$/.test(x[4]) ? x[4] : '', t: String(x[5] || 'more'), p: p++ }; });
-    _clOwn = d.own; if(Number.isInteger(d.ranked)) _clRanked = d.ranked; return (_clHere = true);
+      const cc = /^[A-Z]{2}$/.test(x[4]) ? x[4] : '';
+      return { id: x[0], name: String(x[1]).slice(0, 60), sub: '', site: x[2], at: String(x[3] || x[2]), listed: true, t: String(x[5] || 'more'), also: [], g: cc || (p < ranked ? '' : '-'), p: p++ }; });
+    _clOwn = d.own; _clMore = m && Array.isArray(m.list) ? m.list.filter(_clSound) : []; _clWebs = null;
+    if(!_clMore.length) _clP = null;
+    return (_clHere = true);
   }).catch(e => { _clP = null; try{ console.warn('[AMV] the list of services could not be read', e); }catch(_){} return false; });
   return _clP;
 }
 const _clFold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const _clMine = () => { try{ return _cwCountryGuess() || ''; }catch(e){ return ''; } };
+
+/* A COUNTRY'S OWN, as connections-more.json holds it: [name, category, the country it is from ('' for
+   one used all over the world), site, address, 1 when it answers only people, its name in its own
+   letters, the other countries]. In an address "@" stands for the site, and none at all is its front
+   page. The other countries are a line of them for a service with one address, or each one's own
+   address for a brand that has several: decathlon.es, decathlon.fr. */
+const _clHost = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
+const _clSound = (x) => Array.isArray(x) && !!x[0] && _clHost.test(x[3]) && !/[\s"'<>\\]/.test(x[4] || '');
+const _clUrl = (site, at) => 'https://' + (at ? String(at).replace('@', site) : site + '/');
+/* One of them as somebody in `cc` has it: the address there when the brand has one, else where it is from. */
+function _clWeb(i, cc, id){
+  const [name, t, home, site, at, wall, own, more] = _clMore[i], each = more && typeof more === 'object' ? more : null;
+  const part = each && each[cc] ? [].concat(each[cc]) : null, from = each ? Object.keys(each).find(c => [].concat(each[c])[0] === site) : '';
+  const used = each ? Object.keys(each) : String(more || '').split(' ').filter(Boolean), g = part ? cc : from || home || '';
+  return { id: id || 'w:' + site, name: String(name).slice(0, 60), own: own ? String(own).slice(0, 60) : '', sub: '', web: true, wall: !!wall,
+           site: part ? part[0] : site, at: part ? _clUrl(part[0], part[1]) : _clUrl(site, at),
+           p: 2e6 + i, t: String(t || 'more'), g, mine: !!cc && (g === cc || used.indexOf(cc) >= 0), used, also: own ? [String(own)] : [] };
+}
+let _clWebs = null, _clWebsFor = '';
+/* Not without a server: the browser would open, and nothing could be asked of AMV in it. */
+function _clWebRows(){
+  if(!(window.AMV_API && AMV_API.live)) return [];
+  const cc = _clMine();
+  if(!_clWebs || _clWebsFor !== cc){ _clWebs = _clMore.map((x, i) => _clWeb(i, cc)); _clWebsFor = cc; }
+  return _clWebs;
+}
 /* Everything that can be connected here. A row is { id, name, sub, site, at, p, t, g }: `p` its place
    by how much the world uses it, `t` its category (13c-app-catalog.js), `g` the country it is
    for - '' for what the world uses, '-' for one of every country's that is not in the report. */
@@ -623,40 +658,68 @@ function _clRows(){
   if(_CONN_OWN.indexOf('mail') >= 0) _appCats().forEach(c => c.apps.forEach(a => { const p = _clOwn[a.how];
     if(/^mail:/.test(a.how || '') && Number.isInteger(p)) own.push({ id: a.how, name: a.name, sub: a.desc || 'With an app password', site: '', at: '', p, t: c.id, g: AMV_MAIL_CC[a.how.slice(5)] || '', also: [], way: 'mail' }); }));
   if(_CONN_OWN.indexOf('bank') >= 0) own.push({ id: 'bank', name: T('Your bank'), sub: 'Balances and payments.', site: '', at: '', p: -1, t: 'money', g: '', also: ['bank account'], way: 'bank' });
-  const listed = !_CONN_LISTED ? [] : _clList.map(x => ({ id: x.id, name: x.name, sub: '', site: x.site, at: x.at, listed: true, p: x.p, t: x.t, also: [], g: x.cc || (x.p < _clRanked ? '' : '-') }));
-  return own.concat(listed);
+  return own.concat(_CONN_LISTED ? _clList : [], _clWebRows());
 }
-/* The categories that have something in them, in the order the catalogue is written (mail first).
-   Inside one, `h` is the heading a box stands under: '' for what the world uses, first; the visitor's
-   country; each other country with three or more, the ones with most first; '+' for the countries with
-   one or two, together, where each box says its country; and '-' for the rest. */
-function _clTopics(){
-  const here = (() => { try{ return _cwCountryGuess() || ''; }catch(e){ return ''; } })(), by = {};
-  _clRows().forEach(r => { (by[r.t] = by[r.t] || []).push(r); });
-  const names = _appCats().map(c => [c.id, T(String(c.t).replace(/&amp;/g, '&'))]).concat([['more', T('More services')]]);
-  return names.filter(([id]) => by[id]).map(([id, name]) => {
-    const n = {}; by[id].forEach(r => { n[r.g] = (n[r.g] || 0) + 1; });
-    by[id].forEach(r => { r.h = !r.g || r.g === '-' || r.g === here || n[r.g] > 2 ? r.g : '+'; });
-    const turn = (h) => !h ? 0 : h === here ? 1 : h === '+' ? 3 : h === '-' ? 4 : 2 - n[h] / 1e4;
-    return { id, name, rows: by[id].sort((a, b) => turn(a.h) - turn(b.h) || (a.h < b.h ? -1 : a.h > b.h ? 1 : a.p - b.p)) }; });
+/* THE ORDER, ON THE PAGE AND IN THE FIRST DOZEN ALIKE: what the world uses and signs in directly, the
+   visitor's country's own that does, then what the world uses and the visitor's country that open on
+   their computer - and then every other country's, mixed (the file is written in that order), so
+   nobody scrolls through one country before meeting the next. */
+const _clTurn = (r, cc) => r.web ? (!r.g ? 2 : r.mine ? 3 : 5) : !r.g ? 0 : r.g === cc ? 1 : r.g === '-' ? 6 : 4;
+/* The categories that have something in them, in the order the catalogue is written (mail first). */
+function _clTopics(only){
+  const cc = _clMine(), by = {};
+  _clRows().forEach(r => { if(!only || r.t === only) (by[r.t] = by[r.t] || []).push([_clTurn(r, cc), r]); });
+  return _appCats().map(c => [c.id, _clTitle(c)]).concat([['more', T('More services')]]).filter(([id]) => by[id])
+    .map(([id, name]) => ({ id, name, rows: by[id].sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => x[1]) }));
 }
-function _clById(id){ return _clRows().find(r => r.id === id) || null; }
-/* What was typed, against the name, the other names people call it (Hotmail finds Outlook) and
-   the web address; without case or accents, the closest first, then by how much it is used. The
-   exact name stands before the exact address: Dropbox Sign is at dropbox.com too. */
+const _clTitle = (c) => T(String(c.t).replace(/&amp;/g, '&'));
+/* `w:zara.com@ES` is one of them as another country has it (_clFind). */
+function _clById(id){
+  const m = /^(w:([^@]+))@([A-Z]{2})$/.exec(id || ''), i = m ? _clMore.findIndex(x => x[3] === m[2]) : -1;
+  return i >= 0 ? _clWeb(i, m[3], id) : _clRows().find(r => r.id === id) || null;
+}
+/* A country's name, in the language of the page and as short as people write it: "US", "Spain". */
+let _clNames = null, _clNamesIn = '';
+function _clCountry(cc){
+  const l = _loc();
+  if(!_clNames || _clNamesIn !== l){ _clNamesIn = l; try{ _clNames = new Intl.DisplayNames([l], { type: 'region', style: 'short' }); }catch(e){ _clNames = { of: (x) => x }; } }
+  try{ return _clNames.of(cc) || cc; }catch(e){ return cc; }
+}
+/* The country somebody typed, whole or from its first four letters on when only one starts so; in
+   the page's language or in English. */
+function _clCountryNamed(w){
+  if(w.length < 2) return '';
+  const all = new Set(); _clMore.forEach(x => { if(x[2]) all.add(x[2]); }); _clList.forEach(r => { if(/^[A-Z]{2}$/.test(r.g)) all.add(r.g); });
+  let en = null; try{ en = new Intl.DisplayNames(['en'], { type: 'region' }); }catch(e){ return ''; }
+  let long = en; try{ long = new Intl.DisplayNames([_loc()], { type: 'region' }); }catch(e){ long = en; }
+  const said = [...all].map(cc => [cc, [_clCountry(cc), long.of(cc), en.of(cc)].map(_clFold)]);
+  const whole = said.find(([, n]) => n.indexOf(w) >= 0); if(whole) return whole[0];
+  const near = w.length > 3 ? said.filter(([, n]) => n.some(x => !x.indexOf(w))) : []; return near.length === 1 ? near[0][0] : '';
+}
+/* What was typed, against the name, the other names people call it (Hotmail finds Outlook), its name
+   in its own letters and the web address; without case or accents, the closest first, then by how
+   much it is used. The exact name stands before the exact address: Dropbox Sign is at dropbox.com
+   too. The name of a country finds what people there use, after everything called that. */
 function _clFind(q){
   const w = _clFold(q); if(!w) return [];
   const host = w.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
   const near = (r) => {
-    const m = [r.name].concat(r.also).map(_clFold).map(n => n === w ? 0 : !n.indexOf(w) ? 2 : (' ' + n).indexOf(' ' + w) >= 0 ? 3 : n.indexOf(w) >= 0 ? 4 : 9);
+    const m = (r.f || (r.f = [r.name].concat(r.also).map(_clFold))).map(n => n === w ? 0 : !n.indexOf(w) ? 2 : (' ' + n).indexOf(' ' + w) >= 0 ? 3 : n.indexOf(w) >= 0 ? 4 : 9);
     const s = r.site && (r.site === host || r.site.split('.')[0] === w) ? 1 : r.site && host.length > 2 && r.site.indexOf(host) >= 0 ? 5 : 9;
     return Math.min(s, ...m);
   };
-  return _clRows().map(r => [near(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => x[1]);
+  const all = _clRows(), hit = all.map(r => [near(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].p - b[1].p).map(x => x[1]);
+  const cc = _clCountryNamed(w); if(!cc) return hit;
+  const have = new Set(hit.map(r => r.id)), mine = _clMine();
+  return hit.concat(all.filter(r => !have.has(r.id) && (r.web ? r.g === cc || r.used.indexOf(cc) >= 0 : r.g === cc)).sort((a, b) => a.p - b.p)
+    .map(r => r.web && r.g !== cc && cc !== mine ? _clWeb(r.p - 2e6, cc, r.id + '@' + cc) : r));
 }
 /* Connected already, for what this card is about - a Google sign-in that reads the calendar is
-   not a connected Gmail (B23-19); 'off' when it was connected and stopped working. */
+   not a connected Gmail (B23-19); 'off' when it was connected and stopped working; 'open' for a
+   site that AMV opened in the browser running on this computer now. */
+const _clWent = new Map();
 function _clState(r){
+  if(r.web){ try{ const b = MCP.live[MCP_BROWSER.id]; return b && !b.error && bridgeLocal() && b.session === BRIDGE.token && _clWent.get(r.site) === BRIDGE.token ? 'open' : ''; }catch(e){ return ''; } }
   const slug = r.listed ? r.id : /^r:/.test(r.id) ? r.id.slice(2) : '';
   if(slug){ const st = _rmcpStateOf(slug); return !st || !st.connected ? '' : st.broken ? 'off' : 'on'; }
   if(r.way === 'mail'){ const m = _mailConnectedAccount(); return m && 'mail:' + m.provider === r.id ? 'on' : ''; }
@@ -664,78 +727,109 @@ function _clState(r){
   return _connHasProvider(r.offer.provider, (r.offer.grants || [])[0]) ? 'on' : '';
 }
 const _clTick = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-/* A mark, the name, one line, and one thing to press. The line says what it is; where AMV has no
-   words for it, its web address, which is also what somebody should check; and for a country's own,
-   the country, unless the heading above says it. */
-function _clRowHTML(r, open){
-  const st = _clState(r), going = _clGoing === r.id, from = r.g && r.g !== '-' && !(open && r.h === r.g) ? _clCountry(r.g) : '';
+const _clScreen = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+const _clSay = (st) => st === 'open' ? 'Open again' : st ? 'Reconnect' : 'Connect';
+const _clSayOf = (st) => st === 'open' ? 'Open {0} again' : st ? 'Reconnect {0}' : 'Connect {0}';
+/* Its name in its own letters, for a page in a language that is written in them: カーセンサー to
+   somebody reading Japanese, Carsensor to everybody else. */
+function _clNamed(r){
+  if(!r.own) return r.name;
+  const l = _loc().slice(0, 2), o = r.own, kana = /[\u3040-\u30ff]/.test(o), han = /[\u3400-\u9fff]/.test(o);
+  const reads = { ja: r.g === 'JP' && (kana || han), zh: han && !kana && /^(CN|TW|HK|SG|MY)$/.test(r.g), ko: /[\uac00-\ud7af]/.test(o), ru: /[\u0400-\u04ff]/.test(o), ar: /[\u0600-\u06ff]/.test(o),
+    ur: r.g === 'PK', hi: /[\u0900-\u097f]/.test(o), bn: /[\u0980-\u09ff]/.test(o), ta: /[\u0b80-\u0bff]/.test(o) };
+  return reads[l] ? o : r.name;
+}
+/* A mark, the name with where it is from behind it, one line, and one thing to press. The line says
+   what it is; where AMV has no words for it, its web address, which is also what somebody should
+   check - with the small screen before it when that opens on their own computer. */
+function _clRowHTML(r){
+  const st = _clState(r), going = _clGoing === r.id, name = _clNamed(r), from = r.g && r.g !== '-' ? _clCountry(r.g) : '', on = T('Opens on your computer');
   return '<div class="cnl-row" data-conn="' + escH(r.id) + '">' + _appMarkHTML(r.name) +
-    '<div class="cnl-txt"><div class="cnl-name" data-no-i18n>' + escH(r.name) + '</div>' +
-      (from ? '<div class="cnl-sub" data-no-i18n>' + escH(from) + '</div>' : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub).replace(/[\s.。।۔]+$/, '')) + '</div>' : '<div class="cnl-sub cnl-site" data-no-i18n><bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +
+    '<div class="cnl-txt"><div class="cnl-name" data-no-i18n><bdi>' + escH(name) + '</bdi>' + (from ? ' <span class="cnl-cc">(<bdi>' + escH(from) + '</bdi>)</span>' : '') + '</div>' +
+      (st === 'open' ? '<div class="cnl-sub">' + escH(T('Opened on your computer')) + '</div>'
+        : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub).replace(/[\s.。।۔]+$/, '')) + '</div>'
+        : '<div class="cnl-sub cnl-site" data-no-i18n>' + (r.web ? '<span class="cnl-pc" role="img" aria-label="' + escH(on) + '" title="' + escH(on) + '">' + _clScreen + '</span>' : '') + '<bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +
     (st === 'on' ? '<span class="cnl-on">' + _clTick + escH(T('Connected')) + '</span>'
-      : '<button class="cnl-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '"' + (going ? ' disabled aria-busy="true"' : '') + ' aria-label="' + escH(_tf(st ? 'Reconnect {0}' : 'Connect {0}', r.name)) + '">' + escH(T(going ? 'Opening…' : st ? 'Reconnect' : 'Connect')) + '</button>') + '</div>';
+      : '<button class="cnl-go" type="button" data-dact="connGo" data-darg="' + escH(r.id) + '"' + (going ? ' disabled aria-busy="true"' : '') + ' aria-label="' + escH(_tf(_clSayOf(st), name)) + '">' + escH(T(going ? 'Opening…' : _clSay(st))) + '</button>') + '</div>';
 }
-/* Boxes `from` to `to` of one list, under their headings once the category is open. In the first
-   dozen a heading over one box would be more heading than box. */
-function _clPart(rows, from, to, open){
-  return rows.slice(from, to).map((r, i) => { const was = rows[from + i - 1];
-    return (open && r.h && (!was || was.h !== r.h) ? '<h4 class="cnl-place">' + escH(r.h === '+' ? T('Other countries') : r.h === '-' ? T('More') : _clCountry(r.h)) + '</h4>' : '') + _clRowHTML(r, open); }).join('');
+/* ONE LONG LIST: a category's own page, and what a search found. Sixty, and sixty more a little
+   before the end of them is reached; the button stands there for a keyboard, and for a browser
+   that cannot watch. */
+let _clN = 0, _clLongRows = [];
+function _clLong(rows){
+  _clLongRows = rows; _clN = Math.max(CONN_STEP, _clN);
+  return '<div class="cnl">' + rows.slice(0, _clN).map(_clRowHTML).join('') + '</div>' +
+    (rows.length > _clN ? '<div class="cnl-more"><button class="btn bs" type="button" data-dact="connNext">' + escH(T('See more')) + '</button></div>' : '');
 }
-function _clCountry(cc){ try{ return new Intl.DisplayNames([_loc()], { type: 'region' }).of(cc) || cc; }catch(e){ return cc; } }
-/* What is under one heading: its boxes, and the way to more of them or back to fewer. */
-function _clSection(t){
-  const first = _clFirst(), n = Math.min(t.rows.length, _clOpen.get(t.id) || first), left = t.rows.length - n;
-  const say = (words, label, act) => '<div class="cnl-more"><button class="btn bs" type="button" data-dact="' + act + '" data-darg="' + escH(t.id) + '" aria-label="' + escH(label) + '">' + escH(words) + '</button></div>';
-  return '<div class="cnl">' + _clPart(t.rows, 0, n, _clOpen.has(t.id)) + '</div>' +
-    (left > 0 ? say(T('See more'), _tf('See more in {0}', t.name), 'connMore') : t.rows.length > first ? say(T('Show fewer'), _tf('Show fewer in {0}', t.name), 'connFewer') : '');
-}
-function _connListHTML(){
-  const q = _intQ.trim();
-  if(q){
-    const rows = _clFind(q);
-    return !rows.length
-      ? '<div class="cnl-none" role="status"><p>' + escH(_tf('Nothing called “{0}” can be connected yet.', q)) + '</p><button class="btn bs" type="button" data-dact="intClearSearch">' + escH(T('Clear search')) + '</button></div>'
-      : '<p class="sr-only" role="status">' + escH(_tf('{0} found', rows.length.toLocaleString(_loc()))) + '</p>' + _clSection({ id: '', name: q, rows });
-  }
-  const topics = _clTopics();
-  if(!topics.length) return '<div class="cnl-none" role="status"><p>' + escH(T('Connecting accounts is not switched on here yet.')) + '</p></div>';
-  return topics.map(t => '<section class="cnl-sec" data-topic="' + escH(t.id) + '"><h3 class="cnl-h">' + escH(t.name) + '</h3>' + _clSection(t) + '</section>').join('');
-}
-const _clBox = (id) => id ? document.querySelector('#int-catalog [data-topic="' + String(id).replace(/["\\]/g, '') + '"]') : document.getElementById('int-catalog');
-const _clOf = (id) => id ? _clTopics().find(t => t.id === id) : { id: '', name: _intQ, rows: _clFind(_intQ) };
-/* SEE MORE ADDS, AND THEN SCROLLING DOES. The boxes go under the ones already there, so nothing
-   above moves and a keyboard goes on to the first new one (_moreRows). After the press the next
-   ones are added a little before the end of that category is reached. */
-function connMore(id){
-  const t = _clOf(id), box = _clBox(id), list = box && box.querySelector('.cnl'), b = box && box.querySelector('.cnl-more button'); if(!t || !list || !b) return;
-  const was = _clOpen.get(id), from = was || _clFirst(), to = from + CONN_STEP; _clOpen.set(id, to);
-  if(was) _moreRows(list, null, b, _clPart(t.rows, from, to, true), t.rows.length - to);
-  else {
-    /* The first press: the dozen on the screen take their countries' names too, and a keyboard goes
-       on to the first box that was not there. */
-    const held = document.activeElement === b; list.innerHTML = _clPart(t.rows, 0, to, true); if(to >= t.rows.length) b.parentElement.remove();
-    if(held){ const k = list.querySelectorAll('.cnl-row')[from], go = k && k.querySelector('button'); if(go) go.focus({ preventScroll: true }); }
-  }
-  if(to >= t.rows.length && id){ const again = document.createElement('template'); again.innerHTML = _clSection(t); const m = again.content.querySelector('.cnl-more'); if(m) box.append(m); }
+function connNext(){
+  const box = $('int-catalog'), list = box && box.querySelector('.cnl'), b = box && box.querySelector('[data-dact="connNext"]'); if(!list || !b) return;
+  const from = _clN; _clN += CONN_STEP;
+  _moreRows(list, null, b, _clLongRows.slice(from, _clN).map(_clRowHTML).join(''), _clLongRows.length - _clN);
   _clWatch();
 }
-/* The end of every category somebody opened is watched, also after the list was drawn again;
-   nearing it on the way down opens a little more. On the way up it does not: boxes added above
+/* Nearing the end on the way down opens a little more. On the way up it does not: boxes added above
    what somebody is reading would push it away from under their eyes. */
 function _clWatch(){
   if(_clEye){ _clEye.disconnect(); _clEye = null; }
-  if(typeof IntersectionObserver !== 'function') return;
-  _clOpen.forEach((n, id) => {
-    const box = _clBox(id), b = box && box.querySelector('[data-dact="connMore"]'); if(!b) return;
-    if(!_clEye) _clEye = new IntersectionObserver((es) => es.forEach(e => { if(e.isIntersecting && e.target.isConnected && e.boundingClientRect.top > (e.rootBounds ? e.rootBounds.top : 0) + 160) connMore(e.target.dataset.darg); }), { root: _appScroller(b), rootMargin: '0px 0px 700px 0px' });
-    _clEye.observe(b); });
+  const b = document.querySelector('#int-catalog [data-dact="connNext"]'); if(!b || typeof IntersectionObserver !== 'function') return;
+  _clEye = new IntersectionObserver((es) => es.forEach(e => { if(e.isIntersecting && e.target.isConnected && e.boundingClientRect.top > (e.rootBounds ? e.rootBounds.top : 0) + 160) connNext(); }), { root: _appScroller(b), rootMargin: '0px 0px 700px 0px' });
+  _clEye.observe(b);
 }
-/* Back to the first dozen, with the category's heading where the eye is. */
-function connFewer(id){
-  const box = _clBox(id), t = _clOf(id); if(!box || !t) return;
-  _clOpen.delete(id);
-  const h = box.querySelector('.cnl-h'); box.innerHTML = (h ? h.outerHTML : '') + _clSection(t);
-  box.scrollIntoView({ block: 'start' }); const b = box.querySelector('.cnl-more button'); if(b) b.focus({ preventScroll: true });
+/* What stands under the search box: what was typed, or this category whole, or every category with
+   its first dozen and See more. `t` is the category whose page this is. */
+function _connListHTML(t){
+  const q = _intQ.trim();
+  if(q){
+    const all = _clFind(q), here = t ? all.filter(r => r.t === t.id) : all, rows = here.length ? here : all;
+    if(!rows.length) return '<div class="cnl-none" role="status"><p>' + escH(_tf('Nothing called “{0}” can be connected yet.', q)) + '</p><button class="btn bs" type="button" data-dact="intClearSearch">' + escH(T('Clear search')) + '</button></div>';
+    return (here.length ? '<p class="sr-only" role="status">' + escH(_tf('{0} found', rows.length.toLocaleString(_loc()))) + '</p>'
+      : '<p class="cnl-else" role="status">' + escH(_tf('Nothing called “{0}” is in {1}. This is what the other categories have.', q, t.name)) + '</p>') + _clLong(rows);
+  }
+  if(t) return _clLong(t.rows);
+  const topics = _clTopics(), first = _clFirst();
+  if(!topics.length) return '<div class="cnl-none" role="status"><p>' + escH(T('Connecting accounts is not switched on here yet.')) + '</p></div>';
+  return topics.map(t => '<section class="cnl-sec" data-topic="' + escH(t.id) + '"><h3 class="cnl-h">' + escH(t.name) + '</h3><div class="cnl">' + t.rows.slice(0, first).map(_clRowHTML).join('') + '</div>' +
+    (t.rows.length > first ? '<div class="cnl-more"><button class="btn bs" type="button" data-dact="connMore" data-darg="' + escH(t.id) + '" aria-label="' + escH(_tf('See more in {0}', t.name)) + '">' + escH(T('See more')) + '</button></div>' : '') + '</section>').join('');
+}
+
+/* SEE MORE OPENS THAT CATEGORY ON A PAGE OF ITS OWN, and Back - the page's and the browser's - comes
+   back to the very spot: the button that was pressed, where it stood. S.connPage is the page
+   somebody is on, `?in=` says it in the address, and setTab writes both (03-sessions.js). */
+let _clPressed = '';
+function connMore(id){ _clPressed = String(id || ''); _connTo = _clPressed; setTab('integrations'); }
+function connBack(){
+  const was = _NAV.stack[_NAV.stack.length - 1];
+  if(was && was.tab === 'integrations' && !was.pane && navBack()) return;
+  _connTo = ''; setTab('integrations');
+}
+/* WHERE SOMEBODY WAS on each of these pages: what was typed, how many boxes were drawn, and which
+   one stood at the top of the window. The box rather than a number of pixels: one far away has no
+   height of its own until it is near (content-visibility), so the number lands somewhere else.
+   setTab asks for it before a page is left, and a sign-in at a service takes it along. */
+const _clWas = new Map();
+function _clPlace(){
+  const vi = document.querySelector('#vc .vi-conn[data-page]'); if(!vi) return null;
+  const sc = _appScroller(vi), y = Math.round(sc.scrollTop), edge = Math.max(0, sc.getBoundingClientRect().top) + 8;
+  const at = y > 0 ? [...vi.querySelectorAll('.cnl-row')].find(e => e.getBoundingClientRect().bottom > edge) : null;
+  return { page: vi.dataset.page, q: _intQ, n: _clN, y, a: at ? at.dataset.conn : '', d: at ? Math.round(at.getBoundingClientRect().top) : 0, b: vi.dataset.page ? '' : _clPressed };
+}
+function _clKeep(){ const p = _clPlace(); if(p) _clWas.set(p.page, p); }
+const _clAt = (root, name, id) => id ? [...root.querySelectorAll('[' + name + ']')].find(e => e.getAttribute(name) === id) : null;
+function _clPut(vi, was){
+  const sc = _appScroller(vi); try{ _vcForgetScroll(); }catch(e){}
+  if(!was || !(was.y > 0)) sc.scrollTop = 0;
+  else {
+    /* A box gets its own height only as it comes near, and pushes the ones under it: put right in
+       every frame until it stands still - never against somebody who has begun to move the page. */
+    let left = 24, still = 0, theirs = false; const moved = () => { theirs = true; }, ways = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const to = () => {
+      const e = _clAt(vi, 'data-conn', was.a), off = theirs || !vi.isConnected ? 0 : e ? e.getBoundingClientRect().top - was.d : was.y - sc.scrollTop;
+      if(Math.abs(off) >= 1){ sc.scrollTop += off; still = 0; } else still++;
+      if(!theirs && vi.isConnected && still < 4 && left-- > 0) requestAnimationFrame(to); else ways.forEach(w => window.removeEventListener(w, moved, true));
+    };
+    ways.forEach(w => window.addEventListener(w, moved, { capture: true, passive: true })); to();
+  }
+  const b = was && was.b && [...vi.querySelectorAll('[data-dact="connMore"]')].find(e => e.dataset.darg === was.b); if(b) b.focus({ preventScroll: true });
 }
 /* CONNECT GOES TO THE SERVICE. Its own page says what AMV asks for and asks for the yes, so
    nothing of AMV's stands in between - except for a service AMV has never used itself, where one
@@ -744,12 +838,13 @@ function connFewer(id){
 let _clGoing = '', _clAsking = false, _clFree = null;
 /* The button as it stands on the page now: the list may have been drawn again since the press. */
 function _clMark(id, on){
-  const b = document.querySelector('[data-conn="' + id.replace(/["\\]/g, '') + '"] .cnl-go'), r = b && _clById(id); if(!r) return;
-  b.disabled = on; b.textContent = T(on ? 'Opening…' : _clState(r) ? 'Reconnect' : 'Connect'); if(on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+  const row = _clAt(document, 'data-conn', id), b = row && row.querySelector('.cnl-go'), r = b && _clById(id); if(!r) return;
+  b.disabled = on; b.textContent = T(on ? 'Opening…' : _clSay(_clState(r))); if(on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
 }
-async function connGo(id){
+async function connGo(id, now){
   const r = _clById(id); if(!r) return;
   if(_intNeedsAccount(r.name)) return;
+  if(r.web) return _connWebPick(now === true ? Object.assign({}, r, { go: true }) : r);
   if(r.way === 'mail') return openMailConnect(id.slice(5));
   if(r.way === 'bank') return openBankLink();
   if(r.listed) return _connScopePick({ name: r.name, scopes: [] }, { product: r.name, consent: r.at, site: r.site, listed: true }, () => rmcpConnect(r.id, true));
@@ -763,18 +858,95 @@ async function connGo(id){
   /* On its way: still here ten seconds later means the service's page did not open, or was stopped. */
   finally{ _clAsking = false; if(leaving) setTimeout(free, 10000); else free(); }
 }
+/* A SERVICE THAT GIVES APPS NO DOOR OPENS ITS OWN SITE (owner, Dec 23: "you click connect, you go to
+   the website, you connect, and then it actually works"). One short window first: which site, who
+   types the password, and how long it holds - and, on a computer AMV is not connected to, what that
+   takes and the way there. It opens on the person's own computer because their password then never
+   leaves it, and because a shop or a bank lets their own computer in and turns a data centre away
+   (38-mcp.js). It never says Connected: whether somebody signed in, only they can see.
+   `r.go`: the card in chat has said all of this already, so pressing it starts right away. */
+let _cwbBusy = false;
+function _connWebPick(r){
+  const o = $('ovr'); if(!o) return;
+  if(_cwbBusy) return void toast(T('A browser is already being opened on your computer. Give it a moment.'), 'info', 5000);
+  let host = ''; try{ host = new URL(r.at).hostname.replace(/^www\./, ''); }catch(e){}
+  const name = r.name || host || T('the website'), own = bridgeLocal(), hand = !own && !!(window.matchMedia && matchMedia('(hover:none) and (pointer:coarse)').matches);
+  const p = (t) => '<p class="cpk-d">' + escH(t) + '</p>';
+  const draw = (title, eye, body, yes, no) => {
+    o.innerHTML = '<div class="ov cpk-ov" id="conn-bg"><div class="cpk" role="dialog" aria-modal="true" aria-labelledby="conn-t" aria-describedby="conn-d">' +
+      '<div class="cpk-head"><span class="cpk-mark" aria-hidden="true">' + escH(String(name).charAt(0).toUpperCase()) + '</span>' +
+        '<div class="cpk-titles"><h2 class="cpk-t" id="conn-t">' + escH(title) + '</h2>' + (eye ? '<div class="cpk-eyebrow">' + escH(eye) + '</div>' : '') + '</div>' +
+        '<button class="cpk-x" id="conn-x" type="button" aria-label="' + escH(T('Close')) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="cpk-body" id="conn-d">' + body + '</div><p class="cpk-wait" id="conn-wait" role="status" hidden></p><p class="cpk-err" id="conn-err" role="alert" hidden></p>' +
+      '<div class="cpk-foot">' + (no ? '<button class="btn cpk-cancel" id="conn-cancel" type="button">' + escH(no) + '</button>' : '') + '<button class="btn bp cpk-go" id="conn-go" type="button">' + escH(yes) + '</button></div></div></div>';
+    const shut = () => closeOvr();
+    on($('conn-x'), 'click', shut); if(no) on($('conn-cancel'), 'click', shut); onBackdrop($('conn-bg'), shut);
+    _focusSoon(() => $('conn-go'));
+  };
+  const opened = () => {
+    draw(_tf('{0} is open on your computer', name), '', p(host ? _tf('Check that the address in that window is {0}’s own, then sign in there.', name) : T('Go to the website in that window and sign in there.')) +
+      p(T('When you are in, tell AMV what you need. It works in that window and asks you before each step.')), T('Ask AMV'), T('Close'));
+    on($('conn-go'), 'click', () => { closeOvr(); amvUseSite(name, host || name); });
+  };
+  /* What stands in the way, and the one thing that helps. */
+  if(!own){
+    const cloud = BRIDGE.cloud;
+    draw(_tf('Connect to {0}', name), host ? _tf('You will sign in at {0}', host) : '',
+      p(_tf('AMV opens {0} in a browser window on your own computer. You sign in there yourself, so your password never reaches AMV.', name)) +
+      p(T(hand ? 'That needs a computer. Open AMV on one and press Connect there.'
+        : cloud ? 'AMV is using its cloud workspace just now. Connect your own computer instead for this.'
+        : 'For that, a small program of AMV’s runs on your computer. Setting it up takes a few minutes, once.')),
+      T(hand ? 'OK' : 'Set up your computer'), hand ? '' : T('Cancel'));
+    on($('conn-go'), 'click', () => { if(hand) return closeOvr();
+      /* Once it is connected this window is back by itself (36-bridge.js). */
+      try{ sessionStorage.setItem('amv_conn_after', JSON.stringify({ when: Date.now(), name: r.name || '', site: r.site || '', at: r.at || '', wall: !!r.wall })); }catch(e){}
+      closeOvr(); connMachine(); });
+    return;
+  }
+  draw(_tf('Connect to {0}', name), host ? _tf('You will sign in at {0}', host) : '',
+    p(_tf('AMV opens {0} in a browser window on this computer. You sign in there yourself, so your password never reaches AMV.', name)) +
+    p(T('AMV then works in that window until you close it, and asks you before each step.') + (r.wall ? ' ' + T('The site may ask you to show that you are a person.') : '')), T('Connect'), T('Cancel'));
+  const go = async () => {
+    if(_cwbBusy) return; _cwbBusy = true;
+    const b = $('conn-go'), w = $('conn-wait'), er = $('conn-err');
+    er.hidden = true; w.hidden = false; w.textContent = T('Opening a browser on your computer. The first time can take a minute.'); b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = T('Opening…');
+    let why = '';
+    try{ await browserOpen(r.at || ''); if(r.site) _clWent.set(r.site, BRIDGE.token); }
+    catch(e){ why = T(String((e && e.message) || 'The browser could not be opened.')); }
+    finally{ _cwbBusy = false; }
+    if(S.tab === 'integrations' && !why) _paintIntegrations();
+    /* Closed meanwhile: said where the person is now. */
+    if(!b.isConnected){ toast(why || _tf('{0} is open on your computer', name), why ? 'error' : 'success', 8000); return; }
+    if(!why) return opened();
+    w.hidden = true; er.hidden = false; er.textContent = why; b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = T('Try again');
+  };
+  on($('conn-go'), 'click', go);
+  if(r.go) go();
+}
+/* The computer has just been connected, and somebody had come for a service: the same window again. */
+function connAfterPair(){
+  let was = null; try{ was = JSON.parse(sessionStorage.getItem('amv_conn_after') || 'null'); sessionStorage.removeItem('amv_conn_after'); }catch(e){}
+  if(was && Date.now() - (was.when || 0) < 60 * 60 * 1000 && bridgeLocal()) _connWebPick(was);
+}
+/* An address that names no category of this page - mistyped, or one that is gone - is Connections itself. */
+function connPageGone(){
+  S.connPage = '';
+  try{ const q = new URLSearchParams(location.search); q.delete('in'); const s = q.toString(); history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); }catch(e){}
+}
 /* Back from the service with the browser's Back button: the page is shown as it was left, with a
    button still saying it is opening. */
 window.addEventListener('pageshow', (e) => { if(e.persisted && _clGoing){ _clGoing = ''; if(S.tab === 'integrations') _paintIntegrations(); } });
-try{ window._clLoad = _clLoad; window._clRows = _clRows; window._clFind = _clFind; window._clById = _clById; window.connGo = connGo; window.connMore = connMore; window.connFewer = connFewer; window._clOpened = () => Object.fromEntries(_clOpen); }catch(e){}
+try{ window._clLoad = _clLoad; window._clRows = _clRows; window._clFind = _clFind; window._clById = _clById; window._clTopics = _clTopics; window._clPlace = _clPlace; window._clKeep = _clKeep;
+     window.connGo = connGo; window.connMore = connMore; window.connNext = connNext; window.connBack = connBack; window._connWebPick = _connWebPick; window.connAfterPair = connAfterPair; }catch(e){}
 
 let _intQ = '';
 /* Redraw only the list for what was typed; the box is never drawn again under the typing. */
 function _intSearch(q){
-  _intQ = String(q || ''); _clOpen.delete('');
-  const cat = document.getElementById('int-catalog'); if(!cat) return;
-  cat.innerHTML = _connListHTML(); _clWatch();
+  _intQ = String(q || ''); _clN = 0;
+  const cat = $('int-catalog'); if(!cat) return;
+  cat.innerHTML = _connListHTML(_clOn()); _clWatch();
 }
+const _clOn = () => S.connPage ? _clTopics(S.connPage)[0] || null : null;
 try{ window._intSearch = _intSearch; }catch(e){}
 function _connSectionHTML(){
   try{ setTimeout(()=>_connLoad(false), 0); }catch(e){}
@@ -791,23 +963,36 @@ function _connMachineHTML(){
       '<span class="conn-machine-s">' + escH(T(on ? (BRIDGE.cloud ? 'AMV’s cloud workspace' : 'Connected') : 'Not connected')) + '</span></summary>' +
     '<div class="conn-machine-b">' + _bridgeCardHTML() + _neverRunHTML() + _mcpCardHTML() + '</div></details>';
 }
-const _intHeadHTML = (more) => '<div class="int2-top"><h2 class="int2-h">' + escH(T('Connections')) + '</h2>' + (more || '') + '</div>';
+/* The heading: Connections with the computer beside it, or a category with the way back above it. */
+const _intHeadHTML = (more, page) => (page ? '<button class="cnp-back" type="button" data-dact="connBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>' + escH(T('Connections')) + '</button>' : '') +
+  '<div class="int2-top"><h2 class="int2-h">' + escH(page || T('Connections')) + '</h2>' + (more || '') + '</div>';
 
+/* The page before it can be drawn: its heading and the shape of the list. */
+function _clWaiting(vc){
+  if(vc.querySelector('.vi-conn[aria-busy]')) return;
+  const cat = S.connPage && _appCats().find(c => c.id === S.connPage);
+  vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn" aria-busy="true">' + _intHeadHTML('', cat ? _clTitle(cat) : '')
+    + '<div class="int-wait" role="status" aria-label="' + escH(T('Loading…')) + '">' + '<div class="skel"></div>'.repeat(8) + '</div></div></div>';
+}
+/* Whether AMV's server has said which services it signs in to itself, or cannot. */
+const _clOffered = () => _publicConfigDone || !!_publicConfigFail || !(window.AMV_API && AMV_API.live);
 function renderIntegrationsView(){
   const vc=$('vc'); if(!vc) return;
   if(_clEye){ _clEye.disconnect(); _clEye = null; }
-  /* The list is a file of its own, fetched while the browser is idle. Not here yet: the page's
-     heading and the shape of the list for at most 1.2 seconds, then the list with what there is. */
-  if(!_clHere && !_clWaited){
-    _clWaited = true;
-    Promise.race([_clLoad(), new Promise(r => setTimeout(r, 1200))]).then(() => {
-      try{ if(S.tab === 'integrations' || S.tab === 'apps') renderIntegrationsView(); }catch(e){ console.error('[AMV] Connections could not be drawn', e); }
+  /* DRAWN ONCE, WHOLE. The list is two files of its own, fetched while the browser is idle, and what
+     this account has connected is asked of the server. Until they are here the page is its heading
+     and the shape of the list, for at most a second; then what there is. It used to draw
+     the list, and a moment later "Your connections" pushed it down. */
+  if(_clWait < 2 && !(_clHere && _clOffered() && !/^(idle|loading)$/.test(_connState.state))){
+    _clWaiting(vc);
+    if(_clWait) return;
+    _clWait = 1;
+    Promise.race([Promise.all([_clLoad(), _loadPublicConfig(), _connLoad(false), _connWaysToo()]).catch(e => { console.error('[AMV] what is connected could not be asked', e); }), new Promise(r => setTimeout(r, 1000))]).then(() => {
+      _clWait = 2; try{ if(S.tab === 'integrations' || S.tab === 'apps') renderIntegrationsView(); }catch(e){ console.error('[AMV] Connections could not be drawn', e); }
     });
-    vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn" aria-busy="true">' + _intHeadHTML()
-      + '<div class="int-wait" role="status" aria-label="' + escH(T('Loading…')) + '">' + '<div class="skel"></div>'.repeat(8) + '</div></div></div>';
     return;
   }
-  if(!_clHere) _clLoad().then(ok => { if(ok && (S.tab === 'integrations' || S.tab === 'apps') && !_intQ) _intSearch(''); });
+  if(!_clHere || !_clMore.length) _clLoad().then(ok => { if(ok && _clMore.length && (S.tab === 'integrations' || S.tab === 'apps') && !_intQ) _paintIntegrations(); });
   /* The open registry's own page (13b): programs for somebody's own computer, reached from chat
      and from a job, not from here. */
   if(typeof _cdirOpenNow === 'function' && _cdirOpenNow()){
@@ -818,22 +1003,29 @@ function renderIntegrationsView(){
     try{ _wireIntegrationCatalog(vc); }catch(e){}
     return;
   }
-  vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn">' + _intHeadHTML(_connMachineHTML()) +
-    '<div class="int-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-      '<input id="int-q" type="search" class="int-q" autocomplete="off" placeholder="' + escH(T('Search connections')) + '" aria-label="' + escH(T('Search connections')) + '"></div>' +
-    _connSectionHTML() +
-    '<div id="int-catalog">' + _connListHTML() + '</div></div></div>';
-  _wireIntegrationCatalog(vc);
-  const q = $('int-q'); if(q) on(q, 'input', () => _intSearch(q.value));
-  if(_connWanted){ _intQ = _connWanted; _connWanted = ''; _intSearch(_intQ); }
-  if(q) q.value = _intQ;
-  /* Back from a service: the search and the place in the list as they were (A036). */
-  const pl = _connTakePlace();
-  if(pl){
-    if(pl.q){ if(q) q.value = pl.q; _intSearch(pl.q); }
-    if(pl.open){ Object.entries(pl.open).forEach(([k, n]) => _clOpen.set(k, n)); $('int-catalog').innerHTML = _connListHTML(); }
-    requestAnimationFrame(()=>{ try{ if(pl.y && vc) vc.scrollTop=pl.y; if(pl.wy) window.scrollTo(0, pl.wy); }catch(e){} });
+  /* WHOSE PAGE THIS IS, AND WHETHER SOMEBODY HAS JUST COME TO IT. Drawn again where they are, all of
+     it stays; Back and Forward find it as it was left; opened any other way it starts at the top. */
+  const t = _clOn();
+  if(S.connPage && !t){
+    /* What AMV signs in to itself is still on its way: a category that only that fills is not gone. */
+    if(!_clOffered() && _appCats().some(c => c.id === S.connPage)) return _clWaiting(vc);
+    connPageGone();
   }
+  const key = t ? t.id : '', drawn = vc.querySelector('.vi-conn[data-page]'), same = !!drawn && drawn.dataset.page === key;
+  const taken = _connTakePlace(), pl = taken && (taken.page || '') === key ? taken : null;
+  const was = pl || (same ? _clPlace() : _NAV.popping ? _clWas.get(key) || null : null);
+  if(!same || pl){ _intQ = (was && was.q) || ''; _clN = (was && was.n) || 0; }
+  if(_connWanted && !t){ _intQ = _connWanted; _connWanted = ''; _clN = 0; }
+  const hint = t ? _tf('Search in {0}', t.name) : T('Search connections');
+  vc.innerHTML = '<div class="sv fi"><div class="vi vi-conn" data-page="' + escH(key) + '">' + (t ? _intHeadHTML('', t.name) : _intHeadHTML(_connMachineHTML())) +
+    '<div class="int-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+      '<input id="int-q" type="search" class="int-q" autocomplete="off" placeholder="' + escH(hint) + '" aria-label="' + escH(hint) + '"></div>' +
+    ((t ? t.rows : _clWebRows()).some(r => r.web) ? '<p class="cnl-key"><span class="cnl-pc">' + _clScreen + '</span><span>' + escH(T('Opens in a browser window on your computer, where you sign in yourself.')) + '</span></p>' : '') +
+    (t ? '' : _connSectionHTML()) +
+    '<div id="int-catalog">' + _connListHTML(t) + '</div></div></div>';
+  _wireIntegrationCatalog(vc);
+  const q = $('int-q'); if(q){ q.value = _intQ; on(q, 'input', () => _intSearch(q.value)); }
+  const vi = vc.querySelector('.vi-conn'); _clPut(vi, was); if(!same || !t) _clPressed = '';
   _clWatch();
   const d = vc.querySelector('details.conn-machine');
   if(d) on(d, 'toggle', () => { _connMachineOpen = !!d.open; });

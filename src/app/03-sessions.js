@@ -1729,6 +1729,7 @@ function _applyBootTab(){
      address that does not match the tab it opens. */
   let was=false;
   try{ was=_NAV.popping; _NAV.popping=true; }catch(e){}
+  if(t==='integrations') _connTo=_IN0||_connPlacePage();
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
@@ -2067,6 +2068,10 @@ const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Obj
    boot draws the remembered tab, which takes it out of the address. Coding
    and Studio open it the first time they are drawn (workspace.js). */
 const _W0=(()=>{ try{ return new URLSearchParams(location.search).get('w')||''; }catch(e){ return ''; } })();
+/* The category of Connections the address names (?in=), read at the same moment; and the one that is
+   about to be opened: whoever opens Connections any other way opens its first page. */
+const _IN0=(()=>{ try{ return (/^[a-z]{2,20}$/.exec(new URLSearchParams(location.search).get('in')||'')||[''])[0]; }catch(e){ return ''; } })();
+let _connTo='';
 let _pathRouting=false;
 function _slugFromPath(){
   try{
@@ -2108,11 +2113,12 @@ try{ window._tabFromURL=_tabFromURL; window._URL_TABS=_URL_TABS;
    the same path. Both go through `navBack`, which moves without recording -
    otherwise Back would record where you left and Back again would bounce. */
 const _NAV = { stack: [], fwd: [], popping: false, MAX: 40 };
-/* A pane is the page inside a tab: the Settings section, or Crew's country
-   pages (S.crewPage). */
+/* A pane is the page inside a tab: the Settings section, Crew's country
+   pages (S.crewPage), or a category of Connections (S.connPage). */
 function _navPane(t){
   if(t === 'settings') return S.settingsPane || null;
   if(t === 'crew') return S.crewPage || null;
+  if(t === 'integrations') return S.connPage || null;
   return null;
 }
 function _navHere(){
@@ -2135,6 +2141,7 @@ function _navGo(to){
   try{
     if(to.tab === 'settings') S.settingsPane = to.pane || null;
     if(to.tab === 'crew') S.crewPage = to.pane || '';
+    if(to.tab === 'integrations') _connTo = to.pane || '';
     setTab(to.tab);
   } finally { _NAV.popping = false; }
   _navPaint();
@@ -2272,6 +2279,10 @@ function setTab(t){
   /* Crew's country pages are pages of Crew: leaving the tab leaves them, and
      coming back opens Crew's own page. The country chosen on them stays. */
   try{ if(t!=='crew' && S.crewPage) S.crewPage=''; }catch(e){}
+  /* Connections is left as it stood, so Back finds the very spot; and it opens on the category that
+     was asked for, or on its first page. */
+  try{ if(S.tab==='integrations' && window._clKeep) window._clKeep(); }catch(e){}
+  S.connPage = t==='integrations' ? _connTo : ''; _connTo='';
   /* The old Build names are Script: moving inside it is not a step to go back through. */
   try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
   S.tab=t; _artStay();
@@ -2302,8 +2313,9 @@ function setTab(t){
      assert from here. */
   try{
     /* The open project or design (?w=, workspace.js) belongs to Coding and
-       Studio only; anywhere else it is taken out of the address. */
-    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); const s=q.toString(); return s?'?'+s:''; })();
+       Studio only; anywhere else it is taken out of the address. So is the
+       category of Connections (?in=) that is open. */
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
     const _slug=_URL_TABS[t];
     if(_slug){
       /* Paths only once this host has shown it serves them (see _tabFromURL).
@@ -2491,7 +2503,7 @@ function _emptyThePage(){
     /* Crew's country pages are a place in this account's visit; the next
        account starts on Crew's own page. (The country itself is in storage,
        which is already per account.) */
-    S.crewPage='';
+    S.crewPage=''; S.connPage='';
     /* A job id the Crew screen was about to highlight belongs to this account. */
     S._focusAuto='';
     /* "Back to the job" on Plans points at this account's job. */
@@ -2570,7 +2582,7 @@ function _emptyThePage(){
   try{
     for(let i = sessionStorage.length - 1; i >= 0; i--){
       const k = sessionStorage.key(i);
-      if(k && (k.indexOf('amv_mcp_env_') === 0 || k === 'amv_crew_talk')) sessionStorage.removeItem(k);
+      if(k && (k.indexOf('amv_mcp_env_') === 0 || k.indexOf('amv_conn_') === 0 || k === 'amv_crew_talk')) sessionStorage.removeItem(k);
     }
   }catch(e){}
 

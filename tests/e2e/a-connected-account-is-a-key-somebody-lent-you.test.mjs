@@ -260,8 +260,10 @@ section('The screen says what it may do and when it was last used');
     });
     connReload();
     setTab('integrations');
-    await new Promise(r => setTimeout(r, 250));
   });
+  /* Waited for, not timed: the page shows the shape of its list until the accounts and the server's own
+     offer are there, and this server answers nothing about the second. */
+  await page.waitForFunction(() => /Google/.test((document.getElementById('conn-body') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   const t = await page.evaluate(() => (document.getElementById('conn-body') || {}).textContent || '');
   ok(/read your mail/.test(t), 'permissions are in words, not scope strings', t.slice(0, 90));
   ok(/works with AMV closed/.test(t), 'it says this one runs unattended');
@@ -278,9 +280,10 @@ section('The screen says what it may do and when it was last used');
   const empty = await page.evaluate(async () => {
     const real = AMV_API.connectList;
     AMV_API.connectList = async () => ({ ok: true, configured: true, items: [], providers: [{ id: 'google', name: 'Google', ready: true, scopes: ['mail.read'] }] });
-    connReload(); await new Promise(r => setTimeout(r, 250));
-    const out = { hidden: document.getElementById('conn-sec').hidden };
-    AMV_API.connectList = real; connReload(); await new Promise(r => setTimeout(r, 250));
+    const till = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise(r => setTimeout(r, 25)); }, sec = () => document.getElementById('conn-sec') || {};
+    connReload(); await till(() => sec().hidden === true);
+    const out = { hidden: sec().hidden };
+    AMV_API.connectList = real; connReload(); await till(() => sec().hidden === false);
     return out;
   });
   ok(empty.hidden, 'and with nothing connected the block is not shown at all', empty);

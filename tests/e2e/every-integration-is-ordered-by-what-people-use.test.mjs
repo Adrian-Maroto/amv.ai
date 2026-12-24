@@ -65,8 +65,8 @@ section('The screen follows it: the most used in the world first, in every categ
     setTab('integrations'); for (let i = 0; i < 100 && !document.querySelector('#int-catalog .cnl-row'); i++) await new Promise(r => setTimeout(r, 50));
     const drawn = {}; document.querySelectorAll('#int-catalog .cnl-sec').forEach(s => { drawn[s.dataset.topic] = [...s.querySelectorAll('.cnl-row')].map(c => c.dataset.conn); });
     const by = new Map(_clRows().map(x => [x.id, x])), wrong = [], first = {};
-    for (const [t, ids] of Object.entries(drawn)) { const p = ids.map(i => by.get(i)).filter(x => !x.g && x.id !== 'bank').map(x => x.p); if (p.some((x, i) => i && x < p[i - 1])) wrong.push(t); first[t] = by.get(ids[0]).name; }
-    return { wrong, first, n: Object.keys(drawn).length, own: _clRows().filter(x => !x.g && !x.listed).sort((a, b) => a.p - b.p).map(x => [x.name].concat(x.also)) };
+    for (const [t, ids] of Object.entries(drawn)) { const p = ids.map(i => by.get(i)).filter(x => !x.g && !x.web && x.id !== 'bank').map(x => x.p); if (p.some((x, i) => i && x < p[i - 1])) wrong.push(t); first[t] = by.get(ids[0]).name; }
+    return { wrong, first, n: Object.keys(drawn).length, own: _clRows().filter(x => !x.g && !x.listed && !x.web).sort((a, b) => a.p - b.p).map(x => [x.name].concat(x.also)) };
   });
   ok(r.n > 20 && !r.wrong.length, 'each of ' + r.n + ' categories is drawn in the order of the list', r.wrong);
   ok(r.first.email === 'Gmail' && r.first.files === 'Google Drive' && r.first.dev === 'GitHub', 'and opens on what anybody would expect first', r.first);
