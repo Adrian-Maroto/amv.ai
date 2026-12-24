@@ -137,10 +137,11 @@ function _turnEnd(cid){
   const k = _turnKey(cid), t = _TURNS.get(k);
   _TURNS.delete(k); _turnsSync();
   /* What was written while it answered goes now, or is held (src/chat/waiting.js). */
-  if(t){ const stopped = !!t.stopped; setTimeout(() => {
+  if(t){ const stopped = !!t.stopped, back = !!t.back; setTimeout(() => {
     if(typeof _waitEnded !== 'function' || _TURNS.has(k)) return;
     const c = (S.convs||[]).find(x => x && x.id === cid), m = c && c.msgs && c.msgs[c.msgs.length-1];
-    _waitEnded('chat', cid, { stopped, failed: !!(m && m._error) });
+    /* `back`: refused for the allowance, so its message went back to what waits, and the last one in the chat is an older turn's. */
+    _waitEnded('chat', cid, { stopped, failed: !back && !!(m && m._error) });
   }, 0); }
   /* A task's answer arriving is its second counted step (AMV21-56). */
   if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(window._tkOnTurnEnd) window._tkOnTurnEnd(cid, stopped); }catch(e){ /* a count, never a reason to stop anything */ } }, 0); }

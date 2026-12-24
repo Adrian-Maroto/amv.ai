@@ -3616,10 +3616,11 @@ function _turnEnd(cid){
   const k = _turnKey(cid), t = _TURNS.get(k);
   _TURNS.delete(k); _turnsSync();
   /* What was written while it answered goes now, or is held (src/chat/waiting.js). */
-  if(t){ const stopped = !!t.stopped; setTimeout(() => {
+  if(t){ const stopped = !!t.stopped, back = !!t.back; setTimeout(() => {
     if(typeof _waitEnded !== 'function' || _TURNS.has(k)) return;
     const c = (S.convs||[]).find(x => x && x.id === cid), m = c && c.msgs && c.msgs[c.msgs.length-1];
-    _waitEnded('chat', cid, { stopped, failed: !!(m && m._error) });
+    /* `back`: refused for the allowance, so its message went back to what waits, and the last one in the chat is an older turn's. */
+    _waitEnded('chat', cid, { stopped, failed: !back && !!(m && m._error) });
   }, 0); }
   /* A task's answer arriving is its second counted step (AMV21-56). */
   if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(window._tkOnTurnEnd) window._tkOnTurnEnd(cid, stopped); }catch(e){ /* a count, never a reason to stop anything */ } }, 0); }
@@ -11238,7 +11239,7 @@ async function _callAITurn(msgs, _opts) {
   const _toWait = async (at) => {
     const n = (msgs[msgs.length-1] || {}).r === 'a' ? 2 : 1, u = msgs[msgs.length-n];
     if(!_opts._raw || !u || u.r !== 'u' || !(await _waitFile())) return false;
-    msgs.splice(-n, n); _opts._back = true; setMsgs(msgs); window._wq.again(_opts._raw, { at }); return true;
+    msgs.splice(-n, n); _opts._back = _T.back = true; setMsgs(msgs); window._wq.again(_opts._raw, { at }); return true;
   };
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in

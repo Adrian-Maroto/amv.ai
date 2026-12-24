@@ -17956,3 +17956,13 @@ minute late, because it was looked at every thirty seconds; and at the beginning
 for everybody.
 **Rule:** an order is kept by letting nothing pass the one that waits, not by all of them being quick. A check for it makes the
 first one wait on purpose. And a time everybody shares is spread over some seconds, one timer each, never a clock that ticks.
+
+## 811 (Dec 24) - the last message of a chat was not this turn's any more
+
+A question refused because the allowance ran out is taken back out of the chat and waits over the box. When the turn ended, the
+page looked at the chat's last message to see whether the answer had failed - and with the question gone, the last message was
+the failed answer BEFORE it. So the question was held for a press and never went by itself. Six suites about waiting messages
+were green; the one that found it was three months older and about something else: it asks six questions in one chat, and one of
+them fails first.
+**Rule:** how a turn ended is said by the turn, never read from what stands last on the screen. And a suite that describes the
+old behaviour is brought up to date with its whole story - the failed answer before the limit - not cut down to the new case.

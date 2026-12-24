@@ -41,7 +41,10 @@ part('Coding at the limit: the first words of a project wait, also over a refres
   await page.waitForTimeout(500); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window._wq && window._wq.all().length === 2, null, { timeout: 20000 }); if (!await page.$('#dev-msg')) await page.click('#ws-side .ws-rec-i'); await stands(2, Q);
   ok((await list(Q)).rows.join('|') === 'a page for my shop|with my opening hours', 'after a refresh both are there', await list(Q));
   E.next({ text: PAGE('Shop', 'I made your shop. Prices?') }, { text: PAGE('Shop', 'The hours are on it.') }); await back(v); ok(await until(() => E.asked.length === 2) && /a page for my shop/.test(words(E)[0]) && /with my opening hours/.test(words(E)[1]), 'when usage is back they go, in order', words(E).map(t => t.slice(-60)));
-  await page.waitForFunction(() => !_DEV.busy, null, { timeout: 20000 }); ok(!await list(Q) && await page.evaluate(() => _DEV.log.filter(x => x.role === 'user').length) === 2, 'and stand in the conversation once each'); ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
+  await page.waitForFunction(() => !_DEV.busy, null, { timeout: 20000 }); ok(!await list(Q) && await page.evaluate(() => _DEV.log.filter(x => x.role === 'user').length) === 2, 'and stand in the conversation once each'); 
+  const left = (t) => page.evaluate((t) => [...document.querySelectorAll('#ws-side .ws-rec-row')].some(r => r.textContent.includes(t)), t); await full(v.email, 3600); await fresh(v, '#dev-msg'); await say('a page nobody needs', '#dev-msg'); await stands(1, Q); await until(() => left('a page nobody needs'));
+  const was = await left('a page nobody needs'); await v.row(1, '.wq-x', Q); await stands(0, Q); ok(was && await until(async () => !(await left('a page nobody needs')), 4000) && await left('a page for my shop'), 'taking out all a new project held takes the empty project along, and no other', { was, now: await left('a page nobody needs') });
+  ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 
 part('Studio: Stop is there, and what is sent meanwhile waits its turn', async (ok) => {

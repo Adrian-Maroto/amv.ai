@@ -18948,8 +18948,8 @@ body.light .cv-form{ background:var(--s1); }
 #cib.cib-tall #snd-q{ grid-row:3; }
 .dev-shell .dev-input-v2 .dvi-bar:has(#dev-stop:not([hidden])) #dev-send{ margin-inline-end:52px!important; }
 .rec-wait{ color:var(--mu); }
-:root:not(#_a):not(#_b) #vc .st-box #studio-stop{ background:var(--accent-fill)!important; color:#fff!important; border:0!important; }
-:root:not(#_a):not(#_b) #vc .st-box #studio-stop:hover{ background:var(--accent-d)!important; }
+:root:not(#_a):not(#_b):not(#_c) .st-box #studio-stop{ background:var(--accent-fill)!important; color:#fff!important; border:0!important; }
+:root:not(#_a):not(#_b):not(#_c) .st-box #studio-stop:hover{ background:var(--accent-d)!important; }
 @media (max-width:760px),(pointer:coarse){
   .wq-row{ min-height:44px; }
   .wq-t,.wq-e{ min-height:44px; }

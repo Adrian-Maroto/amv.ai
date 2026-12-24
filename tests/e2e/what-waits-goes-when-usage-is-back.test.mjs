@@ -69,20 +69,38 @@ part('What waited for an answer waits for a press after a refresh', async (ok) =
   g.open(); E.next({ text: 'Two.' }); await row(1, '.wq-go'); ok(await until(() => words(E).includes('two')) && E.asked.length <= n + 2, 'a press sends it', words(E)); ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 
+part('Closed for two hours it goes when AMV is opened, closed for more than a day it waits for a press', async (ok) => {
+  const v = await person('eva'), { E } = v; let p = v.page;
+  /* Written at the limit, then every tab is closed, and the allowance came back so many hours ago. */
+  const away = async (text, hours) => {
+    await full(v.email, 3600); const h = hands(p); await p.evaluate(() => newChat()); await h.say(text); await h.stands(1); await until(async () => (await kept(p)).includes(text)); await p.waitForTimeout(300); await p.close();
+    const q = await v.ctx.newPage(); await q.goto(L.url + '/manifest.webmanifest');
+    await q.evaluate((h) => { const k = Object.keys(localStorage).find(k => /\|amv_wait_/.test(k)), d = JSON.parse(localStorage.getItem(k)); d.lim.at = Date.now() - h * 3600000; localStorage.setItem(k, JSON.stringify(d)); }, hours);
+    await full(v.email, -60); await q.close(); p = await v.ctx.newPage(); await p.goto(L.url + '/', { waitUntil: 'load' }); await p.waitForFunction(() => !!window._wq, null, { timeout: 20000 });
+  };
+  E.next({ text: 'Good morning.' }); await away('good night', 2); ok(await until(() => E.asked.length === 1) && words(E)[0] === 'good night', 'back two hours ago: it goes as soon as AMV is opened', words(E)); await until(async () => !(await kept(p))); await p.waitForTimeout(500);
+  await away('news of yesterday', 25); await p.waitForFunction(() => window._wq.all().length === 1, null, { timeout: 20000 }); await p.evaluate(() => loadConv(window._wq.all()[0].to)); const h = hands(p); await h.stands(1); await p.waitForTimeout(1500); const l = await h.list();
+  ok(E.asked.length === 1 && l.says === 'Waiting here until you press Send.' && l.press[0] === 'Send', 'back more than a day ago: it stands there, and nothing goes by itself', { l, n: E.asked.length });
+  E.next({ text: 'Old news.' }); await h.row(1, '.wq-go'); ok(await until(() => E.asked.length === 2) && words(E)[1] === 'news of yesterday', 'a press sends it', words(E)); await v.ctx.close();
+});
+
 part('Extra usage: never without a yes, and then nothing keeps waiting', async (ok) => {
   const v = await person('leo'), { E, page, say, stands, list, out } = v; await credit(v.email, 10, 'ask'); await full(v.email, 3600);
   await page.evaluate(() => { window.__asked = 0; window._showModalAsync = async (o) => { window.__asked += /extra usage/.test(o.title) ? 1 : 100; return null; }; }); await say('a paid question'); await stands(1); await out();
   ok(await page.evaluate(() => window.__asked) === 1 && !E.asked.length && (await list()).rows[0] === 'a paid question', 'asked, and answered No: it waits, and nothing was spent', { asked: await page.evaluate(() => window.__asked), l: await list() });
   await page.waitForTimeout(800); ok(!E.asked.length && await page.evaluate(() => /Use extra usage/.test(document.getElementById('quota-notice').innerText)), 'the notice offers it, and it stays an offer');
+  await page.reload({ waitUntil: 'load' }); await stands(1); ok(await until(() => page.evaluate(() => /Use extra usage/.test((document.getElementById('quota-notice') || {}).innerText || ''))) && !E.asked.length, 'after a refresh the offer is still there, and still nothing was spent');
   E.next({ text: 'Paid for.' }); await page.click('#quota-notice button'); ok(await until(() => E.asked.length === 1), 'a press on it is the yes: what waited goes', words(E)); await v.idle(); ok(!await list(), 'and the list is empty', await list());
   const w = await person('mia'); await full(w.email, 3600); await w.say('waits for money'); await w.stands(1); await credit(w.email, 10, 'auto'); w.E.next({ text: 'There it is.' }); await w.page.evaluate(() => window._wq.look());
   ok(await until(() => w.E.asked.length === 1), 'bought and set to go on by itself, what waited goes at once', words(w.E)); ok(!v.errors.length && !w.errors.length, 'no page errors', v.errors.concat(w.errors).slice(0, 3)); await v.ctx.close(); await w.ctx.close();
 });
 
 part('Refused again it waits again, and erased with the device it is gone', async (ok) => {
-  const v = await person('tom'), { E, page, say, stands, list, row } = v; await full(v.email, 3600); await say('patient'); await stands(1);
-  await page.evaluate(() => { _quotaLockUntil = 0; quotaLock(Date.now() + 700, _quotaMsg); }); await page.waitForFunction(() => !_quotaLocked, null, { timeout: 5000 }); await page.waitForFunction(() => quotaLocked() && window._wq.all().length === 1 && window._wq.all()[0].tries === 2, null, { timeout: 15000 });
-  const l = await list(); ok(l && l.rows[0] === 'patient' && l.says === 'Sent when your usage is back.' && !E.asked.length && await page.evaluate(() => getMsgs().length === 0 && _quotaLockUntil > Date.now() + 3e6), 'the page was too early: the server says so, and it stands there again with the new time', l);
+  const v = await person('tom'), { E, page, say, stands, list, row } = v; await full(v.email, 3600); await say('patient'); await stands(1); await say('and me'); await stands(2);
+  await page.evaluate(() => { _quotaLockUntil = 0; quotaLock(Date.now() + 700, _quotaMsg); }); await page.waitForFunction(() => !_quotaLocked, null, { timeout: 5000 }); await page.waitForFunction(() => quotaLocked() && window._wq.all().length === 2 && window._wq.all().some(x => x.tries === 2), null, { timeout: 15000 });
+  const l = await list(); ok(l && l.rows.join() === 'patient,and me' && l.says === 'Sent when your usage is back.' && !E.asked.length && await page.evaluate(() => getMsgs().length === 0 && _quotaLockUntil > Date.now() + 3e6), 'the page was too early: the server says so, and it stands there again with the new time', l);
+  await page.evaluate(() => { _wq.all()[0].tries = 5; _quotaLockUntil = 0; quotaLock(Date.now() + 700, _quotaMsg); }); await page.waitForFunction(() => !_quotaLocked, null, { timeout: 5000 }); await page.waitForFunction(() => quotaLocked() && window._wq.all().some(x => x.tries === 6), null, { timeout: 15000 });
+  ok(await page.evaluate(() => { const l = _wq.all(); return l[0].text === 'patient' && !!l[0].hold && !l[1].hold; }) && (await list()).press[0] === 'Send', 'refused time after time, it is not tried for ever: it waits for a press', await page.evaluate(() => _wq.all().map(x => [x.text, x.tries, x.hold])));
   await row(1, '.wq-t'); await page.keyboard.type(' and changed'); await page.keyboard.press('Enter'); await until(async () => /patient and changed/.test(await kept(page))); await page.waitForTimeout(200);
   await page.evaluate(() => { eraseDeviceData(S.user.email); }); await page.waitForTimeout(600); ok(!(await kept(page)) && await page.evaluate(() => !window._wq.all().length), 'erasing this device takes it along', await kept(page)); await v.ctx.close();
 });

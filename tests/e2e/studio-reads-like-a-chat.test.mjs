@@ -70,9 +70,11 @@ section('Only a chat: bubbles, plain replies, and a small line when something is
 section('A finished design saved with no record of its versions');
 {
   const r = await page.evaluate((html) => { const a = _studioNewArtifact('Menu', 'page', 'A menu page'); a.html = html; delete a.history; _stRedrawLog(); const k = [...document.querySelectorAll('#st-log > *')];
-    const made = k.map(x => x.className + ': ' + x.textContent); a.html = ''; _stRedrawLog(); return { made, making: !!document.querySelector('#st-log .st-working') }; }, D);
+    const made = k.map(x => x.className + ': ' + x.textContent); a.html = ''; document.getElementById('studio-status').textContent = ''; const last = () => { const l = document.querySelector('#st-log > :last-child'); return { t: l.textContent, making: l.classList.contains('st-working') }; };
+    _stRedrawLog(); const left = last(); _STUDIO_RUN.set(a.id, { ask: 'A menu page' }); _stRedrawLog(); const now = last(); _STUDIO_RUN.delete(a.id); return { made, now, left }; }, D);
   ok(/^st-u: A menu page$/.test(r.made[0]) && /^st-said/.test(r.made[1]) && !r.made.some(x => /Designing|st-working/.test(x)), 'is not said to be in the making: its request, and what was made', r.made);
-  ok(r.making, 'one with no page yet is', r.making);
+  ok(r.now.making && r.now.t === 'Designing…', 'one that is being made is', r.now);
+  ok(!r.left.making && /^That did not go through/.test(r.left.t), 'and one with no page that nothing is making is said not to have gone through, instead of being made for ever', r.left);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

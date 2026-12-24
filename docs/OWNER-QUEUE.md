@@ -837,6 +837,10 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     back; the chat on a customer's site showed AMV's dark app for a moment; the row under Studio's box was too
     wide beside a preview (Send cut off, round buttons pressed flat); a finished design could say "Designing…"
     for ever; the usage ring was missing after signing in until the next refresh.
+70. **(Asked Dec 24, with a picture.) A waiting message looks like a message that has not gone yet.** "Make it more
+    subtle ... it should look like this for the queue message." On the right at the end of the conversation, a faded
+    bubble with the words, a small grey "Send now" under it, nothing else around it; the box says which keys send at
+    once. It takes the place of the list over the box (64); what the list does stays.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

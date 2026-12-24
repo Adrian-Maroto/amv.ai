@@ -1534,7 +1534,7 @@ async function _callAITurn(msgs, _opts) {
   const _toWait = async (at) => {
     const n = (msgs[msgs.length-1] || {}).r === 'a' ? 2 : 1, u = msgs[msgs.length-n];
     if(!_opts._raw || !u || u.r !== 'u' || !(await _waitFile())) return false;
-    msgs.splice(-n, n); _opts._back = true; setMsgs(msgs); window._wq.again(_opts._raw, { at }); return true;
+    msgs.splice(-n, n); _opts._back = _T.back = true; setMsgs(msgs); window._wq.again(_opts._raw, { at }); return true;
   };
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in

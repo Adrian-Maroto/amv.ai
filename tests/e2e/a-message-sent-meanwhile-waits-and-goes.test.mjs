@@ -28,8 +28,10 @@ part('It stands over the box, can be changed and taken out, and goes after the a
   await page.keyboard.type(', and why'); await page.keyboard.press('Escape'); ok((await list()).rows[0] === 'second question' && await page.evaluate(() => document.activeElement.id === 'mta' && _TURNS.size === 1), 'Escape puts them back, and does not stop the answer', await list());
   await row(1, '.wq-t'); await page.keyboard.type(' about two'); await page.keyboard.press('Enter'); ok((await list()).rows[0] === 'second question about two', 'Enter keeps the change', await list());
   await row(2, '.wq-x'); await stands(2); ok((await list()).rows.join('|') === 'second question about two|fourth question' && await page.evaluate(() => document.activeElement.id === 'mta'), 'and one can be taken out, with the keyboard back in the box', await list());
-  g.open(); await stands(0); await idle();
-  ok(words(E).join('|') === 'first question|second question about two|fourth question' && (await asked()).join('|') === words(E).join('|'), 'after the answer they went by themselves, one after the other, as they were changed', { engine: words(E), chat: await asked() });
+  await row(1, '.wq-t'); await page.keyboard.type(', not three'); g.open(); await idle(); await page.waitForTimeout(900);
+  ok(E.asked.length === 1 && await page.evaluate(() => document.activeElement.className === 'wq-e' && document.activeElement.value === 'second question about two, not three'), 'one that is being changed does not go when the answer ends, and nothing overtakes it', words(E));
+  await page.keyboard.press('Enter'); await stands(0); await idle();
+  ok(words(E).join('|') === 'first question|second question about two, not three|fourth question' && (await asked()).join('|') === words(E).join('|'), 'after the answer they went by themselves, one after the other, as they were changed', { engine: words(E), chat: await asked() });
   ok(await page.evaluate(() => getMsgs().filter(m => m.r === 'a').length) === 3 && !await page.evaluate(() => Object.keys(localStorage).some(k => /amv_wait_/.test(k))), 'each was answered, and nothing of the list is left on the device');
   ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });

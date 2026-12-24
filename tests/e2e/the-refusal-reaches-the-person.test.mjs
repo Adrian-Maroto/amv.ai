@@ -311,7 +311,7 @@ section('A real transient failure is still retried, so nothing was traded away')
   ok(!!a.error, 'and once it keeps failing, it is reported', a.error || 'none');
 }
 
-section('A usage limit still shows the countdown card, not an error card');
+section('A usage limit keeps the question and says when, not an error card');
 {
   /* The quota path reads the same body and must not have been broken by
      reading it earlier. */
@@ -338,8 +338,20 @@ section('A usage limit still shows the countdown card, not an error card');
        pattern that works. */
     if (/^(rl:|ctr:act:)/.test(k) && k.includes(EMAIL)) await env.AMV_KV.delete(k);
   }
-  const a = await askInChat('one more');
-  ok(a.quota === true, 'the quota card is what appears', { quota: a.quota, error: a.error });
+  /* Dec 24: a question refused because the allowance ran out is not lost in a card any more. It stands over the
+     box, whole, with the time it goes, and the chat holds nothing that was not answered. The answer before it failed, and that does not hold it
+     back: it goes by itself. */
+  await page.waitForFunction(() => S.busy === false, null, { timeout: 30000 });
+  for (const k of [...env.AMV_KV._map.keys()]) if (/^ctr:rl:/.test(k)) await env.AMV_KV.delete(k);
+  const n = await page.evaluate(() => { AEGIS._times = []; AEGIS._lastSend = 0; return getMsgs().length; });
+  await page.fill('#mta', 'one more'); await page.press('#mta', 'Enter');
+  await page.waitForSelector('#quota-notice', { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('#chat-q .wq-row').length === 1, null, { timeout: 10000 }).catch(() => {});
+  const a = await page.evaluate(() => ({ n: getMsgs().length, error: (getMsgs().slice(-1)[0] || {})._error || '', kept: [...document.querySelectorAll('#chat-q .wq-w')].map(e => e.textContent).join('|'),
+    says: (document.querySelector('#chat-q .wq-s') || {}).textContent || '', notice: (document.getElementById('quota-notice') || {}).innerText || '' }));
+  ok(a.kept === 'one more' && /when your usage is back/.test(a.says), 'the question stands over the box, with when it goes', a);
+  ok(/out of usage/i.test(a.notice) && /resets/i.test(a.notice), 'the notice says the allowance ran out and when it is back', a.notice);
+  ok(a.n === n && !/temporary error|busy right now/i.test(a.notice), 'and the chat holds no error card and no question without an answer', { before: n, after: a.n });
 }
 
 await L.close();
