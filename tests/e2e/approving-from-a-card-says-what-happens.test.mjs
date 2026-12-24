@@ -106,7 +106,7 @@ section('On every screen, every button of it is on the screen');
   }
   ok(off.length === 0, 'the card, its preview, what is behind the dots, one that has expired, and the editor', off.slice(0, 6));
   /* What the job wrote has a margin inside its frame. */
-  await page.evaluate(() => { saveStr('amv_lang', 'en'); _applyDir(); closeOvr(); apvPreview('big'); }); await page.waitForTimeout(200);
+  await page.evaluate(() => { saveStr('amv_lang', 'en'); _applyDir(); closeOvr(); apvPreview('big'); }); await page.waitForSelector('.pvw-doc-body p');
   const gap = await page.evaluate(() => { const f = document.querySelector('.pvw-frame').getBoundingClientRect(), t = document.querySelector('.pvw-doc-body p').getBoundingClientRect(); return Math.round(t.left - f.left); });
   ok(gap >= 12, 'and the text does not stand against the edge of its frame', gap);
 }
