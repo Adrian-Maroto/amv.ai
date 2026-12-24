@@ -10717,15 +10717,32 @@ function _waitEnded(where, id, how){ if(window._wq) window._wq.ended(where, id, 
 function _waitDrop(id){ if(window._wq) window._wq.drop(id); else if(_waits(id)) _waitFile().then(ok => { if(ok) window._wq.drop(id); }); }
 /* From chat's box into the list: the words, the file, how deep to research and the plan that was approved. What
    is too long to be answered in one go is asked about now, while the person is here to say yes. */
-let _waitTaking = false;
+let _waitTaking = false, _attSend = '';
+async function _waitWhole(c, text, att, plan, after){
+  const whole = !att ? text : /^(imgs?|pdf)$/.test(att.kind) ? '' : _fileText(att) + '\n\nUser: ' + text;
+  if(_tokScript(whole) > LONG_MSG_DIRECT_TOKENS && !(await _longAsk(whole))) return false;
+  return _waitPut({ where:'chat', to:c.id, text, files:att ? [att] : [], depth:S._researchDepth || '', plan:plan || '', temp:!!c.temp, after });
+}
+/* Sent from a chat that is not on screen any more, once its file was read: that chat gets it. When the chat has
+   gone too, what was written comes back into the box, with its file, and it says why. */
+async function _sentFrom(at, said, plan){
+  const att = S.att, c = (S.convs || []).find(x => x && x.id === at), ab = $('ab2'); if(!said && !att) return;
+  if(c){
+    if(!(await _waitWhole(c, said, att, plan))) return;
+    saveStr('amv_draft_' + at, ''); _draftIndexDrop('amv_draft_' + at);
+    if(att && S.att === att){ S.att = null; if(ab) ab.style.display = 'none'; }
+    return;
+  }
+  const box = $('mta'); if(box && said && !box.value.trim()){ box.value = said; box.dispatchEvent(new Event('input')); }
+  if(att && ab){ ab.style.display = ''; showAttChip(); }
+  toast(T('The chat you sent that in was closed, so it was not sent.'), 'info', 6000);
+}
 async function _waitFromBox(ta, plan, after){
   if(_waitTaking) return;
   const text = ta.value.trim(), att = S.att, c = _ensureConv(); if(!text && !att) return;
   _waitTaking = true;
   try{
-    const whole = !att ? text : /^(imgs?|pdf)$/.test(att.kind) ? '' : _fileText(att) + '\n\nUser: ' + text;
-    if(_tokScript(whole) > LONG_MSG_DIRECT_TOKENS && !(await _longAsk(whole))) return;
-    if(!(await _waitPut({ where:'chat', to:c.id, text, files:att ? [att] : [], depth:S._researchDepth || '', plan:plan || '', temp:!!c.temp, after }))) return;
+    if(!(await _waitWhole(c, text, att, plan, after))) return;
     if(S.cur === c.id){
       if(ta.isConnected && ta.value.trim() === text){ ta.value = ''; fitChatComposer(ta); clearTimeout(_draftTimer); _draftClear(); }
       if(att && S.att === att){ S.att = null; const ab = $('ab2'); if(ab) ab.style.display = 'none'; }
@@ -10750,8 +10767,10 @@ async function sendMsg(_opts) {
   /* A file still being read goes with the message, not after it: the chip
      shows from the moment a file is chosen, so Send can be pressed first. */
   if(_attWait && !_qd && !_opts._continueTools && !_opts._noAtt){
-    /* Somebody who opened another chat meanwhile is not sending what stands in the box there. */
-    const at = S.cur; await _attWait; if(S.cur !== at) return;
+    /* It goes to the chat it was sent in: opening another one meanwhile neither takes it along nor loses it. */
+    const at = S.cur, said = (($('mta') || {}).value || '').trim(); if(_attSend === at) return;
+    _attSend = at; try{ await _attWait; }finally{ _attSend = ''; }
+    if(S.cur !== at){ await _sentFrom(at, said, _opts._plan); return; }
   }
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
@@ -12862,7 +12881,7 @@ function bindChatEvents() {
      confirming Enter after composition has formally ended. */
   on(ta,'keydown',e=>{ if(e.isComposing||e.keyCode===229) return; if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();sendMsg();return;} if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} });
   on(ta,'input',()=>{
-    fitChatComposer(ta); _syncSendAfter();
+    fitChatComposer(ta); _syncSendAfter(); _connKnown(true);
     /* Debounced: a keystroke is not worth a write, and losing the last 400ms of
        typing is not the failure this is here to prevent. */
     try{ clearTimeout(_draftTimer); }catch(e){}
@@ -26248,11 +26267,6 @@ const BUILD_SURFACES = { studio: 'design', dev: 'code', lab: 'lab' };
 const BUILD_MODE_TAB = { design: 'studio', code: 'dev', lab: 'lab' };
 const _WS_HOME = { script: true, studio: true };
 const _wsPlace = (m) => m === 'design' ? 'studio' : 'script';
-function _buildMode(){
-  if(S.tab === 'studio') return 'design';
-  if(S.tab === 'script') return S.buildMode === 'lab' ? 'lab' : 'code';
-  return BUILD_SURFACES[S.tab] || 'code';
-}
 /* The session kind the screen holds, for the save-on-leave rules. */
 function _wsKind(t){
   t = t || S.tab;
@@ -26289,7 +26303,7 @@ function renderBuildView(){
 /* The frame, the library and the left bar are workspace.js, fetched the first
    time Script or Studio opens. */
 function renderWorkspaceView(){ _lazyScreen('workspace.js', renderWorkspaceView, 'renderWorkspaceView'); }
-try{ window.renderBuildView = renderBuildView; window._buildMode = _buildMode; window._wsKind = _wsKind; }catch(e){}
+try{ window.renderBuildView = renderBuildView; window._wsKind = _wsKind; }catch(e){}
 
 function renderDesignView(){
   const vc=$('vc'); if(!vc) return;
@@ -38039,7 +38053,7 @@ async function crewRun(kind, title, opts){
   try{ if(typeof _habitAction==='function') _habitAction('crew'); }catch(e){}
   const res={id:'cr'+Date.now(), kind, title, status:'running', note:'starting…', body:'', actions:''};
   _CREW_RESULTS.push(res); _crewRender();
-  const up=(p)=>{ Object.assign(res,p); _crewRender(); const el=$('crew-live'); if(el) el.scrollTop=0; };
+  const up=(p)=>{ Object.assign(res,p); _crewRender(); };
   try{
     if(kind==='trip'){
       up({note:'planning your trip…'});
@@ -39999,12 +40013,14 @@ function _actReceipt(name, r){
   return '<div class="chat-mcp-rcpt' + (ok ? '' : ' bad') + '"><b>' + escH(d.charAt(0).toLocaleUpperCase(_loc()) + d.slice(1)) + '</b> '
     + escH(ok ? T('Done, and checked in your account.') : T('AMV could not confirm this. Look in your account before trying again.')) + '</div>';
 }
-/* What is connected is asked once, before the first message goes out. Somebody who
-   had nothing connected last time does not wait for the answer. */
-async function _connKnown(){
+/* What is connected is read once, from the first letter somebody writes. A message waits for the answer only
+   when it is on its way, or when this account had something connected last time - and never for more than two
+   seconds. Nobody else's first message waits for anything (LESSONS 818). */
+async function _connKnown(writing){
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession) || _connState.state === 'done') return;
+  const n = loadStr('amv_conn_n'), held = _connState.state === 'loading' || !!(n && n !== '0');
   const p = Promise.resolve(_connLoad(false)).catch(() => {});
-  if(loadStr('amv_conn_n') !== '0') await Promise.race([p, new Promise(res => setTimeout(res, 2000))]);
+  if(held && !writing) await Promise.race([p, new Promise(res => setTimeout(res, 2000))]);
 }
 try{ window.CHAT_ACTIONS = CHAT_ACTIONS; window.chatActionsOffered = chatActionsOffered; window.chatActionAsks = chatActionAsks; window._chatActionRun = _chatActionRun; }catch(e){}
 /* ============================================================

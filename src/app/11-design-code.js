@@ -416,11 +416,6 @@ const BUILD_SURFACES = { studio: 'design', dev: 'code', lab: 'lab' };
 const BUILD_MODE_TAB = { design: 'studio', code: 'dev', lab: 'lab' };
 const _WS_HOME = { script: true, studio: true };
 const _wsPlace = (m) => m === 'design' ? 'studio' : 'script';
-function _buildMode(){
-  if(S.tab === 'studio') return 'design';
-  if(S.tab === 'script') return S.buildMode === 'lab' ? 'lab' : 'code';
-  return BUILD_SURFACES[S.tab] || 'code';
-}
 /* The session kind the screen holds, for the save-on-leave rules. */
 function _wsKind(t){
   t = t || S.tab;
@@ -457,7 +452,7 @@ function renderBuildView(){
 /* The frame, the library and the left bar are workspace.js, fetched the first
    time Script or Studio opens. */
 function renderWorkspaceView(){ _lazyScreen('workspace.js', renderWorkspaceView, 'renderWorkspaceView'); }
-try{ window.renderBuildView = renderBuildView; window._buildMode = _buildMode; window._wsKind = _wsKind; }catch(e){}
+try{ window.renderBuildView = renderBuildView; window._wsKind = _wsKind; }catch(e){}
 
 function renderDesignView(){
   const vc=$('vc'); if(!vc) return;

@@ -870,7 +870,6 @@ input,textarea,select{font-family:var(--fn);}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* === Crew live results === */
-.crew-live{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 
 /* === Studio standalone canvas === */
 .studio-canvas{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - var(--nav-h) - 2px);gap:0}

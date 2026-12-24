@@ -63,7 +63,7 @@ section('Every build mode too');
     await page.waitForTimeout(260);
     visited++;
   }
-  const mode = await page.evaluate(() => _buildMode());
+  const mode = await page.evaluate(() => S.buildMode);
   ok(mode === 'lab', 'the modes really switched', mode);
   ok(refusals.length === before, 'and none of them was refused', refusals.slice(before, before + 3));
 }

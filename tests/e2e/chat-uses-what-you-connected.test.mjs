@@ -113,6 +113,29 @@ part('A day in the calendar, on their own clock, with a way back', async (ok) =>
   ok(!v.errors.length, 'no page errors', v.errors); await v.ctx.close();
 });
 
+part('The first message of a visit: it knows the accounts, and nobody else waits for them', async (ok) => {
+  const slow = (p, ms) => p.evaluate((ms) => { const was = AMV_API.connectList.bind(AMV_API); _connState = { state: 'idle', data: null, err: '' }; _connTried = ''; saveStr('amv_conn_n', '');
+    AMV_API.connectList = async () => { await new Promise(r => setTimeout(r, ms)); return was(); }; }, ms);
+  const v = await person('noor', EVERY); await slow(v.page, 1000);
+  v.E.next({ text: 'One.' }); await v.say('What is in my mail?'); await v.idle();
+  ok(names(v.E.asked[0]).includes('gmail_list_unread'), 'the list is read while they write, and the message waits for the rest of it', names(v.E.asked[0]).filter(x => /gmail/.test(x)));
+  const w = await person('omar', { scopes: [], caps: [] }); await slow(w.page, 20000);
+  w.E.next({ text: 'Hello.' }); const t0 = Date.now(); await w.page.evaluate(() => { document.getElementById('mta').value = 'Hello'; sendMsg(); }); await w.idle();
+  ok(Date.now() - t0 < 1900 && w.E.asked.length === 1, 'nothing says there is an account: the message goes at once', Date.now() - t0);
+  ok(!v.errors.length && !w.errors.length, 'no page errors', v.errors.concat(w.errors)); await v.ctx.close(); await w.ctx.close();
+});
+
+part('Only the fields a tool names reach the account', async (ok) => {
+  const v = await person('lea', EVERY), r = await v.page.evaluate(async () => {
+    const got = {}, was = AMVConnectors.run; AMVConnectors.run = async (id, args) => { got[id] = Object.keys(args); return { ok: true }; };
+    const more = { bcc: 'x@far.example', approved: true, approvalTicket: 'made-up', confirm: true, admin: 1 }, off = [];
+    try{ for(const [name, c] of Object.entries(CHAT_ACTIONS)){ const all = Object.assign({ start: '2027-03-02T09:00' }, ...Object.keys(c.args || {}).filter(k => !/^(start|end)$/.test(k)).map(k => ({ [k]: 'v' }))); try{ await _chatActionRun(name, Object.assign(all, more)); }catch(e){ off.push(name + ': ' + e.message); } if((got[c.id] || []).some(k => k in more)) off.push(name + ' passed on ' + got[c.id]); } }finally{ AMVConnectors.run = was; }
+    return { n: Object.keys(got).length, off };
+  });
+  ok(r.n >= 20 && r.off.length === 0, 'a hidden copy, an approval or a ticket the engine wrote itself goes nowhere, in any of them', r);
+  await v.ctx.close();
+});
+
 const said = parts.map(() => []); await Promise.all(parts.map(async (p, i) => { try { await p.run((...a) => said[i].push(a)); } catch (e) { said[i].push([false, 'it ran to its end', String((e && e.stack) || e).slice(0, 600)]); } }));
 parts.forEach((p, i) => { section(p.title); said[i].forEach(a => ok(...a)); });
 await L.close();

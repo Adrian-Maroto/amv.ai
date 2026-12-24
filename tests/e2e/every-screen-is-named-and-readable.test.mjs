@@ -121,7 +121,7 @@ for (const theme of ['dark', 'light']) {
       await new Promise(x => setTimeout(x, 350));
       /* The library and its left bar are fetched the first time; measure them drawn. */
       if (t.startsWith('lib:')) for (let i = 0; i < 40 && !document.querySelector('.ws-lib'); i++) await new Promise(x => setTimeout(x, 100));
-      return { err, tab: S.tab, settings: !!document.getElementById('set-modal'), mode: (typeof _buildMode !== 'undefined' ? _buildMode : null) };
+      return { err, tab: S.tab, settings: !!document.getElementById('set-modal'), mode: S.buildMode };
     }, tab);
     const want = LANDS[tab];
     const reached = !went.err && went.tab === want && (tab !== 'settings' && tab !== 'workspaces' || went.settings)

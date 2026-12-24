@@ -18013,3 +18013,14 @@ English sentence at its beginning. The rule "a text that reads right to left say
 right; inside one that does not, the OTHER kind has to say so.
 **Rule:** a rule about direction is written for both papers. Every new look is photographed in light, dark and Arabic before it
 is called done.
+
+## 818 (Dec 24) - what was taken out still had suites that used it, and a side question held the main one
+
+The clean-up was green in every suite chosen by hand and red in six of the 1,308 on GitHub. Three named a function or an
+element that had just been removed. The other three were a real fault: chat had begun to ask the server which accounts are
+connected before every first message, and waited up to two seconds for the answer with nothing on the screen - for everybody,
+also for those who never connected anything. And the old wait those suites used had gone, which showed that the one wait left -
+a file still being read - dropped a message in silence when another chat was opened meanwhile.
+**Rule:** `node scripts/dev/gone.mjs` before a push that takes something out: it lists every suite that still uses a name the
+change removed. What a message might need is read while it is being written; only somebody who has something there waits for it.
+What was sent goes to the place it was sent in, whatever is on screen by then.

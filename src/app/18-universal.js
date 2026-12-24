@@ -473,11 +473,13 @@ function _actReceipt(name, r){
   return '<div class="chat-mcp-rcpt' + (ok ? '' : ' bad') + '"><b>' + escH(d.charAt(0).toLocaleUpperCase(_loc()) + d.slice(1)) + '</b> '
     + escH(ok ? T('Done, and checked in your account.') : T('AMV could not confirm this. Look in your account before trying again.')) + '</div>';
 }
-/* What is connected is asked once, before the first message goes out. Somebody who
-   had nothing connected last time does not wait for the answer. */
-async function _connKnown(){
+/* What is connected is read once, from the first letter somebody writes. A message waits for the answer only
+   when it is on its way, or when this account had something connected last time - and never for more than two
+   seconds. Nobody else's first message waits for anything (LESSONS 818). */
+async function _connKnown(writing){
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession) || _connState.state === 'done') return;
+  const n = loadStr('amv_conn_n'), held = _connState.state === 'loading' || !!(n && n !== '0');
   const p = Promise.resolve(_connLoad(false)).catch(() => {});
-  if(loadStr('amv_conn_n') !== '0') await Promise.race([p, new Promise(res => setTimeout(res, 2000))]);
+  if(held && !writing) await Promise.race([p, new Promise(res => setTimeout(res, 2000))]);
 }
 try{ window.CHAT_ACTIONS = CHAT_ACTIONS; window.chatActionsOffered = chatActionsOffered; window.chatActionAsks = chatActionAsks; window._chatActionRun = _chatActionRun; }catch(e){}

@@ -140,9 +140,10 @@ section('AMV21-41: a message whose chat closes while it waits is not sent anywhe
   const before = await textOf('cB');
   await page.evaluate(() => { window.__bodies = []; window.__mode = {};
     const c = newConvObj('Temporary'); c.id = 'cTemp'; c.temp = true; S.convs.unshift(c);
-    loadConv('cTemp'); document.getElementById('mta').value = 'private draft for the temporary chat'; sendMsg();
-    /* While routing waits, the temporary chat is left and goes away. */
-    S.convs = S.convs.filter(x => x.id !== 'cTemp'); loadConv('cB'); });
+    loadConv('cTemp'); document.getElementById('mta').value = 'private draft for the temporary chat';
+    _attHold(new Promise(r => { window.__read = r; })); sendMsg(); sendMsg();
+    /* While its file is being read, the temporary chat is left and goes away. */
+    S.convs = S.convs.filter(x => x.id !== 'cTemp'); loadConv('cB'); setTimeout(() => window.__read(), 200); });
   await page.waitForTimeout(1200);
   const r = await page.evaluate(() => ({ sent: window.__bodies.filter(x => /private draft/.test(x.messages)).length, box: document.getElementById('mta').value,
     toast: [...document.querySelectorAll('#toast-wrap .toast')].map(t => t.textContent).join(' | ') }));
@@ -150,6 +151,22 @@ section('AMV21-41: a message whose chat closes while it waits is not sent anywhe
   ok((await textOf('cB')) === before, 'the chat on screen gained nothing', '');
   ok(r.box === 'private draft for the temporary chat', 'what was typed is back in the box, not lost', r.box);
   ok(/was closed, so it was not sent/.test(r.toast), 'and it says why', r.toast);
+}
+
+section('A message sent while its file was still being read goes to the chat it was sent in');
+{
+  await fresh();
+  const n = (t) => t.split('u:what is in this file').length - 1, a = n(await textOf('cA')), b = await textOf('cB');
+  await page.evaluate(() => { window.__bodies = []; window.__mode = {}; window.__hold = false;
+    loadConv('cA'); document.getElementById('mta').value = 'what is in this file';
+    _attHold(new Promise(r => { window.__read = r; }).then(() => { S.att = { kind: 'text', name: 'notes.txt', data: 'KITE' }; })); sendMsg(); sendMsg();
+    loadConv('cB'); document.getElementById('mta').value = 'half a thought'; setTimeout(() => window.__read(), 200); });
+  await page.waitForFunction(() => window.__bodies.some(x => /what is in this file/.test(x.messages)) && !_TURNS.size, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => ({ sent: window.__bodies.filter(x => /what is in this file/.test(x.messages) && x.tools.length), box: document.getElementById('mta').value, att: S.att, cur: S.cur }));
+  ok(r.sent.length === 1 && /KITE/.test(r.sent[0].messages), 'sent once, however often Send was pressed, with its file', r.sent.map(x => x.messages.slice(-200)));
+  ok((await page.evaluate(() => JSON.stringify(S.convs.find(c => c.id === 'cA').msgs.slice(-2)))).includes('what is in this file'), 'into the chat it was written in', (await textOf('cA')).slice(-200));
+  ok((await textOf('cB')) === b && r.box === 'half a thought' && !r.att && r.cur === 'cB', 'and the chat on screen, its box and its file line are untouched', { box: r.box, att: r.att, cur: r.cur });
 }
 
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));

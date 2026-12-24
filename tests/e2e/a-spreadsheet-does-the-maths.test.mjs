@@ -209,18 +209,6 @@ section('Asking AMV: honest when it cannot, and a change waits for Apply');
   ok((await col(0)).join(',') === 'Pens,Ink', 'and Undo takes it back', await col(0));
 }
 
-section('The background checks are no longer dead');
-{
-  const r = await page.evaluate(async () => {
-    window._aiBackendReady = () => true;
-    window.aiComplete = async () => 'done for real';
-    const t = _bgAddTask({ title: 'Summarise my week', prompt: 'summarise' });
-    for (let i = 0; i < 40 && t.status !== 'done' && t.status !== 'failed'; i++) await new Promise(r => setTimeout(r, 50));
-    return { status: t.status, error: t.error || '', result: t.result || '' };
-  });
-  ok(r.status === 'done' && r.result === 'done for real', 'a queued task runs when the engine is reachable', r);
-}
-
 section('If the editor cannot be fetched, the screen says so and offers to try again');
 {
   await page.evaluate(() => { delete window.amvSheet; _sheetP = null; });

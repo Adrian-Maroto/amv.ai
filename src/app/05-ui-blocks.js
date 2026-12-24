@@ -1031,15 +1031,32 @@ function _waitEnded(where, id, how){ if(window._wq) window._wq.ended(where, id, 
 function _waitDrop(id){ if(window._wq) window._wq.drop(id); else if(_waits(id)) _waitFile().then(ok => { if(ok) window._wq.drop(id); }); }
 /* From chat's box into the list: the words, the file, how deep to research and the plan that was approved. What
    is too long to be answered in one go is asked about now, while the person is here to say yes. */
-let _waitTaking = false;
+let _waitTaking = false, _attSend = '';
+async function _waitWhole(c, text, att, plan, after){
+  const whole = !att ? text : /^(imgs?|pdf)$/.test(att.kind) ? '' : _fileText(att) + '\n\nUser: ' + text;
+  if(_tokScript(whole) > LONG_MSG_DIRECT_TOKENS && !(await _longAsk(whole))) return false;
+  return _waitPut({ where:'chat', to:c.id, text, files:att ? [att] : [], depth:S._researchDepth || '', plan:plan || '', temp:!!c.temp, after });
+}
+/* Sent from a chat that is not on screen any more, once its file was read: that chat gets it. When the chat has
+   gone too, what was written comes back into the box, with its file, and it says why. */
+async function _sentFrom(at, said, plan){
+  const att = S.att, c = (S.convs || []).find(x => x && x.id === at), ab = $('ab2'); if(!said && !att) return;
+  if(c){
+    if(!(await _waitWhole(c, said, att, plan))) return;
+    saveStr('amv_draft_' + at, ''); _draftIndexDrop('amv_draft_' + at);
+    if(att && S.att === att){ S.att = null; if(ab) ab.style.display = 'none'; }
+    return;
+  }
+  const box = $('mta'); if(box && said && !box.value.trim()){ box.value = said; box.dispatchEvent(new Event('input')); }
+  if(att && ab){ ab.style.display = ''; showAttChip(); }
+  toast(T('The chat you sent that in was closed, so it was not sent.'), 'info', 6000);
+}
 async function _waitFromBox(ta, plan, after){
   if(_waitTaking) return;
   const text = ta.value.trim(), att = S.att, c = _ensureConv(); if(!text && !att) return;
   _waitTaking = true;
   try{
-    const whole = !att ? text : /^(imgs?|pdf)$/.test(att.kind) ? '' : _fileText(att) + '\n\nUser: ' + text;
-    if(_tokScript(whole) > LONG_MSG_DIRECT_TOKENS && !(await _longAsk(whole))) return;
-    if(!(await _waitPut({ where:'chat', to:c.id, text, files:att ? [att] : [], depth:S._researchDepth || '', plan:plan || '', temp:!!c.temp, after }))) return;
+    if(!(await _waitWhole(c, text, att, plan, after))) return;
     if(S.cur === c.id){
       if(ta.isConnected && ta.value.trim() === text){ ta.value = ''; fitChatComposer(ta); clearTimeout(_draftTimer); _draftClear(); }
       if(att && S.att === att){ S.att = null; const ab = $('ab2'); if(ab) ab.style.display = 'none'; }
@@ -1064,8 +1081,10 @@ async function sendMsg(_opts) {
   /* A file still being read goes with the message, not after it: the chip
      shows from the moment a file is chosen, so Send can be pressed first. */
   if(_attWait && !_qd && !_opts._continueTools && !_opts._noAtt){
-    /* Somebody who opened another chat meanwhile is not sending what stands in the box there. */
-    const at = S.cur; await _attWait; if(S.cur !== at) return;
+    /* It goes to the chat it was sent in: opening another one meanwhile neither takes it along nor loses it. */
+    const at = S.cur, said = (($('mta') || {}).value || '').trim(); if(_attSend === at) return;
+    _attSend = at; try{ await _attWait; }finally{ _attSend = ''; }
+    if(S.cur !== at){ await _sentFrom(at, said, _opts._plan); return; }
   }
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
@@ -3176,7 +3195,7 @@ function bindChatEvents() {
      confirming Enter after composition has formally ended. */
   on(ta,'keydown',e=>{ if(e.isComposing||e.keyCode===229) return; if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();sendMsg();return;} if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} });
   on(ta,'input',()=>{
-    fitChatComposer(ta); _syncSendAfter();
+    fitChatComposer(ta); _syncSendAfter(); _connKnown(true);
     /* Debounced: a keystroke is not worth a write, and losing the last 400ms of
        typing is not the failure this is here to prevent. */
     try{ clearTimeout(_draftTimer); }catch(e){}

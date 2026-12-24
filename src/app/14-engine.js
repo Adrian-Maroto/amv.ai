@@ -1958,7 +1958,7 @@ async function crewRun(kind, title, opts){
   try{ if(typeof _habitAction==='function') _habitAction('crew'); }catch(e){}
   const res={id:'cr'+Date.now(), kind, title, status:'running', note:'starting…', body:'', actions:''};
   _CREW_RESULTS.push(res); _crewRender();
-  const up=(p)=>{ Object.assign(res,p); _crewRender(); const el=$('crew-live'); if(el) el.scrollTop=0; };
+  const up=(p)=>{ Object.assign(res,p); _crewRender(); };
   try{
     if(kind==='trip'){
       up({note:'planning your trip…'});

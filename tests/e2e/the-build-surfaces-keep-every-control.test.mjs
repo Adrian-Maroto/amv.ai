@@ -216,7 +216,7 @@ section('Every route into a Build surface goes through the one door (AMV-D007 st
       if (t === 'studio') _WS_HOME.studio = true;
       setTab(t);
       for (let i = 0; i < 40 && !document.querySelector('#vc ' + sel); i++) await new Promise(s => setTimeout(s, 100));
-      return { mode: _buildMode(), shell: !!document.querySelector('#vc ' + sel), tab: S.tab };
+      return { mode: S.tab === 'studio' ? 'design' : S.buildMode, shell: !!document.querySelector('#vc ' + sel), tab: S.tab };
     }, { t: tab, sel: shell });
     ok(got.mode === mode, `${tab} resolves to the ${mode} surface`, got.mode);
     ok(got.shell, `${tab} still renders ${shell}`);
