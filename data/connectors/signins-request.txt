@@ -1,4 +1,6 @@
 # Change this file on a claude/** branch to look again where each country's services let somebody sign in
-# (country-signins.yml writes data/connectors/signins.json).
-# Runs: 1 (Dec 24)
-2026-12-24 the first look at every service in countries.txt
+# (country-signins.yml writes data/connectors/signins.json). A line "again: none gone" looks only at those
+# that ended so the last time, and at those whose sign-in was found on somebody else's site.
+# Runs: 1 (Dec 24, all 11,814), 2 (Dec 24, the ones the first look missed)
+2026-12-24 the second look: a tab for each address, closed menus, pictures, late pages, the usual addresses
+again: none gone
