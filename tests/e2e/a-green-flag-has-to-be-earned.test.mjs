@@ -239,6 +239,7 @@ section('And the way out of a dead end actually goes somewhere');
     btn.click();
     window.mcRunCommand = real;
     await new Promise(s => setTimeout(s, 250));
+    renderCrewView();   // some forty things draw this page again: the words stay (Dec 24)
     const input = document.getElementById('mc-cmd-input');
     return { noButton: false, typed: input ? input.value : '', ran: window.__ran };
   });

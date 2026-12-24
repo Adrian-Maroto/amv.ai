@@ -1235,7 +1235,7 @@ async function _billRefundFill(targetEl){
     on(why, 'blur', () => setTimeout(() => { if(_rfDraft && why.isConnected) _rfDraft.on = false; }, 0));   // left by the person, not taken away
     if(_rfDraft){
       $('bill-rf-form').hidden = false; why.value = _rfDraft.text;
-      if(_rfDraft.on && document.activeElement === document.body){ const at = _rfDraft.at; why.focus({ preventScroll: true }); why.setSelectionRange(at, at); }
+      if(_rfDraft.on && document.activeElement === document.body){ const at = _rfDraft.at; why.focus({ preventScroll: true }); why.setSelectionRange(at, at); _rfDraft.at = at; }   // the focus had just noted the end of the text
     }
   }
   on($('bill-rf-go'), 'click', () => {

@@ -58,7 +58,7 @@
   - **`the-page-grows-no-new-markup-sinks`:** page innerHTML is capped at 387 and lazy files at 263. Build new UI with DOM calls and textContent.
   - **`wiring-anchors`:** a `data-*` attribute used in a selector must be written as `data-x="` or `setAttribute('data-x', …)`, never via `dataset`.
   - **Class names:** prefix piece classes `pc-`. A bare `.oc` collided with the page's close button.
-  - **Translations:** every new UI string needs all 17 languages in `src/i18n/code-18.json`, or check:fast fails. Money and sign-in sentences also need `node scripts/i18n-approve.mjs`.
+  - **Translations:** every new UI string needs all 17 languages in the newest numbered file in `src/i18n/` (since Dec 24 split into files of about a megabyte), or check:fast fails. Money and sign-in sentences also need `node scripts/i18n-approve.mjs`.
   - **CodeQL:** it flags DOM text read back into src/href or innerHTML.
 
 - **4. Exact Next Step:** B23-08, -30, -31, -32, -33, -16 and -17 are fixed, and DETAILS 293 and 319 are built (see `docs/AUDIT-B23.md` and `docs/DETAILS.md`). Next, in this order:

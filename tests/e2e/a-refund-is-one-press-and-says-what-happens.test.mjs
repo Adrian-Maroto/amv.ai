@@ -83,6 +83,10 @@ section('A charge that cannot: why, in a sentence, and a request');
     for (let i = 0; i < 50 && (!document.getElementById('bill-rf-why') || document.getElementById('bill-rf-why') === old); i++) await new Promise(r => setTimeout(r, 100));
     const t = document.getElementById('bill-rf-why'); return { drawn: !!t && t !== old, open: !!t && t.offsetHeight > 0, text: t && t.value, focus: document.activeElement === t, at: t && t.selectionStart }; });
   ok(again.drawn && again.open && again.text === 'I was twice' && again.focus && again.at === 5, 'drawn again while they write: the form stays open, with their words and the cursor where it was', again);
+  const twice = await page.evaluate(async () => { for (let n = 0; n < 2; n++) { const old = document.getElementById('bill-rf-why'); renderBillingView();
+    for (let i = 0; i < 50 && (!document.getElementById('bill-rf-why') || document.getElementById('bill-rf-why') === old); i++) await new Promise(r => setTimeout(r, 100)); }
+    const t = document.getElementById('bill-rf-why'); return { text: t && t.value, focus: document.activeElement === t, at: t && t.selectionStart }; });
+  ok(twice.text === 'I was twice' && twice.focus && twice.at === 5, 'and drawn twice more before another key is pressed: the cursor is still where it was', twice);
   await page.keyboard.type(' charged'); ok(await page.inputValue('#bill-rf-why') === 'I was charged twice', 'and they go on typing where they were', await page.inputValue('#bill-rf-why'));
   await page.click('#bill-rf-send');
   await page.waitForTimeout(400);

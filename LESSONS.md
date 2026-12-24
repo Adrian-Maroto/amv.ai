@@ -17897,3 +17897,18 @@ had nothing to do with it.
 **Rule:** a miss that is remembered remembers what was there when it was looked for, and is asked again when there is more.
 And what a thing is called belongs with the thing: the server is told a job's name when it is made, so an email and a notice on
 a phone can say it too, with no catalogue at hand.
+
+## 806 (Dec 24) - a check that reads the last commit cannot see the next one
+
+The file our translations are written into had grown to 5.9 MB, one sentence at a time, and with the last ones it was more
+than AMV's own cloud computer takes in one piece. There is a check for exactly that: AMV's repository, copied through its own
+route. It passed before the push and was red after it, because it copied the last commit - and what was about to be committed
+was still only in the folder. It copies the folder as it stands now. The file is six files of a megabyte, new sentences start
+the next one by themselves, and the build refuses one of two megabytes long before six.
+The same run was red in two other places, by chance, and both times the chance had uncovered something real. What AMV answers
+under Crew's box was gone when the page drew itself again a moment later, and an answer still being looked for was written
+into a place nobody could see; words AMV had put into the box for somebody were gone the same way. And in the refund form the cursor jumped to the end when the page was drawn twice before the
+next key: putting the focus back had noted the wrong place.
+**Rule:** a check of "what we are made of" reads the folder, not the last commit. What was said to somebody moves over when
+its page is drawn again, the element itself, for the same person. And a red that comes "by chance" is asked what chance found
+before the test is touched.

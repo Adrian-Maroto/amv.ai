@@ -2975,14 +2975,24 @@ function cjDirectory(){
 }
 try{ window.cjDirectory = cjDirectory; }catch(e){}
 
+let _crewDrawnFor=null;
 function renderCrewView(){
   const vc=$('vc'); if(!vc) return;
   /* WHAT IS BEING TYPED GOES ON BEING TYPED (Dec 23). Some forty things draw this screen again - a
      job that finished, a draft that was decided, an answer from the server - and each one took the
      cursor out of the box, so the rest of the sentence was typed to nobody. The words come back
-     from the saved draft (_cwWireCmd); the cursor is put back where it was. */
+     from the saved draft (_cwWireCmd); the cursor is put back where it was.
+
+     And what AMV answered under the box stays under it (Dec 24): "running this takes an account"
+     was gone a moment after it was said, and an answer still being looked for was written into a
+     place nobody could see any more. The very same element moves over, and so do words AMV put in
+     the box itself ("Do this"), which no draft was saved of - for the same person only. */
+  const of=_cvMe(), same=_crewDrawnFor===of, said=same && $('mc-cmd-result'), words=same && ($('mc-cmd-input')||{}).value;
   const keep=_vcSnapshotInputs().filter(r=>r.focused);
-  _crewDraw(vc);
+  _crewDraw(vc); _crewDrawnFor=of;
+  const place=$('mc-cmd-result'), box=$('mc-cmd-input');
+  if(said && said.firstChild && place) place.replaceWith(said);
+  if(words && box && !box.value) box.value=words;
   _vcRestoreInputs(keep);
 }
 function _crewDraw(vc){

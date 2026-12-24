@@ -135,6 +135,25 @@ section('Browsing is not running, and the difference is said out loud');
      'and does not pretend to start first', refused.text.slice(0, 80));
   ok(refused.signup, 'and offers the way forward rather than a dead box', refused.signup);
 
+  /* Some forty things draw this page again. On a slow machine one of them came just after the answer,
+     and the person was left looking at an empty box (Dec 24, found by chance on GitHub). */
+  const stays = await page.evaluate(async () => {
+    const said = () => ((document.getElementById('mc-cmd-result') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+    const before = document.getElementById('mc-cmd-result'), first = said(); renderCrewView();
+    return { first, again: said(), same: document.getElementById('mc-cmd-result') === before, one: document.querySelectorAll('#mc-cmd-result').length };
+  });
+  ok(stays.first && stays.again === stays.first && stays.same && stays.one === 1, 'the page draws itself again and the answer stays under the box', stays);
+  const other = await page.evaluate(async () => {
+    const said = () => document.getElementById('mc-cmd-result').textContent.replace(/\s+/g, ' ').trim();
+    S.user = { email: 'new@example.com', name: 'New' }; renderCrewView(); const gone = said();
+    const real = window.connectAccountTool; let give; window.connectAccountTool = () => new Promise(r => { give = r; });
+    const run = mcRunCommand('connect my Revolut account'); const looking = said(); renderCrewView(); give({ render: '<div class="mc-cmd-msg">Found a way</div>' }); await run;
+    window.connectAccountTool = real; const found = said(); S.user = null; renderCrewView(); return { gone, looking, found, after: said() };
+  });
+  ok(other.gone === '' && other.after === '', 'but not for somebody else: once a person is signed in, "takes an account" is gone', other);
+  ok(/Revolut/.test(other.looking) && other.found === 'Found a way', 'and an answer that was still being looked for arrives where the person sees it', other);
+  await page.evaluate(() => { const el = document.getElementById('mc-cmd-input'); el.value = 'summarize my last meetings'; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+
   const opens = await page.evaluate(async () => {
     document.querySelector('#mc-cmd-result [data-auth="signup"]').click();
     await new Promise(r => setTimeout(r, 400));

@@ -427,8 +427,9 @@ function foldI18nFiles(dict) {
   const shape = s => JSON.stringify([(s.match(/\{[A-Za-z0-9:]+\}/g) || []).sort(), (s.match(/<\/?b>/g) || []).sort()]);
   const bad = [];
   for (const f of readdirSync(I18N_SRC_DIR).filter(f => f.endsWith('.json')).sort()) {
-    let data;
-    try { data = JSON.parse(readFileSync(I18N_SRC_DIR + '/' + f, 'utf8')); }
+    let data; const text = readFileSync(I18N_SRC_DIR + '/' + f, 'utf8');
+    if (Buffer.byteLength(text) > 2e6) throw new Error('i18n: ' + f + ' is over 2 MB - new sentences start the next file (scripts/dev/tr-add.py does). At 6 MB it no longer fits in one piece into the computer AMV works on');
+    try { data = JSON.parse(text); }
     catch (e) { throw new Error('i18n: ' + f + ' is not valid JSON - ' + e.message); }
     for (const [k, tr] of Object.entries(data)) {
       for (const c of I18N_LANGS) {

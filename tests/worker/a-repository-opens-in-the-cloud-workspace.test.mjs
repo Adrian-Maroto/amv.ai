@@ -312,14 +312,20 @@ section('The workspace dropping a connection is the workspace, not GitHub');
 section('AMV opens itself in the cloud workspace, and builds and checks there');
 {
   /* The owner's question (Dec 13): "can I build where AMV is right now with
-     AMV Coding?" This repository at HEAD - thousands of files, about a
-     hundred megabytes - through the same route, then AMV's own build and
-     its own quick check, run in the copied folder. */
+     AMV Coding?" This repository - thousands of files, about a hundred
+     megabytes - through the same route, then AMV's own build and its own
+     quick check, run in the copied folder. As it stands in the folder, not
+     as it was committed last: a file that had just grown past what fits in
+     one piece passed here and turned the complete run red (LESSONS 806). */
   const { execFileSync } = await import('child_process');
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const top = 'octo-amv-' + head.slice(0, 7) + '/';
-  tarball = execFileSync('git', ['archive', '--format=tar.gz', '--prefix=' + top, 'HEAD'], { cwd: ROOT, maxBuffer: 512 * 1024 * 1024 });
-  const listed = execFileSync('git', ['ls-tree', '-r', '-l', 'HEAD'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim().split('\n')
+  const tree = (() => {
+    const own = join(mkdtempSync(join(tmpdir(), 'amv-index-')), 'index'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: own } }).trim();
+    git('read-tree', 'HEAD'); git('add', '-A'); return git('write-tree');
+  })();
+  tarball = execFileSync('git', ['archive', '--format=tar.gz', '--prefix=' + top, tree], { cwd: ROOT, maxBuffer: 512 * 1024 * 1024 });
+  const listed = execFileSync('git', ['ls-tree', '-r', '-l', tree], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim().split('\n')
     .map(l => { const m = /^(\d+) (\w+) \w+\s+(-|\d+)\t(.*)$/.exec(l); return m && { mode: m[1], size: +m[3], path: m[4] }; }).filter(Boolean);
   const want = listed.filter(f => f.mode !== '120000' && f.size <= 6 * 1024 * 1024 && !/^\.git\//.test(f.path)).length;
   const t0 = Date.now();
