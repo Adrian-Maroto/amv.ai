@@ -2459,10 +2459,15 @@ function closeOvr() {
   const r=$('ovr'); if(r){ r.classList.remove('on'); r.innerHTML=''; }
   /* Put them back. Deferred by a tick because closing often triggers a render
      that focuses something of its own, and the last write wins. */
-  const back=_ovrReturnFocus; _ovrReturnFocus=null;
-  if(back && back.isConnected){
-    setTimeout(()=>{ try{ back.focus(); }catch(e){} },0);
-  }
+  const back=_ovrReturnFocus; _ovrReturnFocus=null; if(!back) return;
+  setTimeout(()=>{
+    /* Another window took its place: the keyboard is in that one, and goes back when it closes. */
+    if(r && r.firstElementChild){ _ovrReturnFocus=_ovrReturnFocus||back; return; }
+    /* The list behind it was drawn again meanwhile: the button that does the same thing. */
+    const a=back.isConnected?'':back.getAttribute('data-dact'), g=a&&back.getAttribute('data-darg');
+    const to=back.isConnected?back:a&&[...document.querySelectorAll('[data-dact]')].find(e=>e.getAttribute('data-dact')===a&&e.getAttribute('data-darg')===g);
+    if(to) to.focus();
+  },0);
 }
 
 /* CONFIRM SOMETHING DESTRUCTIVE, IN AMV'S OWN LANGUAGE.
@@ -24667,28 +24672,6 @@ async function _crewSyncLive(){
    first account resuming silently restarted them. A safety control that one
    person can toggle for somebody else is not one. */
 function _autonomyPaused(){ try{ return loadStr('amv_autonomy_paused')==='1'; }catch(e){ return false; } }
-/* WHAT TODAY'S RUN IS WAITING FOR, ON TODAY'S RUN.
-
-   The server sends the missing permissions as data rather than only as prose,
-   so each one can be listed against the run that wanted it and can name the
-   place it is fixed. That matters because the same job asks for different
-   things on different days - a single line saying "needs access" on a job that
-   runs every night tells somebody nothing about which night or what for. */
-/* WHAT A JOB WILL NEED, SHOWN BEFORE IT GETS THERE.
-
-   The one below says what a run that already stopped was missing, which is
-   right and is too late to be the only place it is said. The server resolves
-   the same question for every job on the list, so the gap is visible while
-   somebody is still sitting in front of it. Rendered on the job row itself;
-   this lives here because the two belong together and drift apart otherwise. */
-function _mcWillNeed(item){
-  const list = Array.isArray(item && item.willNeed) ? item.willNeed : [];
-  if(!list.length) return '';
-  /* What is needed, in the words the job's own page uses. It named AMV's inside
-     words for them: "Needs recipient, mail before this can run". */
-  return `<span class="mc-willneed">${escH(_tf('It cannot run yet. It needs: {0}', list.map(n=>T(String(n.needs||n.id||''))).join(' \u00b7 ')))}</span>`;
-}
-
 /* ── WHAT THIS JOB ACTUALLY PRODUCES ─────────────────────────────────────────
 
    The catalogue is the reason anybody pays for Crew, and a card in a grid can
@@ -24881,21 +24864,6 @@ const _CW_USE_IC = {
   Web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>',
   App:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 };
-/* THE JOB PANEL (rebuilt Nov 15 - owner: "when you click the job it still
-   looks unprofessional and unclean"; "make sure you can edit crew jobs ... u
-   can always edit: every day, every hour, every day at 6").
-
-   One column, read top to bottom: what it is, when it runs, what it connects
-   to, and the button. The schedule is ALWAYS editable - before a job is on it
-   is what turning it on uses; while it is on, Save changes the running job
-   (on AMV's servers and on this device) to exactly that. Every hour, every
-   day, every weekday, every week on a day, every month on a date - each with a
-   time. The example and the exact instruction stay, folded under Details.
-   Control ids are kept (cwp-go, cwp-need-go, cwp-need-go2, cwp-cad, cwp-day,
-   cwp-time, data-cwp-connect) so the paths that turn a job on, connect what it
-   needs and send the schedule are the same code as before. */
-const _CX_CADS = [['hourly', 'Every hour'], ['daily', 'Every day'], ['weekdays', 'Every weekday'], ['weekly', 'Every week'], ['monthly', 'Every month']];
-const _CX_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /* A schedule in the words a person uses: "Every day at 6:00 AM". One wording for
    the panel, the cards and the job windows (`_schedSaid`, 16-palette-sched.js).
    This had its own, which cut each day's name to three letters - in Arabic
@@ -24932,49 +24900,6 @@ function _cwJobWhen(j){
   if(cad === 'monthly') sc.dom = 1;
   return sc;
 }
-/* The panel's controls, read into a schedule the server and this device both
-   keep: 'weekdays' is a weekly schedule on Monday to Friday. */
-/* AN EDIT KEEPS WHAT IT DID NOT CHANGE (Build 26 audit A166). A job on Monday,
-   Wednesday and Friday opened as "Monday" and was saved as only that; and
-   changing the time while travelling moved the job to the hotel's time zone.
-   The days are offered as they are, and the job stays in its own zone, which
-   is named when it is not this device's. */
-let _cjWhenTz = '';
-function _cjReadWhen(){
-  const cad = String(($('cwp-cad') || {}).value || 'daily');
-  if(cad === 'hourly') return { cad: 'hourly' };
-  const t = String(($('cwp-time') || {}).value || '08:00').split(':');
-  const sc = { cad: cad === 'weekdays' ? 'weekly' : cad, hour: Math.min(23, Math.max(0, +t[0] || 0)), minute: Math.min(59, Math.max(0, +t[1] || 0)), tz: _cjWhenTz || _myTimeZone() };
-  if(cad === 'weekdays') sc.days = [1, 2, 3, 4, 5];
-  if(cad === 'weekly') sc.days = String(($('cwp-day') || {}).value || '1').split(',').map(Number);
-  if(cad === 'monthly') sc.dom = Math.min(28, Math.max(1, +(($('cwp-dom') || {}).value || 1)));
-  return sc;
-}
-/* A running job moved to a new schedule - on the server first when it lives
-   there (the copy here only changes once the server has), and on this
-   device's own schedule when it runs here. */
-async function _cwApplyWhen(j, sc){
-  const repeat = sc.cad === 'hourly' ? 'hourly' : (sc.cad === 'monthly' ? 'weekly' : sc.cad);
-  if(j.autoId){
-    try{
-      await _autoApi('/auto/update', { id: j.autoId, action: 'edit', repeat, sched: sc.cad === 'hourly' ? null : sc, tz: sc.tz || _myTimeZone() });
-      try{ const a = (_AUTOS || []).find(x => x && x.id === j.autoId); if(a){ a.repeat = repeat; if(sc.cad === 'hourly') delete a.sched; else a.sched = sc; } }catch(e){}
-    }catch(e){
-      toast(T('The schedule was not changed - AMV’s server could not be reached. The job still runs on its old schedule.'), 'error', 7000);
-      return false;
-    }
-  }
-  try{
-    const l = _loadSched(); const t = l.find(x => x.id === 'cw_' + j.id);
-    if(t){
-      if(sc.cad === 'hourly'){ delete t.sched; t.freq = 'hourly'; t.next = _freqNext('hourly', Date.now()); }
-      else { t.sched = sc; delete t.freq; t.next = _schedNext(sc, Date.now()); }
-      _saveSched(l);
-    }
-  }catch(e){}
-  toast(T('Schedule saved') + ': ' + _cjWhenLabel(sc), 'success', 4000);
-  return true;
-}
 /* A job by id: this country's list, or any country's catalogue that has
    arrived (the directory of every job opens them all). */
 function _cwFindJob(id){
@@ -24989,184 +24914,21 @@ function _cwFindJob(id){
   try{ const m = window._cjdMade; if(m && m[id]) return m[id]; }catch(e){}
   return null;
 }
-/* HOW A JOB ACTS, SAID BEFORE IT IS SWITCHED ON (Build 17 audit B17-033).
-   Three different things look alike on a card: a job that searches the web
-   and writes back, one that works through a connected account, and one that
-   drives websites in AMV's browser. Which it is decides what it can touch, so
-   the panel says it in one line, from what the job declares it needs. */
-function _cwMethod(j){
-  const needs = _cwNeedsList(j);
-  if(needs.indexOf('Job hunt profile') >= 0) return T('It searches the job sites you choose and prepares each application from your CV and cover letter, for you to send.');
-  if(needs.indexOf('Web automation') >= 0) return T('It works on websites in AMV’s browser on your computer, where you are signed in. It asks you before paying for anything.');
-  if(_cwUseRows(j).some(u => !u.optional && !u.web)) return T('It works through the accounts below, with only the access you give.');
-  if(needs.indexOf('Web research') >= 0) return _cwUseRows(j).some(u => u.optional)
-    ? T('It searches the web and sends you what it finds. Connect an account below and it works from yours too.')
-    : T('It searches the web and sends you what it finds. No account is needed.');
-  return T('It writes you the result. No account is needed.');
-}
+/* The window of a job is drawn by Crew's own file (crewJob, mission-control.js). */
 function cwPeek(id){
-  const j = _cwFindJob(id); if(!j) return;
-  const r = $('ovr'); if(!r) return;
-  const miss = _cwNeedsMissing(j);
-  const allowed = _planAllowsCrew();
-  const P = (typeof PLANS!=='undefined' && PLANS[CREW_REQUIRED_PLAN]) || { name:'Pro', price:15 };
-  /* The web is how AMV works, not something to connect (owner, Dec 15: "how
-     does a find-a-job thing have a working website as a connector?"), so it
-     is not listed. A job hunt lists what it works from instead: the CV, a
-     cover letter, the jobs, where, and which sites - each done or to add. */
-  const jhNeed = _cwNeedsList(j), jhAll = jhNeed.indexOf('Job hunt profile') >= 0, jhCV = jhNeed.indexOf('Your CV') >= 0;
-  const jhParts = (jhAll || jhCV) && typeof AMVJobs !== 'undefined' ? AMVJobs.parts().filter(x => jhAll || x.k === 'resume') : null;
-  const uses = _cwUseRows(j).filter(u => !u.web && !(jhParts && (u.name === 'Job hunt profile' || u.name === 'Your CV')));
-  const jhRows = jhParts ? `<div class="cj-p-row${jhParts.some(x => !x.ok) ? ' cwp-need' : ''}"><div class="cj-p-k">${escH(T('What it works from'))}</div><ul class="cwp-uses">${jhParts.map(x => `<li class="cwp-u${x.ok ? ' met' : ''}"><span class="cwp-u-t"><b>${escH(T(x.label))}</b>${x.ok && x.v ? `<small class="cwp-u-shared" data-no-i18n>${escH(x.v)}</small>` : ''}</span>${x.ok ? `<button type="button" class="btn bs cwp-u-go" data-jh-part="${x.k}">${escH(T('Change'))}</button>` : `<button type="button" class="btn ${x === jhParts.find(y => !y.ok) ? 'bp' : 'bs'} cwp-u-go" data-jh-part="${x.k}">${escH(T('Add'))}</button>`}</li>`).join('')}</ul></div>` : '';
-  const ic = (n) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_CW_USE_IC[n] || (/bank|card/i.test(n) ? _CW_USE_IC.Bank : /mail/i.test(n) ? _CW_USE_IC.Email : /calendar/i.test(n) ? _CW_USE_IC.Calendar : '') || '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>'}</svg>`;
-  let firstGo = true;
-  /* The words a person uses for each: the school account, not "Classroom". */
-  const USE_NAME = { 'Classroom':'School account', 'Bank connection':'Bank account', 'Web research':'The web', 'Web automation':'AMV’s browser' };
-  /* ONE CONNECTION, EVERY JOB (owner, Dec 9). A need is met by capability -
-     `mail.read`, not "the mailbox this job connected" - so a mailbox connected
-     for one job already serves the next. The row says so, by the account's
-     name when there is one, so nobody connects the same thing twice. */
-  const sharedLine = (u) => {
-    const cap = (CW_NEEDS_CHECK[u.name] || {}).cap || '';
-    const who = cap ? _cwConnName(cap) : '';
-    return who ? T('Your {0} account, shared by every job that needs it').replace('{0}', who) : T('Shared by every job that needs it');
-  };
-  const useRow = (u) => {
-    if(u.web) return `<li class="cwp-u met cwp-u-web"><span class="cwp-u-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
-      <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b></span><span class="cwp-u-ok">${escH(T('Built in'))}</span></li>`;
-    const btn = u.met ? `<span class="cwp-u-ok">${escH(T('Connected'))}</span>`
-      : `<button class="btn ${u.optional ? 'bs' : 'bp'} cwp-u-go"${!u.optional && firstGo ? ' id="cwp-need-go"' : ''} data-cwp-connect="${escH(u.name)}">${escH(T('Connect'))}</button>`;
-    if(!u.met && !u.optional) firstGo = false;
-    return `<li class="cwp-u${u.met ? ' met' : ''}"><span class="cwp-u-ic">${ic(u.name)}</span>
-      <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b>${u.met ? `<small class="cwp-u-shared">${escH(sharedLine(u))}</small>` : u.optional ? `<small>${escH(/bank/i.test(u.name) && j.id === 'money_leaks' ? T('Optional - makes the figures real charges, not estimates') : T('Optional - makes it about your own account'))}</small>` : ''}</span>${btn}</li>`;
-  };
-  /* WHEN - always editable. */
-  const sc = _cwJobWhen(j) || { cad:'daily', hour:8, minute:0 };
-  const cadNow = sc.cad === 'weekly' && Array.isArray(sc.days) && sc.days.join() === '1,2,3,4,5' ? 'weekdays'
-    : (['hourly', 'daily', 'weekly', 'monthly'].indexOf(sc.cad) >= 0 ? sc.cad : 'hourly');
-  const hh = String(sc.hour != null ? sc.hour : 8).padStart(2, '0') + ':' + String(sc.minute || 0).padStart(2, '0');
-  const many = cadNow === 'weekly' && Array.isArray(sc.days) && sc.days.length > 1 ? sc.days : null;
-  const day0 = many ? -1 : Array.isArray(sc.days) && sc.days.length ? sc.days[0] : 1;
-  _cjWhenTz = j.on && sc.tz ? sc.tz : '';
-  const when = `<div class="cwp-when cj-when">
-      <select class="inp" id="cwp-cad" aria-label="${escH(T('How often'))}">
-        ${_CX_CADS.map(o => `<option value="${o[0]}"${o[0] === cadNow ? ' selected' : ''}>${escH(T(o[1]))}</option>`).join('')}
-      </select>
-      <select class="inp" id="cwp-day" aria-label="${escH(T('Day'))}"${cadNow === 'weekly' ? '' : ' hidden'}>
-        ${many ? `<option value="${many.join(',')}" selected>${escH(_daysSaid(many, 'short'))}</option>` : ''}${_CX_DAYS.map((d, i) => `<option value="${i}"${i === day0 ? ' selected' : ''}>${escH(T(d))}</option>`).join('')}
-      </select>
-      <select class="inp" id="cwp-dom" aria-label="${escH(T('Day of the month'))}"${cadNow === 'monthly' ? '' : ' hidden'}>
-        ${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}"${i + 1 === (+sc.dom || 1) ? ' selected' : ''}>${escH(T('Day {0}').replace('{0}', i + 1))}</option>`).join('')}
-      </select>
-      <input class="inp" id="cwp-time" type="time" value="${hh}" aria-label="${escH(T('Time'))}"${cadNow === 'hourly' ? ' hidden' : ''}>
-    </div>${_cjWhenTz && _cjWhenTz !== _myTimeZone() ? `<p class="cwp-tz">${escH(T('Times are in {0}, where this job was set up.').replace('{0}', _cjWhenTz.replace(/_/g, ' ')))}</p>` : ''}`;
-  const asks = (j.asks && j.asks.q)
-    ? `<div class="cj-p-row cwp-ask"><div class="cj-p-k">${escH(T('It will ask you once'))}</div><p class="cj-p-v">${escH(j.asks.q)}<small>${escH(T('So the job works from your answer, not from nothing.'))}</small></p></div>` : '';
-  const sample = Array.isArray(j.sample) && j.sample.length
-    ? `<div class="cj-p-sub">${escH(T('Example of what you get'))}</div><div class="cwp-sample">${j.sample.map(l=>`<div class="cwp-line">${escH(l)}</div>`).join('')}</div>` : '';
-  const prompt = j.prompt ? `<div class="cj-p-sub">${escH(T('The instruction AMV follows'))}</div><pre class="cwp-prompt">${escH(j.prompt)}</pre>` : '';
-  /* Where it runs, in a few words where it matters: a job that needs this
-     browser says so beside its schedule, so "every day at 8" is not read as
-     "with AMV closed" when it is not. */
-  /* Only when the job genuinely needs this tab. A mailbox job that is not
-     connected yet runs with AMV closed once it is - the server holds the
-     grant - so it is not hedged here; its Connect row says what is missing. */
-  const here = (()=>{ try{ return _cwWhereState(j) === 'open'; }catch(e){ return false; } })() ? ' \u00b7 ' + T('whenever AMV is open') : '';
-  const status = (j.on ? T('On') + ' \u00b7 ' : '') + _cjWhenLabel(sc) + here;
-
-  r.innerHTML = `<div class="ov" id="cwp-bg"><div class="cwp cj-p" role="dialog" aria-modal="true" aria-labelledby="cwp-t">
-    <header class="cj-p-h">
-      <span class="cj-p-ic" aria-hidden="true">${_lineIcon(j.cat)}</span>
-      <div class="cj-p-ht"><h2 class="cwp-t" id="cwp-t">${escH(j.title)}</h2>
-        <span class="cj-p-st${j.on ? ' on' : ''}" id="cwp-status">${escH(status)}</span></div>
-      <button class="cwp-x" id="cwp-close" aria-label="${escH(T('Close'))}">✕</button>
-    </header>
-    <div class="cwp-scroll cj-p-b">
-      <p class="cwp-desc cj-p-d">${escH(j.desc)}</p>
-      <div class="cj-p-row cwp-how"><div class="cj-p-k">${escH(T('How it works'))}</div><p class="cj-p-v">${escH(_cwMethod(j))}<small>${escH(_cwWhereLabel(j))}</small></p></div>
-      <div class="cj-p-row"><div class="cj-p-k">${escH(T('Schedule'))}</div>${when}</div>
-      ${j.on && j.autoId && typeof window._crewRunsHTML === 'function' ? `<div class="cj-p-row">${window._crewRunsHTML(j.autoId)}</div>` : ''}
-      ${jhRows}
-      ${uses.length ? `<div class="cj-p-row${miss.length ? ' cwp-need' : ''}"><div class="cj-p-k">${escH(T('Connects to'))}</div><ul class="cwp-uses">${uses.map(useRow).join('')}</ul></div>` : ''}
-      ${asks}
-      ${sample || prompt ? `<details class="cwp-more cj-p-more"><summary>${escH(T('Details'))}</summary>${sample}${prompt}</details>` : ''}
-    </div>
-    <div class="cwp-act cj-p-f">
-      ${allowed
-        ? (j.on
-            ? `<button class="btn bs" id="cwp-go">${escH(T('Turn it off'))}</button>
-               <button class="btn bp" id="cwp-save">${escH(T('Save schedule'))}</button>`
-            : `<button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
-               ${miss.length
-                  ? `<button class="btn bp" id="cwp-need-go2">${escH(T('Connect what it needs'))} <span class="flip" aria-hidden="true">→</span></button>`
-                  /* Owner, Dec 9: "it says we need this, but it already says
-                     connected - so you just press Continue". "Run" read as a
-                     one-off; this switches the job on, on its schedule. */
-                  : `<button class="btn bp" id="cwp-go">${escH(uses.some(u => !u.web && u.met) ? T('Continue') : T('Run'))}</button>`}`)
-        : `<span class="cj-p-plan">${escH(T('Included with {0}').replace('{0}', P.name))} · $${P.price}/${escH(T('month'))}</span>
-           <button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
-           <button class="btn bp" id="cwp-plans">${escH(T('See plans'))} →</button>`}
-    </div>
-  </div></div>`;
-  r.classList.add('on');
-
-  /* Guarded by target===currentTarget rather than stopPropagation on the panel:
-     a panel that stops propagation kills the delegated click handler for every
-     button inside it. */
-  onBackdrop($('cwp-bg'),closeOvr);
-  on($('cwp-close'),'click',closeOvr);
-  on($('cwp-cancel'),'click',closeOvr);
-  /* Plans, not the purchase budget (Build 16 audit D16-01) - and the way back
-     to this job, with the schedule picked so far, is kept for the plans page. */
-  on($('cwp-plans'),'click',()=>{ try{ _cwPickedWhen[j.id] = _cjReadWhen(); }catch(e){} S.plansFrom = { job: j.id, title: j.title || '' }; closeOvr(); setTab('plans'); });
-  const pick = () => { _cwPickedWhen[j.id] = _cjReadWhen(); const s = $('cwp-status'); if(s && !j.on) s.textContent = _cjWhenLabel(_cwPickedWhen[j.id]) + here; };
-  /* One thing missing: straight to where it is connected. More than one: the
-     list of them, each with its own way in. */
-  const toNeeds = () => { pick(); try{ cwNeeds(j.id); }catch(e){} };
-  const req = uses.filter(u => !u.met && !u.optional);
-  r.querySelectorAll('[data-cwp-connect]').forEach(b => on(b, 'click', () => { pick(); try{ _cwConnectNeed(j, b.dataset.cwpConnect); }catch(e){ toNeeds(); } }));
-  r.querySelectorAll('[data-jh-part]').forEach(b => on(b, 'click', () => { pick(); _cwResumeJob(j.id); openJobHunt(b.dataset.jhPart); }));
-  on($('cwp-need-go2'),'click',() => req.length === 1 ? (pick(), (() => { try{ _cwConnectNeed(j, req[0].name); }catch(e){ toNeeds(); } })()) : toNeeds());
-  on($('cwp-cad'),'change',function(){
-    const v = this.value;
-    const d = $('cwp-day'); if(d) d.hidden = v !== 'weekly';
-    const m = $('cwp-dom'); if(m) m.hidden = v !== 'monthly';
-    const t = $('cwp-time'); if(t) t.hidden = v === 'hourly';
-    pick();
-  });
-  on($('cwp-day'),'change',pick);
-  on($('cwp-dom'),'change',pick);
-  on($('cwp-time'),'change',pick);
-  on($('cwp-save'),'click',async function(){
-    this.disabled = true;
-    const ok = await _cwApplyWhen(j, _cjReadWhen());
-    this.disabled = false;
-    if(ok){ closeOvr(); try{ renderCrewView(); }catch(e){} }
-  });
-  /* Turning it on ends on the same "done" page as coming back from connecting
-     (_cwConnectedMoment): that it is on, where it runs, and the way to it in
-     Running now. Only when it really did turn on; turning off just closes. */
-  on($('cwp-go'),'click',async ()=>{
-    const was = !!j.on; if(!was) pick(); closeOvr();
-    if(!was) _cwQuietOn = true;
-    try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
-    if(was) return;
-    const now = (_cwJobs()||[]).find(x => x.id === j.id);
-    if(now && now.on) _cwConnectedMoment(now, '');
-  });
+  if(typeof window.crewJob === 'function'){ window.crewJob('cat|' + id); return; }
+  _loadCrewView().then(ok => { if(ok) window.crewJob('cat|' + id); });
 }
 /* What somebody chose in the panel, read by _cwToggleReal when the job is
    created. Per job, and only for this page's lifetime: a schedule is decided
    when a job is switched on, not remembered as a preference. */
 const _cwPickedWhen = {};
+/* The same for what a job works from and where its work goes: set in its window, before it is on. */
+const _cwTold = {}, _cwPickedTo = {};
+const _CW_TOLD = '\n\nWhat the user has told you, which is the only information you have about them - use it and do not invent anything beyond it:\n';
 /* A past date in the person's own locale, for the lines that name a day rather
    than a countdown. `_mcWhen` answers "how long until", which reads as nonsense
-   for something that already happened.
-
-   ONE definition, used from the Integrations job rows too. The first draft had
-   a byte-identical `_asrvDay` over there and the gate refused it, correctly:
-   the two rows say the same sentence about the same field, and two copies of
-   the formatting is how one of them ends up saying it differently. */
+   for something that already happened. One definition, for every row that says a day. */
 function _dayLabel(ts){
   const d = Number(ts) || 0;
   if(!d) return '';
@@ -25981,7 +25743,7 @@ async function _cwToggleReal(jobs, j){
     if(j.asks && j.asks.q){
       /* Said BEFORE they type it, not after. Refusing a pasted password is
          correct and is still a worse moment than never inviting one. */
-      const said = await showTextPromptAsync(
+      const said = _cwTold[j.id] != null ? _cwTold[j.id] : await showTextPromptAsync(
         T(j.asks.q) + '\n\n' + T(j.asks.ph||'') +
         '\n\n' + T('Do not put passwords, card numbers or security codes here. AMV does not store them, and what you write is kept on the server and read on every run. Connect an account in Connections instead.'),
         j.answer || '');
@@ -26004,7 +25766,7 @@ async function _cwToggleReal(jobs, j){
     _cwPending.add(j.id);
     try{
       const detail = (j.prompt||j.desc||j.title)
-        + (extra ? '\n\nWhat the user has told you, which is the only information you have about them - use it and do not invent anything beyond it:\n' + j.answer : '');
+        + (extra ? _CW_TOLD + j.answer : '');
       const picked = _cwPickedWhen[j.id] || null;
       item=await _scheduleTask({ detail, repeat:(picked ? picked.cad : (j.every||'daily')), sched: (picked && picked.cad !== 'hourly') ? picked : null,
                                  /* Most jobs end by writing text, and 'research'
@@ -26012,7 +25774,7 @@ async function _cwToggleReal(jobs, j){
                                     ends by DOING something instead - a game job
                                     mints a real link - so the catalogue entry
                                     decides rather than this line. */
-                                 kind:(j.kind||'research'), notify:'app', approval:'auto',
+                                 kind:(j.kind||'research'), notify:_cwPickedTo[j.id]||'app', approval:'auto',
                                  /* So the unattended run may open the account
                                     this job says it needs. The server filters
                                     this against its own allow-list and still
@@ -36367,27 +36129,24 @@ function cdirOpen(id){
   const cmd = (s.command + ' ' + (s.args || []).join(' ')).trim();
   const bridged = bridgeRunsConnectors();
   const env = s.env || [];
-  const fact = (k, v, cls) => '<div class="cwp-fact' + (cls ? ' ' + cls : '') + '"><dt>' + escH(k) + '</dt><dd>' + v + '</dd></div>';
+  const fact = (k, v) => '<div class="crw-set crw-set-q"><span class="crw-set-l"><b>' + escH(k) + '</b></span><small>' + v + '</small></div>';
   r.innerHTML =
-    '<div class="ov" id="cdir-bg"><div class="cwp" role="dialog" aria-modal="true" aria-labelledby="cdir-t">'+
-      '<button class="cwp-x" id="cdir-x" aria-label="Close">✕</button>'+
-      '<div class="cwp-scroll">'+
-        '<div class="cwp-head"><span class="cwp-ic cdir-ic-lg" aria-hidden="true">'+escH((s.name||'?').charAt(0).toUpperCase())+_cdirLogoHTML(s)+'</span>'+
-          '<h2 class="cwp-t" id="cdir-t">'+escH(s.name)+'</h2></div>'+
-        '<p class="cwp-desc">'+escH(s.desc || 'No description was published for this one.')+'</p>'+
-        '<dl class="cwp-facts">'+
+    '<div class="ov crw-ov" id="cdir-bg"><div class="crw-win" role="dialog" aria-modal="true" aria-labelledby="cdir-t">'+
+      '<header class="crw-win-h"><h2 class="crw-win-t" id="cdir-t">'+escH(s.name)+'</h2><button type="button" class="crw-x" id="cdir-x" aria-label="'+escH(T('Close'))+'">✕</button></header>'+
+      '<div class="crw-win-b">'+
+        '<p class="crw-win-s">'+escH(s.desc || 'No description was published for this one.')+'</p>'+
+        '<div class="crw-box crw-sets">'+
           fact('Published as', '<code class="cdir-code">'+escH(s.id)+(s.version?' · '+escH(s.version):'')+'</code>')+
           fact('AMV will run', '<code class="cdir-code">'+escH(cmd)+'</code>')+
           fact('Where', bridged
             ? (BRIDGE.cloud ? escH(T('On AMV\u2019s cloud computer, in a folder of its own that is deleted when it stops.')) : 'On the computer you have connected, through the bridge.')
-            : '<span class="bill-unknown">Nowhere yet - a connector is a program, so it needs a computer connected above.</span>',
-            bridged ? '' : 'warn')+
+            : 'Nowhere yet - a connector is a program, so it needs a computer connected above.')+
           (env.length
             ? fact('It asks for', env.map(e =>
                 '<span class="cdir-env"><b>'+escH(e.name)+'</b>'+(e.required?' <span class="cdir-req">required</span>':'')+
                 (e.desc?'<span class="cdir-env-d">'+escH(e.desc)+'</span>':'')+'</span>').join(''))
             : fact('It asks for', 'Nothing. It needs no credential to start.'))+
-        '</dl>'+
+        '</div>'+
         /* ONE LINE. The paragraph that was here said four true things and was
            asked about with "what is this?", which is what a wall of warning
            gets: it is read as boilerplate and skipped, so it protected nobody.
@@ -36399,17 +36158,13 @@ function cdirOpen(id){
 
            The real control was never this text. It is the per-call consent in
            chat, which cannot be skipped by not reading. */
-        '<p class="cdir-warn">' + escH(BRIDGE.cloud ? T('AMV didn\u2019t write this one. It runs on AMV\u2019s cloud computer with the access shown above.') : T('AMV didn’t write this one. It runs on your connected computer with the access shown above.')) + '</p>'+
+        '<p class="crw-win-s" id="cdir-note">' + escH(BRIDGE.cloud ? T('AMV didn\u2019t write this one. It runs on AMV\u2019s cloud computer with the access shown above.') : T('AMV didn’t write this one. It runs on your connected computer with the access shown above.')) + '</p>'+
       '</div>'+
-      '<div class="cwp-act">'+
-        '<button class="btn bs" id="cdir-cancel">Close</button>'+
-        '<button class="btn bp" id="cdir-add">Add this connector</button>'+
-      '</div>'+
+      '<footer class="crw-win-f"><button class="btn bp" id="cdir-add">Add this connector</button></footer>'+
     '</div></div>';
   r.classList.add('on');
   onBackdrop($('cdir-bg'), closeOvr);
   on($('cdir-x'), 'click', closeOvr);
-  on($('cdir-cancel'), 'click', closeOvr);
   on($('cdir-add'), 'click', () => {
     /* The existing add path, with its own name, duplicate and credential
        rules. Nothing here reimplements them: a second copy of the rule that
@@ -40593,12 +40348,9 @@ function _schedEdit(id, drawn){
   const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
   const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i>=28?escH(_tf('{0} (or the month\u2019s last day)', i+1)):i+1}</option>`).join('');
-  r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this job'))}">
-    <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
-      <div class="ape-top-t">${escH(T('Edit this job'))}</div>
-    </header>
-    <div class="ape-body">
+  r.innerHTML=`<div class="ov crw-ov" id="sce-bg"><div class="crw-win" role="dialog" aria-modal="true" aria-labelledby="sce-h">
+    <header class="crw-win-h"><h2 class="crw-win-t" id="sce-h">${escH(T('Edit this job'))}</h2><button type="button" class="crw-x" data-dact="apvClose" aria-label="${escH(T('Close'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    <div class="crw-win-b">
       <label class="ape-f"><span>${escH(T('What AMV should do'))}</span><textarea id="sce-goal" rows="4">${escH(t.goal||'')}</textarea></label>
       <label class="ape-f"><span>${escH(T('How often'))}</span><select id="sce-cad">
         ${['daily','weekly','monthly','hourly'].map(c=>`<option value="${c}"${cad===c?' selected':''}>${escH(_everySaid(c))}</option>`).join('')}
@@ -40614,12 +40366,7 @@ function _schedEdit(id, drawn){
       </select></label>
       ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?window._sendToField(cur,T('To me')):''}
     </div>
-    <footer class="ape-foot">
-      <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
-      <div class="ape-foot-r">
-        <button class="btn pvw-approve ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">${escH(T('Save'))}</button>
-      </div>
-    </footer>
+    <footer class="crw-win-f"><button class="btn bs no" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button><button class="btn bp ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">${escH(T('Save'))}</button></footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
   if($('sto-by')) window._sendToWire(r);

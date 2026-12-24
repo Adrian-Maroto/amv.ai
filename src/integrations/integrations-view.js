@@ -435,8 +435,7 @@ function launchTask(key){
    So the page is the country's own tasks and nothing else: a heading for the
    country, the country switch, a search, the categories, and the tasks -
    grouped under their category with the first few showing, every one of them
-   a press away. Anything the person has set running (_autoServerHTML) stays,
-   because it is theirs. */
+   a press away. What the person has set running is on Crew, and nowhere else. */
 let _tkQ = '', _tkC = 'all', _tkN = 60, _tkList = [], _tkCc = '';
 function _tkCatOf(t){ try{ return _cjCat({ ccKind: t.kind }); }catch(e){ return 'Home & life'; } }
 function _tkRow(t){
@@ -532,13 +531,11 @@ function renderTasksView(){
         <p class="tk2-sub" id="tk2-sub" hidden></p>
         <p class="tk2-go">${escH(T('Examples to start from - AMV can do far more than what is listed here. Ask for anything in chat.'))} ${escH(T('Pick one to open it in chat, ready for you to send.'))}</p></div>
     </div>
-    ${_autoServerHTML()}
     <div class="cj-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="tk-find" type="search" autocomplete="off" value="${escH(_tkQ)}" placeholder="${escH(T('Search tasks'))}" aria-label="${escH(T('Search tasks'))}"></div>
     <div class="cj-cats" id="tk2-cats" data-hscroll role="group" aria-label="${escH(T('Categories'))}">${_tkChipsHTML()}</div>
     <div id="tk2-body">${_tkListHTML()}</div>
   </div></div>`;
-  try{ _wireAutoServer(vc); }catch(e){}
   let t = 0;
   /* The matching tasks under the box as you type; picking one starts it. */
   /* Kept while the list is the same list - see _cjWire in crew-view.js. */
@@ -892,208 +889,6 @@ function renderAutomationView(){
 ${taskList}
 </div>
 </div></div>`;
-}
-
-/* ── THE JOBS THAT ACTUALLY RUN ON THE SERVER ─────────────────────────────────
-
-   This screen used to render one thing: a queue held in this browser. The jobs
-   that run unattended on the server, and the results they produce while AMV is
-   shut, were fetched into `_AUTOS` / `_AUTO_RESULTS` and then displayed
-   nowhere - while the unread badge was pinned to THIS tab and the scheduling
-   confirmations said the result would be waiting here. So the product counted
-   results, pointed at this screen, and this screen did not have them.
-
-   They are rendered here, where the badge already sends people. */
-function _autoJobsNow(){ try{ return Array.isArray(_AUTOS) ? _AUTOS : []; }catch(e){ return []; } }
-function _autoResultsNow(){ try{ return Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []; }catch(e){ return []; } }
-
-function _autoWhenLabel(it){
-  if(it.done) return 'ran once' + (it.doneAt ? ' · ' + _dayLabel(it.doneAt) : '');
-  const every = { hourly:'every hour', daily:'every day', weekly:'every week', once:'once',
-                  '10min':'every 10 minutes' }[it.repeat] || ('every ' + (it.repeat || 'day'));
-  let next = '';
-  try{ if(it.next) next = new Date(it.next).toLocaleString(_loc(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
-  return every + (next ? ' · next ' + next : '');
-}
-
-function _autoServerHTML(){
-  const jobs = _autoJobsNow(), results = _autoResultsNow();
-  /* No section at all when there is nothing. An empty "Running on the server"
-     box reads as "set up and idle", which is a different state from "you have
-     never scheduled anything" and would be a quiet lie about the former. */
-  if(!jobs.length && !results.length){
-    /* Except when the read FAILED. Then the same nothing means something
-       different, and showing it silently tells somebody with jobs running that
-       they have none - which is how they end up scheduling a duplicate. */
-    const st = (typeof _autoLoadState === 'function') ? _autoLoadState() : { error:'' };
-    if(!st.error) return '';
-    return '<section class="uniq-sec asrv"><div class="sec-head"><h3>Running on the server</h3></div>'
-      +'<div class="asrv-failed">AMV could not check what is scheduled ('+escH(String(st.error))+'). '
-      +'Anything already running is still running - this is not a list of nothing. '
-      +'<button class="btn bs" data-asrv-retry="1" style="font-size:var(--t-sm)">Try again</button></div></section>';
-  }
-
-  const jobRows = jobs.map(it=>{
-    /* An investing check-in reads accounts directly. Calling that "writes a
-       result" would misdescribe the one job whose provenance matters most. */
-    const tag = it.kind === 'invest' ? 'Reads your accounts'
-              : it.kind === 'research' ? 'Searches the web' : 'Writes a result';
-    /* A recorded problem is shown as one. "It ran and could not read your bank"
-       is a different thing from "it is broken", and different again from the
-       silence that used to stand for both. */
-    const err = it.lastError
-      ? '<div class="asrv-err">Last run: '+escH(String(it.lastError))+'</div>' : '';
-    /* A job the quiet-hours window pushed back. Said in its own words rather
-       than through `lastError`, which this row prefixes with "Last run:" - a
-       job that was held did not have a run, and calling a deferral the outcome
-       of one is how a row starts lying in small ways. */
-    const held = (it.heldUntil && it.heldUntil > Date.now())
-      ? '<div class="asrv-held">Held until your quiet hours end</div>' : '';
-    /* Running, and deliberately not emailing, because this job kept saying the
-       same thing and the person accepted "only when it changes". Said out loud
-       for the same reason as the line above: a job that stopped working must
-       never look like a job with nothing new to report. */
-    const same = it.quietSince
-      ? '<div class="asrv-held">Same answer since ' + escH(_dayLabel(it.quietSince))
-        + ' \u00b7 in AMV, not your inbox</div>' : '';
-    /* And what it WILL need, resolved by the server for every job on this
-       list. Without this, the only place a missing permission is said is
-       against a run that already stopped - so somebody schedules a job at noon
-       and finds out at 7pm that AMV could not finish it. */
-    const willNeed = (typeof _mcWillNeed === 'function') ? _mcWillNeed(it) : '';
-    const runs = +it.runs||0;
-    return '<div class="asrv-job">'
-      +'<div class="asrv-top">'
-      +'<span class="asrv-name">'+escH(it.detail||'Scheduled job')+'</span>'
-      +'<span class="asrv-tag">'+escH(tag)+'</span>'
-      +'<span class="asrv-tag '+(it.active?'on':'off')+'">'+(it.active?'Active':'Paused')+'</span>'
-      +'</div>'
-      +'<div class="asrv-meta">'+escH(_autoWhenLabel(it))+' · run '+runs+' time'+(runs===1?'':'s')+'</div>'
-      + err
-      + held
-      + same
-      + willNeed
-      +'<div class="asrv-acts">'
-      +'<button class="btn bs asrv-b" data-auto-act="'+(it.active?'pause':'resume')+'" data-auto-id="'+escH(String(it.id))+'">'+(it.active?'Pause':'Resume')+'</button>'
-      +'<button class="btn bs asrv-b" data-auto-act="delete" data-auto-id="'+escH(String(it.id))+'">Delete</button>'
-      +'</div></div>';
-  }).join('');
-
-  const unread = results.filter(r=>!r.read).length;
-  const resRows = results.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20).map(r=>{
-    let when=''; try{ when=new Date(r.at).toLocaleString(_loc(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
-    const body = String(r.out||'');
-    return '<div class="asrv-res'+(r.read?'':' unread')+'">'
-      +'<div class="asrv-top">'
-      +(r.read?'':'<span class="asrv-dot" aria-label="Unread"></span>')
-      +'<span class="asrv-name">'+escH(r.detail||'Scheduled job')+'</span>'
-      +'<span class="asrv-when">'+escH(when)+'</span></div>'
-      +'<div class="asrv-out" data-no-i18n>'
-      + escH(body.slice(0,2000)) + (body.length>2000?'\n...(truncated)':'')
-      +'</div>'
-      /* THE TWO BUTTONS, AND WHY THEY ARE NOT ANALYTICS.
-
-         They buy the person something. A run of "not worth it" earns an offer
-         to stop emailing this job, or to pause it if it was never emailing -
-         and a run of "worth it" on a job AMV has been holding back earns an
-         offer to undo that. A button whose only effect is a number on somebody
-         else's dashboard costs a tap and gives nothing back.
-
-         The answer is shown, not just taken, and it can be changed: a first tap
-         that cannot be corrected is a trap, and people are allowed to change
-         their minds. */
-      +'<div class="asrv-feel">'
-      +'<span class="asrv-feel-q">Worth telling you about?</span>'
-      +'<button class="btn bs asrv-feel-b'+(r.feel==='up'?' on':'')+'" data-feel="up" data-feel-id="'+escH(String(r.id||''))+'"'
-      +(r.feel==='up'?' aria-pressed="true"':' aria-pressed="false"')+'>Yes</button>'
-      +'<button class="btn bs asrv-feel-b'+(r.feel==='down'?' on':'')+'" data-feel="down" data-feel-id="'+escH(String(r.id||''))+'"'
-      +(r.feel==='down'?' aria-pressed="true"':' aria-pressed="false"')+'>Not really</button>'
-      +'</div>'
-      +'</div>';
-  }).join('');
-
-  return '<section class="asrv">'
-    +'<div class="sec-head asrv-head"><h3>Running on the server</h3>'
-    +(unread?'<button class="btn bs asrv-b" data-auto-act="markread">Mark '+unread+' read</button>':'')
-    +'</div>'
-    +'<p class="vsub asrv-sub">These run whether or not AMV is open. Results appear here when each one finishes.</p>'
-    +(jobRows||'<div class="asrv-none">No scheduled jobs yet.</div>')
-    +(resRows?'<div class="asrv-lbl">Results</div>'+resRows:'')
-    +'</section>';
-}
-
-function _wireAutoServer(root){
-  /* The retry on the "could not check" state, so it is a control and not a
-     sentence about one. */
-  root.querySelectorAll('[data-asrv-retry]').forEach(b=>{
-    b.addEventListener('click', async ()=>{
-      b.disabled=true; b.textContent='Checking\u2026';
-      try{ await _autoRefresh(); }catch(e){}
-      try{ renderTasksView(); }catch(e){}
-    });
-  });
-  /* One answer per result, posted where it is given. The pair shows the answer
-     immediately so the tap is acknowledged before the round trip, and the whole
-     view IS redrawn afterwards - an answer can earn an offer, and an offer
-     somebody has to reload to find is one they never see.
-
-     A failure says so and puts both buttons back the way they were, because a
-     tap that silently did nothing is worse than one that says it could not.
-     `aria-pressed` moves with the class: a screen reader announcing the old
-     answer while the screen shows the new one is the same defect, for the
-     person least able to check. */
-  root.querySelectorAll('[data-feel]').forEach(b=>{
-    b.addEventListener('click', async ()=>{
-      const said = b.dataset.feel, id = b.dataset.feelId;
-      if(!id) return;
-      const row = b.parentNode;
-      const pair = row ? [...row.querySelectorAll('[data-feel]')] : [];
-      const was = pair.map(x=>({ cls:x.className, pressed:x.getAttribute('aria-pressed') }));
-      pair.forEach(x=>{
-        x.disabled = true;
-        x.classList.toggle('on', x === b);
-        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
-      });
-      try{
-        await _autoApi('/auto/update', { action:'feel', result:id, said });
-        try{ await _autoRefresh(); }catch(e){}
-        try{ renderTasksView(); }catch(e){}
-      }catch(e){
-        pair.forEach((x,i)=>{
-          x.disabled = false;
-          if(was[i]){
-            x.className = was[i].cls;
-            if(was[i].pressed === null) x.removeAttribute('aria-pressed');
-            else x.setAttribute('aria-pressed', was[i].pressed);
-          }
-        });
-        if(typeof toast==='function')
-          toast('AMV could not record that: '+((e&&e.message)||'try again'),'error',4500);
-      }
-    });
-  });
-  root.querySelectorAll('[data-auto-act]').forEach(b=>{
-    b.addEventListener('click', async ()=>{
-      const act=b.dataset.autoAct, id=b.dataset.autoId;
-      b.disabled=true;
-      try{
-        if(act==='markread'){ await _autoMarkRead(); }
-        else if(act==='delete'){
-          /* Deleting a running job is not undoable from here, so it is asked
-             about rather than done on a single tap. */
-          if(!await _askDestructive('Delete this scheduled job?',
-              'It stops running straight away and is not kept. You can create it again later.',
-              'Delete job')){ b.disabled=false; return; }
-          await _autoAction(id,'delete');
-        }
-        else await _autoAction(id, act);
-        renderTasksView();
-      }catch(e){
-        b.disabled=false;
-        if(typeof toast==='function') toast('Could not update that job: '+((e&&e.message)||'try again'),'error',4500);
-      }
-    });
-  });
 }
 
 /* 8. CUSTOM TASK MODAL - dark background guaranteed */

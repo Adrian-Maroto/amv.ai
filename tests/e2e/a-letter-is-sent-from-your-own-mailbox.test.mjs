@@ -55,12 +55,12 @@ section('The run writes the letter, and the page offers to send it');
 
 section('One press opens all of it, one more sends it');
 {
-  await page.click('[data-dact="mcSendDraft"]'); await page.waitForSelector('.pvw .pvw-body', { timeout: 9000 }).catch(() => {});
+  await page.click('[data-dact="mcSendDraft"]'); await page.waitForSelector('.pvw .pvw-frame', { timeout: 9000 }).catch(() => {});
   const p = await page.evaluate(() => { const x = document.querySelector('.pvw'); return x && { t: x.innerText.replace(/\s+/g, ' '), go: (x.querySelector('.pvw-approve') || {}).textContent }; });
   ok(p && p.t.includes('Por favor, cancelen mi suscripción a Acme') && p.t.includes('GBP 9.00 (cada mes)') && p.t.includes('billing@acme.example') && /Gmail · dana@gmail\.example/.test(p.t), 'the whole letter, who it goes to, and which mailbox it is from', p && p.t.slice(0, 900));
   ok(p && p.go.trim() === await page.evaluate(() => T('Approve & send')) && !sent.length, 'with the press that sends it, and still nothing gone', p && p.go);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-open.png' });
-  await page.evaluate(() => { const m = document.querySelector('.pvw-more'); if (m && m.getClientRects().length) m.click(); }); await page.click('.pvw .pvw-approve');
+  await page.click('.pvw .pvw-approve');
   await page.waitForFunction(() => /billing@acme\.example/.test((document.getElementById('toast-wrap') || {}).innerText || ''), null, { timeout: 9000 }).catch(() => {});
   ok(sent.length === 1 && sent[0].to === 'billing@acme.example' && sent[0].subject === 'Cancelación de mi suscripción: Acme' && /^Hola:\n\nPor favor, cancelen/.test(sent[0].text), 'it goes from Gmail, as it was shown', sent);
   const said = () => page.evaluate(async () => { closeOvr(); const waiting = document.querySelectorAll('.apv-card, #mc-appr .crw-row[data-st="letter"]').length; crewOpenRun(_AUTO_RESULTS.find(x => (x.drafts || []).length).id); await new Promise(x => setTimeout(x, 150)); const d = document.querySelector('.mc-draft'); return d && { t: d.innerText.replace(/\s+/g, ' '), n: d.querySelectorAll('.mc-draft-go').length, waiting }; });
@@ -75,8 +75,8 @@ section('Turned down, it can still be sent; gone, it says so');
 {
   const rec = await DB.get(env, 'auto', EMAIL); delete rec.results[0].drafts[0].sentAt; await DB.put(env, 'auto', EMAIL, rec);
   const open = () => page.evaluate(async () => { closeOvr(); crewOpenRun(_AUTO_RESULTS.find(x => (x.drafts || []).length).id); await new Promise(x => setTimeout(x, 150)); });
-  await page.evaluate(async () => { await _autoRefresh(); renderCrewView(); }); await open(); await page.click('[data-dact="mcSendDraft"]'); await page.waitForSelector('.pvw .pvw-body', { timeout: 9000 }).catch(() => {});
-  await page.evaluate(() => { const m = document.querySelector('.pvw-more'); if (m && m.getClientRects().length) m.click(); }); await page.click('.pvw .pvw-reject'); await page.waitForTimeout(700); await open();
+  await page.evaluate(async () => { await _autoRefresh(); renderCrewView(); }); await open(); await page.click('[data-dact="mcSendDraft"]'); await page.waitForSelector('.pvw .pvw-frame', { timeout: 9000 }).catch(() => {});
+  await page.click('.pvw .pvw-reject'); await page.waitForTimeout(700); await open();
   ok(sent.length === 1 && await page.evaluate(() => document.querySelectorAll('[data-dact="mcSendDraft"]').length) === 1, 'the letter is there to send another day', sent.length);
   rec.results = []; await DB.put(env, 'auto', EMAIL, rec); await page.evaluate(() => { document.getElementById('toast-wrap').innerHTML = ''; });
   await page.click('[data-dact="mcSendDraft"]'); await page.waitForFunction(() => /\S/.test(document.getElementById('toast-wrap').innerText), null, { timeout: 8000 }).catch(() => {});

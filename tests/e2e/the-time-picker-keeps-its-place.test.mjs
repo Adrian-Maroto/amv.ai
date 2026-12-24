@@ -24,7 +24,7 @@ section('Setting 4:01 in the morning, key by key, stays in the time field');
   await page.evaluate((i) => cwPeek(i), job);
   await page.waitForSelector('#cwp-time', { timeout: 5000 });
   ok(await page.evaluate(() => document.getElementById('ovr').contains(document.activeElement)), 'the window takes the keyboard when it opens');
-  await page.click('#cwp-time');
+  await page.click('#cwp-time', { position: { x: 14, y: 16 } });   // on the hour
   const seen = [];
   for (const k of ['0', '4', '0', '1']) { await page.keyboard.press(k); await page.waitForTimeout(200); seen.push(await where()); }
   ok(seen.every(s => s.at === 'cwp-time'), 'the keyboard stays in the time field after every key - never the X', seen);

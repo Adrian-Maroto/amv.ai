@@ -75,7 +75,7 @@ section('Without a server, nothing is promised');
 section('A one-time job reads as one in Crew');
 {
   const rows = await page.evaluate(async () => {
-    const was = [_AUTOS, _AUTO_RESULTS], now = Date.now(), win = () => { const w = document.querySelector('#ovr .crw-win'); return w ? w.innerText.replace(/\s+/g, ' ') : ''; };
+    const was = [_AUTOS, _AUTO_RESULTS], now = Date.now(), win = () => { const w = document.querySelector('#ovr .crw-win'); const sw = w && w.querySelector('[role="switch"]'); return w ? w.innerText.replace(/\s+/g, ' ') + (sw ? ' [switch ' + sw.getAttribute('aria-checked') + ']' : '') : ''; };
     _AUTOS = [{ id: 'a', detail: 'Tickets', repeat: 'once', active: true, next: now + 3 * 86400e3, approval: 'auto' },
               { id: 'b', detail: 'Seats', repeat: 'once', active: false, done: true, doneAt: now - 3600e3, approval: 'auto' }];
     _AUTO_RESULTS = [{ id: 'rb', autoId: 'b', detail: 'Seats', at: now - 3600e3, outcome: 'in-app', out: 'Two seats are left in row F.' }];
@@ -86,9 +86,9 @@ section('A one-time job reads as one in Crew');
     [_AUTOS, _AUTO_RESULTS] = was; return out;
   });
   ok(rows.soon.length === 1 && rows.soon[0].startsWith('Tickets: ') && rows.soon[0].includes(rows.when) && / in 3 days$/.test(rows.soon[0]), 'a coming one stands under Coming up and says when it runs', rows);
-  ok(/ Pause /.test(rows.soonWin), 'and can be paused, in its window', rows.soonWin);
+  ok(/ \[switch true\]$/.test(rows.soonWin) && rows.soonWin.split(rows.when).length === 2, 'and can be paused, in its window, which says when once', rows.soonWin);
   ok(rows.done.join() === 'Seats: 1 hour ago · Two seats are left in row F.' && !rows.always, 'one that has run stands under Done, with what it found', rows.done);
-  ok(!/ Resume | Pause /.test(rows.ranWin), 'and offers no Resume that the server would refuse', rows.ranWin);
+  ok(/Ran once/.test(rows.ranWin) && !/\[switch/.test(rows.ranWin), 'and offers no switch that the server would refuse', rows.ranWin);
   ok(/FINISHED/.test(rows.tool), 'and the chat tool is told it is finished, not paused', rows.tool);
 }
 

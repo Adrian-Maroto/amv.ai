@@ -26,3 +26,5 @@ export const crewWindow = (page, open, arg) => page.evaluate(async ([open, arg])
   window[open](arg); await new Promise(x => setTimeout(x, 200));
   const w = document.querySelector('#ovr .crw-win'); return w ? w.innerText.replace(/\s+/g, ' ').trim() : null;
 }, [open, arg]);
+/* What is rarely needed is behind the three dots of a window: open them, as a person would. */
+export const crewMenu = async (page) => { await page.waitForSelector('#ovr .crw-dots > button', { timeout: 8000 }); if (await page.evaluate(() => document.querySelector('#ovr .crw-menu').hidden)) await page.click('#ovr .crw-dots > button'); };

@@ -752,12 +752,9 @@ function _schedEdit(id, drawn){
   const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
   const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i>=28?escH(_tf('{0} (or the month\u2019s last day)', i+1)):i+1}</option>`).join('');
-  r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this job'))}">
-    <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
-      <div class="ape-top-t">${escH(T('Edit this job'))}</div>
-    </header>
-    <div class="ape-body">
+  r.innerHTML=`<div class="ov crw-ov" id="sce-bg"><div class="crw-win" role="dialog" aria-modal="true" aria-labelledby="sce-h">
+    <header class="crw-win-h"><h2 class="crw-win-t" id="sce-h">${escH(T('Edit this job'))}</h2><button type="button" class="crw-x" data-dact="apvClose" aria-label="${escH(T('Close'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    <div class="crw-win-b">
       <label class="ape-f"><span>${escH(T('What AMV should do'))}</span><textarea id="sce-goal" rows="4">${escH(t.goal||'')}</textarea></label>
       <label class="ape-f"><span>${escH(T('How often'))}</span><select id="sce-cad">
         ${['daily','weekly','monthly','hourly'].map(c=>`<option value="${c}"${cad===c?' selected':''}>${escH(_everySaid(c))}</option>`).join('')}
@@ -773,12 +770,7 @@ function _schedEdit(id, drawn){
       </select></label>
       ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?window._sendToField(cur,T('To me')):''}
     </div>
-    <footer class="ape-foot">
-      <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
-      <div class="ape-foot-r">
-        <button class="btn pvw-approve ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">${escH(T('Save'))}</button>
-      </div>
-    </footer>
+    <footer class="crw-win-f"><button class="btn bs no" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button><button class="btn bp ape-save" data-dact="_schedEditSave" data-darg="${escH(t.id)}">${escH(T('Save'))}</button></footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
   if($('sto-by')) window._sendToWire(r);

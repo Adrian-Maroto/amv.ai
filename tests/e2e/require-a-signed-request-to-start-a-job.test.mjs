@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { bootLive, makeEnv, BACKEND } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { crewMenu } from '../lib/crew-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /* The Worker's own data layer, to set the plan where the server reads it. */
@@ -54,8 +55,8 @@ const send = async (body, headers = {}) => {
   return { status: r.status, d: await r.json().catch(() => ({})) };
 };
 /* What can be done with a job is in its own window (Dec 24), which its row opens. */
-const btn = (id) => `#crew-auto-bg [data-dact="mcHookSigning"][data-darg^="${id}|"]`;
-const openJob = async (id) => { await page.evaluate(() => closeOvr()); await until((id) => !!document.querySelector(`.crw-open[data-darg="${id}"]`), id); await page.evaluate((id) => document.querySelector(`.crw-open[data-darg="${id}"]`).click(), id); };
+const btn = (id) => `#cwp-bg [data-dact="mcHookSigning"][data-darg^="${id}|"]`;
+const openJob = async (id) => { await page.evaluate(() => closeOvr()); await until((id) => !!document.querySelector(`.crw-open[data-darg="${id}"]`), id); await page.evaluate((id) => document.querySelector(`.crw-open[data-darg="${id}"]`).click(), id); await crewMenu(page); };
 
 section('A job another service starts offers signing');
 {
@@ -143,7 +144,7 @@ section('At phone width, the dialog fits');
   await page.click('[data-hs="amv"]');
   await until(() => !!document.getElementById('hs-save'));
   const m = await page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1,
-    small: [...document.querySelectorAll('#hs-bg button')].filter(b => b.id !== 'hs-x' && __under(b.getBoundingClientRect().height, 44)).length }));
+    small: [...document.querySelectorAll('#hs-bg button')].filter(b => !b.matches('[data-crwx]') && __under(b.getBoundingClientRect().height, 44)).length }));
   ok(!m.over && m.small === 0, 'nothing runs off the side, and every choice is a full-size target', m);
 }
 

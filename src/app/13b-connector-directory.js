@@ -509,27 +509,24 @@ function cdirOpen(id){
   const cmd = (s.command + ' ' + (s.args || []).join(' ')).trim();
   const bridged = bridgeRunsConnectors();
   const env = s.env || [];
-  const fact = (k, v, cls) => '<div class="cwp-fact' + (cls ? ' ' + cls : '') + '"><dt>' + escH(k) + '</dt><dd>' + v + '</dd></div>';
+  const fact = (k, v) => '<div class="crw-set crw-set-q"><span class="crw-set-l"><b>' + escH(k) + '</b></span><small>' + v + '</small></div>';
   r.innerHTML =
-    '<div class="ov" id="cdir-bg"><div class="cwp" role="dialog" aria-modal="true" aria-labelledby="cdir-t">'+
-      '<button class="cwp-x" id="cdir-x" aria-label="Close">✕</button>'+
-      '<div class="cwp-scroll">'+
-        '<div class="cwp-head"><span class="cwp-ic cdir-ic-lg" aria-hidden="true">'+escH((s.name||'?').charAt(0).toUpperCase())+_cdirLogoHTML(s)+'</span>'+
-          '<h2 class="cwp-t" id="cdir-t">'+escH(s.name)+'</h2></div>'+
-        '<p class="cwp-desc">'+escH(s.desc || 'No description was published for this one.')+'</p>'+
-        '<dl class="cwp-facts">'+
+    '<div class="ov crw-ov" id="cdir-bg"><div class="crw-win" role="dialog" aria-modal="true" aria-labelledby="cdir-t">'+
+      '<header class="crw-win-h"><h2 class="crw-win-t" id="cdir-t">'+escH(s.name)+'</h2><button type="button" class="crw-x" id="cdir-x" aria-label="'+escH(T('Close'))+'">✕</button></header>'+
+      '<div class="crw-win-b">'+
+        '<p class="crw-win-s">'+escH(s.desc || 'No description was published for this one.')+'</p>'+
+        '<div class="crw-box crw-sets">'+
           fact('Published as', '<code class="cdir-code">'+escH(s.id)+(s.version?' · '+escH(s.version):'')+'</code>')+
           fact('AMV will run', '<code class="cdir-code">'+escH(cmd)+'</code>')+
           fact('Where', bridged
             ? (BRIDGE.cloud ? escH(T('On AMV\u2019s cloud computer, in a folder of its own that is deleted when it stops.')) : 'On the computer you have connected, through the bridge.')
-            : '<span class="bill-unknown">Nowhere yet - a connector is a program, so it needs a computer connected above.</span>',
-            bridged ? '' : 'warn')+
+            : 'Nowhere yet - a connector is a program, so it needs a computer connected above.')+
           (env.length
             ? fact('It asks for', env.map(e =>
                 '<span class="cdir-env"><b>'+escH(e.name)+'</b>'+(e.required?' <span class="cdir-req">required</span>':'')+
                 (e.desc?'<span class="cdir-env-d">'+escH(e.desc)+'</span>':'')+'</span>').join(''))
             : fact('It asks for', 'Nothing. It needs no credential to start.'))+
-        '</dl>'+
+        '</div>'+
         /* ONE LINE. The paragraph that was here said four true things and was
            asked about with "what is this?", which is what a wall of warning
            gets: it is read as boilerplate and skipped, so it protected nobody.
@@ -541,17 +538,13 @@ function cdirOpen(id){
 
            The real control was never this text. It is the per-call consent in
            chat, which cannot be skipped by not reading. */
-        '<p class="cdir-warn">' + escH(BRIDGE.cloud ? T('AMV didn\u2019t write this one. It runs on AMV\u2019s cloud computer with the access shown above.') : T('AMV didn’t write this one. It runs on your connected computer with the access shown above.')) + '</p>'+
+        '<p class="crw-win-s" id="cdir-note">' + escH(BRIDGE.cloud ? T('AMV didn\u2019t write this one. It runs on AMV\u2019s cloud computer with the access shown above.') : T('AMV didn’t write this one. It runs on your connected computer with the access shown above.')) + '</p>'+
       '</div>'+
-      '<div class="cwp-act">'+
-        '<button class="btn bs" id="cdir-cancel">Close</button>'+
-        '<button class="btn bp" id="cdir-add">Add this connector</button>'+
-      '</div>'+
+      '<footer class="crw-win-f"><button class="btn bp" id="cdir-add">Add this connector</button></footer>'+
     '</div></div>';
   r.classList.add('on');
   onBackdrop($('cdir-bg'), closeOvr);
   on($('cdir-x'), 'click', closeOvr);
-  on($('cdir-cancel'), 'click', closeOvr);
   on($('cdir-add'), 'click', () => {
     /* The existing add path, with its own name, duplicate and credential
        rules. Nothing here reimplements them: a second copy of the rule that

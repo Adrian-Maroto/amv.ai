@@ -360,6 +360,11 @@ Companion docs (do not duplicate them here - read them):
   "not sent". A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
   only for something the person can actually give. The permission question
   (consent.js) reads the same object the action will send. LESSONS 751-765.
+- **One window for a job** (`crewJob('cat|id' | 'srv|id')`, `src/crew/mission-control.js`): from the list or in somebody's
+  own words, on or not, it is the same window, and `_crewWin` (LAYER A601) is the frame of every small window of Crew.
+  A new thing to set is a row in its one list (`_jwRow`), something done now and then goes behind the three dots, and
+  what is saved is only what changed. The keyboard goes back where it was through `closeOvr`, never by a timer of a window's
+  own (LESSONS 801).
 - **A letter a run wrote is a draft at a press** (`crewLetter`, 26a-send-as-you.js, `/api/approvals/letter`):
   the page names the run and the letter's number, never its words or its address, and it goes out like any
   approved draft - from the person's own mailbox, once. A job stores the language it was made in (`lang`,

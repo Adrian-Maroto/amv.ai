@@ -34,7 +34,7 @@ section('The card says what approving it does');
   ok(c.go === 'Approve & send' && /have AMV email it to you/.test(c.text) && /It goes to: sam@example\.com/.test(c.text), 'it is an email, and to whom', c);
   ok(/An email cannot be called back/.test(c.text) && /Expires in 3 days/.test(c.text) && !/undo this|how old this is/.test(c.text), 'that it cannot be taken back, and until when it waits', c.text);
   /* Which job made it is behind Preview (Dec 24): the card says what pressing the button does. */
-  const p = await page.evaluate(async () => { document.querySelector('.apv-card[data-apv-id="ap1"] .apv-preview').click(); await new Promise(r => setTimeout(r, 250)); const t = document.getElementById('pvw-bg').innerText.replace(/\s+/g, ' '); document.querySelector('.pvw-back').click(); return t; });
+  const p = await page.evaluate(async () => { document.querySelector('.apv-card[data-apv-id="ap1"] .apv-preview').click(); await new Promise(r => setTimeout(r, 250)); const t = document.getElementById('pvw-bg').innerText.replace(/\s+/g, ' '); document.querySelector('#pvw-bg [data-crwx]').click(); return t; });
   ok(/From your running job/.test(p) && /How often: weekly/i.test(p), 'and its preview says which kind of job made it', p.slice(0, 500));
 }
 
@@ -74,7 +74,8 @@ section('On every screen, every button of it is on the screen');
 {
   /* On a phone the preview's five buttons stood in one row that ran off the side,
      with Approve the last of them: it began 63 pixels past the edge, so nobody on a
-     phone could approve from the preview. The editor's ended below the screen. */
+     phone could approve from the preview. The editor's ended below the screen. Since
+     Dec 24 there are three - decline, edit, approve - and the rest is behind the dots. */
   const now = Date.now();
   const look = async (lang) => page.evaluate(async ([lang, now]) => {
     saveStr('amv_lang', lang); if (lang !== 'en') await _i18nLoadPack(lang); _applyDir();
@@ -90,14 +91,14 @@ section('On every screen, every button of it is on the screen');
       for (const what of ['card', 'preview', 'more', 'expired', 'edit']) {
         const r = await page.evaluate(async (what) => {
           closeOvr(); if (what === 'edit') apvEdit('big'); else if (what !== 'card') apvPreview(what === 'expired' ? 'old' : 'big');
-          await new Promise(r => setTimeout(r, 90));
-          const dots = document.querySelector('.pvw-more'); if (what === 'more' && dots && dots.offsetParent) { dots.click(); if (dots.getAttribute('aria-expanded') !== 'true') return ['the dots do not say they are open']; }
-          const root = document.querySelector(what === 'card' ? '.apv-card' : what === 'edit' ? '.ape-foot' : '.pvw-foot'), out = [];
+          await new Promise(r => setTimeout(r, 90)); await Promise.all(document.getElementById('ovr').getAnimations({ subtree: true }).map(a => a.finished.catch(() => 0)));   // measured where it stands, not on its way
+          const dots = document.querySelector('.pvw .crw-dots > button'); if (what === 'more') { if (!dots) return ['there are no dots']; dots.click(); if (dots.getAttribute('aria-expanded') !== 'true') return ['the dots do not say they are open']; }
+          const root = document.querySelector(what === 'card' ? '.apv-card' : what === 'edit' ? '.ape .crw-win-f' : what === 'more' ? '.pvw .crw-menu' : '.pvw .crw-win-f'), out = [];
           for (const b of [...root.querySelectorAll('button')].filter(b => b.offsetParent)) { const q = b.getBoundingClientRect();
             if (q.left < -0.5 || q.right > innerWidth + 0.5 || (what !== 'card' && (q.top < 0 || q.bottom > innerHeight + 0.5)) || q.height < 40 || b.scrollWidth > b.clientWidth + 1) out.push(b.textContent.trim() + ' at ' + [q.left, q.right, q.top, q.bottom].map(Math.round).join()); }
-          const go = root.querySelector('.pvw-approve, .apv-approve'); if (what !== 'expired' && !(go && go.offsetParent)) out.push('no way to approve');
-          if (what === 'preview' && innerWidth <= 640 && [...root.querySelectorAll('.pvw-foot-act > .btn')].filter(b => b.offsetParent).length !== 1) out.push('the rest are not behind the dots');
-          if (what === 'more' && root.querySelectorAll('.pvw-foot-act > .btn').length !== [...root.querySelectorAll('.pvw-foot-act > .btn')].filter(b => b.offsetParent).length) out.push('something is still hidden');
+          const go = (what === 'more' ? document : root).querySelector('.pvw-approve, .apv-approve'); if (what !== 'expired' && !(go && go.offsetParent)) out.push('no way to approve');
+          if (what === 'preview' && (!document.querySelector('.pvw .crw-menu').hidden || [...root.querySelectorAll('.btn')].map(b => b.dataset.dact).join() !== 'apvReject,apvEdit,apvApprove')) out.push('the rest are not behind the dots');
+          if (what === 'more' && (root.children.length < 2 || [...root.children].some(b => !b.offsetParent))) out.push('something is still hidden');
           return out;
         }, what);
         if (r.length) off.push(lang + ' ' + w + 'x' + h + ' ' + what + ': ' + r.slice(0, 2).join(' | '));

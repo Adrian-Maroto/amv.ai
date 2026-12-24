@@ -23,8 +23,8 @@ section('A server job: choose weekly, Tuesday, 07:30 - and that is what is sent'
     window.__sent = null;
     window._cwUnattendedReady = () => true;
     window._scheduleTask = async (t) => { window.__sent = t; return { id: 'srv-1' }; };
-    window.showTextPromptAsync = async () => 'AI chip makers';   // the job's one question
     cwPeek(j.id); await new Promise(s => setTimeout(s, 300));
+    const q = document.getElementById('cwp-ask'); if (q) { q.value = 'AI chip makers'; q.dispatchEvent(new Event('input', { bubbles: true })); }   // the job's one question
     const cad = document.getElementById('cwp-cad'), day = document.getElementById('cwp-day'), time = document.getElementById('cwp-time');
     if (!cad) return { noPicker: true, id: j.id };
     const dayHiddenAtFirst = day.hidden;
@@ -61,8 +61,8 @@ section('A browser job gets the same choice, and its first run is at that time')
     const cad = document.getElementById('cwp-cad'); if (!cad) return { picker: false };
     cad.value = 'monthly'; cad.dispatchEvent(new Event('change', { bubbles: true }));
     const time = document.getElementById('cwp-time'); time.value = '21:15'; time.dispatchEvent(new Event('change', { bubbles: true }));
-    /* Where it runs is said beside the schedule since the panel was rebuilt (Nov 15). */
-    const where = (document.getElementById('cwp-status') || {}).textContent || '';
+    /* Where it runs is said under the list, with how it works (Dec 24). */
+    const where = (document.querySelector('.cwp-how') || {}).textContent || '';
     document.getElementById('cwp-go').click();
     await new Promise(s => setTimeout(s, 300));
     const row = (_loadSched() || []).find(t => t.id === 'cw_' + j.id);
@@ -71,7 +71,7 @@ section('A browser job gets the same choice, and its first run is at that time')
     return { picker: true, where, freq: row && (row.sched ? row.sched.cad : row.freq), h: at && at.getHours(), m: at && at.getMinutes(), future: !!(row && row.next > Date.now()) };
   });
   ok(!r.none && r.picker, 'a browser job has the picker too', r);
-  ok(/whenever AMV is open/.test(r.where || ''), 'and says it runs then whenever AMV is open', r.where);
+  ok(/Runs while AMV is open/.test(r.where || ''), 'and says it runs while AMV is open', r.where);
   ok(r.freq === 'monthly' && r.h === 21 && r.m === 15 && r.future, 'turned on monthly at 21:15, its first run is set for 21:15', r);
 }
 
@@ -83,10 +83,10 @@ section('What is missing is listed, and what is already connected is not');
     const j = (_cwAllJobs() || []).find(x => _cwNeedsMissing(x).length && _cwNeedsList(x).indexOf('Job hunt profile') < 0);
     if (!j) return { none: true };
     cwPeek(j.id); await new Promise(s => setTimeout(s, 300));
-    return { rows: document.querySelectorAll('.cwp-uses .cwp-u:not(.met) [data-cwp-connect].bp').length, missing: _cwNeedsMissing(j).length,
+    return { rows: document.querySelectorAll('.cwp .cwp-u:not(.met) [data-cwp-connect]').length, missing: _cwNeedsMissing(j).length,
              btn: !!document.getElementById('cwp-need-go') };
   });
-  ok(!r.none && r.rows === r.missing && r.btn, 'one filled Connect per missing thing', r);
+  ok(!r.none && r.rows === r.missing && r.btn, 'one Connect per missing thing', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

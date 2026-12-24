@@ -32,7 +32,7 @@ What the page can ask and what it gets:
 `a-run-says-what-it-is-doing-and-can-be-stopped` and `a-job-runs-when-you-press-and-goes-where-you-say` hold it; each of its 40
 protections was broken on purpose and noticed.
 
-## 3. Crew's page and the Inbox (queue 55, 56) - built Dec 24; the job window (63) is next
+## 3. Crew's page, the Inbox and the window for a job (queue 55, 56, 63) - built Dec 24
 
 **How the page works.** `_crewFlow()` (`src/crew/mission-control.js`) reads the server's jobs, their results, this
 tab's work and this browser's own schedule once, and puts every job in one place: *Needs you* (drafts, a job that
@@ -51,16 +51,17 @@ Every row opens the very thing. A press on the bell always asks the server.
 **No cost anywhere.** A limit somebody set earlier is still held by the server, is said without a figure, and can be
 taken off; it is not offered on new jobs or agents.
 
-**The window** (one frame for `cwPeek`, `crewOpenAuto`, `crewOpenRun`): title 20 at 500, one sentence, then one grouped
-list of 48-pixel rows - When (selects drawn as text), Where it goes (In AMV / My email), each account (Connect or
-Connected), the job's own question as a field in the window instead of a second dialog - the example folded, what
-it did, and one button. Turned on: a switch, "Run it once now", and a small menu for the rest (note for the next
-run, send it to somebody else, keep as an agent, the hook's address, remove). Keep the ids the suites use: `cwp-bg
-cwp-close cwp-go cwp-save cwp-cancel cwp-need-go cwp-need-go2 cwp-cad cwp-day cwp-dom cwp-time cwp-status cwp-plans`,
-`.cwp-u`, `data-cwp-connect`, `.cwp-more`, `.cwp-sample`, `.cwp-prompt`.
+**The window** - built Dec 24. `crewJob('cat|id' | 'srv|id')` is the one window for a job, whether it came from the list or
+was said in somebody's own words: what it is; one list of what can be set (on or off, when it runs, the accounts it
+uses, what it works from, where its work goes, how far it may go); an example and its instruction folded; what it did;
+and one button. What is done now and then is behind the three dots (`crewDots`). Save is there only once something is
+different, and sends only that, in one request. `_crewWin` (LAYER A601) is the frame of every small window of Crew: a job,
+a run, a draft and its editor, an agent, signing a hook - and of a connector's page in Connections (`cdirOpen`). Tasks no
+longer keeps a second copy of the jobs.
 
 The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-says-what-happened`, of the line `away`;
-`tests/lib/crew-page.mjs` reads the rows for any suite. For the window: every suite that reads `cwp-` or calls `cwPeek`.
+`tests/lib/crew-page.mjs` reads the rows and opens the three dots for any suite. Of the windows:
+`one-window-for-a-job` and `a-run-opens-whole-and-takes-your-answer`.
 
 ## 4. Then, in this order
 

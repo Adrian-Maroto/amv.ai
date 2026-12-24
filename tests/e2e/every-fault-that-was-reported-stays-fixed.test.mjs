@@ -490,7 +490,7 @@ section('9. The round after that one');
   const note = await page.evaluate(async () => {
     const t = document.querySelector('.cdir-grid > *'); if (!t) return '(no tile)';
     t.click(); await new Promise(r => setTimeout(r, 600));
-    const w = document.querySelector('.cdir-warn');
+    const w = document.getElementById('cdir-note');
     const s = w ? w.textContent.trim() : '';
     try { closeOvr(); } catch (e) {}
     return s;

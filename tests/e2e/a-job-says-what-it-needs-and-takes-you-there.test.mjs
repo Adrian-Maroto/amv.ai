@@ -88,8 +88,8 @@ const openPanel = (id) => page.evaluate(async (jid) => {
   closeOvr(); await new Promise(r => setTimeout(r, 120));
   cwPeek(jid); await new Promise(r => setTimeout(r, 450));
   return {
-    title: (document.querySelector('.cwp-t') || {}).textContent || '',
-    block: !!document.querySelector('.cwp-need'),
+    title: (document.getElementById('cwp-bg-h') || {}).textContent || '',
+    block: !!document.querySelector('#cwp-bg .cwp-u:not(.met) .cwp-u-go'),
     connectPrimary: !!document.getElementById('cwp-need-go2'),
     anyway: (document.getElementById('cwp-go') || {}).textContent || '',
   };
@@ -98,7 +98,7 @@ const openPanel = (id) => page.evaluate(async (jid) => {
 section('A job that is not ready says so, with the way out attached');
 {
   const p = await openPanel(shapes.bank);
-  ok(p.block, 'the requirement is a block with a button, not a line in a list', p);
+  ok(p.block, 'the requirement is a row of its own, with its button', p);
   ok(p.connectPrimary, 'and connecting is the filled action', p);
   /* Build 15 audit: "Turn on anyway" is gone. A job missing what it needs was
      saved switched on and then failed at its first run, which reads as AMV
@@ -167,7 +167,7 @@ section('And the job is remembered, so finishing comes back to it');
     await new Promise(res => setTimeout(res, 450));
     const after = load('amv_cw_resume');
     return { remembered: before && before.job, stamped: !!(before && before.at),
-             came, onNeeds: !!document.querySelector('#ovr .cwp #cwp-t'),
+             came, onNeeds: !!document.querySelector('#ovr .cwp #cwp-bg-h'),
              again: after && after.job, want: jid };
   }, shapes.bank);
   ok(r.remembered === r.want, 'the job was written down before leaving', r);
@@ -182,7 +182,7 @@ section('Back from the requirements screen is the job, not the void');
     cwNeeds(jid); await new Promise(res => setTimeout(res, 400));
     document.getElementById('cwn-back').click();
     await new Promise(res => setTimeout(res, 450));
-    return { title: (document.querySelector('.cwp-t') || {}).textContent || '' };
+    return { title: (document.getElementById('cwp-bg-h') || {}).textContent || '' };
   }, shapes.bank);
   ok(r.title.length > 3, 'back lands on the job panel it came from', r);
 }

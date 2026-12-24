@@ -391,11 +391,11 @@ section('Each card says where it can actually run');
   const panel = await page.evaluate(async () => {
     const web = _cwDefaultJobs().find(j => j.needs === 'Web research');
     cwPeek(web.id); await new Promise(r => setTimeout(r, 150));
-    const t = (document.getElementById('cwp-status') || {}).textContent || '';
+    const t = (document.querySelector('.cwp-how') || {}).textContent || '';
     closeOvr();
     return t;
   });
-  ok(panel && !/whenever AMV is open/.test(panel), 'and the panel of one that runs unattended does not hedge it', panel);
+  ok(/Runs with AMV closed/.test(panel) && !/AMV is open/.test(panel), 'and the panel of one that runs unattended does not hedge it', panel);
 }
 
 section('The plan\'s job number is enforced, not just displayed');

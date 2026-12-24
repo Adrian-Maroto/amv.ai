@@ -292,7 +292,7 @@ section('Back from connecting: one page that says it worked');
   ok(!/On: Daily inbox digest/.test(r.said), 'with no “On:” notice stacked on top of it', r.said);
   ok(/cwd-done/.test(r.focus || ''), 'Done has the focus, so Enter closes it', r.focus);
   await page.click('[data-cwd-job="weekly_report"]'); await page.waitForTimeout(200);
-  const t = await page.evaluate(() => (document.querySelector('#ovr #cwp-t') || {}).textContent || '');
+  const t = await page.evaluate(() => (document.querySelector('#ovr #cwp-bg-h') || {}).textContent || '');
   ok(t === 'Weekly summary report', 'and pressing one opens that job, one step from on', t);
   await page.evaluate(() => closeOvr());
   const no = await run(true);

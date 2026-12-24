@@ -42,7 +42,7 @@ const jobId = await p.evaluate(() => {
 ok(!!jobId, 'there is an inbox job that needs a mailbox', jobId);
 const panel = () => p.evaluate(() => {
   const d = document.querySelector('#ovr .cwp'); if (!d) return null;
-  return { text: d.innerText, connect: !!d.querySelector('[data-cwp-connect]'), connected: /Connected/.test(d.innerText),
+  return { text: d.innerText, names: [...d.querySelectorAll('.cwp-u b')].map(b => b.textContent), connect: !!d.querySelector('[data-cwp-connect]'), connected: /Connected/.test(d.innerText),
            run: (d.querySelector('#cwp-go') || {}).textContent || '', need: !!d.querySelector('#cwp-need-go2') };
 });
 
@@ -50,7 +50,7 @@ section('The panel says what the job does and what it needs');
 {
   await p.evaluate((id) => cwPeek(id), jobId);
   const s = await panel();
-  ok(!!s && /Connects to/i.test(s.text) && /Email/.test(s.text), 'it names what it connects to', s && s.text.slice(0, 200));
+  ok(!!s && s.names.join() === 'Email', 'it names what it connects to', s && s.names);
   ok(s && s.connect && s.need && !s.run, 'with Connect, and no Run while the mailbox is missing', s);
 }
 

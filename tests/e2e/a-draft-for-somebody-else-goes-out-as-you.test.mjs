@@ -112,10 +112,10 @@ section('The draft asks for the one thing it needs, and Slack is signed in to fr
 section('Read, approved, posted - and taken back');
 {
   await page.click('.apv-card .apv-preview');
-  await page.waitForFunction(() => /fixed the search/.test((document.getElementById('pvw-mount') || {}).innerText || ''), null, { timeout: 8000 });
+  await page.waitForFunction(() => /fixed the search/.test((document.getElementById('pvw-bg') || {}).innerText || ''), null, { timeout: 8000 });
   const t = await page.evaluate(() => document.getElementById('pvw-bg').innerText.replace(/\s+/g, ' '));
   ok(/Slack channel #team/.test(t) && /Sender Slack · alex · Shelves Ltd/.test(t), 'the preview is the message, from whom and to where', t.slice(0, 400));
-  await page.click('.pvw-back');
+  await page.click('#pvw-bg [data-crwx]');
   await seen(); await page.click('.apv-card .apv-approve');
   await page.waitForSelector('#modal-ok');
   const q = await page.evaluate(() => document.getElementById('modal-box').innerText.replace(/\s+/g, ' '));
@@ -189,10 +189,10 @@ section('Where a job’s work goes is in its window, and can be changed there');
   await page.evaluate(async () => { closeOvr(); await _autoRefresh(); setTab('crew'); renderCrewView(); });
   await page.waitForSelector('#mc-sched .crw-open', { timeout: 12000 }).catch(() => {});
   ok(await page.evaluate(() => /Asks you first/.test((document.querySelector('#mc-sched .crw-row') || {}).innerText || '')), 'its row says that it asks first', true);
-  await page.click('#mc-sched .crw-open'); await page.waitForSelector('#crew-auto-bg .mc-sched-to', { timeout: 5000 }).catch(() => {});
-  const row = await page.evaluate(() => { const x = document.querySelector('#crew-auto-bg .crw-win'); return x && x.innerText.replace(/\s+/g, ' '); });
-  ok(/When you approve it, it goes to: #general on Slack/.test(row || '') && /Ask first/.test(row || ''), 'and its window says where the work goes', row);
-  await page.click('#crew-auto-bg [data-dact="mcJobSendTo"]');
+  await page.click('#mc-sched .crw-open'); await page.waitForSelector('#cwp-bg .mc-sched-to', { timeout: 5000 }).catch(() => {});
+  const row = await page.evaluate(() => { const x = document.querySelector('#cwp-bg .crw-win'); return x && x.innerText.replace(/\s+/g, ' ') + ' [' + document.getElementById('cwp-level').value + ']'; });
+  ok(/When you approve it, it goes to: #general on Slack/.test(row || '') && / \[require\]$/.test(row || ''), 'and its window says where the work goes', row);
+  await page.click('#cwp-bg [data-dact="mcJobSendTo"]');
   await page.waitForSelector('#sto-by');
   await page.selectOption('#sto-by', 'me'); await page.click('#ag-save');
   ok(await until(/Saved\. Nothing goes out until you approve it\./), 'back to being for them', await seen());
@@ -215,7 +215,7 @@ section('It fits, at every size and in the longest languages');
     });
     ok(f.length === 0, lang + ' at ' + w + ': the card, its words and its buttons', f);
     await page.evaluate(() => apvEdit(document.querySelector('.apv-card').dataset.apvId)); await page.waitForSelector('#sto-by'); await page.waitForTimeout(150);
-    const e = await page.evaluate(() => { const W = document.documentElement.clientWidth, H = innerHeight, out = []; for (const x of document.querySelectorAll('#ape-bg .ape-f:not([hidden]) :is(input,select,textarea), #ape-bg .btn:not([hidden])')) { const r = x.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + (x.id || x.textContent)); if (__under(r.height, 44)) out.push(Math.round(r.height) + 'px: ' + (x.id || x.textContent)); } const foot = document.querySelector('.ape-foot').getBoundingClientRect(); if (foot.bottom > H + 1) out.push('the buttons are below the screen'); return out; });
+    const e = await page.evaluate(() => { const W = document.documentElement.clientWidth, H = innerHeight, out = []; for (const x of document.querySelectorAll('#ape-bg .ape-f:not([hidden]) :is(input,select,textarea), #ape-bg .btn:not([hidden])')) { const r = x.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + (x.id || x.textContent)); if (__under(r.height, 44)) out.push(Math.round(r.height) + 'px: ' + (x.id || x.textContent)); } const foot = document.querySelector('.ape .crw-win-f').getBoundingClientRect(); if (foot.bottom > H + 1) out.push('the buttons are below the screen'); return out; });
     ok(e.length === 0, lang + ' at ' + w + ': the form', e);
     await page.evaluate(() => apvClose());
   }

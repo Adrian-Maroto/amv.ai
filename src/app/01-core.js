@@ -2459,10 +2459,15 @@ function closeOvr() {
   const r=$('ovr'); if(r){ r.classList.remove('on'); r.innerHTML=''; }
   /* Put them back. Deferred by a tick because closing often triggers a render
      that focuses something of its own, and the last write wins. */
-  const back=_ovrReturnFocus; _ovrReturnFocus=null;
-  if(back && back.isConnected){
-    setTimeout(()=>{ try{ back.focus(); }catch(e){} },0);
-  }
+  const back=_ovrReturnFocus; _ovrReturnFocus=null; if(!back) return;
+  setTimeout(()=>{
+    /* Another window took its place: the keyboard is in that one, and goes back when it closes. */
+    if(r && r.firstElementChild){ _ovrReturnFocus=_ovrReturnFocus||back; return; }
+    /* The list behind it was drawn again meanwhile: the button that does the same thing. */
+    const a=back.isConnected?'':back.getAttribute('data-dact'), g=a&&back.getAttribute('data-darg');
+    const to=back.isConnected?back:a&&[...document.querySelectorAll('[data-dact]')].find(e=>e.getAttribute('data-dact')===a&&e.getAttribute('data-darg')===g);
+    if(to) to.focus();
+  },0);
 }
 
 /* CONFIRM SOMETHING DESTRUCTIVE, IN AMV'S OWN LANGUAGE.

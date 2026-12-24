@@ -133,7 +133,7 @@ section('It is only ever the caller’s own data');
   await W.DB.put(env, 'wallet', 'someone@else.com', { balance: 9999 });
   const d = await (await get()).json();
   ok(d.account === 'me@x.com', 'the export names the caller', d.account);
-  ok(!/\b9999\b/.test(JSON.stringify(d)), 'and holds nobody else’s balance', true);
+  ok(!/9999/.test(JSON.stringify(d)), 'and holds nobody else’s balance', true);
 }
 
 section('And it cannot be used as a scraping loop');

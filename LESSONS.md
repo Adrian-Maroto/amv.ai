@@ -17835,13 +17835,15 @@ beginning, so only its last words could be read.
 the keyboard on it. The stand-in for the server keeps what it is told and can say no, or there is nothing to come back from. A
 text that is cut is looked at in both directions of reading, with a text of the other direction in it.
 
-## 800 (Dec 24) - the same commit, green and then red
+## 801 (Dec 24) - who else wears the frame, and who gives the keyboard back
 
-Crew's new page passed its complete check on its branch, went to main, and the identical commit was red there: the server did
-not follow for half an hour. Two checks had failed by chance. One made sure that the public status page does not give away
-the provider's answer, by looking for "401" in it - and the answer carries the time of the check in milliseconds, thirteen
-digits, which that minute held 401 in the middle. The other opened a draft, waited a fifth of a second and measured it; the
-draft was drawn two frames later than that, on a machine with four browsers on it.
-**Rule:** a check that something is absent looks at what could carry it, never at a text with a clock, an id or a random
-number in it. And nothing is measured after a wait of so many milliseconds: wait for the thing that is about to be measured.
-A failure that comes once in a hundred runs comes every day when thirteen hundred suites run ten times a day.
+Three windows for a job became one, and the old frame's styles went with it. Nothing on Crew used them any more - a window
+in Connections did, the page of a connector, and it stood there without its box until a suite of another screen said so. The
+new frame gave the keyboard back by looking, five times a second, whether the window was still there; the page already had
+one place that does it for every window. The two did not know of each other: somebody who had closed the window and gone on
+to type could be taken out of the box again, and now and then the next window did not get the keyboard at all - a red check
+in one run of three, which looked like a slow machine and was not.
+**Rule:** before a style or a frame is taken out, the whole of the source is searched for it, not the screen it was made for.
+And what every window needs - the keyboard, Escape, the press beside it - has one owner: when it misses a case (the list
+behind the window drawn again meanwhile, one window in place of another), that owner learns it. A check that fails one time
+in three is read until the reason has a name.

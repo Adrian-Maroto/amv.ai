@@ -17,23 +17,22 @@ const { page, errors } = app;
 await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); store('amv_jobhunt', null); setTab('crew'); });
 await page.waitForFunction(() => document.querySelectorAll('.cj-card').length > 3, null, { timeout: 45000 });
 const win = () => page.evaluate(() => ({
-  heads: [...document.querySelectorAll('.cj-p .cj-p-k')].map(e => e.textContent.trim()),
-  rows: [...document.querySelectorAll('.cj-p [data-jh-part]')].map(b => ({ k: b.dataset.jhPart, btn: b.textContent.trim(), row: b.closest('.cwp-u').querySelector('.cwp-u-t').textContent.trim() })),
-  web: [...document.querySelectorAll('.cj-p .cwp-u')].some(li => /The web|Built in/.test(li.textContent)),
-  how: (document.querySelector('.cj-p .cwp-how .cj-p-v') || {}).textContent || '' }));
+  connects: [...document.querySelectorAll('.cwp [data-cwp-connect]')].map(e => e.dataset.cwpConnect),
+  rows: [...document.querySelectorAll('.cwp [data-jh-part]')].map(b => ({ k: b.dataset.jhPart, btn: b.textContent.trim(), row: b.closest('.cwp-u').querySelector('.crw-set-l').textContent.trim() })),
+  web: [...document.querySelectorAll('.cwp .cwp-u')].some(li => /The web|Built in/.test(li.textContent)),
+  how: (document.querySelector('.cwp .cwp-how') || {}).textContent || '' }));
 
 section('The job hunt says what it works from');
 await page.evaluate(() => cwPeek('job_hunt')); await page.waitForTimeout(400);
 let w = await win();
-ok(w.heads.includes('What it works from') && !w.heads.includes('Connects to'), 'it lists what it works from, and connects to nothing', w.heads);
+ok(w.rows.length === 5 && !w.connects.length, 'it lists what it works from, and connects to nothing', w);
 ok(w.rows.map(r => r.k).join() === 'resume,cover,roles,where,sites', 'your CV, a cover letter, the jobs, where, and where to search - in that order', w.rows);
 ok(w.rows.every(r => r.btn === 'Add'), 'each to add, at first', w.rows.map(r => r.btn));
 ok(!w.web, 'and "The web" is not listed as something to connect');
 ok(/job sites you choose/.test(w.how) && /CV and cover letter/.test(w.how), 'how it works says it plainly', w.how);
-await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/jobhunt-window.png' });
 
 section('Add opens the profile at that field');
-await page.click('.cj-p [data-jh-part="cover"]'); await page.waitForSelector('#jh-cover', { timeout: 20000 }); await page.waitForTimeout(200);
+await page.click('.cwp [data-jh-part="cover"]'); await page.waitForSelector('#jh-cover', { timeout: 20000 }); await page.waitForTimeout(200);
 const f = await page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, name: (document.getElementById('jh-name') || {}).value, email: (document.getElementById('jh-email') || {}).value,
   sites: [...document.querySelectorAll('#jh-sites .jh-site-c')].map(x => x.value) }));
 ok(f.focus === 'jh-cover', 'pressing Add on the cover letter lands in the cover letter', f.focus);
@@ -49,7 +48,7 @@ await page.fill('#jh-sites-o', 'Otta');
 await page.click('#jh-save'); await page.waitForTimeout(700);
 
 section('Saved, the window says each is done');
-await page.evaluate(() => { if (!document.querySelector('.cj-p')) cwPeek('job_hunt'); }); await page.waitForTimeout(400);
+await page.evaluate(() => { if (!document.querySelector('.cwp')) cwPeek('job_hunt'); }); await page.waitForTimeout(400);
 w = await win();
 ok(w.rows.every(r => r.btn === 'Change'), 'all five done', w.rows);
 ok(w.rows.find(r => r.k === 'sites').row.includes('LinkedIn, Local job sites, Otta'), 'and where to search says which', w.rows.find(r => r.k === 'sites'));
@@ -61,7 +60,7 @@ ok(saved.cover && saved.targets.sites.join() === 'LinkedIn,local,Otta', 'kept in
 section('A job that only searches the web lists nothing to connect');
 await page.evaluate(() => { closeOvr(); cwPeek('weather_day'); }); await page.waitForTimeout(400);
 w = await win();
-ok(!w.web && !w.heads.includes('Connects to'), 'no "The web - Built in" row', w.heads);
+ok(!w.web && !w.connects.length && !w.rows.length, 'no "The web - Built in" row', w);
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();

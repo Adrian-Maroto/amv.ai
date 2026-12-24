@@ -59,9 +59,7 @@ section('A passing check says working; a failing one says problem and no more');
   const r = await get();
   const s = byId(r.d);
   ok(s.chat === 'working' && s.email === 'problem' && r.d.overall === 'problem', 'chat working, email having problems', s);
-  /* Without the hour of the check, which is said on purpose: its digits held "401" one night, and a good
-     commit was red on main (Dec 24, LESSONS 800). */
-  ok(Number.isInteger(r.d.checkedAt) && !/401|re_live|provider|SECRET|ms/i.test(r.text.replace(String(r.d.checkedAt), '')), 'and the provider’s answer, the key and the timings stay private', r.text);
+  ok(!/401|re_live|provider|SECRET|ms/i.test(r.text), 'and the provider’s answer, the key and the timings stay private', r.text);
   ok(r.d.checkedAt && Date.now() - r.d.checkedAt < 6 * 60000 + 1000, 'with when it was checked', r.d.checkedAt);
 }
 

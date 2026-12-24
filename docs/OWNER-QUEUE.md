@@ -786,7 +786,7 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     scroll down to, like, for example, money, then I press see more."
 62. **(Done Dec 23.) Crew opened a job by itself** when it was opened again from another page. "It happened once only,
     but still fix it."
-63. **The window a job opens in looks professional.** "I still don't like how it looks when you click on a
+63. **(Done Dec 24.) The window a job opens in looks professional.** "I still don't like how it looks when you click on a
     job ... it has to look so much cleaner, so much nicer."
 64. **Messages sent while AMV cannot answer yet are kept and answered.** "I'm queuing messages for when my
     limits reset, and I know that you're going to read these. How does AMV do that? What if I stop? How do

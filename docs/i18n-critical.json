@@ -1614,7 +1614,26 @@
    "vi": "cead6975c6c3",
    "it": "dbb989adc9ca",
    "ko": "fe4902287082",
-   "ta": "491e34fd0d88"
+   "ta": "3b588f2a88b3"
+  },
+  "Do not put passwords, card numbers or security codes here. What you write is kept on the server and read on every run.": {
+   "es": "b7f04ace21ee",
+   "zh": "be1b128d002c",
+   "hi": "f0c5472df871",
+   "ar": "369938584896",
+   "pt": "06d60f933c53",
+   "fr": "3fd5e3aa65a6",
+   "de": "c903d28cf6dd",
+   "ja": "cdfe484cee18",
+   "ru": "693eaba60f00",
+   "id": "58cecfc722a4",
+   "bn": "875db7d11d30",
+   "ur": "95138740eade",
+   "tr": "93c02043a324",
+   "vi": "06344ca42a24",
+   "it": "3cac512ca38a",
+   "ko": "89c24f6d0eea",
+   "ta": "35d7a256d812"
   },
   "Download your data from the assistant you used before (it is under its settings, usually Data controls or Privacy). Then choose the .zip it sends you, or the conversations.json inside it. The file is read on this device.": {
    "es": "34577b2d0dba",

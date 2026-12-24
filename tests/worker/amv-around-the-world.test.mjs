@@ -223,9 +223,11 @@ section('A job says what it will need before the day it needs it');
      that changes nothing anybody sees. */
   /* The whole client: the job rows are drawn by Mission Control's screen, which is fetched on demand. */
   const app = codeOnly(clientSource());
-  ok(/function _mcWillNeed\(item\)/.test(app), 'the badge exists', true);
-  ok(/_mcWillNeed\(it\)/.test(app), 'and something actually calls it', true);
-  ok(/\+ willNeed/.test(app), 'and puts the result on the job row', true);
+  /* Since Dec 24 it stands under "Needs you" on Crew, as the job's own row, and in the job's window. */
+  const flow = codeOnly(functionBody(app, '_crewFlow')), open = codeOnly(functionBody(app, '_jwUsesHTML'));
+  ok(/x\.willNeed\.length/.test(flow) && /f\.needs\.push/.test(flow), 'Crew puts the job under what needs somebody', true);
+  ok(/It cannot run yet\. It needs/.test(flow) && /crewFix/.test(flow), 'saying what is missing, with the button that connects it', true);
+  ok(/willNeed/.test(open) && /crewFix/.test(open), 'and the job\u2019s window has the same', true);
 
   const list = codeOnly(src);
   ok(/willNeed: n\.missing/.test(list),

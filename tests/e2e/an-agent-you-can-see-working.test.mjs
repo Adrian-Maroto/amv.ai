@@ -10,7 +10,7 @@
    and the section goes away again. And it fits a phone. */
 import { bootLive, makeEnv, makeOutbound, liveDB } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
-import { crewWindow } from '../lib/crew-page.mjs';
+import { crewWindow, crewMenu } from '../lib/crew-page.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
 
 const outbound = makeOutbound();
@@ -59,9 +59,10 @@ section('A job that has worked offers "Keep as an agent"; keeping it hands the j
   /* What can be done with a job is in its window, which its row opens (Dec 24). */
   await page.waitForSelector('#mc-sched .crw-open', { timeout: 20000 });
   await page.click('#mc-sched .crw-open');
-  await page.waitForSelector('#crew-auto-bg [data-dact="mcKeepAsAgent"]', { timeout: 8000 });
+  await crewMenu(page);
+  await page.waitForSelector('#cwp-bg [data-dact="mcKeepAsAgent"]', { timeout: 8000 });
   ok(true, 'the job\u2019s window offers to keep it as an agent');
-  await page.click('#crew-auto-bg [data-dact="mcKeepAsAgent"]');
+  await page.click('#cwp-bg [data-dact="mcKeepAsAgent"]');
   await page.waitForSelector('#ag-name');
   ok(/Brief me/.test(await page.inputValue('#ag-name')), 'the name starts from the job', await page.inputValue('#ag-name'));
   await page.fill('#ag-name', 'Solar scout');
@@ -75,7 +76,7 @@ section('A job that has worked offers "Keep as an agent"; keeping it hands the j
   ok(stored.list.length === 1 && job && job.agent === stored.list[0].id, 'on the server, the job is now the agent\u2019s', { agent: stored.list[0] && stored.list[0].id, job: job && job.agent });
   const win = await crewWindow(page, 'crewOpenAuto', job.id);
   ok(/Agent: Solar scout/.test(win || ''), 'the job\u2019s window says whose job it is', win);
-  ok(await page.evaluate(() => !!document.getElementById('crew-auto-bg') && !document.querySelector('[data-dact="mcKeepAsAgent"]')), 'and no longer offers to keep it - it is kept');
+  ok(await page.evaluate(() => !!document.getElementById('cwp-bg') && !document.querySelector('[data-dact="mcKeepAsAgent"]')), 'and no longer offers to keep it - it is kept');
   await page.evaluate(() => closeOvr());
 }
 
@@ -109,7 +110,7 @@ section('Saved sign-ins: offered only where they can work, and the card says wha
      one line says why instead. */
   await page.click('#mc-agents .mc-agent [data-dact="mcAgentEdit"]');
   await page.waitForSelector('#ag-name');
-  const off = await page.evaluate(() => ({ box: !!document.getElementById('ag-keep'), text: document.querySelector('.ob').textContent }));
+  const off = await page.evaluate(() => ({ box: !!document.getElementById('ag-keep'), text: document.querySelector('#ag-bg .crw-win').textContent }));
   ok(!off.box && /need AMV\u2019s browser/.test(off.text), 'without AMV\u2019s browser the switch is not offered, and it says why', off.box);
   await page.click('#ag-cancel');
   /* An agent already keeping sign-ins (set from elsewhere) shows its sites, and can still be switched off. */

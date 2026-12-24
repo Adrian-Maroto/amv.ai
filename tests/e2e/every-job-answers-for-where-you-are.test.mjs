@@ -92,7 +92,7 @@ const panels = (page, ids) => page.evaluate(async (ids) => {
   for (const id of ids) {
     cwPeek(id); await new Promise(r => setTimeout(r, 120));
     const o = document.getElementById('ovr');
-    out[id] = { open: !!o.querySelector('#cwp-t'), where: /Where it looks/.test(o.textContent || '') || !!o.querySelector('.cwp-loc') };
+    out[id] = { open: !!o.querySelector('#cwp-bg-h'), where: /Where it looks/.test(o.textContent || '') || !!o.querySelector('.cwp-loc') };
     closeOvr();
   }
   return out;

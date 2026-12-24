@@ -663,23 +663,19 @@ function _mcAgentsHTML(){
   return '<section id="mc-agents" class="mc-sec">' + head + body + '</section>';
 }
 function _mcAgentDialog(title, inner, onSave){
-  const r = $('ovr'); if(!r) return;
-  r.innerHTML = '<div class="ov" id="ag-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="ag-t" style="max-width:560px">'
-    + '<button class="oc" id="ag-x" aria-label="' + escH(T('Close')) + '">×</button>'
-    + '<h2 id="ag-t">' + escH(title) + '</h2>' + inner
-    + '<p class="ob-sub" id="ag-msg" role="alert"></p>'
-    + '<div class="sec-row"><button class="btn bp" id="ag-save">' + escH(T('Save')) + '</button><button class="btn bs" id="ag-cancel">' + escH(T('Cancel')) + '</button></div>'
-    + '</div></div>';
-  r.classList.add('on');
-  on($('ag-x'), 'click', closeOvr); on($('ag-cancel'), 'click', closeOvr);
-  onBackdrop($('ag-bg'), closeOvr);
+  const shut = _jwBack(); if(!$('ovr')) return;
+  _crewWin('ag-bg', title, false, inner + '<p class="cwp-ask-e" id="ag-msg" role="alert"></p>',
+    '<button class="btn bs" id="ag-cancel">' + escH(T('Cancel')) + '</button><button class="btn bp" id="ag-save">' + escH(T('Save')) + '</button>', '', { shut });
+  on($('ag-cancel'), 'click', shut);
   on($('ag-save'), 'click', async () => {
     const b = $('ag-save'); b.disabled = true;
-    try{ await onSave(); closeOvr(); }
+    try{ await onSave(); shut(); }
     catch(e){ $('ag-msg').textContent = (e && e.message === 'not-connected') ? T('AMV is not connected to its engine, so nothing was saved.') : ((e && e.message) || T('That did not work. Nothing changed.')); b.disabled = false; }
   });
-  const f = r.querySelector('input,textarea'); if(f) try{ f.focus(); }catch(e){}
+  const f = $('ovr').querySelector('input,textarea'); if(f) try{ f.focus(); }catch(e){}
 }
+/* A window opened from a job's own goes back to it. */
+function _jwBack(){ const from = _jw && $('cwp-bg') ? _jw.ref : ''; return () => { if(from && _jwOf(from)) crewJob(from); else closeOvr(); }; }
 function mcAgentEdit(id){
   const a = id && _mcAgentsD ? (_mcAgentsD.agents || []).find(x => x.id === id) : null;
   _mcAgentDialog(a ? T('Edit {0}').replace('{0}', a.name) : T('New agent'),
@@ -796,10 +792,7 @@ async function mcAgentDelete(id){
    handed to it - from its next run it works under the agent's
    instructions and pause. */
 function mcKeepAsAgent(jobId){
-  /* The job's own words, carried on its button: the row was drawn from the
-     server's list a moment ago, so this is what the server holds. */
-  let detail = '';
-  try{ const b = document.querySelector('[data-keep-job="' + CSS.escape(String(jobId)) + '"]'); detail = String((b && b.dataset.keepDetail) || '').trim(); }catch(e){}
+  const detail = String((_crewSrvJob(jobId) || {}).detail || '').trim().slice(0, 400);
   const guess = detail.split(/[.,;:\n]/)[0].split(/\s+/).slice(0, 4).join(' ');
   _mcAgentDialog(T('Keep this as an agent'),
     '<p class="ob-sub">' + escH(T('It gets a name, keeps doing this job, and you can give it more or pause it.')) + '</p>'
@@ -833,11 +826,6 @@ function mcJobSteer(arg){
 try{ window.mcJobSteer = mcJobSteer; }catch(e){}
 try{ Object.assign(window, { mcAgentsReload, mcAgentEdit, mcAgentJob, mcAgentPause, mcAgentDelete, mcKeepAsAgent, mcAgentForgetSite, mcAgentSignIn, _mcAgentName }); }catch(e){}
 
-/* Where a job's work goes once approved, when that is not to them. */
-function _mcGoesTo(x){
-  const s = x && x.sendTo; if(!s) return '';
-  return `<span class="mc-sched-to">${escH(s.to ? _tf('When you approve it, it goes to: {0}', _apvPlace(s)) : T(s.by === 'slack' ? 'For Slack. You choose the channel when you approve it.' : 'For somebody else. You choose who when you approve it.'))}</span>`;
-}
 function mcJobSendTo(id){
   const x = (Array.isArray(_AUTOS) ? _AUTOS : []).find(j => j && j.id === String(id || '')); if(!x) return;
   _mcAgentDialog(T('Where it goes'),
@@ -861,40 +849,31 @@ async function mcServerJob(arg){
     const yes = await showConfirmAsync(T('Remove this background job? It stops running and its history goes with it. Pausing keeps both.'));
     if(!yes) return;
   }
-  const ok = await _crewJobDo(id, action);
-  /* The window it was pressed in says what is true now, or closes with the job. */
-  if($('crew-auto-bg')){ if(ok && action === 'delete') closeOvr(); else if(_crewSrvJob(id)) crewOpenAuto(id); }
+  await _crewJobDo(id, action);
 }
 /* A switch that moved says it itself (`quiet`); anything that went wrong is always said. */
 async function _crewJobDo(id, action, quiet){
   try{
     await _autoApi('/auto/update', { id, action });
+    if(action === 'delete'){ const l = _crewMine(), j = l.find(k => k && k.autoId === id); if(j){ j.on = false; j.autoId = null; _cwSaveJobs(l); AMV_API.toggleJob(j.id, false).catch(e => _jobSyncFailed(j, e)); } }
     if(typeof _autoRefresh === 'function') await _autoRefresh();
     _crewShow();
     if(!quiet) toast(T(action === 'delete' ? 'Removed. It will not run again.'
         : action === 'pause' ? 'Paused. It stays here and will not run until you resume it.'
         : 'Resumed. Its jobs run at their next time.'), 'success', 4000);
     return true;
-  }catch(e){
-    /* Never redraw as though it worked - the job is still running, and saying
-       otherwise is how somebody stops watching something that is still
-       spending. */
-    /* What is KNOWN, and only that (Build 16 audit D16-03). Not connected:
-       nothing was sent, so nothing changed - which says nothing about
-       whether it was running. Refused by the server: unchanged. No answer,
-       or the server failing: the change may or may not have landed, so the
-       job is read back and shown as it really is. */
-    const sure = e && e.message !== 'not-connected' && e.status >= 400 && e.status < 500;
-    if(e && e.message === 'not-connected')
-      toast(T('AMV is not connected to its engine, so nothing was changed.'), 'error', 6500);
-    else if(sure)
-      toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500);
-    else {
-      toast(T('AMV could not confirm whether that took effect. Showing the job as it is now.'), 'error', 6500);
-      try{ if(typeof _autoRefresh === 'function') await _autoRefresh(); _crewShow(); }catch(_){}
-    }
-    return false;
-  }
+  }catch(e){ await _crewNotDone(e); return false; }
+}
+/* Never redrawn as though it worked: the job is still running, and saying otherwise is how somebody
+   stops watching something that is not over. And what is KNOWN, only that (Build 16 audit D16-03). Not
+   connected: nothing was sent, so nothing changed - which says nothing about whether it was running.
+   Refused by the server: unchanged. No answer, or the server failing: the change may or may not have
+   landed, so the job is read back and shown as it really is. */
+async function _crewNotDone(e){
+  if(e && e.message === 'not-connected'){ toast(T('AMV is not connected to its engine, so nothing was changed.'), 'error', 6500); return; }
+  if(e && e.status >= 400 && e.status < 500){ toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500); return; }
+  toast(T('AMV could not confirm whether that took effect. Showing the job as it is now.'), 'error', 6500);
+  try{ await _autoRefresh(); _crewShow(); }catch(x){ _logErr('crewNotDone', x); }
 }
 /* A JOB ANOTHER SERVICE STARTS: its address, asked for again or replaced.
    Fetched from the server each time rather than kept on the page - the
@@ -919,7 +898,7 @@ async function mcHookAddress(arg){
 const _HOOK_SIGNERS = { amv:'AMV standard', github:'GitHub', stripe:'Stripe', slack:'Slack' };
 function mcHookSigning(arg){
   const [id, now] = String(arg || '').split('|');
-  const r = $('ovr'); if(!id || !r) return;
+  const r = $('ovr'), shut = _jwBack(); if(!id || !r) return;
   const pick = (k) => {
     const paste = k === 'stripe' || k === 'slack' || k === 'github';
     $('hs-form').innerHTML = (paste ? '<label class="ob-sub" for="hs-secret">' + escH(k === 'github' ? T('Secret (leave empty and AMV makes one)')
@@ -943,24 +922,18 @@ function mcHookSigning(arg){
       on($('hs-addr'), 'click', () => { _copyText(d.url).then(() => toast(T('Copied'), 'success', 2500), () => {}); });
       return;
     }
-    if(!d.secret){ closeOvr(); toast(k ? T('Signing is on. Unsigned requests are refused.') : T('Signing is off. The address alone starts this job.'), 'success', 6000); return; }
+    if(!d.secret){ shut(); toast(k ? T('Signing is on. Unsigned requests are refused.') : T('Signing is off. The address alone starts this job.'), 'success', 6000); return; }
     $('hs-form').innerHTML = '<div class="sec-secret"><p class="ob-sub">' + escH(k === 'github' ? T('Paste this as the webhook’s Secret in GitHub. It is shown once.')
         : T('Sign each request with this secret, using the Standard Webhooks headers: webhook-id, webhook-timestamp, webhook-signature. It is shown once.'))
       + '</p><code>' + escH(d.secret) + '</code></div><div class="sec-row"><button class="btn bp" id="hs-copy">' + escH(T('Copy')) + '</button></div>';
     on($('hs-copy'), 'click', () => { _copyText(d.secret).then(() => toast(T('Copied'), 'success', 2500), () => {}); });
   };
-  r.innerHTML = '<div class="ov" id="hs-bg"><div class="ob" role="dialog" aria-labelledby="hs-t" style="max-width:520px">'
-    + '<button class="oc" id="hs-x" aria-label="' + escH(T('Close')) + '">×</button>'
-    + '<h2 id="hs-t">' + escH(T('Who may start this job?')) + '</h2>'
-    + '<p class="ob-sub">' + escH(T('Anyone with the address can start it. With signing on, only requests signed with a secret are accepted, so a leaked address is not enough.')) + '</p>'
-    + '<p class="ob-sub"><b>' + escH(now ? T('Now: signed by') + ' ' + T(_HOOK_SIGNERS[now]) : T('Now: the address alone')) + '</b></p>'
+  _crewWin('hs-bg', T('Who may start this job?'), false, '<p class="ob-sub">' + escH(T('Anyone with the address can start it. With signing on, only requests signed with a secret are accepted, so a leaked address is not enough.')) + '</p>'
+    + '<p class="crw-set-v">' + escH(now ? T('Now: signed by') + ' ' + T(_HOOK_SIGNERS[now]) : T('Now: the address alone')) + '</p>'
     + '<div class="sec-row">' + Object.keys(_HOOK_SIGNERS).map(k => '<button class="btn bs" data-hs="' + k + '">' + escH(T(_HOOK_SIGNERS[k])) + '</button>').join('')
     + (now ? '<button class="btn bs" data-hs="">' + escH(T('Turn off')) + '</button>' : '') + '</div>'
-    + '<div id="hs-form"></div><p class="ob-sub" id="hs-msg" role="alert"></p></div></div>';
-  r.classList.add('on');
+    + '<div id="hs-form"></div><p class="cwp-ask-e" id="hs-msg" role="alert"></p>', '', '', { shut });
   r.querySelectorAll('[data-hs]').forEach(b => on(b, 'click', () => b.dataset.hs ? pick(b.dataset.hs) : save('')));
-  on($('hs-x'), 'click', closeOvr);
-  onBackdrop($('hs-bg'), closeOvr);
 }
 async function mcReloadJobs(){
   try{ if(typeof _autoRefresh === 'function') await _autoRefresh(); }catch(e){}
@@ -1765,7 +1738,7 @@ function _crewFlow(){
       if(x.done || x.live || due || need) return;
       const w = x.waiting ? (Array.isArray(x.after) && x.after.length > 1 ? say(_tf('Waits for {0} steps to finish', x.after.length), _tf('{0} done', Object.keys(x.got || {}).length)) : T('Waits for the step before it to finish'))
         : x.active === false ? T('Paused') : hold || (+x.heldUntil > now ? T('Held until your quiet hours end') : stop ? T('Paused') : _crewAt(x.next));
-      f.soon.push(Object.assign({}, base, { st: 'queue', wrap: !!hold, rank: x.active === false ? 2 : x.waiting ? 1 : 0, line: say(x.step ? _tf('Step {0} of {1}', x.step.n, x.step.of) : '', w) }));
+      f.soon.push(Object.assign({}, base, { st: 'queue', wrap: !!hold, rank: x.active === false ? 2 : x.waiting ? 1 : 0, line: say(x.step ? _tf('Step {0} of {1}', x.step.n, x.step.of) : '', w), then: x.waiting ? '' : hold || (+x.heldUntil > now ? w : '') }));
       return;
     }
     if(x.done) return;
@@ -1777,7 +1750,7 @@ function _crewFlow(){
       : x.when ? (x.lastCheckAt ? _tf('last checked {0}', _agoLabel(x.lastCheckAt)) : '') : +x.next > now ? _tf('next {0}', _crewAgo(x.next, true)) : '';
     const more = off ? '' : need ? T('Needs you') : lv.eff === 'suggest' ? T('Suggest only') : x.quietSince ? _tf('Same answer since {0} \u00b7 in AMV, not your inbox', _dayLabel(x.quietSince))
       : mailed ? _tf('Sent to your email {0}', _crewAgo(last.at)) : lv.eff === 'require' ? T('Asks you first') : '';
-    f.always.push(Object.assign({}, base, { line: say(often, then, more), wrap: !!hold, rank: off ? 2 : late.has(id) ? 1 : 0, sw: 'srv|' + id, on: !off }));
+    f.always.push(Object.assign({}, base, { line: say(often, then, more), then: say(then, x.quietSince && !off ? more : ''), wrap: !!hold, rank: off ? 2 : late.has(id) ? 1 : 0, sw: 'srv|' + id, on: !off }));
     if(on(x) && !need && !hold && !stop && !x.when && +x.next > now && (!f.next || x.next < f.next)) f.next = +x.next;
   });
   f.soon.concat(f.run).forEach(r => { if(r.at > now && !r.rank && !stop && (!f.next || r.at < f.next)) f.next = r.at; });
@@ -1879,7 +1852,7 @@ function _crewPut(id, html){
   const like = () => act ? [...el.querySelectorAll('[data-dact]')].filter(b => b.getAttribute('data-dact') === act) : [], ix = like().indexOf(had);
   el._said = html; el.innerHTML = html; el.hidden = !html;
   if(!had) return;
-  const now = like(), to = now.find(b => b.getAttribute('data-darg') === arg) || now[Math.min(Math.max(ix, 0), now.length - 1)] || el.querySelector('h2') || document.getElementById('crew-now-h');
+  const now = like(), to = now.find(b => b.getAttribute('data-darg') === arg) || now[Math.min(Math.max(ix, 0), now.length - 1)] || el.querySelector('h2') || (el.closest('.crw-win') || document).querySelector('[data-crwx],#crew-now-h');
   if(to){ if(!/^(BUTTON|A)$/.test(to.tagName)) to.tabIndex = -1; try{ to.focus({ preventScroll: true }); }catch(e){} }
 }
 let _crewSaidRun = null, _crewAskedAt = 0, _crewConn = false;
@@ -1896,14 +1869,14 @@ function _crewPaint(){
 }
 /* What every action here ends with. The whole page only when it is not on the screen yet. */
 function _crewShow(){
-  _notifPaint();
+  _notifPaint(); _jwLive();
   if(S.tab !== 'crew' && S.tab !== 'extensions') return;
   if(document.getElementById('crew-now')) _crewPaint(); else renderCrewView();
 }
 let _crewClockT = 0;
 function _crewClock(){
   clearTimeout(_crewClockT);
-  const all = document.querySelectorAll('.crew-page [data-since]'); if(!all.length) return;
+  const all = document.querySelectorAll('.crew-page [data-since],#ovr [data-since]'); if(!all.length) return;
   all.forEach(e => { const s = _crewLong(e.getAttribute('data-since')); if(e.textContent !== s) e.textContent = s; });
   _crewClockT = setTimeout(_crewClock, 1000);
 }
@@ -1974,7 +1947,7 @@ async function crewAgain(arg){
 async function crewSwitch(arg){
   const [k, id] = String(arg || '').split('|'); if(_crewBusy.has(arg)) return;
   _crewBusy.add(arg); _crewPaint();
-  try{ if(k === 'srv'){ const x = _crewSrvJob(id); if(x) await _crewJobDo(id, x.active === false ? 'resume' : 'pause', true); } else await _schedTogglePause(id, true); }
+  try{ if(k === 'srv'){ const x = _crewSrvJob(id); if(x) await _crewJobDo(id, x.active === false ? 'resume' : 'pause', true); } else if(k === 'cat') await cwToggle(id); else await _schedTogglePause(id, true); }
   finally{ _crewBusy.delete(arg); _crewShow(); }
 }
 function crewShowAll(part){
@@ -1984,10 +1957,10 @@ function crewShowAll(part){
   const l = ix >= 0 && box.querySelectorAll('.crw-list')[ix], b = l && l.children[n] && l.children[n].querySelector('button'); if(b) b.focus();
 }
 /* The account a job is missing, connected from here. */
-function crewFix(id){
-  const x = _crewSrvJob(id); if(!x) return;
+function crewFix(arg){
+  const [id, one] = String(arg || '').split('|'), x = _crewSrvJob(id); if(!x) return;
   const j = _crewCatOf(x); if(j && _cwNeedsMissing(j).length){ cwNeeds(j.id); return; }
-  const need = String(((x.willNeed || [])[0] || {}).id || ''), cap = { calendar: 'calendar.read', mail: 'mail.read', google: 'drive.read' }[need], word = { calendar: 'Calendar', mail: 'Email', google: 'Google' }[need];
+  const need = one || String(((x.willNeed || [])[0] || {}).id || ''), cap = { calendar: 'calendar.read', mail: 'mail.read', google: 'drive.read' }[need], word = { calendar: 'Calendar', mail: 'Email', google: 'Google' }[need];
   if(!cap){ if(need === 'bank') openBankLink(); else if(need === 'github') connFind('GitHub'); else if(need === 'school') connFind('Canvas'); else crewOpenAuto(id); return; }
   const again = () => _cwConnectSheet({ ways: _cwConnectWays(cap), title: _tf('Connect {0}', T(word)), lead: _tf('For \u201c{0}\u201d. Pick the one you use - one is enough, and every job that needs it uses the same one.', _crewTitle(x).t), none: _tf('This AMV cannot connect {0} yet, so this job cannot run here.', T(word)), caps: [cap], again });
   again();
@@ -1996,7 +1969,7 @@ function crewFix(id){
 async function crewNoLimit(id){
   try{ await _autoApi('/auto/update', { action: 'budget', id, budgetUSD: 0 }); toast(T('Saved.'), 'success', 3000); }
   catch(e){ toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500); }
-  await _autoRefresh(); _crewShow(); if($('crew-auto-bg')) crewOpenAuto(id);
+  await _autoRefresh(); _crewShow(); if($('cwp-bg')) crewJob('srv|' + id);
 }
 /* A job that was just made or switched on, where it stands on this page: by the server's id, or by
    the catalogue job it is when it runs in this browser. */
@@ -2014,62 +1987,279 @@ function crewShowJob(id, cat){
 try{ Object.assign(window, { crewStop, crewClear, crewClearAll, crewAgain, crewSwitch, crewShowAll, crewFix, crewNoLimit, crewShowJob, _crewNowHTML, _crewFlow, _crewPaint, _crewShow }); }catch(e){}
 /* ── THE WINDOWS ──────────────────────────────────────────────────────────── one frame for a run, a
    job of somebody's own, and the list of everything that ran. It gives the cursor back where it came from. */
-function _crewWin(id, title, own, body, foot, attr){
-  const r = $('ovr'); if(!r) return null;
-  const at = document.activeElement, act = at && at.getAttribute && at.getAttribute('data-dact'), arg = act && at.getAttribute('data-darg');
-  r.innerHTML = `<div class="ov crw-ov" id="${id}"><div class="crw-win" role="dialog" aria-modal="true" aria-labelledby="${id}-h"${attr || ''}><header class="crw-win-h"><h2 class="crw-win-t" id="${id}-h"${own ? _ownAttr(title) : ''}>${escH(title)}</h2><button type="button" class="crw-x" data-dact="closeOvr" aria-label="${escH(T('Close'))}">${_CREW_CROSS}</button></header><div class="crw-win-b">${body}</div>${foot ? `<footer class="crw-win-f">${foot}</footer>` : ''}</div></div>`;
-  r.classList.add('on'); onBackdrop($(id), closeOvr);
-  const win = r.firstElementChild, x = win.querySelector('.crw-x'); try{ x.focus({ preventScroll: true }); }catch(e){}
-  if(at && at !== document.body && !r.contains(at)){ let n = 0; const iv = setInterval(() => {
-    if(r.classList.contains('on') && r.innerHTML.trim()){ if(++n > 3000) clearInterval(iv); return; }
-    clearInterval(iv); const b = at.isConnected ? at : act ? [...document.querySelectorAll('[data-dact]')].find(e => e.getAttribute('data-dact') === act && e.getAttribute('data-darg') === arg) : null; if(b) try{ b.focus(); }catch(e){} }, 200); }
+function _crewWin(id, title, own, body, foot, attr, o){
+  const r = $('ovr'); if(!r) return null; o = o || {}; const shut = typeof o.shut === 'function' ? o.shut : null;
+  const at = document.activeElement; if(!_ovrReturnFocus && at && at !== document.body && !r.contains(at)) _ovrReturnFocus = at;
+  r.innerHTML = `<div class="ov crw-ov" id="${id}"><div class="crw-win${o.cls ? ' ' + o.cls : ''}" role="dialog" aria-modal="true" aria-labelledby="${id}-h"${attr || ''}><header class="crw-win-h"><h2 class="crw-win-t" id="${id}-h"${own ? _ownAttr(title) : ''}>${escH(title)}</h2><span class="crw-win-x">${o.tools || ''}<button type="button" class="crw-x" data-crwx${shut ? '' : ` data-dact="${o.shut || 'closeOvr'}"`} aria-label="${escH(T('Close'))}">${_CREW_CROSS}</button></span></header><div class="crw-win-b">${body}</div>${foot ? `<footer class="crw-win-f">${foot}</footer>` : ''}</div></div>`;
+  r.classList.add('on'); onBackdrop($(id), shut || window[o.shut || 'closeOvr']);
+  const win = r.firstElementChild, x = win.querySelector('[data-crwx]'); if(shut) on(x, 'click', shut); try{ x.focus({ preventScroll: true }); }catch(e){}
   return win;
 }
-/* THE ROW OPENS ITS OWN JOB (Build 21 audit AMV21-91): the window of the catalogue job it came
-   from, or what it does, when, and what it did. */
-function crewOpenAuto(id){
-  id = String(id || ''); const x = _crewSrvJob(id);
-  if(!x){ toast(T('That job is no longer here - it may have been removed.'), 'info', 5000); return; }
-  const j = _crewCatOf(x), at = document.activeElement;
-  if(j && typeof cwPeek === 'function'){
-    cwPeek(j.id);
-    let n = 0; const iv = setInterval(() => { const o = $('ovr'); if(o && (o.classList.contains('on') || o.innerHTML.trim())){ if(++n > 3000) clearInterval(iv); return; }
-      clearInterval(iv); const b = at && at.isConnected && at.matches('button') ? at : [...document.querySelectorAll('.crw-open')].find(e => e.getAttribute('data-darg') === id); if(b) try{ b.focus(); }catch(e){} }, 200);
-    return;
+/* ── ONE WINDOW FOR A JOB, WHEREVER IT CAME FROM ─────────────────────────────────────────────────
+   The owner, Dec 23: "I still don't like how it looks when you click on a job ... it has to look so
+   much cleaner, so much nicer, professional." There were three: the catalogue's, one for a job in
+   somebody's own words, and a form. Now it is one: what the job is; one list of what can be set - on or
+   off, when it runs, the accounts it uses, what it works from, where its work goes, how far it may go -
+   then what it did, and one button. What is done now and then is behind the three dots, and Save is
+   there once something is different. What is set here is what the server keeps: a change it refused is
+   not shown as made, and an edit leaves alone what was not touched (Build 26 audit A166). */
+let _jw = null;
+function _jwOf(ref){
+  ref = String(ref || ''); const i = ref.indexOf('|'), id = ref.slice(i + 1), w = { ref, j: null, x: null, t: null };
+  if(ref.slice(0, i) === 'srv'){ w.x = _crewSrvJob(id); w.j = _crewCatOf(w.x); }
+  else { w.j = _cwFindJob(id); w.x = w.j && w.j.autoId ? _crewSrvJob(w.j.autoId) : null; }
+  if(!w.x && !w.j) return null;
+  if(!w.x && w.j.on) w.t = _loadSched().find(l => l && l.id === 'cw_' + w.j.id) || null;
+  w.on = w.x ? !w.x.done : !!w.j.on;
+  return w;
+}
+const _jwRow = (name, small, end, o) => `<div class="crw-set${o && o.cls ? ' ' + o.cls : ''}"><span class="crw-set-l"><b>${escH(name)}</b>${small ? `<small${o && o.sid ? ` id="${o.sid}"` : ''}${o && o.cls2 ? ` class="${o.cls2}"` : ''}>${escH(small)}</small>` : ''}</span>${end ? `<span class="crw-set-e">${end}</span>` : ''}</div>`;
+const _jwSel = (id, name, opts, now, hide) => `<span class="crw-sel"><select id="${id}" aria-label="${escH(T(name))}"${hide ? ' hidden' : ''}>${opts.map(([v, t]) => `<option value="${escH(String(v))}"${String(v) === String(now) ? ' selected' : ''}>${escH(t)}</option>`).join('')}</select></span>`;
+/* ON, OR PAUSED: how it stands this minute, in the words its row on Crew uses. */
+function _jwOnHTML(w){
+  const x = w.x, say = (...p) => p.filter(Boolean).join(' \u00b7 ');
+  if(!w.on) return x ? _jwRow(T('Ran once'), x.doneAt ? _dayLabel(x.doneAt) : '', '') : '';
+  if(!x){
+    const st = typeof window._autoLoadState === 'function' ? window._autoLoadState() : {}, t = w.t, on = !(t && t.paused);
+    if(w.j.autoId) return _jwRow(T('On'), st.error ? T('AMV\u2019s servers could not be reached just now. Your jobs have not stopped.') : '', '', { sid: 'cwp-status' });
+    return _jwRow(T(on ? 'On' : 'Paused'), say(on && t && +t.next > Date.now() ? _tf('next {0}', _crewAt(t.next)) : '', T('Runs while AMV is open')), _crewSwitch({ sw: t ? 'loc|' + t.id : 'cat|' + w.j.id, on, t: _cwTitle(w.j) }), { sid: 'cwp-status' });
   }
-  const n = _crewTitle(x), all = String(x.detail || ''), often = x.when ? _tf('Watching for {0}', _whenSay(x.when)) : x.repeat === 'once' ? '' : x.sched ? _schedSaid(x.sched) : _everySaid(x.repeat);
-  const then = x.done ? '' : x.active === false ? T('Paused') : _crewHold(x, Date.now()) || (x.waiting ? T('Waits for the step before it to finish') : +x.next > Date.now() && !x.when ? _tf('next {0}', _crewAt(x.next)) : '');
-  _crewWin('crew-auto-bg', all.length > 90 ? T('What this job does') : n.t, all.length <= 90 && n.own, `${all.length > 90 ? `<p class="crew-auto-d"${_ownAttr(all)}>${escH(all.slice(0, 2000))}</p>` : ''}<p class="crew-auto-m">${escH([x.agent && _mcAgentName(x.agent) ? _tf('Agent: {0}', _mcAgentName(x.agent)) : '', x.step ? _tf('Step {0} of {1}', x.step.n, x.step.of) : '', often, then].filter(Boolean).join(' \u00b7 '))}</p>${_crewRunsHTML(id)}`);
+  const f = _crewFlow(), id = String(x.id), mine = (l) => l.find(r => r.autoId === id), run = mine(f.run), row = mine(f.soon) || mine(f.always) || {}, n = _crewTitle(x), on = x.active !== false;
+  const need = on && Array.isArray(x.willNeed) && x.willNeed.length ? _tf('It cannot run yet. It needs: {0}', x.willNeed.map(k => T(String(k.needs || k.id || ''))).join(' \u00b7 ')) : '';
+  const how = run ? run.line : need || (f.stop ? T('Autonomous work is paused.') : row.then != null ? row.then : row.line) || '';
+  return `<div class="crw-set"><span class="crw-set-l"><b>${escH(T(run && run.st === 'run' ? 'Running now' : on ? 'On' : 'Paused'))}</b><small id="cwp-status">${escH(on || run ? how : '')}${run && run.since ? `<span data-no-i18n aria-hidden="true"> \u00b7 <span data-since="${run.since}"></span></span>` : ''}</small></span><span class="crw-set-e">${run && run.end ? run.end : ''}${x.waiting ? '' : _crewSwitch({ sw: 'srv|' + id, on, t: n.t })}</span></div>`;
 }
-/* What can be done with a job besides its switch: where its work goes, the address another service
-   calls, a note for its next run, an agent made of it, one run now, and Remove. */
-function _crewJobActsHTML(x, cat){
-  if(!x) return '';
-  const id = String(x.id), b = (act, arg, word, extra) => `<button type="button" class="crw-btn" data-dact="${act}" data-darg="${escH(arg)}"${extra || ''}>${escH(word)}</button>`, live = !x.done, off = x.active === false, out = [];
-  if(live && !off && !x.when && !x.waiting && !x.live && x.repeat !== 'once') out.push(b('crewAgain', id + '|', T('Run it now')));
-  if(live && x.repeat === 'once' && !x.when && !x.live) out.push(b('mcServerJob', id + '|' + (off ? 'resume' : 'pause'), T(off ? 'Resume' : 'Pause')));
-  if(live && +x.budgetUSD > 0) out.push(b('crewNoLimit', id, T('Remove its monthly limit')));
-  if(live && x.sendTo) out.push(b('mcJobSendTo', id, T('Where it goes')));
-  if(live && x.when && x.when.source === 'hook') out.push(b('mcHookAddress', id + '|show', T('Copy address')), b('mcHookAddress', id + '|renew', T('New address')), b('mcHookSigning', id + '|' + ((x.hook && x.hook.signed) || ''), x.hook && x.hook.signed ? T('Signed') + ' \u00b7 ' + T(_HOOK_SIGNERS[x.hook.signed]) : T('Require signing')));
-  if(live) out.push(b('mcJobSteer', id, x.steer && +x.steer.at > +(x.lastSteerAt || 0) ? T('Note for next run \u2713') : T('Note for next run')));
-  if(live && !x.agent && !x.step && !off && +x.runs > 0) out.push(b('mcKeepAsAgent', id, T('Keep as an agent'), ` data-keep-job="${escH(id)}" data-keep-detail="${escH(String(x.detail || '').slice(0, 400))}"`));
-  if(!cat) out.push(b('mcServerJob', id + '|delete', T('Remove')));
-  return `<div class="crw-acts">${out.join('')}</div>`;
+/* WHEN: every rhythm there is, in the job's own time zone - what a job has is always one of the choices. */
+let _cjWhenTz = '';
+const _CX_CADS = [['hourly', 'Every hour'], ['daily', 'Every day'], ['weekdays', 'Every weekday'], ['weekly', 'Every week'], ['monthly', 'Every month']];
+const _CX_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function _jwWhenHTML(w){
+  const x = w.x, step = x && x.step ? _tf('Step {0} of {1}', x.step.n, x.step.of) : '';
+  const fixed = !x ? '' : x.when ? _tf('Watching for {0}', _whenSay(x.when)) : x.repeat !== 'once' ? '' : x.waiting ? T('Waits for the step before it to finish') : !x.done && _crewAt(x.next) || T('Runs once');
+  if(fixed) return x.done ? '' : _jwRow(T('When'), step, `<span class="crw-set-v">${escH(fixed)}</span>`);
+  const sc = (x ? (x.sched ? Object.assign({}, x.sched) : { cad: x.repeat }) : _cwJobWhen(w.j)) || {}, days = Array.isArray(sc.days) && sc.days.length ? sc.days : [1];
+  const cad = sc.cad === 'weekly' && [...days].sort().join() === '1,2,3,4,5' ? 'weekdays' : sc.cad || 'daily', p2 = (n) => String(n).padStart(2, '0');
+  const cads = (_CX_CADS.some(c => c[0] === cad) ? [] : [[cad, _everySaid(cad)]]).concat(_CX_CADS.map(([v, t]) => [v, T(t)]));
+  _cjWhenTz = w.on && sc.tz ? sc.tz : '';
+  const away = _cjWhenTz && _cjWhenTz !== _myTimeZone() ? _tf('Times are in {0}, where this job was set up.', _cjWhenTz.replace(/_/g, ' ')) : '';
+  return _jwRow(T('When'), away, _jwSel('cwp-cad', 'How often', cads, cad)
+    + _jwSel('cwp-day', 'Day', (days.length > 1 ? [[days.join(','), _daysSaid(days, 'short')]] : []).concat(_CX_DAYS.map((d, i) => [i, T(d)])), days.length > 1 ? days.join(',') : days[0], cad !== 'weekly')
+    + _jwSel('cwp-dom', 'Day of the month', Array.from({ length: 31 }, (_, i) => [i + 1, i > 27 ? _tf('{0} (or the month\u2019s last day)', i + 1) : _tf('Day {0}', i + 1)]), +sc.dom || 1, cad !== 'monthly')
+    + `<span class="crw-sel"><input id="cwp-time" type="time" value="${p2(sc.hour != null ? sc.hour : 8)}:${p2(sc.minute || 0)}" aria-label="${escH(T('Time'))}"${/^(daily|weekdays|weekly|monthly)$/.test(cad) ? '' : ' hidden'}></span>`, { cls: 'crw-set-when', cls2: 'cwp-tz' });
 }
-/* What it may do by itself, and where its work goes. */
-function _crewJobSays(x){
-  if(!x || x.done) return '';
-  const lv = _crewLevel(x), held = lv.low !== lv.own ? _tf('held back from \u201c{0}\u201d by your account setting', T((MC_LEVELS.find(l => l.id === lv.own) || {}).label || lv.own)) : '';
-  return `<p class="crw-win-s">${escH([T(_MC_SAY[lv.eff] || _MC_SAY.require), held].filter(Boolean).join(' \u00b7 '))}</p>${x.sendTo ? `<p class="crw-win-s">${_mcGoesTo(x)}</p>` : ''}`;
+/* The controls, read into a schedule the server and this device both keep: 'weekdays' is Monday to Friday. */
+function _cjReadWhen(){
+  const cad = String(($('cwp-cad') || {}).value || 'daily'); if(!/^(daily|weekdays|weekly|monthly)$/.test(cad)) return { cad };
+  const t = String(($('cwp-time') || {}).value || '08:00').split(':'), sc = { cad: cad === 'weekdays' ? 'weekly' : cad, hour: Math.min(23, Math.max(0, +t[0] || 0)), minute: Math.min(59, Math.max(0, +t[1] || 0)), tz: _cjWhenTz || _myTimeZone() };
+  if(cad === 'weekdays') sc.days = [1, 2, 3, 4, 5];
+  if(cad === 'weekly') sc.days = String(($('cwp-day') || {}).value || '1').split(',').map(Number);
+  if(cad === 'monthly') sc.dom = Math.min(31, Math.max(1, +(($('cwp-dom') || {}).value || 1)));
+  return sc;
 }
+/* HOW A JOB ACTS, SAID BEFORE IT IS SWITCHED ON (Build 17 audit B17-033): one that searches the web and
+   writes back, one that works through a connected account and one that drives websites look alike on a
+   card. Which it is decides what it can touch, so the window says it, from what the job says it needs. */
+function _cwMethod(j){
+  const needs = _cwNeedsList(j);
+  if(needs.indexOf('Job hunt profile') >= 0) return T('It searches the job sites you choose and prepares each application from your CV and cover letter, for you to send.');
+  if(needs.indexOf('Web automation') >= 0) return T('It works on websites in AMV\u2019s browser on your computer, where you are signed in. It asks you before paying for anything.');
+  if(_cwUseRows(j).some(u => !u.optional && !u.web)) return T('It works through the accounts you connect, with only the access you give.');
+  if(needs.indexOf('Web research') >= 0) return _cwUseRows(j).some(u => u.optional)
+    ? T('It searches the web and sends you what it finds. Connect an account and it works from yours too.')
+    : T('It searches the web and sends you what it finds. No account is needed.');
+  return T('It writes you the result. No account is needed.');
+}
+/* WHAT IT USES. The web is how AMV works, not something to connect (owner, Dec 15), so it is not listed;
+   a job hunt lists what it works from instead. A mailbox connected for one job serves every job that
+   needs one (owner, Dec 9), so its row says whose it is. A job in somebody's own words has the
+   server's answer: what it cannot run without. */
+function _jwUsesHTML(w){
+  const j = w.j, x = w.x;
+  if(!j) return (x.active !== false && !x.done && Array.isArray(x.willNeed) ? x.willNeed : []).filter(k => k.id !== 'recipient').map((k, i) => _jwRow(T({ google: 'Google', calendar: 'Calendar', mail: 'Email', school: 'School account', github: 'GitHub', bank: 'Bank account' }[k.id] || String(k.needs || '')), '', `<button type="button" class="crw-btn cwp-u-go"${i ? '' : ' id="cwp-need-go"'} data-dact="crewFix" data-darg="${escH(x.id + '|' + k.id)}">${escH(T('Connect'))}</button>`, { cls: 'cwp-u' })).join('');
+  const jh = w.parts || [], uses = w.uses, first = uses.find(u => !u.met && !u.optional);
+  const own = (u) => { const cap = (CW_NEEDS_CHECK[u.name] || {}).cap, who = cap ? _cwConnName(cap) : ''; return who ? _tf('Your {0} account, shared by every job that needs it', who) : T('Shared by every job that needs it'); };
+  const word = (u) => T({ 'Classroom': 'School account', 'Bank connection': 'Bank account' }[u.name] || u.name);
+  return jh.map(p => `<div class="crw-set cwp-u${p.ok ? ' met' : ''}"><span class="crw-set-l"><b>${escH(T(p.label))}</b>${p.ok && p.v ? `<small data-no-i18n${_dirAttr(p.v)}>${escH(p.v)}</small>` : ''}</span><span class="crw-set-e"><button type="button" class="crw-btn cwp-u-go" data-jh-part="${p.k}" aria-label="${escH(T(p.ok ? 'Change' : 'Add') + ' ' + T(p.label))}">${escH(T(p.ok ? 'Change' : 'Add'))}</button></span></div>`).join('')
+    + uses.map(u => _jwRow(word(u), u.met ? own(u) : !u.optional ? '' : /bank/i.test(u.name) && j.id === 'money_leaks' ? T('Optional - makes the figures real charges, not estimates') : T('Optional - makes it about your own account'),
+      u.met ? `<span class="cwp-u-ok">${escH(T('Connected'))}</span>` : `<button type="button" class="crw-btn cwp-u-go"${u === first ? ' id="cwp-need-go"' : ''} data-cwp-connect="${escH(u.name)}" aria-label="${escH(_tf('Connect {0}', word(u)))}">${escH(T('Connect'))}</button>`,
+      { cls: 'cwp-u' + (u.met ? ' met' : ''), cls2: u.met ? 'cwp-u-shared' : '' })).join('');
+}
+/* What the job works from, asked in the window: it was a second dialog after the button. */
+const _jwTold = (w) => { const d = w.x ? String(w.x.detail || '') : '', i = d.indexOf(_CW_TOLD); return i >= 0 ? d.slice(i + _CW_TOLD.length) : (w.on ? '' : _cwTold[w.j.id]) || w.j.answer || ''; };
+function _jwAskHTML(w){
+  if(!w.ask) return '';
+  const v = _jwTold(w);
+  return `<div class="crw-set crw-set-q cwp-ask"><label class="crw-set-l" for="cwp-ask"><b>${escH(T(w.j.asks.q))}</b></label><textarea id="cwp-ask" rows="2" maxlength="1500" placeholder="${escH(T(w.j.asks.ph || ''))}" aria-describedby="cwp-ask-s"${_dirAttr(v)}>${escH(v)}</textarea><small id="cwp-ask-s">${escH(T('Do not put passwords, card numbers or security codes here. What you write is kept on the server and read on every run.'))}</small><p class="cwp-ask-e" id="cwp-ask-e" role="alert"></p></div>`;
+}
+/* WHERE IT GOES: read in AMV, or by email when this AMV can send one - never both (the owner, Dec 23).
+   For somebody else, it waits for a yes every time, and who it is, is a window of its own. */
+function _jwToHTML(w){
+  const x = w.x; if(w.on && !x) return '';
+  const now = x ? (x.sendTo ? 'other' : x.notify === 'email' ? 'email' : 'app') : _cwPickedTo[w.j.id] || 'app';
+  const opts = [['app', T('In AMV')]].concat(_AUTO_EMAIL_READY || now === 'email' ? [['email', T('By email')]] : [], x && !x.step ? [['other', T('To somebody else\u2026')]] : []), s = x && x.sendTo;
+  const to = !s ? '' : s.to ? _tf('When you approve it, it goes to: {0}', _apvPlace(s)) : T(s.by === 'slack' ? 'For Slack. You choose the channel when you approve it.' : 'For somebody else. You choose who when you approve it.');
+  return _jwRow(T('Where it goes'), to, (s ? `<button type="button" class="crw-link" data-dact="mcJobSendTo" data-darg="${escH(String(x.id))}">${escH(T('Change'))}</button>` : '') + (opts.length > 1 ? _jwSel('cwp-to', 'Where it goes', opts, now) : `<span class="crw-set-v">${escH(opts[0][1])}</span>`), { cls2: 'mc-sched-to' });
+}
+/* How far it may go by itself: its own setting, and when the account's holds it lower, that too. A row
+   that read "by itself" under a setting that stops it would be the one sentence that must never be wrong. */
+const _jwLevelSays = (x, own) => { const lv = _crewLevel(Object.assign({}, x, { approval: own })), held = lv.low !== lv.own ? _tf('held back from \u201c{0}\u201d by your account setting', T((MC_LEVELS.find(l => l.id === lv.own) || {}).label || lv.own)) : ''; return [T(_MC_SAY[lv.eff] || _MC_SAY.require), held].filter(Boolean).join(' \u00b7 '); };
+function _jwLevelHTML(w){
+  if(!w.x || w.x.done) return '';
+  const own = _crewLevel(w.x).own;
+  return _jwRow(T('How far it may go'), _jwLevelSays(w.x, own), _jwSel('cwp-level', 'How far it may go', MC_LEVELS.map(l => [l.id, T(l.label)]), own), { sid: 'cwp-level-s' });
+}
+/* Now and then: one run on top, a note for the next, an agent made of it, the address another service
+   calls, and Remove. */
+function _jwMenuHTML(w){
+  const x = w.x, out = [], it = (act, arg, word, cls) => out.push(`<button type="button" role="menuitem" tabindex="-1" class="${cls || ''}" data-dact="${act}" data-darg="${escH(arg)}">${escH(word)}</button>`);
+  if(!x){ if(w.on) it('crewJobOff', w.j.id, T('Remove'), 'no'); }
+  else {
+    const id = String(x.id), live = !x.done;
+    if(live) it('mcJobSteer', id, x.steer && +x.steer.at > +(x.lastSteerAt || 0) ? T('Note for next run \u2713') : T('Note for next run'));
+    if(live && !x.agent && !x.step && x.active !== false && +x.runs > 0) it('mcKeepAsAgent', id, T('Keep as an agent'));
+    if(live && +x.budgetUSD > 0) it('crewNoLimit', id, T('Remove its monthly limit'));
+    if(live && x.when && x.when.source === 'hook'){ it('mcHookAddress', id + '|show', T('Copy address')); it('mcHookAddress', id + '|renew', T('New address')); it('mcHookSigning', id + '|' + ((x.hook && x.hook.signed) || ''), x.hook && x.hook.signed ? T('Signed') + ' \u00b7 ' + T(_HOOK_SIGNERS[x.hook.signed]) : T('Require signing')); }
+    it('mcServerJob', id + '|delete', T('Remove'), 'no');
+  }
+  return _crewDots(out);
+}
+const _crewDots = (items) => items.length ? `<span class="crw-dots"><button type="button" class="crw-x" aria-haspopup="menu" aria-expanded="false" data-dact="crewDots" aria-label="${escH(T('More actions'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button><span class="crw-menu" role="menu" hidden>${items.join('')}</span></span>` : '';
+/* The menu of the window: the arrows walk it, Escape closes it and not the window, a press outside shuts it. */
+function crewDots(){
+  const m = document.querySelector('#ovr .crw-menu'), b = m && m.previousElementSibling; if(!m) return;
+  const shut = (back) => { if(m.hidden) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); if(back) b.focus(); }, out = (e) => { if(!m.parentElement.contains(e.target)) shut(false); };
+  if(!m.hidden){ shut(true); return; }
+  m.hidden = false; b.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', out, true); m.firstElementChild.focus();
+  if(m._wired) return; m._wired = 1;
+  m.parentElement.addEventListener('keydown', (e) => {
+    const l = [...m.children], i = l.indexOf(document.activeElement);
+    if(e.key === 'Escape' && !m.hidden){ e.preventDefault(); e.stopPropagation(); shut(true); }
+    else if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !m.hidden){ e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length].focus(); }
+    else if(e.key === 'Tab') shut(false);
+  });
+  m.addEventListener('click', () => shut(false));
+}
+/* One button at the end. Not on yet: connect what is missing, then switch it on. On: one run now - and
+   Save in its place once something is different, for a run works from what is saved. */
+const _jwNowHTML = (w) => { const x = w.x; return x && x.active !== false && !x.when && !x.waiting && !x.live && x.repeat !== 'once' && !(x.willNeed || []).length && !(Date.now() - (+x.nowAt || 0) < 120e3) ? `<button type="button" class="btn bs" data-dact="crewAgain" data-darg="${escH(x.id + '|')}">${escH(T('Run it now'))}</button>` : ''; };
+function _jwFootHTML(w){
+  const x = w.x, btn = (id, word, main) => `<button type="button" class="btn ${main ? 'bp' : 'bs'}" id="${id}">${escH(word)}</button>`;
+  if(w.on) return `<span id="cwp-now">${_jwNowHTML(w)}</span>${btn('cwp-save', T('Save'), 1)}`;
+  if(x) return '';
+  if(!_planAllowsCrew()){ const P = PLANS[CREW_REQUIRED_PLAN] || { name: 'Pro', price: 20 }; return `<span class="cj-p-plan">${escH(_tf('Included with {0}', P.name))} \u00b7 ${escH(_usd(P.price))}/${escH(T('month'))}</span>${btn('cwp-plans', T('See plans'), 1)}`; }
+  const left = w.uses.filter(u => !u.met && !u.optional);
+  return w.miss.length ? btn('cwp-need-go2', T('Connect what it needs'), 1) : btn('cwp-go', T(w.uses.some(u => u.met) ? 'Continue' : 'Run'), 1);
+}
+const _jwDidHTML = (w) => w.x || (w.j && w.j.autoId) ? _crewRunsHTML(w.x ? w.x.id : w.j.autoId) : '';
+function crewJob(ref){
+  const w = _jwOf(ref); if(!w){ toast(T('That job is no longer here - it may have been removed.'), 'info', 5000); return; }
+  const j = w.j, x = w.x, all = j ? '' : String(x.detail || ''), long = all.length > 90, n = j ? { t: _cwTitle(j), own: !!j.ccKind } : long ? { t: T('What this job does'), own: false } : _crewTitle(x);
+  if(j){
+    const need = _cwNeedsList(j), hunt = need.indexOf('Job hunt profile') >= 0;
+    w.parts = (hunt || need.indexOf('Your CV') >= 0) && typeof AMVJobs !== 'undefined' ? AMVJobs.parts().filter(p => hunt || p.k === 'resume') : null;
+    w.uses = _cwUseRows(j).filter(u => !u.web && !(w.parts && (u.name === 'Job hunt profile' || u.name === 'Your CV')));
+    w.miss = _cwNeedsMissing(j); w.ask = !!(j.asks && j.asks.q);
+  }
+  const sample = j && Array.isArray(j.sample) && j.sample.length ? `<details class="cwp-more"><summary>${escH(T('Example of what you get'))}</summary><div class="cwp-sample">${j.sample.map(l => `<div class="cwp-line">${escH(l)}</div>`).join('')}</div></details>` : '';
+  const rule = j && j.prompt ? `<details class="cwp-more"><summary>${escH(T('The instruction AMV follows'))}</summary><pre class="cwp-prompt">${escH(j.prompt)}</pre></details>` : '';
+  const agent = x && x.agent && _mcAgentName(x.agent), foot = j ? _cwMethod(j) + ' ' + _cwWhereLabel(j) + '.' : x.needs ? _cwUsesLine(x) : '';
+  const win = _crewWin('cwp-bg', n.t, n.own, `${j && j.desc ? `<p class="crw-win-s cwp-desc">${escH(T(j.desc))}</p>` : long ? `<p class="crew-auto-d"${_ownAttr(all)}>${escH(all)}</p>` : ''}
+    <div class="crw-box crw-sets"><div id="cwp-on">${_jwOnHTML(w)}</div>${!j && !x.done ? `<div class="crw-set crw-set-q" id="cwp-detail-r" hidden><label class="crw-set-l" for="cwp-detail"><b>${escH(T('What it does'))}</b></label><textarea id="cwp-detail" rows="3" maxlength="8000"${_dirAttr(all)}>${escH(all)}</textarea></div>` : ''}${_jwWhenHTML(w)}${_jwUsesHTML(w)}${_jwAskHTML(w)}${_jwToHTML(w)}${_jwLevelHTML(w)}</div>
+    ${foot || agent ? `<p class="crw-win-s cwp-how">${escH([agent ? _tf('Agent: {0}', agent) : '', foot].filter(Boolean).join(' \u00b7 '))}</p>` : ''}${sample || rule ? `<div class="cwp-folds">${sample}${rule}</div>` : ''}
+    <div id="cwp-did">${_jwDidHTML(w)}</div>`, _jwFootHTML(w), '', { cls: 'cwp', tools: (!j && !x.done ? `<button type="button" class="crw-x" id="cwp-edit" aria-label="${escH(T('Change what it does'))}" title="${escH(T('Change what it does'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>` : '') + _jwMenuHTML(w) });
+  if(!win) return;
+  _jw = w; w.was = _jwRead(); _crewClock(); _jwDirty();
+  const pick = () => { if(!w.on && j){ _cwPickedWhen[j.id] = _cjReadWhen(); if(w.ask) _cwTold[j.id] = _jwRead().answer; _cwPickedTo[j.id] = _jwRead().to; } };
+  const need = (name) => { pick(); try{ _cwConnectNeed(j, name); }catch(e){ cwNeeds(j.id); } };
+  win.addEventListener('input', () => { pick(); _jwDirty(); }); win.addEventListener('change', (e) => { _jwChange(e.target); pick(); _jwDirty(); });
+  win.querySelectorAll('[data-cwp-connect]').forEach(b => on(b, 'click', () => need(b.dataset.cwpConnect)));
+  win.querySelectorAll('[data-jh-part]').forEach(b => on(b, 'click', () => { pick(); _cwResumeJob(j.id); openJobHunt(b.dataset.jhPart); }));
+  on($('cwp-edit'), 'click', () => { $('cwp-detail-r').hidden = false; $('cwp-edit').hidden = true; const e = $('cwp-detail'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); });
+  _jwFootWire(w, pick, need);
+}
+function _jwFootWire(w, pick, need){
+  const j = w.j;
+  on($('cwp-need-go2'), 'click', () => { const left = w.uses.filter(u => !u.met && !u.optional), part = (w.parts || []).find(p => !p.ok);
+    if(left.length === 1) need(left[0].name); else if(!left.length && part){ pick(); _cwResumeJob(j.id); openJobHunt(part.k); } else { pick(); cwNeeds(j.id); } });
+  /* The way back to this job, with what was picked so far, is kept for the plans page. */
+  on($('cwp-plans'), 'click', () => { pick(); S.plansFrom = { job: j.id, title: j.title || '' }; closeOvr(); setTab('plans'); });
+  on($('cwp-go'), 'click', crewJobGo); on($('cwp-save'), 'click', crewJobSave);
+}
+/* What stands in the window now. Compared with what stood there when it opened, that is what changed. */
+function _jwRead(){
+  const v = (id) => { const e = $(id); return e ? String(e.value).trim() : null; };
+  return { when: $('cwp-cad') ? _cjReadWhen() : null, answer: v('cwp-ask'), detail: v('cwp-detail'), to: v('cwp-to'), level: v('cwp-level') };
+}
+const _jwChanged = (k) => JSON.stringify(_jwRead()[k]) !== JSON.stringify(_jw.was[k]);
+function _jwDirty(){ const b = $('cwp-save'), now = $('cwp-now'); if(!b) return; b.hidden = !['when', 'answer', 'detail', 'to', 'level'].some(_jwChanged); now.hidden = !b.hidden || !now.firstElementChild; b.parentElement.hidden = b.hidden && now.hidden; }
+function _jwChange(e){
+  const id = e && e.id, v = e && e.value;
+  if(id === 'cwp-cad'){ $('cwp-day').hidden = v !== 'weekly'; $('cwp-dom').hidden = v !== 'monthly'; $('cwp-time').hidden = !/^(daily|weekdays|weekly|monthly)$/.test(v); }
+  if(id === 'cwp-level' && $('cwp-level-s')) $('cwp-level-s').textContent = _jwLevelSays(_jw.x, v);
+  /* To whom is asked in its own window; the choice here goes back to what it was until that is saved. */
+  if(id === 'cwp-to' && v === 'other' && _jw.was.to !== 'other'){ e.value = _jw.was.to; mcJobSendTo(_jw.x.id); }
+}
+/* An answer the job needs, and nothing in it that must not be kept. */
+function _jwOwnWords(){
+  const a = _jwRead(), e = $('cwp-ask-e'); if(e) e.textContent = '';
+  if(_jw.ask && a.answer === ''){ if(e) e.textContent = _tf('\u201c{0}\u201d needs your answer to work. Without it, it would run every day with nothing to go on. Nothing was set up.', _cwTitle(_jw.j)); $('cwp-ask').focus(); return false; }
+  if(a.detail === ''){ $('cwp-detail').focus(); return false; }
+  return refuseSecrets([a.answer, a.detail].filter(Boolean).join('\n'), 'crew_ask');
+}
+/* ON. The window stays until it is, and says so; when it could not be, it is still here with what was typed. */
+async function crewJobGo(){
+  const w = _jw, j = w && w.j, b = $('cwp-go'); if(!j || !b || b.disabled) return;
+  if(w.ask && !_jwOwnWords()) return;
+  _cwPickedWhen[j.id] = _cjReadWhen(); _cwPickedTo[j.id] = _jwRead().to; if(w.ask) _cwTold[j.id] = _jwRead().answer;
+  b.disabled = true; b.textContent = T('Setting up\u2026'); _cwQuietOn = true;
+  try{ await cwToggle(j.id); }catch(e){ _logErr('crewJobGo', e); }finally{ _cwQuietOn = false; }
+  const now = _crewMine().find(k => k.id === j.id), here = $('cwp-go') === b;
+  if(now && now.on){ delete _cwTold[j.id]; if(here) closeOvr(); _cwConnectedMoment(now, ''); }
+  else if(here) crewJob(w.ref);
+}
+/* SAVED IN ONE REQUEST, only what changed, and only what the server took is shown as changed. */
+async function crewJobSave(){
+  const w = _jw, b = $('cwp-save'); if(!w || !b || b.disabled) return;
+  const a = _jwRead(), j = w.j, x = w.x, when = _jwChanged('when'), sc = a.when, words = _jwChanged('answer') || _jwChanged('detail'); if(words && !_jwOwnWords()) return;
+  const id = String((x && x.id) || (j && j.autoId) || ''), cal = when && /^(daily|weekly|monthly)$/.test(sc.cad), rep = !when ? '' : sc.cad === 'monthly' ? 'weekly' : sc.cad;
+  b.disabled = true;
+  if(id){
+    const e = { id, action: 'edit' };
+    if(when) Object.assign(e, { repeat: rep, sched: cal ? sc : null, tz: sc.tz || _myTimeZone() });
+    if(_jwChanged('answer')) e.detail = (String((x && x.detail) || '').split(_CW_TOLD)[0] || j.prompt || j.desc || j.title) + _CW_TOLD + a.answer;
+    if(_jwChanged('detail')) e.detail = a.detail;
+    if(_jwChanged('to')) Object.assign(e, { notify: a.to === 'email' ? 'email' : 'app' }, w.was.to === 'other' ? { sendTo: null } : {});
+    if(_jwChanged('level')) e.approval = a.level;
+    try{ await _autoApi('/auto/update', e); }
+    catch(err){ b.disabled = false; await _crewNotDone(err); return; }
+    await _autoRefresh();
+  }
+  const l = j && _loadSched(), t = l && l.find(k => k && k.id === 'cw_' + j.id);
+  if(t && when){ if(cal){ t.sched = sc; delete t.freq; t.next = _schedNext(sc, Date.now()); } else { delete t.sched; t.freq = sc.cad; t.next = _freqNext(sc.cad, Date.now()); } _saveSched(l); }
+  if(j && _jwChanged('answer')){ const mine = _crewMine(), m = mine.find(k => k.id === j.id); if(m){ m.answer = a.answer; _cwSaveJobs(mine); } }
+  closeOvr(); _crewShow();
+  toast(when ? T('Schedule saved') + ': ' + _cjWhenLabel(sc) : T('Saved.'), 'success', 4000);
+}
+/* A job of the catalogue that only this browser holds, taken off. */
+async function crewJobOff(id){ if(!await showConfirmAsync(T('Remove this background job? It stops running and its history goes with it. Pausing keeps both.'))) return; await cwToggle(id); const j = _cwFindJob(id); if(!j || !j.on) closeOvr(); }
+/* The window says what is true now: painted where it says something else, and what is being typed stays. */
+function _jwLive(){
+  if(!_jw || !$('cwp-bg')) return;
+  const w = _jwOf(_jw.ref), dirty = $('cwp-save') && !$('cwp-save').hidden;
+  if(!w){ closeOvr(); return; }
+  if(w.on !== _jw.on){ if(!dirty && !($('cwp-go') || {}).disabled) crewJob(_jw.ref); return; }
+  _jw.x = w.x; _jw.t = w.t; _crewPut('cwp-on', _jwOnHTML(_jw)); _crewPut('cwp-did', _jwDidHTML(_jw)); _crewPut('cwp-now', _jwNowHTML(_jw)); _jwDirty(); _crewClock();
+}
+function crewOpenAuto(id){ crewJob('srv|' + id); }
+try{ Object.assign(window, { crewJob, crewJobGo, crewJobSave, crewJobOff, crewDots }); }catch(e){}
 /* ONE RUN, BY ITS OWN ID (Build 21 audit AMV21-91): what it was, when, how it ended and all of what
    it made, as an answer in chat is drawn. To open it is to have read it. */
 const CREW_RUNS_SHOWN = 5;
 function _crewRunsOf(autoId){ return (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).filter(r => r && r.id && String(r.autoId || '') === String(autoId || '')).sort((a, b) => (b.at || 0) - (a.at || 0)); }
 const _crewRunRow = (r, t, own) => { const oc = _mcOutcomeOf(r); if(!t){ t = _crewSaid(r) || oc.label; own = t !== oc.label; } return `<li class="crw-row" data-st="${escH(oc.cls)}" data-run="${escH(String(r.id))}"><button type="button" class="crw-b crw-open crew-run-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}"><span class="crw-t"${own ? _ownAttr(t) : ''}>${escH(t)}</span><span class="crw-s">${escH(t === oc.label ? _crewAgo(r.at) : oc.label + ' \u00b7 ' + _crewAgo(r.at))}</span></button></li>`; };
 function _crewRunsHTML(autoId){
-  const runs = _crewRunsOf(autoId), x = _crewSrvJob(autoId), acts = _crewJobActsHTML(x, !!_crewCatOf(x));
-  return `${_crewJobSays(x)}<div class="crew-runs"><h3 class="crw-pt">${escH(T('What it did'))}</h3>${runs.length ? `<div class="crw-box"><ul class="crw-list">${runs.slice(0, CREW_RUNS_SHOWN).map(r => _crewRunRow(r)).join('')}</ul></div>` : `<p class="crw-win-s">${escH(T('This job has not run yet.'))}</p>`}${runs.length > CREW_RUNS_SHOWN ? `<p class="crw-win-s">${escH(_tf('Showing the newest {0} of {1} runs.', CREW_RUNS_SHOWN, runs.length))}</p>` : ''}</div>${acts}`;
+  const runs = _crewRunsOf(autoId); if(!runs.length) return '';
+  return `<div class="crew-runs"><h3 class="crw-pt">${escH(T('What it did'))}</h3><div class="crw-box"><ul class="crw-list">${runs.slice(0, CREW_RUNS_SHOWN).map(r => _crewRunRow(r)).join('')}</ul></div>${runs.length > CREW_RUNS_SHOWN ? `<p class="crw-win-s">${escH(_tf('Showing the newest {0} of {1} runs.', CREW_RUNS_SHOWN, runs.length))}</p>` : ''}</div>`;
 }
 function _crewRead(r){
   if(!r || r.read) return; r.read = true;
@@ -2083,12 +2273,23 @@ function crewOpenRun(id){
   const oc = _mcOutcomeOf(r), out = String(r.out || ''), draft = _crewDraftOf(r), x = _crewSrvJob(r.autoId), n = x ? _crewTitle(x) : { t: _crewShort(r.detail) || T('Background job'), own: !!r.detail };
   /* A run does not record which account it touched, so this says what its job is set up to use - not
      that it used it (Build 26 audit A170). */
-  const use = x && x.needs ? _cwUsesLine(x) : '', btn = (act, arg, word, main) => `<button class="crw-btn${main ? ' main' : ''}" type="button" data-dact="${act}" data-darg="${escH(arg)}">${escH(T(word))}</button>`;
+  const use = x && x.needs ? _cwUsesLine(x) : '', btn = (act, arg, word, main) => `<button class="btn ${main ? 'bp' : 'bs'}" type="button" data-dact="${act}" data-darg="${escH(arg)}">${escH(T(word))}</button>`;
   _crewWin('crew-run-bg', n.t, n.own, `<p class="crew-run-meta"><span class="crew-run-st ${escH(oc.cls)}">${escH(oc.label)}</span>${r.at ? ` \u00b7 <time datetime="${escH(new Date(r.at).toISOString())}">${escH(_dateIn(r.at, { dateStyle: 'medium', timeStyle: 'short' }))}</time>` : ''}</p>`
     + _mcNeeds(r) + (use ? `<p class="crew-run-uses">${escH(use)}</p>` : '') + _mcDraftsHTML(r)
-    + `<div class="crew-run-out mb" data-no-i18n>${out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>'}</div>`,
+    + `<div class="crew-run-out mb" data-no-i18n>${out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>'}</div>`
+    + (out && !draft && oc.cls !== 'err' ? `<div class="crew-feel" role="group" aria-label="${escH(T('Worth telling you about?'))}"><span>${escH(T('Worth telling you about?'))}</span>${[['up', 'Yes'], ['down', 'Not really']].map(([v, t]) => `<button type="button" class="crw-btn" data-dact="crewFeel" data-darg="${escH(id + '|' + v)}" aria-pressed="${r.feel === v}">${escH(T(t))}</button>`).join('')}</div>` : ''),
     (x ? btn('crewOpenAuto', String(x.id), 'The job') : '') + (draft ? btn('apvPreview', String(draft.id), 'Review', 1) : '') + (out ? btn('awayShare', id, 'Share') : '') + (oc.cls === 'err' || /^(unknown|suggested)$/.test(oc.key) ? btn('crewRetryInChat', id, 'Try it now in chat', 1) : ''), ` data-run="${escH(id)}"`);
   _crewRead(r); _crewShow();
+}
+/* WORTH TELLING YOU ABOUT? Two answers of equal weight, and they buy something: enough of "not really"
+   earns an offer to stop sending this one, and a "yes" on a job AMV held back the way out of that. The
+   answer shows at once, can be changed, and goes back to what it was when it could not be kept. */
+async function crewFeel(arg){
+  const [id, said] = String(arg || '').split('|'), r = (_AUTO_RESULTS || []).find(x => x && String(x.id) === id); if(!r || r.feel === said) return;
+  const was = r.feel, paint = () => document.querySelectorAll('.crew-feel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.darg === id + '|' + r.feel)));
+  r.feel = said; paint();
+  try{ await _autoApi('/auto/update', { action: 'feel', result: id, said }); await _autoRefresh(); _crewShow(); }
+  catch(e){ r.feel = was; paint(); toast(T('That did not work. Nothing changed.') + _whySaid(e), 'error', 5000); }
 }
 /* AN ADDRESS THAT NAMES A RUN OPENS IT (the owner, Dec 23: "a notification opens the job and shows how
    it ran"). A notice on a device or an email leads here with ?run= in the address. Read once, when the
@@ -2116,7 +2317,7 @@ function crewHistory(){
   const bad = st.error ? `<p class="crw-win-s" role="status">${escH(T('This could not be loaded. It does not mean nothing ran.'))}</p>` : '';
   _crewWin('mc-activity', T('What AMV did on its own'), false, bad + (all.length ? `<p class="crw-win-s">${escH(all.length === 1 ? T('1 run') : _tf('{0} runs', all.length))}</p><div class="crw-box"><ul class="crw-list">${all.map(r => { const x = _crewSrvJob(r.autoId), n = x ? _crewTitle(x, mine) : { t: _crewShort(r.detail) || T('Background job'), own: !!r.detail }; return _crewRunRow(r, n.t, n.own); }).join('')}</ul></div>` : bad ? '' : `<p class="crw-win-s">${escH(T('Nothing is running right now.'))}</p>`));
 }
-try{ Object.assign(window, { crewOpenAuto, crewOpenRun, crewOpenTask, crewRetryInChat, crewHistory, _crewRunsHTML }); }catch(e){}
+try{ Object.assign(window, { crewOpenAuto, crewFeel, crewOpenRun, crewOpenTask, crewRetryInChat, crewHistory, _crewRunsHTML }); }catch(e){}
 /* Kept current while Crew is on the screen: every 15 seconds while something runs or is due, every
    minute otherwise. One read of the server's list, and only what says something else is painted. */
 let _crewNowT = 0, _crewNowN = 0;
@@ -2126,7 +2327,7 @@ function _crewNowTick(){
     if(!document.getElementById('crew-now') || S.tab !== 'crew'){ _crewNowT = 0; return; }
     if((_crewLast && _crewLast.run.length) || ++_crewNowN % 4 === 0){ try{ if(window.AMV_API && AMV_API.live) await _autoRefresh(); }catch(e){} }
     if(document.getElementById('crew-now')) _crewPaint();
-    _crewNowTick();
+    _jwLive(); _crewNowTick();
   }, 15000);
 }
 try{ window._crewNowTick = _crewNowTick; }catch(e){}
@@ -2726,11 +2927,6 @@ function _apvFrame(a){
   // report / doc / generic
   return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
 }
-function _apvTimeline(a){
-  const again=a.fromJob&&a.jobSchedule, bits=[ again ? _tf('How often: {0}', T(a.jobSchedule)) : '', a.startedAt ? _tf('Started: {0}', _apvAgo(a.startedAt)) : '', a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
-  return bits.length ? `<div class="pvw-sec"><div class="pvw-sec-h">${escH(T('Activity'))}</div>${again?`<div class="pvw-tl-min">${escH(T('From your running job. It keeps running, and you get a new one to review each time.'))}</div>`:''}<div class="pvw-tl-min">${escH(bits.join(' · '))}</div></div>` : '';
-}
-
 /* NO STATUS IS NOT "WORKING" (Build 21 audit AMV21-90). An agent with no
    reported status was drawn as working, in the active style. Only a status
    that says work is under way earns that; a missing one is "Status
@@ -2758,69 +2954,27 @@ function _apvCrew(a){
     </div>`).join('')}</div></div>`;
 }
 
-/* Skeleton shown while a preview's data / iframe is genuinely loading. */
-function _apvSkeleton(){
-  return `<div class="pvw-body"><main class="pvw-stage"><div class="pvw-skel-frame">
-      <div class="skel skel-l"></div><div class="skel skel-l"></div><div class="skel skel-l w70"></div>
-      <div class="skel skel-block"></div><div class="skel skel-l"></div><div class="skel skel-l w80"></div></div></main>
-    <aside class="pvw-side"><div class="skel skel-card"></div><div class="skel skel-card"></div></aside></div>`;
-}
 const _apvOf=id=>_cwApprovals().find(x=>x&&x.id===id);
 function _apvGone(){ toast(T('That item is no longer waiting'),'info'); }
 
-/* Open the full-page Preview workspace for an approval. */
+/* THE DRAFT, AND ONE YES OR NO (the owner, Dec 23). In the frame a job and a run open in: what a yes
+   does, said once; the text as it goes out, with who it is from and who gets it; then until when it
+   waits. Reject, Edit and Approve are at the foot, the rest behind the three dots. The address used to
+   stand here three times, beside five buttons. */
 function apvPreview(id){
   const a=_apvOf(id); if(!a){ _apvGone(); return; }
-  const r=$('ovr'); if(!r) return;
-  const act=_apvAction(a), lapse=_apvLapse(a), facts=_apvFacts(a), mail=act.verb==='connect'&&_apvOut(a).by==='mail';
-  // Shell + skeleton first (real progressive render; iframe results keep the skeleton until load).
-  r.innerHTML=`<div class="ov pvw-ov" id="pvw-bg"><div class="pvw" role="dialog" aria-modal="true" aria-label="${escH(T('Preview and approve'))}">
-    <header class="pvw-top">
-      <button class="pvw-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
-      <div class="pvw-top-mid"><span class="pvw-top-ic">${_safeIcon(a.icon||'✉️')}</span><span class="pvw-top-t"${_ownAttr(a.title)}>${escH(a.title)}</span></div>
-      <div class="pvw-top-r"><span class="pvw-mode wait">${escH(T('Needs approval'))}</span></div>
-    </header>
-    <div id="pvw-mount">${_apvSkeleton()}</div>
-    <footer class="pvw-foot">
-      <div class="pvw-foot-line"><span class="pvw-foot-ic">●</span>${escH([act.line].concat(_apvOut(a)?[]:facts).join(' '))}</div>
-      <div class="pvw-foot-act">
-        <button class="btn pvw-revise" data-dact="apvRevise" data-darg="${escH(a.id)}">${escH(T('Ask AMV to revise'))}</button>
-        <button class="btn pvw-edit" data-dact="apvCopy" data-darg="${escH(a.id)}">${escH(T('Copy the text'))}</button>
-        ${mail?`<button class="btn pvw-edit" data-dact="apvMail" data-darg="${escH(a.id)}">${escH(T('Open in your mail app'))}</button>`:''}
-        <button class="btn pvw-edit" data-dact="apvEdit" data-darg="${escH(a.id)}">${escH(T('Edit'))}</button>
-        <button class="btn bd2 pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">${escH(_apvNoWord(a))}</button>
-        ${_apvGoBtn(a,'pvw-approve','apvApprove')}
-      </div>
-      <button class="pvw-more" data-apvmore="1" aria-expanded="false" aria-label="${escH(T('More actions'))}">⋯</button>
-    </footer>
-  </div></div>`;
-  onBackdrop($('pvw-bg'),apvClose);
-  setTimeout(()=>{ try{ document.querySelector('.pvw-back').focus(); }catch(e){} },30);
-  const more=r.querySelector('[data-apvmore]'); if(more) on(more,'click',()=>{ const act=r.querySelector('.pvw-foot-act'); if(act) more.setAttribute('aria-expanded', String(act.classList.toggle('open'))); });
-  // Progressive render: paint the skeleton, then mount the real content next frame.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const m=$('pvw-mount'); if(!m) return;
-    m.innerHTML=`<div class="pvw-body">
-      <main class="pvw-stage">
-        <div class="pvw-stage-h"><span>${escH(T('Final result'))}</span><span class="pvw-stage-sub">${escH(T('This is exactly what you are approving.'))}</span></div>
-        ${_apvFrame(a)}
-      </main>
-      <aside class="pvw-side">
-        <div class="pvw-final">
-          <div class="pvw-final-h">${escH(T('Before you approve'))}</div>
-          <div class="pvw-final-line">${escH(act.line)}</div>
-          ${_apvHeads(a)}
-          <div class="pvw-final-meta">${facts.concat(_apvOneWay(a)?T('An email cannot be called back'):'', lapse.text).filter(Boolean).map(l=>`<span class="pvw-fm">${escH(l)}</span>`).join('')}</div>
-        </div>
-        ${_apvTimeline(a)}
-        ${_apvCrew(a)}
-      </aside>
-    </div>`;
-    // website preview: reveal iframe only once it has genuinely loaded
-    const ifr=m.querySelector('.pvw-web-if');
-    if(ifr){ ifr.style.opacity='0'; ifr.addEventListener('load',()=>{ ifr.style.transition='opacity .2s'; ifr.style.opacity='1'; }); }
-    m.querySelectorAll('[data-apvweb]').forEach(b=>on(b,'click',()=>{ m.querySelectorAll('[data-apvweb]').forEach(x=>x.classList.remove('on')); b.classList.add('on'); const st=m.querySelector('.pvw-web-stage'); if(st){ st.classList.toggle('mob',b.dataset.apvweb==='mob'); st.classList.toggle('desk',b.dataset.apvweb==='desk'); } }));
-  }));
+  const act=_apvAction(a), kind=(a.result&&a.result.type)||a.resultType, again=a.fromJob&&a.jobSchedule, k=` data-darg="${escH(a.id)}"`;
+  const it=(fn,word)=>`<button type="button" role="menuitem" tabindex="-1" data-dact="${fn}"${k}>${escH(T(word))}</button>`, line=l=>{ const t=l.filter(Boolean).join(' \u00b7 '); return t?`<p class="crw-win-s">${escH(t)}</p>`:''; };
+  const win=_crewWin('pvw-bg', a.title||T('Draft'), !!a.title, `<p class="crw-win-s">${escH(act.line)}</p>${_apvHeads(a)}${_apvFrame(a)}`
+    + line([...(/^(email|message)$/.test(kind)?[]:_apvFacts(a)), _apvOneWay(a)?T('An email cannot be called back'):'', _apvLapse(a).text, a.readyAt?_tf('Ready: {0}', _apvAgo(a.readyAt)):''])
+    + line(again?[T('From your running job. It keeps running, and you get a new one to review each time.'), _tf('How often: {0}', T(a.jobSchedule))]:[]) + _apvCrew(a),
+    `<button type="button" class="btn bs pvw-reject" data-dact="apvReject"${k}>${escH(_apvNoWord(a))}</button><button type="button" class="btn bs" data-dact="apvEdit"${k}>${escH(T('Edit'))}</button>${_apvGoBtn(a,'pvw-approve','apvApprove')}`, '',
+    { cls:'pvw'+(/^(website|data)$/.test(kind)?' wide':''), shut:'apvClose', tools:_crewDots([it('apvRevise','Ask AMV to revise'), it('apvCopy','Copy the text')].concat(act.verb==='connect'&&_apvOut(a).by==='mail'?it('apvMail','Open in your mail app'):[])) });
+  if(!win) return;
+  /* A page shows once it is there. */
+  const ifr=win.querySelector('.pvw-web-if');
+  if(ifr){ ifr.style.opacity='0'; ifr.addEventListener('load',()=>{ ifr.style.transition='opacity .2s'; ifr.style.opacity='1'; }); }
+  win.querySelectorAll('[data-apvweb]').forEach(b=>on(b,'click',()=>{ win.querySelectorAll('[data-apvweb]').forEach(x=>x.classList.toggle('on',x===b)); const st=win.querySelector('.pvw-web-stage'); if(st){ st.classList.toggle('mob',b.dataset.apvweb==='mob'); st.classList.toggle('desk',b.dataset.apvweb==='desk'); } }));
 }
 
 /* Approve straight from a card (no preview) with a confirm on the consequence. */
@@ -2964,29 +3118,15 @@ function apvEdit(id){
   const a=_apvOf(id); if(!a){ _apvGone(); return; }
   const r=$('ovr'); if(!r) return;
   const act=_apvAction(a), held=_apvHeld(a), mail=act.verb==='mail'&&!held, d=_apvLetter(a), w=_apvOut(a);
-  r.innerHTML=`<div class="ov ape-ov" id="ape-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this draft'))}">
-    <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
-      <div class="ape-top-t">${escH(T('Edit this draft'))}</div>
-    </header>
-    <div class="ape-body">
-      ${held?_sendToField(a.sendTo||null, a.actionType==='send'?_tf('To me, by email ({0})', a.destination||''):T('Only to me, here in AMV')):''}
+  _crewWin('ape-bg', T('Edit this draft'), false, `${held?_sendToField(a.sendTo||null, a.actionType==='send'?_tf('To me, by email ({0})', a.destination||''):T('Only to me, here in AMV')):''}
       ${mail?`<label class="ape-f"><span>${escH(T('Recipient'))}</span><input id="ape-to" type="email" value="${escH(d.to)}"></label>`:''}
       ${mail||held?`<label class="ape-f" data-sendto="mail"><span>${escH(T('Subject'))}</span><input id="ape-subject" type="text" value="${escH(d.subject)}"></label>`:''}
       ${mail?'':`<label class="ape-f" data-sendto="me"><span>${escH(T('Title'))}</span><input id="ape-title" type="text" value="${escH(a.title||'')}"></label>`}
       <label class="ape-f"><span>${escH(T('Text'))}</span><textarea id="ape-body" rows="12">${escH(d.body)}</textarea></label>
       <p class="ape-next" id="ape-next" role="status"></p>
-      <p class="ape-err" id="ape-err" role="alert" hidden></p>
-    </div>
-    <footer class="ape-foot">
-      <button class="btn ape-del" data-dact="_apvEditDelete" data-darg="${escH(a.id)}">${escH(T('Delete'))}</button>
-      <div class="ape-foot-r">
-        <button class="btn ape-save" data-dact="_apvEditSave" data-darg="${escH(a.id)}">${escH(T('Save changes'))}</button>
-        ${/^(send|out)$/.test(act.verb)&&!_apvLapse(a).expired?`<button class="btn bp pvw-approve" id="ape-go" data-dact="_apvEditSend" data-darg="${escH(a.id)}">${escH(T(w&&w.by==='slack'?'Save & post':'Save & send'))}</button>`:''}
-      </div>
-    </footer>
-  </div></div>`;
-  onBackdrop($('ape-bg'),apvClose);
+      <p class="ape-err" id="ape-err" role="alert" hidden></p>`,
+    `<button class="btn bs no" data-dact="_apvEditDelete" data-darg="${escH(a.id)}">${escH(T('Delete'))}</button><button class="btn bs ape-save" data-dact="_apvEditSave" data-darg="${escH(a.id)}">${escH(T('Save changes'))}</button>
+        ${/^(send|out)$/.test(act.verb)&&!_apvLapse(a).expired?`<button class="btn bp pvw-approve" id="ape-go" data-dact="_apvEditSend" data-darg="${escH(a.id)}">${escH(T(w&&w.by==='slack'?'Save & post':'Save & send'))}</button>`:''}`, '', { cls:'ape', shut:'apvClose' });
   /* What approving will do, as it stands in the form - and "Save & send" only for
      where the draft was already going: a new place is read back on the card first. */
   const same=()=>JSON.stringify(_sendToRead()||null)===JSON.stringify(a.sendTo?{ by:a.sendTo.by, to:a.sendTo.to, ...(($('sto-via')||{}).value?{ via:$('sto-via').value }:{}) }:null);

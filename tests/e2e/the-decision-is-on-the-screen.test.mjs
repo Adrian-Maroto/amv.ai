@@ -39,12 +39,12 @@ section('The decision is on the screen when the panel opens');
     await new Promise(x => setTimeout(x, 300));
     /* The example and the full instruction are disclosures now, so the panel
        opens short. The worst case is somebody who opened both - so open them. */
-    document.querySelectorAll('.cwp-scroll details').forEach(d => { d.open = true; });
+    document.querySelectorAll('.cwp .crw-win-b details').forEach(d => { d.open = true; });
     await new Promise(x => setTimeout(x, 60));
     const panel = document.querySelector('.cwp');
     const go = document.getElementById('cwp-go');
     const pr = panel.getBoundingClientRect(), gr = go.getBoundingClientRect();
-    const scroller = document.querySelector('.cwp-scroll');
+    const scroller = document.querySelector('.cwp .crw-win-b');
     return {
       label: go.textContent.trim(),
       inside: gr.bottom <= pr.bottom + 1 && gr.top >= pr.top,
@@ -63,7 +63,7 @@ section('The decision is on the screen when the panel opens');
 section('Scrolling the body does not take the decision away');
 {
   const r = await page.evaluate(async () => {
-    const scroller = document.querySelector('.cwp-scroll');
+    const scroller = document.querySelector('.cwp .crw-win-b');
     scroller.scrollTop = scroller.scrollHeight;
     await new Promise(x => setTimeout(x, 120));
     const panel = document.querySelector('.cwp');
@@ -74,7 +74,7 @@ section('Scrolling the body does not take the decision away');
   ok(r.moved, 'the body scrolled', r.moved);
   ok(r.inside, 'and the action did not move with it', r.inside);
   /* Put back as a fresh panel would have them, for the next section. */
-  await page.evaluate(() => document.querySelectorAll('.cwp-scroll details').forEach(d => { d.open = false; }));
+  await page.evaluate(() => document.querySelectorAll('.cwp .crw-win-b details').forEach(d => { d.open = false; }));
 }
 
 section('The exact instruction is still the exact instruction');
@@ -95,17 +95,16 @@ section('The exact instruction is still the exact instruction');
 
 section('The facts are one list, not scattered through the page');
 {
-  /* One column since Nov 15: what it is, its schedule, what it connects to -
-     each a labelled row, each said once - and how often it runs on the line
-     under the title. */
+  /* One list since Nov 15: each fact is a labelled row, said once. Since Dec 24 how
+     often it runs is set in that row, not said in one place and set in another. */
   const r = await page.evaluate(() => {
-    const labels = [...document.querySelectorAll('#ovr .cj-p-row .cj-p-k')].map(e => e.textContent.trim());
-    return { labels, bodies: document.querySelectorAll('#ovr .cj-p-b').length,
-             status: ((document.getElementById('cwp-status') || {}).textContent || '').trim() };
+    const labels = [...document.querySelectorAll('#ovr .crw-set b')].map(e => e.textContent.trim()), cad = document.getElementById('cwp-cad');
+    return { labels, bodies: document.querySelectorAll('#ovr .crw-sets').length, inRow: !!cad && cad.closest('.crw-set').querySelector('b').textContent.trim() === 'When',
+             status: cad ? cad.selectedOptions[0].textContent.trim() : '' };
   });
   ok(r.bodies === 1 && new Set(r.labels).size === r.labels.length, 'one list, each fact once', r.labels.join(' | '));
-  ok(r.labels.includes('Schedule') && /\b(hour|day|week|month|Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(r.status),
-     'saying how often it runs, under the title and editable in the list', { labels: r.labels, status: r.status });
+  ok(r.inRow && /\b(hour|day|weekday|week|month)/i.test(r.status),
+     'saying how often it runs, where that is set', { labels: r.labels, status: r.status });
   await page.evaluate(() => closeOvr());
 }
 

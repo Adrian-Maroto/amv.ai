@@ -246,7 +246,7 @@ section('The panel names the command before anything is added');
   const r = await page.evaluate(async () => {
     document.querySelector('.cdir-tile').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await new Promise(x => setTimeout(x, 400));
-    const el = document.querySelector('.cwp');
+    const el = document.querySelector('#cdir-bg .crw-win');
     const t = el ? el.textContent.replace(/\s+/g, ' ') : '';
     return {
       shown: !!el,

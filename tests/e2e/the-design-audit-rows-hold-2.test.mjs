@@ -335,7 +335,7 @@ section('A169: reject does not look like edit, and a decision leaves you at the 
     const c = document.querySelector('.apv-card[data-apv-id="a2"]'), look = q => { const s = getComputedStyle(c.querySelector(q)); return s.color + '|' + s.backgroundColor + '|' + s.borderTopColor; };
     const out = { looks: new Set([look('.apv-reject'), look('.apv-approve'), look('[data-dact="apvEdit"]')]).size };
     const at = () => { const e = document.activeElement; const k = e && e.closest('.apv-card'); return k ? k.dataset.apvId : (e && e.id) || ''; };
-    c.querySelector('.apv-preview').click(); await new Promise(x => setTimeout(x, 200)); document.querySelector('.pvw-back').click(); await new Promise(x => setTimeout(x, 250)); out.back = at();
+    c.querySelector('.apv-preview').click(); await new Promise(x => setTimeout(x, 200)); document.querySelector('#pvw-bg [data-crwx]').click(); await new Promise(x => setTimeout(x, 250)); out.back = at();
     document.querySelector('.apv-card[data-apv-id="a2"] .apv-reject').click(); await new Promise(x => setTimeout(x, 300)); out.rejected = at(); out.left = _cwApprovals().map(x => x.id).join();
     await apvReject('a3'); await new Promise(x => setTimeout(x, 300)); out.last = at();
     await apvReject('a1'); await new Promise(x => setTimeout(x, 300)); out.none = at();

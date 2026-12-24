@@ -39,7 +39,7 @@ section('A job says how it acts, before it is switched on');
     return { buy: say('target_buy'), first, firstSays: say(first), firstJob: (() => { const j = _cwFindJob(first); return { needs: j.needs, when: _cwJobWhen(j) }; })() };
   });
   ok(r.buy && /AMV’s browser on your computer/.test(r.buy) && /asks you before paying/.test(r.buy), 'a job that buys says it works in AMV’s browser and asks before paying', r.buy);
-  ok(r.firstSays && /How it works/i.test(r.firstSays) && /Runs (with|while)/.test(r.firstSays), 'every job’s panel has the line, with where it runs', r.firstSays);
+  ok(r.firstSays && /^It (works|searches|writes)/.test(r.firstSays) && /Runs (with|while)/.test(r.firstSays), 'every job’s panel has the line, with where it runs', r.firstSays);
 }
 
 section('"Each evening" opens in the evening');

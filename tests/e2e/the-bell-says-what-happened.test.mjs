@@ -108,7 +108,7 @@ section('Every row opens the very thing');
   await page.evaluate(() => apvClose());
   ok((await bell()).n === '3', 'looked at, it no longer rings - though it still waits, and is still listed', await bell());
   await open(); await press('Read my calendar'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => /Read my calendar/.test((document.querySelector('#crew-auto-bg .crw-win') || {}).innerText || '')), 'a job opens its own window', await page.evaluate(() => (document.querySelector('#ovr') || {}).innerText.slice(0, 200)));
+  ok(await page.evaluate(() => /Read my calendar/.test((document.querySelector('#cwp-bg .crw-win') || {}).innerText || '')), 'a job opens its own window', await page.evaluate(() => (document.querySelector('#ovr') || {}).innerText.slice(0, 200)));
   await page.evaluate(() => closeOvr());
   await open(); await press('Password changed'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => S.tab === 'settings' && S.settingsPane === 'security'), 'a security notice opens Security', await page.evaluate(() => [S.tab, S.settingsPane]));

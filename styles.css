@@ -1581,7 +1581,7 @@ hr,.mb hr{border-color:var(--hair)!important;background:none!important}
 .wsc-add-ic{width:34px;height:34px;border-radius:var(--r-md);background:var(--accent-soft);color:var(--accent-txt);display:flex;align-items:center;justify-content:center;font-size:var(--t-xl);font-weight:400}
 
 /* ---- Tasks: Only-on-AMV unique capabilities ---- */
-.uniq-sec{margin-bottom:34px}
+
 
 .uniq-t{font-size:var(--t-md);font-weight:500;color:var(--tx);letter-spacing:-.1px}
 
@@ -5022,29 +5022,12 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .skel{position:relative;overflow:hidden;background:var(--s2);border-radius:var(--rc)}
 .skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:apvShimmer 1.15s infinite}
 @keyframes apvShimmer{100%{transform:translateX(100%)}}
-.skel-l{height:14px;margin:10px 0}.skel-l.w70{width:70%}.skel-l.w80{width:80%}
-.skel-block{height:180px;margin:16px 0;border-radius:var(--rk)}
-.skel-card{height:120px;margin-bottom:16px;border-radius:var(--rk)}
+.skel-l{height:14px;margin:10px 0}
 
 @media(prefers-reduced-motion:reduce){.skel::after{animation:none}}
 
 /* ---- Preview workspace overlay ---- */
-.pvw-ov{position:fixed;inset:0;z-index:1200;background:rgba(8,10,15,.62);backdrop-filter:blur(3px);display:flex;padding:var(--sp-5)}
-.pvw{position:relative;margin:auto;width:min(1200px,100%);max-height:calc(100vh - var(--sp-8));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--bd);border-radius:var(--rp);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
-.pvw-top{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--bd);background:var(--s1)}
-.pvw-back{display:inline-flex;align-items:center;gap:6px;background:transparent;border:none;color:var(--mu);font-size:var(--t-base);font-weight:500;cursor:pointer;padding:6px 8px;border-radius:var(--rc)}
-.pvw-back:hover{background:var(--s2);color:var(--tx)}
-.pvw-top-mid{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2)}
-.pvw-top-ic{font-size:var(--t-lg)}.pvw-top-t{font-weight:500;color:var(--tx);font-size:var(--t-prose);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pvw-top-r{display:flex;align-items:center;gap:var(--sp-3);flex:none}
-.pvw-mode{font-size:var(--t-xs);font-weight:500;padding:4px 9px;border-radius:var(--r-pill)}
-.pvw-mode.wait{color:var(--wait);background:var(--wait-soft)}
-.pvw-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;overflow:hidden}
-.pvw-stage{overflow:auto;padding:var(--sp-5);background:var(--bg)}
-.pvw-stage-h{display:flex;align-items:baseline;gap:var(--sp-3);margin-bottom:var(--sp-4)}
-.pvw-stage-h>span:first-child{font-size:var(--t-base);font-weight:500;color:var(--dim)}
-.pvw-stage-sub{font-size:var(--t-sm);color:var(--mu)}
-.pvw-side{overflow:auto;padding:var(--sp-5) var(--sp-4);border-inline-start:1px solid var(--bd);background:var(--s1);display:flex;flex-direction:column;gap:var(--sp-5)}
+
 .pvw-sec-h{font-size:var(--t-sm);font-weight:500;color:var(--dim);margin-bottom:var(--sp-3)}
 
 /* result frames */
@@ -5077,14 +5060,10 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .pvw-doc-body{font-size:var(--t-prose);line-height:1.75;color:var(--tx)}.pvw-doc-body p{margin:0 0 15px}
 
 /* final action card */
-.pvw-final{background:var(--s2);border:1px solid rgba(87, 132, 218,.28);border-radius:var(--rk);padding:var(--sp-4)}
-.pvw-final-h{font-size:var(--t-xs);font-weight:500;color:var(--dim);margin-bottom:8px}
-.pvw-final-line{font-size:var(--t-md);font-weight:500;color:var(--tx);line-height:1.5}
-.pvw-final-meta{display:flex;flex-direction:column;gap:8px;margin-top:var(--sp-4)}
-.pvw-fm{font-size:var(--t-base);color:var(--tx);display:flex;flex-direction:column;gap:1px}
+
 
 /* timeline */
-.pvw-tl-min{font-size:var(--t-base);color:var(--mu)}
+
 
 /* crew */
 .pvw-crew{display:flex;flex-direction:column;gap:var(--sp-2)}
@@ -5102,43 +5081,14 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 /* artifact handoffs */
 
 /* footer - the approval surface */
-.pvw-foot{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--bd);background:var(--s1);flex-wrap:wrap}
-.pvw-foot-line{flex:1;min-width:200px;font-size:var(--t-base);font-weight:500;color:var(--tx);display:flex;align-items:center;gap:8px}
-.pvw-foot-ic{color:var(--accent-txt);font-size:var(--t-3xs)}
-.pvw-foot-act{display:flex;gap:var(--sp-2);align-items:center}
-.pvw-foot-act .btn{font-size:var(--t-base);padding:9px 16px;border-radius:var(--rc)}
-.pvw-revise,.pvw-edit{background:transparent;border:1px solid var(--bd);color:var(--tx)}
-.pvw-revise:hover,.pvw-edit:hover{background:var(--s2)}
-.pvw-reject{background:transparent;border:1px solid transparent;color:var(--mu)}
-.pvw-reject:hover{color:var(--err);background:var(--err-soft)}
-.pvw-approve{background:var(--accent-fill);color:#fff;font-weight:500}
-.pvw-approve:hover{background:var(--accent-d)}
-.pvw-more{display:none;background:transparent;border:1px solid var(--bd);color:var(--tx);border-radius:var(--rc);width:40px;height:40px;font-size:var(--ic-sm);cursor:pointer}
+
 
 /* ---- tablet: stack the side panel under the stage ---- */
-@media(max-width:900px){
-  .pvw-body{grid-template-columns:1fr;overflow:auto}
-  .pvw-stage{overflow:visible}
-  .pvw-side{border-inline-start:none;border-top:1px solid var(--bd);overflow:visible}
-}
 /* ---- mobile: full-screen, focused, sticky Approve, secondary actions collapsed ---- */
 @media(max-width:640px){
-  .pvw-ov{padding:0}
-  .pvw{width:100%;max-height:100vh;height:100vh;border-radius:0;border:none}
-  .pvw-stage{padding:var(--sp-4)}
-  .pvw-side{padding:var(--sp-4)}
-  
-  .pvw-foot{position:sticky;bottom:0;gap:var(--sp-2)}
-  .pvw-foot-line{flex-basis:100%;font-size:var(--t-base)}
-  .pvw-foot-act{flex:1}
-  .pvw-approve{flex:1;justify-content:center;padding:12px 16px}
-  .pvw-revise,.pvw-edit,.pvw-reject{display:none}
-  .pvw-foot-act.open .pvw-revise,.pvw-foot-act.open .pvw-edit,.pvw-foot-act.open .pvw-reject{display:inline-flex}
-  .pvw-more{display:grid;place-items:center}
   .pvw-mail-body{font-size:var(--t-prose);padding:var(--sp-4)}
   
 }
-@media(hover:none){ .pvw-approve{min-height:44px} }
 
 /* ============================================================
    LAYER 27 - MISSION CONTROL  (workforce overview)
@@ -5467,12 +5417,7 @@ html,body{height:100%;height:100dvh}
 
 /* Preview workspace: make the "what happened" history genuinely scrollable,
    with iOS momentum scrolling. */
-.pvw-body{min-height:0}
-.pvw-side,.pvw-stage{-webkit-overflow-scrolling:touch}
-@media(max-width:900px){
-  .pvw-body{overflow-y:auto!important;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
-  .pvw-side,.pvw-stage{overflow:visible!important}
-}
+
 
 /* ============================================================
    LAYER A11 - Marketplace payment modal + Billing transactions
@@ -5531,32 +5476,15 @@ html,body{height:100%;height:100dvh}
    .pvw-body itself. Without a bounded height it grew to full content height,
    so nothing scrolled and the footer/back button got pushed past the viewport.
    Constrain #pvw-mount and let the inner panels scroll. */
-.pvw #pvw-mount{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.pvw #pvw-mount>.pvw-body{flex:1 1 auto;min-height:0}
-@media(min-width:901px){
-  .pvw #pvw-mount>.pvw-body{overflow:hidden}
-  .pvw-side,.pvw-stage{overflow:auto;min-height:0}
-}
-@media(max-width:900px){
-  .pvw #pvw-mount>.pvw-body{overflow-y:auto!important;-webkit-overflow-scrolling:touch}
-}
+
 /* iOS: use the visible viewport and clear the notch / home indicator so the
    Back button and Approve bar are always reachable. */
-@media(max-width:640px){
-  .pvw{height:100vh;height:100dvh;max-height:100dvh}
-  .pvw-top{padding-top:calc(var(--sp-3) + env(safe-area-inset-top))}
-  .pvw-foot{padding-bottom:calc(var(--sp-3) + env(safe-area-inset-bottom))}
-}
 
 /* ---- Billing: current plan flush-left under "Subscription", no card chrome,
    no icon (specificity beats the id-scoped .ss2 padding rules) ---- */
 
 /* ---- Edit modal (approvals + scheduled work) ---- */
-.ape-ov{position:fixed;inset:0;z-index:1250;background:rgba(8,10,15,.62);backdrop-filter:blur(3px);display:flex;padding:var(--sp-5)}
-.ape{position:relative;margin:auto;width:min(640px,100%);max-height:calc(100vh - var(--sp-8));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--bd);border-radius:var(--rp);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
-.ape-top{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--bd);background:var(--s1)}
-.ape-top-t{flex:1;min-width:0;font-weight:500;color:var(--tx);font-size:var(--t-prose)}
-.ape-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+
 .ape-f{display:flex;flex-direction:column;gap:6px}
 .ape-f>span{font-size:var(--t-sm);font-weight:500;color:var(--dim);}
 .ape-f input,.ape-f textarea,.ape-f select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:var(--rk);color:var(--tx);font:inherit;font-size:var(--t-md);padding:11px 13px;outline:none;transition:border-color .15s}
@@ -5565,19 +5493,6 @@ html,body{height:100%;height:100dvh}
 .ape-days{display:flex;flex-wrap:wrap;gap:10px}
 .ape-day{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-base);color:var(--tx);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-pill);padding:6px 11px;cursor:pointer}
 .ape-day input{accent-color:var(--accent-txt)}
-.ape-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--bd);background:var(--s1)}
-.ape-foot-r{display:flex;gap:var(--sp-2)}
-.ape-foot .btn{font-size:var(--t-base);padding:10px 18px;border-radius:var(--rc)}
-.ape-del{background:transparent;border:1px solid transparent;color:var(--mu)}
-.ape-del:hover{color:var(--err);background:var(--err-soft)}
-@media(max-width:640px){
-  .ape-ov{padding:0}
-  .ape{width:100%;height:100vh;height:100dvh;max-height:100dvh;border-radius:0;border:none}
-  .ape-top{padding-top:calc(var(--sp-3) + env(safe-area-inset-top))}
-  .ape-foot{padding-bottom:calc(var(--sp-3) + env(safe-area-inset-bottom));flex-wrap:wrap}
-  .ape-foot-r{flex:1}
-  .ape-foot-r .btn{flex:1;justify-content:center}
-}
 
 /* ---- Crew scheduled row: room for Edit + Cancel ---- */
 
@@ -6466,37 +6381,14 @@ html,body{height:100%;height:100dvh}
    statements true. Built on tokens rather than the hardcoded dark rgba the
    old (unreachable) automation view used, so it is readable in both themes.
    ========================================================================== */
-.asrv{margin:0 0 var(--sp-6)}
-.asrv-head{display:flex;align-items:center;justify-content:space-between;
-  gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-1)}
-.asrv-sub{margin:0 0 var(--sp-4)}
-.asrv-b{font-size:var(--t-xs);padding:var(--sp-2) var(--sp-3);min-height:36px}
-.asrv-none{font-size:var(--t-sm);color:var(--mu);margin-bottom:var(--sp-2)}
-.asrv-lbl{font-size:var(--t-xs);font-weight:500;color:var(--mu);margin:var(--sp-5) 0 var(--sp-2)}
 
-.asrv-job,.asrv-res{background:var(--s2);border:1px solid var(--bd);
-  border-radius:var(--r-md);padding:var(--sp-3);margin-bottom:var(--sp-2)}
-.asrv-res.unread{border-color:var(--accent-txt)}
-.asrv-top{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
-.asrv-name{font-size:var(--t-base);font-weight:500;color:var(--tx);
-  flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
-.asrv-when{font-size:var(--t-xs);color:var(--dim);flex:0 0 auto}
-.asrv-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
-.asrv-tag{font-size:var(--t-xs);color:var(--mu);background:var(--s3);
-  border-radius:var(--r-pill);padding:2px var(--sp-2);flex:0 0 auto}
-.asrv-tag.on{color:var(--grn-txt)}
-.asrv-meta{font-size:var(--t-xs);color:var(--mu);margin-top:var(--sp-1)}
 /* A job that ran and could not finish is a warning, not an error - it is still
    scheduled and will try again. */
-.asrv-err{font-size:var(--t-xs);color:var(--gold-txt);margin-top:var(--sp-1)}
-.asrv-acts{display:flex;gap:var(--sp-2);margin-top:var(--sp-2);flex-wrap:wrap}
+
 
 /* The answer itself, readable in place. Long output scrolls inside its own box
    rather than pushing the page sideways on a phone. */
-.asrv-out{font-size:var(--t-sm);color:var(--tx);background:var(--s1);
-  border-radius:var(--r-sm);padding:var(--sp-3);margin-top:var(--sp-2);
-  max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
-  line-height:1.65}
+
 
 /* `.sec-head h3` hardcoded #e6edf3 - a near-white chosen when there was only a
    dark theme. On the light theme every section heading in the product rendered
@@ -6585,16 +6477,7 @@ html,body{height:100%;height:100dvh}
    the same nothing, which tells somebody with jobs running that they have
    none - and invites them to schedule a duplicate.
    ============================================================ */
-.asrv-failed{
-  font-size: var(--t-sm);
-  color: var(--mu);
-  line-height: 1.6;
-  padding: var(--sp-3);
-  border: 1px solid var(--bdl);
-  border-radius: var(--r-md);
-  background: var(--s2);
-}
-.asrv-failed .btn{ margin-inline-start:var(--sp-2); }
+
 
 /* ==========================================================================
    LAYER A60 - the welcome card gets its column back
@@ -6924,19 +6807,7 @@ html,body{height:100%;height:100dvh}
 @media (prefers-reduced-motion:reduce){ .cw-job-see{ transition:none; } }
 
 /* The panel. */
-.cwp{
-  position:relative;
-  width:min(680px, 94vw);
-  max-height:88vh;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  background:var(--s1);
-  border:1px solid var(--bd);
-  border-radius:var(--r-xl);
-  box-shadow:var(--sh-xl);
-  padding:var(--sp-6);
-  cursor:auto;
-}
+
 .cwp-x{
   position:absolute; top:12px; inset-inline-end:12px;
   width:32px; height:32px;
@@ -6946,57 +6817,15 @@ html,body{height:100%;height:100dvh}
   cursor:pointer; font-size:var(--t-base); line-height:1;
 }
 .cwp-x:hover{ color:var(--tx); }
-.cwp-head{ display:flex; gap:var(--sp-3); align-items:flex-start; padding-inline-end:40px; }
-.cwp-ic{
-  font-size:var(--t-2xl); width:52px; height:52px; flex:0 0 52px;
-  display:flex; align-items:center; justify-content:center;
-  background:var(--s2); border:1px solid var(--bd); border-radius:var(--r-lg);
-}
-.cwp-t{ font-family:var(--fdisplay); font-size:var(--t-xl); line-height:1.25; margin:0 0 var(--sp-2); color:var(--tx); }
-
-.cwp-desc{ margin:var(--sp-4) 0 0; font-size:var(--t-md); line-height:1.65; color:var(--tx); }
 
 /* The specimen. Deliberately styled as a document rather than as a chat
    bubble - it is what arrives, not what AMV says. */
-.cwp-sample{
-  background:var(--bg);
-  border:1px solid var(--bd);
-  border-inline-start:3px solid var(--accent);
-  border-radius:var(--r-md);
-  padding:var(--sp-3) var(--sp-4);
-}
-.cwp-line{ font-size:var(--t-base); line-height:1.6; color:var(--tx); padding:3px 0; }
-.cwp-line + .cwp-line{ border-top:1px solid color-mix(in srgb, var(--bd) 55%, transparent); }
-.cwp-prompt{
-  margin:0;
-  font-family:var(--mn);
-  font-size:var(--t-sm);
-  line-height:1.6;
-  color:var(--mu);
-  background:var(--bg);
-  border:1px solid var(--bd);
-  border-radius:var(--r-md);
-  padding:var(--sp-3);
-  white-space:pre-wrap;
-  word-break:break-word;
-  max-height:220px;
-  overflow-y:auto;
-}
 
-.cwp-act{ margin-top:var(--sp-5); display:flex; gap:var(--sp-2); flex-wrap:wrap; }
 
 /* The band above the catalogue for somebody who has not paid. */
 
 .cw-locked{ margin-top:var(--sp-6); }
 .cw-job.locked{ cursor:pointer; }
-
-@media (max-width:560px){
-  .cwp{ padding:var(--sp-4); width:96vw; max-height:92vh; }
-  .cwp-head{ padding-inline-end:36px; }
-  .cwp-ic{ width:44px; height:44px; flex-basis:44px; font-size:var(--t-xl); }
-  .cwp-act .btn{ width:100%; margin:0 0 var(--sp-2); }
-
-}
 
 /* ============================================================
    LAYER A70 - the level control, and the record of what ran
@@ -7283,10 +7112,6 @@ html,body{height:100%;height:100dvh}
   border:1px solid color-mix(in srgb,var(--grn) 34%,transparent)}
 .cv-prep{background:var(--s3);color:var(--mu);border:1px solid var(--bd)}
 /* Amber, not red: a job waiting for a permission has not broken. */
-.mc-willneed{display:inline-block;margin-top:var(--sp-1);font-size:var(--t-xs);color:var(--gold-txt);
-  background:color-mix(in srgb,var(--gold) 12%,transparent);
-  border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);
-  border-radius:var(--r-pill);padding:1px var(--sp-2)}
 @media (max-width:640px){ .cv-grid{grid-template-columns:1fr} }
 
 /* ── LAYER A82: FINDING YOUR OWN COUNTRY ─────────────────────────────────
@@ -10920,9 +10745,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 /* The same thing said on a server-run job's row, which is a stacked block
    rather than a chip row. Muted, not an alarm: a held job is doing exactly
    what it was told. */
-.asrv-held{
-  margin-top:var(--sp-1); font-size:var(--t-xs); color:var(--mu);
-}
+
 
 /* ── LAYER A191 · the cancellation you can actually send ─────────────────────
    Sits under the run that produced it, in the timeline, because that is where
@@ -10997,14 +10820,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    to stay as even-handed as the question. Quiet until answered: this sits under
    every result on the screen, and twenty coloured pairs would read as the point
    of the page rather than a footnote to it. */
-.asrv-feel{
-  display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2);
-  margin-top:var(--sp-2);
-}
-.asrv-feel-q{ font-size:var(--t-xs); color:var(--dim); margin-inline-end:var(--sp-1); }
-.asrv-feel-b{ min-height:44px; color:var(--mu); }
-.asrv-feel-b.on{ border-color:var(--accent); color:var(--tx); background:var(--accent-soft); }
-.asrv-feel-b[disabled]{ opacity:.6; }
+
 
 
 /* ── LAYER A196 · the games this person is running ───────────────────────────
@@ -11236,68 +11052,13 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    still needs - are one list, in one order, every time. And the instruction is
    still the whole instruction, one click away, because somebody deciding
    whether they want a thing is not yet reading its source. */
-.cwp{
-  display:flex; flex-direction:column;
-  overflow:hidden;                 /* the inner column is what scrolls now */
-  padding:0;
-}
-.cwp-scroll{
-  flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
-  padding:var(--sp-6) var(--sp-6) var(--sp-5);
-}
-.cwp-head{ align-items:center; }
-.cwp .cwp-t{ font-size:var(--t-xl); line-height:1.2; }
-.cwp-desc{
-  margin:var(--sp-4) 0 0; font-size:var(--t-lg); line-height:1.6;
-  color:var(--tx); max-width:60ch;
-}
+
 
 /* One row per fact. The label column is fixed so the five rows read down a
    single edge instead of each starting wherever its own word ends. */
-.cwp-facts{ margin:var(--sp-5) 0 0; display:flex; flex-direction:column; gap:0; }
-.cwp-fact{
-  display:grid; grid-template-columns:150px 1fr; gap:var(--sp-4);
-  padding:var(--sp-3) 0; border-top:1px solid var(--bd);
-  font-size:var(--t-base); line-height:1.6;
-}
-.cwp-fact:last-child{ border-bottom:1px solid var(--bd); }
-.cwp-fact dt{ color:var(--mu); font-weight:500; }
-.cwp-fact dd{ margin:0; color:var(--tx); }
-.cwp-fact.warn dt{ color:var(--gold); }
-.cwp-fact.warn dd{ color:var(--mu); }
 
-.cwp-more{ margin-top:var(--sp-5); }
-.cwp-more > summary{
-  cursor:pointer; list-style:none;
-  display:inline-flex; align-items:center; gap:var(--sp-2);
-  padding:7px 13px; border:1px solid var(--bd); border-radius:var(--r-pill);
-  background:var(--s2); color:var(--mu);
-  font-size:var(--t-sm); font-weight:500;
-}
-.cwp-more > summary::-webkit-details-marker{ display:none; }
-.cwp-more > summary::after{ content:'\25BE'; font-size:10px; opacity:.7; }
-.cwp-more[open] > summary::after{ content:'\25B4'; }
-.cwp-more > summary:hover{ background:var(--s3); color:var(--tx); border-color:var(--bdl); }
-.cwp-more[open] > summary{ margin-bottom:var(--sp-3); }
-
-.cwp-act{
-  flex:0 0 auto; margin:0;
-  padding:var(--sp-4) var(--sp-6);
-  border-top:1px solid var(--bd); background:var(--s2);
-  display:flex; gap:var(--sp-2); justify-content:flex-end; align-items:center;
-  flex-wrap:wrap;
-}
 
 .cwp-x{ z-index:2; }
-
-@media (max-width:560px){
-  .cwp{ padding:0; }
-  .cwp-scroll{ padding:var(--sp-4) var(--sp-4) var(--sp-4); }
-  .cwp-act{ padding:var(--sp-3) var(--sp-4); }
-  .cwp-fact{ grid-template-columns:1fr; gap:2px; }
-
-  
-}
 
 /* ── LAYER A200 · the billing page, said once ───────────────────────────────
 
@@ -11351,7 +11112,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .bill-fact dd{ margin:0; color:var(--tx); }
 /* Not a dash. A dash where a date should be reads as a broken page; this reads
    as a fact about which device you are on, which is what it is. */
-.bill-unknown{ color:var(--dim); font-style:italic; }
+
 
 .vi-bill .bill-acts{
   display:flex; align-items:center; gap:var(--sp-3);
@@ -11477,7 +11238,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
   background:var(--s3); color:var(--mu);
   font-size:var(--t-md); font-weight:500; font-family:var(--fdisplay);
 }
-.cdir-ic-lg{ background:var(--accent-soft); color:var(--accent-txt); font-family:var(--fdisplay); font-weight:500; }
 .cdir-body{ min-width:0; display:flex; flex-direction:column; gap:2px; }
 .cdir-name{ font-size:var(--t-base); font-weight:500; color:var(--tx); line-height:1.35; }
 .cdir-desc{
@@ -11505,13 +11265,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .cdir-env-d{ display:block; font-size:var(--t-sm); color:var(--mu); line-height:1.5; }
 /* Somebody else's program, about to run on somebody's own computer. This is the
    one paragraph on the panel that must not be skimmable away. */
-.cdir-warn{
-  margin:var(--sp-5) 0 0; padding:var(--sp-4);
-  border:1px solid var(--gold); border-radius:var(--r-lg);
-  background:color-mix(in srgb, var(--gold) 8%, transparent);
-  font-size:var(--t-base); line-height:1.6; color:var(--mu);
-}
-.cdir-warn b{ color:var(--tx); }
+
 
 @media (max-width:600px){
   .cdir-grid{ grid-template-columns:1fr; }
@@ -12868,7 +12622,6 @@ p.bill-leave-s{
   border-radius:inherit;
   background:transparent;
 }
-.cdir-ic-lg{ position:relative; overflow:hidden; }
 
 /* Denser, because thirty categories at two across is a very long page and
    most of each tile was empty. The floor is what a name plus a line of
@@ -12889,15 +12642,7 @@ p.bill-leave-s{
    competing for the eye: the only decision on that screen is which one to
    press.
    ══════════════════════════════════════════════════════════════════════════ */
-.cwp-need{
-  margin:var(--sp-4) 0 var(--sp-2);
-  padding:var(--sp-4);
-  border:1px solid var(--gold);
-  border-radius:var(--r-lg);
-  background:color-mix(in srgb, var(--gold) 9%, transparent);
-}
-.cwp-need-t{ font-size:var(--t-md); font-weight:500; color:var(--tx); margin-bottom:var(--sp-2); }
-.cwp-need-p{ font-size:var(--t-sm); color:var(--tx); line-height:1.55; margin:0 0 var(--sp-3); opacity:.9; }
+
 
 .cwn-row.met{ opacity:.72; }
 .cwn-ok{ font-size:var(--t-sm); font-weight:500; color:var(--grn-txt); white-space:nowrap; }
@@ -15124,15 +14869,7 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 /* LAYER A356 - The job panel reads in the order you act (Nov 10): what it
    does, what is missing (only that, one per line), when it runs - chosen
    here - and the action. The example is a disclosure, not the first block. */
-.cwp-need-l{list-style:none;margin:var(--sp-2) 0 var(--sp-3);padding:0;display:flex;flex-direction:column;gap:6px}
-.cwp-need-l li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);padding:8px 12px;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-sm);font-size:var(--t-sm);color:var(--tx);min-width:0}
-.cwp-need-l li span{min-width:0;overflow-wrap:anywhere}
-.cwp-need-l em{flex:none;font-style:normal;font-size:var(--t-xs);color:var(--gold);font-weight:500}
-.cwp-when{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
-.cwp-when .inp{width:auto;min-width:0;min-height:36px;padding:6px 10px;font-size:var(--t-sm)}
-.cwp-when .inp[hidden]{display:none}
 
-@media (hover:none){.cwp-when .inp{min-height:44px}}
 
 /* LAYER A358 - Team's landing: the plan card and "How Teams works" side by
    side on a wide screen, so the right half of the page is the explanation
@@ -15158,19 +14895,7 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
    quiet cards, one row per account with its state on the right, and the
    action pinned at the bottom. Nothing in it is wider than the panel. */
 
-.cwp-uses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.cwp-u{display:flex;align-items:center;gap:var(--sp-3);padding:10px 12px;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);min-width:0}
-.cwp-u-ic{flex:none;width:34px;height:34px;border-radius:var(--r-sm);display:inline-flex;align-items:center;justify-content:center;background:var(--s3);color:var(--tx)}
-.cwp-u-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.cwp-u-t b{font-size:var(--t-base);font-weight:500;overflow-wrap:anywhere}
-.cwp-u-t small{font-size:var(--t-xs);color:var(--mu);overflow-wrap:anywhere}
-.cwp-u-ok{flex:none;font-size:var(--t-sm);font-weight:500;color:var(--grn)}
-.cwp-u-go{flex:none;min-height:36px;padding:6px 14px}
-.cwp-ask{margin-top:var(--sp-3);font-size:var(--t-sm);color:var(--tx);line-height:1.5}
-.cwp-ask small{display:block;color:var(--mu);margin-top:2px}
 
-@media (hover:none){.cwp-u-go{min-height:44px}}
-@media (max-width:480px){.cwp-u{flex-wrap:wrap}.cwp-u-go{width:100%}}
 
 /* LAYER A362 - The "Jobs for <country>" heading now sits just under the box
    (Nov 10), inside the viewport. The section's children are skipped while off
@@ -15255,42 +14980,13 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 .cj-plan{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);flex-wrap:wrap;color:var(--mu);font-size:var(--t-sm);padding-top:var(--sp-2);border-top:1px solid var(--bd)}
 
 /* The job panel. */
-.cwp.cj-p{display:flex;flex-direction:column;width:min(560px,calc(100vw - 32px));max-height:min(86vh,760px);padding:0;overflow:hidden}
-.cj-p-h{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-5) var(--sp-5) var(--sp-4);border-bottom:1px solid var(--bd)}
-.cj-p-ic{flex:0 0 auto;width:40px;height:40px;border-radius:var(--r-md);background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:var(--ic-md)}
-.cj-p-ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.cj-p .cwp-t{font-family:var(--fdisplay);font-size:var(--t-lg);font-weight:500;line-height:1.3;margin:0;overflow-wrap:break-word}
-.cj-p-st{font-size:var(--t-sm);color:var(--mu)}
-.cj-p-st.on{color:var(--grn-txt)}
-.cj-p .cwp-x{position:static;flex:0 0 auto;width:36px;height:36px;border-radius:var(--r-pill);border:0;background:transparent;color:var(--mu);cursor:pointer}
-.cj-p .cwp-x:hover{background:var(--s2);color:var(--tx)}
-.cj-p-b{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
-.cj-p-d{font-size:var(--t-md);line-height:1.6;color:var(--tx);margin:0}
-.cj-p-row{display:flex;flex-direction:column;gap:var(--sp-2)}
-.cj-p-k{font-size:var(--t-xs);font-weight:500;color:var(--dim)}
-.cj-p-v{margin:0;color:var(--mu);font-size:var(--t-base)}
-.cj-when{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.cj-when .inp{flex:1 1 140px;min-height:42px;margin:0}
-.cj-when .inp[hidden]{display:none}
-.cj-p .cwp-uses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.cj-p .cwp-u{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
-.cj-p .cwp-u-t{flex:1;min-width:0;display:flex;flex-direction:column}
-.cj-p .cwp-u-t small{color:var(--dim);font-size:var(--t-xs)}
-.cj-p .cwp-u-ok{color:var(--grn-txt);font-size:var(--t-sm);font-weight:500}
-.cj-p-more summary{cursor:pointer;color:var(--mu);font-size:var(--t-sm)}
-.cj-p-more[open] summary{margin-bottom:var(--sp-3)}
-.cj-p-sub{font-size:var(--t-xs);font-weight:500;color:var(--dim);margin:var(--sp-3) 0 var(--sp-2)}
-.cj-p .cwp-prompt{white-space:pre-wrap;font-size:var(--t-sm);line-height:1.55;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);padding:var(--sp-3);margin:0;max-height:220px;overflow:auto}
-.cj-p-f{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--bd);background:var(--bg);flex-wrap:wrap}
-.cj-p-f .btn{min-height:42px}
-.cj-p-plan{margin-inline-end:auto;color:var(--mu);font-size:var(--t-sm)}
+
+
 
 @media (max-width:640px){
   .cj{padding:var(--sp-4) var(--sp-4) var(--sp-7);gap:var(--sp-5)}
   .cj-tools{margin-inline-start:0;width:100%}
   .cj-tools > *{flex:1;justify-content:center}
-  .cj-p-f .btn{flex:1}
-  .cwp.cj-p{width:100vw;max-height:92vh;border-radius:var(--r-xl) var(--r-xl) 0 0}
 }
 @media (prefers-reduced-motion:reduce){ .cj-card,.cj-box{transition:none} }
 /* The directory of every job. */
@@ -15317,14 +15013,6 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 #app .cj .cj-card{padding:0}
 #app .sv:has(> .cj){padding-top:var(--sp-4)!important}
 .cj-card:not(:has(.cj-tg)) .cj-card-b{padding-inline-end:var(--sp-4)}
-.cj-p .cj-p-row.cwp-need{border:0;background:none;padding:0;box-shadow:none;margin:0}
-.cj-p .cwp-uses{margin:0!important}
-.cj-p .cwp-u{margin:0}
-#app .cj-p .cj-p-more,.cj-p .cj-p-more{border:0;background:none;padding:0;margin:0;box-shadow:none}
-.cj-p .cj-p-more > summary{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;border-radius:0;color:var(--mu);font-size:var(--t-sm);list-style:none}
-.cj-p .cj-p-more > summary::-webkit-details-marker{display:none}
-.cj-p .cj-p-more > summary::after{content:'';width:7px;height:7px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s var(--ease)}
-.cj-p .cj-p-more[open] > summary::after{transform:rotate(-135deg) translateY(-1px)}
 /* The country picker (Crew, Tasks, Integrations). */
 .ccp{display:flex;flex-direction:column;width:min(480px,calc(100vw - 32px));height:min(80vh,720px);background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-xl);box-shadow:var(--sh-xl);overflow:hidden}
 .ccp-h{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-5) var(--sp-5) var(--sp-3)}
@@ -15394,7 +15082,6 @@ body.light #app .vi-conn .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .1
 /* White on the accent was 3.1:1; the fill shade reads at body size. */
 .cj .cj-run{background:var(--accent-fill,var(--accent-d))}
 .cj .cj-run:hover{background:var(--accent-d)}
-.cj-p .cj-p-v small{display:block;margin-top:4px;color:var(--dim);font-size:var(--t-xs)}
 .bank-dlg{height:auto;max-height:min(88vh,760px)}
 .bank-b{overflow-y:auto;padding:0 var(--sp-5) var(--sp-5)}
 /* Crew's one job list draws its first rows only (24, then Show more), so there
@@ -15421,8 +15108,8 @@ body.light #app .vi-conn .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .1
    blob with its knob in a corner. The button keeps the 44px target; only its
    middle 24px is painted as the track, and the knob sits in that middle. */
 @media (pointer: coarse), (max-width: 560px){
-  #app .cw-toggle{height:44px;min-height:44px;padding:10px 0;background-clip:content-box;margin-top:0}
-  #app .cw-toggle .cw-knob{top:13px}
+  :is(#app,#ovr) .cw-toggle{height:44px;min-height:44px;padding:10px 0;background-clip:content-box;margin-top:0}
+  :is(#app,#ovr) .cw-toggle .cw-knob{top:13px}
   #app .cj-card .cj-tg{top:calc(var(--sp-4) - 10px)}
 }
 /* The card's last line wraps as whole phrases on a narrow card, not as two
@@ -16358,7 +16045,7 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
    Category icons (_lineIcon) in the same line style as the sidebar replace
    the emoji on Crew, Build and Design cards; a task or a country service is
    shown by its initial, tinted as Integrations shows an app. */
-#app .cj-card-ic .line-ic,#app .cj-p-ic .line-ic,#app .cw-job-ic .line-ic,#app .dsn-tile-ic .line-ic{color:var(--tx);opacity:.8;width:20px;height:20px}
+#app .cj-card-ic .line-ic,#app .cw-job-ic .line-ic,#app .dsn-tile-ic .line-ic{color:var(--tx);opacity:.8;width:20px;height:20px}
 #app .dev-starts .dsn-tile-ic .line-ic{width:18px;height:18px}
 #app .cj-card:hover .cj-card-ic .line-ic,#app .dsn-tile:hover .dsn-tile-ic .line-ic{opacity:1}
 /* Empty states (every "Nothing here yet") lose their halo: a radial glow
@@ -17445,7 +17132,6 @@ body:not(.light) .ob{background:var(--s1)!important}
 .cwk-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .cwk-txt .cwk-n{flex:none}
 .cwk-s{display:block;margin-top:2px;font-size:var(--t-sm);font-weight:400;line-height:1.4;color:var(--mu)}
-.cj-p .cwp-u-t small.cwp-u-shared{color:var(--mu)}
 /* The connect page's marks, tinted by name the way Integrations and Tasks draw
    them - in light mode the bare letter sat on nothing beside a tiled envelope. */
 .cwk-ic .int-mono{width:100%;height:100%;border-radius:inherit;display:flex;align-items:center;justify-content:center;font-weight:500;
@@ -17710,15 +17396,7 @@ body.light .mb.u{background:var(--s2)!important}
    15): headings in plain sentence case, what a job connects to as a plain
    list with no box around each row or icon, a plain close, and a footer that
    fits a phone (the plan line on its own line, the buttons side by side). */
-.cj-p .cj-p-k{font-size:var(--t-md);font-weight:500;letter-spacing:0;text-transform:none;color:var(--tx)}
-.cj-p .cj-p-ic,.cj-p .cwp-u-ic{background:none!important}
-.cj-p .cwp-uses{gap:0}
-.cj-p .cwp-u{padding:var(--sp-2) 0;border:0;border-radius:0;background:none}
-.cj-p .cwp-u + .cwp-u{border-top:1px solid var(--bd)}
-.cj-p .cwp-x{border:0!important;box-shadow:none!important;background:none}
-.cj-p .cwp-x:focus:not(:focus-visible){outline:none}
-.cj-p .cwp-u-go{min-height:36px;padding:0 var(--sp-4)}
-@media (max-width:560px){.cj-p-f .cj-p-plan{flex-basis:100%;margin:0 0 var(--sp-1)}.cj-p .cwp-u{flex-wrap:nowrap}.cj-p .cwp-u-go{width:auto}}
+
 
 /* LAYER A501 - grey to white on every screen (owner, Dec 15, queue 35; item
    15 did the chat screen). Labels are sentence case now - the uppercase,
@@ -17729,13 +17407,12 @@ body.light .mb.u{background:var(--s2)!important}
    as secondary without reading as grey; a section heading stays quieter than
    what it heads. */
 :root{--mu:#c2c1c6;--dim:#a3a2a8}
-.lbl,.brg-l,.set-fact-k,.fp-lbl,.asrv-lbl,.dna-field>label{color:var(--tx)!important}
+.lbl,.brg-l,.set-fact-k,.fp-lbl,.dna-field>label{color:var(--tx)!important}
 .brg-l{font-size:var(--t-sm);font-weight:400}
 :root:not(#_a):not(#_b):not(#_c) :is(#vc,#set-modal,#app) :is(.ss2 h3,.tsu-ws h3,.tsu-sum h3,.hc-group-h){font-size:var(--t-md)!important;font-weight:500!important;color:var(--tx)!important}
 .sn-btn{color:var(--tx)}.sn-btn svg{opacity:1}
 :root:not(#_a):not(#_b):not(#_c) :is(#vc,#set-modal,#app) :is(.dev-upload-btn,.dev-repo){color:var(--tx)!important}
 #app :is(.cj-card-ic,.cw-job-ic,.dsn-tile-ic){background:none!important;box-shadow:none!important}
-#app :is(.cj-card-ic,.cj-p-ic,.cw-job-ic,.dsn-tile-ic) .line-ic{opacity:1}
 
 /* LAYER A502 - Coding and Studio name only themselves (owner, Dec 15, queue
    47): the top bar says "Coding" or "Studio", with no AMV name before it. */
@@ -17921,10 +17598,6 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-inline-start:0!importan
    they do not, the lines are laid upward so the main action sits on top and
    Close under it (320). Its words may wrap rather than overflow. A footer that
    states the plan keeps that line first. */
-@media (max-width:560px){
-  .cj-p-f:not(:has(.cj-p-plan)){ flex-wrap:wrap-reverse; }
-  .cj-p-f .btn{ width:auto; margin:0; flex:1 1 auto; white-space:normal; min-height:44px; height:auto; line-height:1.3; padding-block:var(--sp-2); }
-}
 
 /* ── LAYER A516: A ROW'S BUTTON MOVES UNDER ITS WORDS BEFORE IT SQUEEZES ────
    Build 24 audit D48, D49, A17, A18. At 320 "Send reset link" got 53px for
@@ -18305,7 +17978,7 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 /* ── LAYER A568 - A running row's state has a shape, and a schedule names its zone (Build 26 audit A166, A167) ── */
 
 
-.cwp-tz{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm)}
+
 
 
 /* ── LAYER A569 - The top bar holds still when the app starts; a table reads at the size of its answer ──
@@ -18485,28 +18158,14 @@ body.light .upg2-agree input{color-scheme:light}
    nobody on a phone could approve from the preview. And at every size, what a job had
    written stood against the edge of its frame. */
 .pvw-doc{padding:var(--sp-5)}
-.pvw-foot-act{flex-wrap:wrap}
 
 @media (max-width:640px){
-  
-  .pvw-ov{padding:0!important}
-  .pvw-top{padding-top:max(var(--sp-3),env(safe-area-inset-top,0px))}
   .pvw-doc{padding:var(--sp-4)}
-  .pvw-foot-act{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
-  .pvw-foot-act > .btn{width:100%;min-width:0;white-space:normal}
-  .pvw-foot-act.open{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pvw-foot-act.open > .pvw-approve{grid-column:1 / -1;order:-1}
-  :root:not(#_a):not(#_b) .pvw-foot-act:has(> .pvw-approve):not(.open) > .btn:not(.pvw-approve){display:none!important}
   /* An expired draft has nothing to approve, so what can be done with it is simply there. */
-  .pvw-foot-act:not(:has(> .pvw-approve)){grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pvw-foot:not(:has(.pvw-approve)) .pvw-more{display:none}
-  .pvw-more{flex:none;width:44px;height:44px;align-self:flex-start}
+  
   /* The editor was a screen high inside a margin, so its buttons ended below the screen;
      and two long words side by side ran off it. */
-  .ape-ov{padding:0!important}
-  .ape-foot-r{flex:1 1 220px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ape-foot-r:has(> :only-child){grid-template-columns:minmax(0,1fr)}
-  :root:not(#_a):not(#_b) :is(.pvw-foot-act,.ape-foot) .btn{height:auto!important;min-height:44px!important;padding-block:8px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+  
 }
 
 /* ── LAYER A581 - A draft for somebody else: its words, and what to know first (Dec 22) ──
@@ -18515,13 +18174,9 @@ body.light .upg2-agree input{color-scheme:light}
 
 /* An address is one long word: it breaks inside the card, never out of its side. */
 .mc-sched-to,.ape-next{overflow-wrap:anywhere}
-
-
-.pvw-final :is(.apv-note,.apv-warn){margin-inline-start:0}
 .ape-f[hidden]{display:none!important}
 .ape-err{margin:0;font-size:var(--t-sm);color:var(--red)}
 .ape-err[hidden]{display:none!important}
-.ape-body.ape-in{padding:var(--sp-3) 0 0;overflow:visible}
 .mc-sched-to{font-size:var(--t-sm);color:var(--mu)}
 
 
@@ -18652,14 +18307,12 @@ body.sb-rail #sb #hist-header{display:none!important}
 /* A small grey word over a group is a heading in disguise (owner, Dec 22: "anything that looks like
    that with that font looks vibe coded"). It is now what it heads: the size of the rows under it, in
    the text colour. Small and muted stays for a side note only - a time, a hint, a count. */
-:is(.adm-rf-h,.auto-deliv-h,.bill-sub,.cf-help-t,.cf-wk-t,.cj-p-sub,.cp-incl-h,.cpk-eyebrow,.cpk-list-h,.cv-c-h,.cw-cat-h,.cwd-also-h,.dvv-h,.fr-cov-h,.fr-sec-h,.team-priv-c > b,.gl-sec,.hopick-h,.jb-c-h,.ks-sec-h,.lab-sec-h,.life-h,.mc-draft-h,.mc-never-h,.mkt-sec-h,.mp-head,.pl-h,.pl-pre-h,.pvw-final-h,.pvw-sec-h,.rr-art-h,.rw-h,.sched-label,.setpick-group,.sh-ai-h,.skill-form-h,.sn-group,.spx-l,.st-sec-h,.studio-arts-h,.tp-col-h,.tt-col-h){
-  font-family:var(--fn)!important; font-size:var(--t-md)!important; font-weight:500!important; line-height:1.4!important;
-  letter-spacing:0!important; text-transform:none!important; color:var(--tx)!important; }
+
 /* The name of a value reads at the size of the value; muted is how the two are told apart. */
 :is(.set-fact-k,.ref-stat-l,.vcard-l,.fd-l,.adm-kpi-l,.adm-stat-l,.usage-pct-l,.usage-reset-l,.vi-bill .bill-fact dt){
   font-size:var(--t-base)!important; font-weight:400!important; letter-spacing:0!important; text-transform:none!important; }
 /* The name of a box to fill in. */
-:is(.lbl,.brg-l,.fp-lbl,.asrv-lbl,.sch-lbl,.jh-l,.rw-lbl,.run-l,.tsu-lbl):is(label,div,span){ font-size:var(--t-base)!important; font-weight:400!important; color:var(--tx)!important; }
+
 
 /* ══ LAYER A589 - SETTINGS: THE WAY OUT HAS A STRIP OF ITS OWN ══ (Dec 22)
    "Close" lay over the page that scrolls under it: "Delete everything" sat half behind it. The page
@@ -19142,7 +18795,7 @@ html.boot-emb body{ background:#fff!important; }
 .crw-win-h .crw-x{ flex:none; margin-block-start:-3px; margin-inline-end:-6px; }
 .crw-win-b{ display:flex; flex-direction:column; gap:var(--sp-4); min-height:0; padding:0 var(--sp-5) var(--sp-5); overflow:auto; overscroll-behavior:contain; }
 .crw-win-f{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--sp-2); padding:var(--sp-3) var(--sp-5); border-top:1px solid var(--bd); }
-.crw-win-s,.crew-auto-m,.crew-run-meta,.crew-run-uses{ margin:0; font-size:var(--t-base); line-height:1.5; color:var(--mu); overflow-wrap:anywhere; }
+.crw-win-s,.crew-run-meta,.crew-run-uses{ margin:0; font-size:var(--t-base); line-height:1.5; color:var(--mu); overflow-wrap:anywhere; }
 .crew-auto-d{ margin:0; font-size:var(--t-md); line-height:1.55; white-space:pre-wrap; color:var(--tx); overflow-wrap:anywhere; }
 .crew-run-st.err{ color:var(--red-txt); }
 .crew-run-st.done,.crew-run-st.sent{ color:var(--grn-txt); }
@@ -19150,7 +18803,6 @@ html.boot-emb body{ background:#fff!important; }
 .crew-run-out>:first-child{ margin-top:0; }
 .crew-run-out>:last-child{ margin-bottom:0; }
 .crew-run-out :is(ul,ol){ padding-inline-start:22px; }
-.crw-acts{ display:flex; flex-wrap:wrap; gap:var(--sp-2); }
 .crew-runs{ display:flex; flex-direction:column; gap:var(--sp-2); }
 /* The Inbox, behind the bell: the same rows in a panel. A number on the bell waits for an answer; a dot is only new. */
 .ntf-panel{ position:fixed; z-index:900; top:calc(var(--nav-h,56px) + 6px); inset-inline-start:12px; width:min(420px,calc(100vw - 24px)); max-height:min(640px,calc(100vh - var(--nav-h,56px) - 24px)); overflow:auto; overscroll-behavior:contain; padding:var(--sp-2) 0; border:1px solid var(--bd); border-radius:var(--r-xl); background:var(--s1); box-shadow:var(--sh-lg); }
@@ -19187,3 +18839,88 @@ html.boot-emb body{ background:#fff!important; }
   .crw-paused{ flex-direction:column; align-items:flex-start; gap:var(--sp-2); }
 }
 @media (prefers-reduced-motion:reduce){ .crw-row[data-st="run"] .crw-ic{ animation:none; } }
+
+/* ========== LAYER A601 (Dec 24): a job opens in one window ==========
+   One list of what can be set - its name on one side, its value on the other, drawn as text - then what
+   the job did, and one button. The same frame holds a run and a draft that waits for a yes. */
+.crw-win-x{ flex:none; display:flex; align-items:center; margin-block-start:-3px; margin-inline-end:-6px; }
+.crw-win-h .crw-x{ margin:0; }
+.crw-win .crw-box{ background:none; }
+.crw-win-b>*{ flex:none; }
+.crw-win:has(.crw-menu:not([hidden])){ overflow:visible; }
+.crw-set{ display:flex; align-items:center; gap:var(--sp-3); min-height:52px; padding:var(--sp-2) var(--sp-4); }
+.crw-sets>*+.crw-set{ border-top:1px solid var(--bd); }
+.crw-sets>#cwp-on:empty+.crw-set{ border-top:0; }
+.crw-set-l{ flex:1 1 auto; min-width:0; }
+.crw-set-l b{ display:block; font-size:var(--t-md); font-weight:400; line-height:1.45; color:var(--tx); overflow-wrap:anywhere; }
+.crw-set small{ display:block; font-size:var(--t-sm); line-height:1.45; color:var(--mu); overflow-wrap:anywhere; }
+.crw-set small:empty{ display:none; }
+.crw-set-e{ flex:0 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--sp-1) var(--sp-2); }
+@media (min-width:641px){ .crw-set-when .crw-set-e{ flex:none; flex-wrap:nowrap; } }
+.crw-set:has(>.crw-set-l>:is(.cwp-tz,.mc-sched-to):not(:empty)){ flex-wrap:wrap; row-gap:0; padding-block:var(--sp-2) 10px; }
+.crw-set:has(>.crw-set-l>:is(.cwp-tz,.mc-sched-to):not(:empty)) :is(.crw-set-l,.crw-set-e){ margin-inline-start:auto; }
+.crw-set:has(>.crw-set-l>:is(.cwp-tz,.mc-sched-to):not(:empty))>.crw-set-l{ display:contents; }
+.crw-set:has(>.crw-set-l>:is(.cwp-tz,.mc-sched-to):not(:empty))>.crw-set-l>b{ flex:1 1 auto; }
+.crw-set:has(>.crw-set-l>:is(.cwp-tz,.mc-sched-to):not(:empty))>.crw-set-l>small{ order:3; flex:1 0 100%; }
+.crw-set-v,.cwp-u-ok{ font-size:var(--t-md); line-height:1.45; color:var(--mu); text-align:end; overflow-wrap:anywhere; }
+.crw-set-q{ display:block; padding-block:var(--sp-3); }
+.crw-set-q textarea{ display:block; width:100%; min-height:64px; max-height:220px; margin:var(--sp-2) 0; padding:10px 12px; border:1px solid var(--bd); border-radius:var(--r-md); background:var(--bg); color:var(--tx); font:inherit; font-size:var(--t-md); line-height:1.5; resize:none; field-sizing:content; }
+.crw-set-q[hidden],.crw-win-f[hidden],.crw-win-f [hidden]{ display:none; }
+.cwp-ask-e{ margin:var(--sp-1) 0 0; font-size:var(--t-sm); line-height:1.5; color:var(--red-txt); }
+.cwp-ask-e:empty{ display:none; }
+/* A choice drawn as the text it is, with a small mark that it opens. */
+.crw-sel{ position:relative; display:inline-flex; align-items:center; }
+.crw-sel:has(>[hidden]){ display:none; }
+.crw-sel::after{ content:""; position:absolute; inset-inline-end:9px; width:6px; height:6px; margin-top:-3px; border-inline-end:1.5px solid var(--mu); border-bottom:1.5px solid var(--mu); transform:rotate(45deg); pointer-events:none; }
+html[dir="rtl"] .crw-sel::after{ transform:rotate(-45deg); }
+:root:not(#_a):not(#_b) :is(.crw-sel select,.crw-sel input){ appearance:none; width:auto; min-width:0; max-width:100%; min-height:34px!important; height:34px; margin:0; padding:0 var(--sp-2)!important; border:0!important; border-radius:var(--r-sm)!important; background:none!important; box-shadow:none; color:var(--tx); font:inherit; font-size:var(--t-md)!important; text-align-last:end; field-sizing:content; cursor:pointer; }
+:root:not(#_a):not(#_b) :is(.crw-sel select,.crw-sel input){ padding-inline-end:24px!important; }
+:root:not(#_a):not(#_b) .crw-set-e>:last-child:is(.crw-sel){ margin-inline-end:calc(-1*var(--sp-2)); }
+.crw-sel input::-webkit-calendar-picker-indicator{ position:absolute; inset-block:0; inset-inline-end:0; width:24px; height:auto; margin:0; padding:0; opacity:0; cursor:pointer; }
+/* What is behind the three dots. */
+.crw-dots{ position:relative; display:inline-flex; }
+.crw-menu{ position:absolute; z-index:5; inset-block-start:calc(100% + 4px); inset-inline-end:0; display:flex; flex-direction:column; min-width:212px; padding:6px; border:1px solid var(--bd); border-radius:var(--r-lg); background:var(--s2); box-shadow:var(--sh-lg); }
+.crw-menu[hidden]{ display:none; }
+.crw-menu button{ min-height:40px; padding:0 var(--sp-3); border:0; border-radius:var(--r-md); background:none; font:inherit; font-size:var(--t-base); color:var(--tx); text-align:start; white-space:nowrap; cursor:pointer; }
+.crw-menu button.no{ color:var(--red-txt); }
+@media (hover:hover){
+  .crw-menu button:hover,.crw-win .crw-x[aria-expanded="true"]{ background:var(--s3); }
+  :root:not(#_a):not(#_b) :is(.crw-sel select,.crw-sel input):hover{ background:var(--s3)!important; }
+}
+/* The example and the instruction, folded. */
+.cwp-folds{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.cwp-more>summary{ display:flex; align-items:center; gap:var(--sp-2); min-height:28px; list-style:none; font-size:var(--t-md); color:var(--tx); cursor:pointer; }
+.cwp-more>summary::-webkit-details-marker{ display:none; }
+.cwp-more>summary::after{ content:""; width:6px; height:6px; margin-top:-3px; border-inline-end:1.5px solid var(--mu); border-bottom:1.5px solid var(--mu); transform:rotate(45deg); }
+html[dir="rtl"] .cwp-more>summary::after{ transform:rotate(-45deg); }
+.cwp-more[open]>summary::after{ margin-top:3px; transform:rotate(225deg); }
+html[dir="rtl"] .cwp-more[open]>summary::after{ transform:rotate(-225deg); }
+.cwp-sample,.cwp-prompt{ margin:var(--sp-2) 0 var(--sp-1); padding:var(--sp-3) var(--sp-4); border-radius:var(--r-lg); background:var(--s2); color:var(--tx); font-family:var(--fn); font-size:var(--t-base); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.cwp-prompt{ max-height:240px; overflow:auto; color:var(--mu); }
+.cj-p-plan{ margin-inline-end:auto; align-self:center; font-size:var(--t-base); color:var(--mu); }
+:root:not(#_a):not(#_b) .crw-win-f .btn{ min-height:44px; margin:0; padding:0 var(--sp-5); font-size:var(--t-base); font-weight:500; }
+.crw-win-f>#cwp-now:not([hidden]){ display:contents; }
+.crw-win-f :is(.no,.pvw-reject){ margin-inline-end:auto!important; }
+/* A draft: who it is from and who gets it, then the text as it goes out. */
+.crw-win.wide{ width:min(960px,100%); }
+.crw-win .pvw-frame{ flex:none; border:1px solid var(--bd); border-radius:var(--r-lg); background:none; overflow:hidden; }
+.crw-win .pvw-mail-hd{ padding:var(--sp-3) var(--sp-4); background:none; }
+.crw-win .pvw-mail-row{ display:grid; grid-template-columns:minmax(76px,auto) minmax(0,1fr); gap:var(--sp-3); padding:2px 0; font-size:var(--t-base); line-height:1.5; overflow-wrap:anywhere; }
+.crw-win .pvw-mail-row.subj{ font-weight:400; margin:0; }
+.crw-win .pvw-mail-k{ width:auto; font-size:inherit; color:var(--mu); }
+.crw-win :is(.pvw-mail-body,.pvw-doc){ max-width:none; padding:var(--sp-4); font-size:var(--t-md); line-height:1.6; overflow-wrap:anywhere; }
+.crw-win .pvw-doc-body{ font-size:inherit; line-height:inherit; }
+.crw-win .pvw-doc h1{ margin:0 0 var(--sp-3); font-size:var(--t-lg); letter-spacing:0; }
+.crw-win :is(.pvw-mail-body,.pvw-doc-body) p{ margin:0 0 var(--sp-3); }
+.crw-win :is(.pvw-mail-body,.pvw-doc-body) p:last-child{ margin:0; }
+/* A run: was it worth telling. */
+.crew-feel{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2); font-size:var(--t-base); color:var(--mu); }
+.crew-feel span{ margin-inline-end:var(--sp-1); }
+.crew-feel .crw-btn[aria-pressed="true"]{ background:var(--s3); color:var(--tx); }
+/* Fields, one under the other. */
+.crw-win :is(.ob-sub,.ape-next){ margin:0; font-size:var(--t-base); line-height:1.5; color:var(--mu); }
+.crw-win :is(label.ob-sub,.ape-f>span){ font-size:var(--t-md); font-weight:400; color:var(--tx); }
+.crw-win label.ob-sub{ margin-bottom:calc(-1*var(--sp-2)); }
+.crw-win .ape-next:empty{ display:none; }
+.crw-win :is(.ape-f input,.ape-f select,.ape-f textarea,.fp-in){ width:100%; min-height:44px; border:1px solid var(--bd); border-radius:var(--r-md); background-color:var(--bg); color:var(--tx); font-size:var(--t-md); }
+

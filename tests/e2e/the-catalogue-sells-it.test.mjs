@@ -180,13 +180,14 @@ section('And the panel says so before they switch it on');
   const r = await page.evaluate(async (jid) => {
     cwPeek(jid);
     await new Promise(x => setTimeout(x, 350));
-    const p = document.querySelector('.cwp');
+    const p = document.querySelector('.cwp'), q = T(_cwFindJob(jid).asks.q);
     const t = p ? (p.textContent || '').replace(/\s+/g, ' ').trim() : '';
-    closeOvr();
-    return { asks: /It will ask you once/i.test(t), why: /works from your answer, not from nothing/i.test(t) };
+    const r = { asks: t.includes(q) && !!document.getElementById('cwp-ask'), why: /kept on the server and read on every run/i.test(t) };
+    closeOvr(); return r;
   }, id);
-  ok(r.asks, 'the panel says it will ask', r);
-  ok(r.why, 'and why - so the question is not a surprise on the way in', r);
+  /* The question itself, in the window, since Dec 24: it used to say that it would ask, and asked in a second one. */
+  ok(r.asks, 'the panel asks it, in the panel', r);
+  ok(r.why, 'and says what becomes of the answer - kept, and read on every run', r);
 }
 
 section('And no two of them are secretly the same job');
@@ -293,7 +294,7 @@ section('Opening one shows the instruction it really runs');
     if (!p) return { open: false };
     return {
       open: true,
-      title: (p.querySelector('.cwp-t') || {}).textContent || '',
+      title: (p.querySelector('#cwp-bg-h') || {}).textContent || '',
       prompt: (p.querySelector('.cwp-prompt') || {}).textContent || '',
       sampleLines: p.querySelectorAll('.cwp-line').length,
       text: (p.textContent || '').replace(/\s+/g, ' ').trim(),
@@ -379,23 +380,16 @@ section('On a paid plan the same panel turns the job on for real');
   const r = await page.evaluate(async (jid) => {
     setTab('crew');
     await __amvCards();
-    /* Turning a job on may now open the question it needs answering. Answer
-       the real dialog, so this exercises the path a person actually takes. */
-    const answering = setInterval(() => {
-      const box = document.getElementById('modal-input');
-      if (!box) return;
-      box.value = 'Details for this job, typed by the person.';
-      const okBtn = document.getElementById('modal-ok');
-      if (okBtn) okBtn.click();
-    }, 60);
     cwPeek(jid);
     await new Promise(x => setTimeout(x, 350));
+    /* What the job needs answered is asked in its window. Typed there, as a person would. */
+    const box = document.getElementById('cwp-ask');
+    if (box) { box.value = 'Details for this job, typed by the person.'; box.dispatchEvent(new Event('input', { bubbles: true })); }
     const go = document.getElementById('cwp-go');
     const label = go ? go.textContent : '';
     const plans = !!document.getElementById('cwp-plans');
     if (go) go.click();
     await new Promise(x => setTimeout(x, 2600));
-    clearInterval(answering);
     return { label, plans };
   }, id);
   await L.settle();
@@ -502,7 +496,7 @@ section('And it works on a phone, which is where it will be read');
       fits: b.left >= -1 && b.right <= window.innerWidth + 1,
       scrollable: p.scrollHeight > p.clientHeight ? true : !__over(b.height, window.innerHeight),
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
-      closeTappable: (() => { const x = document.getElementById('cwp-close'); if (!x) return false; const r2 = x.getBoundingClientRect(); return !__under(r2.width, 28) && !__under(r2.height, 28); })(),
+      closeTappable: (() => { const x = document.querySelector('.cwp [data-crwx]'); if (!x) return false; const r2 = x.getBoundingClientRect(); return !__under(r2.width, 28) && !__under(r2.height, 28); })(),
     };
   });
   ok(r.open && r.fits, 'the panel fits a narrow screen', r);
