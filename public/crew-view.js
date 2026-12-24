@@ -21,14 +21,17 @@ function _setAutonomyPaused(v){ try{ saveStr('amv_autonomy_paused', v?'1':'0'); 
    so this waits, and says plainly what is still running if it could not. */
 async function _setAutonomyEverywhere(paused){
   _setAutonomyPaused(paused);              // local first: this half always works
+  /* Until the server has been told, what it answers about this is the older word (_autoRefresh). */
+  const unsaid = (v) => { try{ saveStr('amv_autonomy_unsaid', v); }catch(e){} };
   if(!(window.AMV_API && AMV_API.live && AMV_API.pauseAutonomy))
     return { ok:false, code:'needs_service' };
-  try{ await AMV_API.pauseAutonomy(paused); return { ok:true }; }
+  unsaid('1');
+  try{ await AMV_API.pauseAutonomy(paused); unsaid(''); return { ok:true }; }
   catch(e){ return { ok:false, code:'failed', error:(e&&e.message)||'' }; }
 }
 async function pauseAllAutonomous(){
   const res = await _setAutonomyEverywhere(true);
-  renderCrewView();
+  _crewShow();
   if(res.ok){ toast(T('All autonomous work paused - nothing runs until you resume.'),'info',3800); return; }
   toast(res.code === 'needs_service'
     ? T('Paused on this device. AMV is not connected to a backend, so there is no server-side work to stop.')
@@ -37,7 +40,7 @@ async function pauseAllAutonomous(){
 }
 async function resumeAllAutonomous(){
   const res = await _setAutonomyEverywhere(false);
-  renderCrewView();
+  _crewShow();
   if(res.ok){ toast(T('Autonomous work resumed.'),'success'); return; }
   toast(res.code === 'needs_service'
     ? T('Resumed on this device.')
@@ -94,28 +97,12 @@ function _mcState(){
     serverError: (typeof window._autoLoadState === 'function') ? (window._autoLoadState().error || '') : ''
   };
 }
-/* Asked once per session, not once per render - renderCrewView runs on every
-   toggle, and a refresh that triggers a render that triggers a refresh is a
-   loop against the user's own backend. */
-let _mcAskedServer = false;
-/* Local entries that the server also knows about, so one job is one row. */
+/* One job, one row: what the server runs is on its list, and an entry here that says it is there and
+   is not has been removed on another device. While that list cannot be read, the entries here stand
+   in for it. */
 function _mcLocalOnly(st){
   const known = new Set((st.server||[]).map(x=>x.id));
-  return (st.sched||[]).filter(t=>!(t.autoId && known.has(t.autoId)));
-}
-/* When a recurring job last produced something, so the card can say "ran this
-   morning, runs again tomorrow" rather than implying it has never run. */
-function _mcLastRunOf(st, jobId){
-  const runs=(st.runsOfJobs||[]).filter(t=>t.schedId===jobId);
-  if(!runs.length) return null;
-  return runs.reduce((a,b)=>((b.created||0)>(a.created||0)?b:a));
-}
-function _mcActiveCard(t){
-  const running=t.status==='running';
-  const bar = running
-    ? (t.progress ? `<div class="mc-bar"><span style="width:${Math.max(6,Math.min(100,t.progress))}%"></span></div>` : `<div class="mc-bar indet"><span></span></div>`)
-    : '';
-  return `<div class="mc-card"><div class="mc-card-top"><span class="mc-card-t"${_ownAttr(t.title)}>${escH(t.title||t.type||T('Task'))}</span><span class="mc-pill ${running?'run':'wait'}">${escH(T(running?'Running':'Queued'))}</span></div>${bar}<div class="mc-card-sub">${escH(T(running?'AMV is working on this now.':'Waiting to start.'))}</div></div>`;
+  return (st.sched||[]).filter(t=>t && !(t.autoId && (known.has(t.autoId) || st.serverLoaded)));
 }
 /* STOP ONE RUN, NOT THE SCHEDULE (Build 26 audit A172). A task running or
    waiting in the background could only be dealt with by pausing or removing
@@ -124,88 +111,23 @@ function _mcActiveCard(t){
 function _bgStop(id){
   const t=(_bgQueue.tasks||[]).find(x=>x.id===id); if(!t) return;
   if(t.status==='queued'){ t.status='stopped'; }
-  else if(t.status==='running'){ t.stopped=true; try{ t._ctrl && t._ctrl.abort(); }catch(e){} }
+  else if(t.status==='running'){ t.stopped=true; try{ t._ctrl && t._ctrl.abort(); }catch(e){} if(t.type==='autonomous') try{ stopAutonomous(); }catch(e){} }
   else return;
   toast(T('Stopped. Its schedule, if it has one, is unchanged.'),'info',5000);
-  try{ if(typeof renderCrewView==='function' && S.tab==='crew') renderCrewView(); }catch(e){}
+  _crewShow();
 }
 try{ window._bgStop=_bgStop; }catch(e){}
-function _mcFailCard(t){
-  return `<div class="mc-card fail"><div class="mc-card-top"><span class="mc-card-t"${_ownAttr(t.title)}>${escH(t.title||T('Task'))}</span><span class="mc-pill err">${escH(T('Needs you'))}</span></div><div class="mc-card-sub">${escH(T(String(t.error||'This task could not complete.')))}</div><div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcRetry" data-darg="${escH(t.id)}">${escH(T('Retry'))}</button></div></div>`;
-}
 function _mcRetry(id){
-  const t=((typeof _bgQueue!=='undefined'&&_bgQueue.tasks)||[]).find(x=>x.id===id); if(!t){ renderCrewView(); return; }
+  const t=((typeof _bgQueue!=='undefined'&&_bgQueue.tasks)||[]).find(x=>x.id===id); if(!t){ _crewShow(); return; }
   t.status='queued'; t.error=null; t.progress=0;
   if(typeof _bgRunNext==='function') _bgRunNext();
-  toast(T('Retrying - running in the background'),'info'); renderCrewView();
+  toast(T('Retrying - running in the background'),'info'); _crewShow();
 }
 window._mcRetry=_mcRetry;
 /* What a job may do without you, in the words both kinds of row use. */
 const _MC_SAY = { suggest:'Suggest only - it will not run until you ask',
                   require:'Ask first - each result waits for your approval',
                   auto:'Autonomous - results are delivered for you' };
-function _mcSchedRow(t, st){
-  const when = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
-  let next='';
-  const at=ts=>new Date(ts).toLocaleString(_pageLang(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  try{ if(t.next) next=at(t.next); }catch(e){}
-  /* "Ran this morning, runs again tomorrow" is the sentence that tells somebody
-     the job is alive. Its absence is why a running job read as a finished one. */
-  let ran='';
-  try{
-    const last=st?_mcLastRunOf(st,t.id):null;
-    const when=(last&&last.created)||t.lastRun;
-    if(when) ran=at(when);
-  }catch(e){}
-  /* The server's copy says where its work goes; one that goes to somebody else
-     always asks first, so there is nothing to switch. */
-  const srv=(Array.isArray(_AUTOS)?_AUTOS:[]).find(x=>x&&t.autoId&&x.id===t.autoId)||{}, out=!!srv.sendTo, auto = t.approval==='auto' && !out;
-  let waiting=0; try{ waiting=_cwApprovals().filter(a=>a.fromJob&&(a.fromJob===t.id||a.fromJob===t.autoId)).length; }catch(e){}
-  const mode = t.paused
-    ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
-    : '<span class="mc-sched-mode '+(auto?'auto':'req')+'">'+escH(T(_MC_SAY[auto?'auto':'require']))+'</span>';
-  const waitChip = (!auto && waiting) ? `<span class="mc-sched-waiting">${escH(_tf('{0} waiting in Needs your approval', waiting))}</span>` : '';
-  /* A job the quiet-hours window pushed back says so on its own row. Otherwise
-     the only evidence is a "next" time that moved, which reads like the
-     schedule being wrong rather than like the setting working. */
-  const heldChip = (t.heldUntil && t.heldUntil > Date.now())
-    ? '<span class="mc-sched-quiet">'+escH(T('Held until your quiet hours end'))+'</span>' : '';
-  return `<div class="mc-sched-row">
-    <div class="mc-sched-b">
-      <div class="mc-sched-goal">${escH(t.goal||T('Scheduled job'))}</div>
-      <div class="mc-sched-meta">${escH([when, ran?_tf('last ran {0}', ran):'', next?_tf('next {0}', next):'', t.localOnly?T('runs while AMV is open'):''].filter(Boolean).join(' · '))}</div>
-      <div class="mc-sched-mode-row">${mode}${_mcGoesTo(srv)}${waitChip}${heldChip}</div>
-    </div>
-    <div class="mc-sched-acts">
-      ${out?`<button class="btn mc-mini ghost" data-dact="mcJobSendTo" data-darg="${escH(srv.id)}">${escH(T('Where it goes'))}</button>`:`<button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>`}
-      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
-      <button class="btn mc-mini ghost" data-dact="_mcCancelSched" data-darg="${escH(t.id)}">${escH(T('Cancel'))}</button>
-    </div>
-  </div>`;
-}
-/* CHECKED, then said. The save was wrapped in an empty catch and the message
-   went out regardless, so a write that failed - storage full, storage disabled,
-   a private window - told somebody a job was cancelled while it stayed on the
-   schedule and kept running. This one is local, which is exactly why it is
-   worth getting right: there is no server to correct it later. */
-async function _mcCancelSched(id){
-  let gone = false;
-  /* The server's copy first - see _schedServer. */
-  const t0 = _loadSched().find(t=>t.id===id);
-  if(t0 && typeof _schedServer === 'function' && !await _schedServer(t0, 'delete')){
-    toast(T('AMV\u2019s server could not be reached, so the job was not cancelled - it still runs there. Try again in a moment.'), 'error', 7000);
-    renderCrewView(); return;
-  }
-  try{
-    _saveSched(_loadSched().filter(t=>t.id!==id));
-    gone = !_loadSched().some(t=>t.id===id);
-  }catch(e){ gone = false; }
-  toast(T(gone ? 'Scheduled task cancelled'
-             : 'That could not be cancelled - it is still on the schedule. Try again.'),
-        gone ? 'info' : 'error', gone ? 3000 : 7000);
-  renderCrewView();
-}
-window._mcCancelSched=_mcCancelSched;
 /* Crews somebody else made, saved to this account before the marketplace
    was retired (Build 16 audit D16-05). Still theirs to run, said as what they
    are: who made it, and that Run puts its steps in chat - nothing about
@@ -400,7 +322,6 @@ function _mcStandingHTML(){
 
    Read from the results the server already returns, so there is no second
    record to drift from the first. */
-const MC_ACT_SHOWN = 12;
 const _MC_OUTCOME = {
   /* Delivery to the OWNER, said as that (Build 21 audit AMV21-84): the
      report was emailed to you, or is waiting for you here. */
@@ -411,6 +332,8 @@ const _MC_OUTCOME = {
   approved:  ['done',      'Approved'],
   discarded: ['idle',      'Rejected'],
   suggested: ['idle',      'Not run - suggest only'],
+  /* Ended by a press on Stop, before anything went anywhere. */
+  stopped:   ['idle',      'Stopped'],
   failed:    ['err',       'Did not complete'],
   /* Its own state, not a failure. A run stopped because it has not been given
      a permission has done nothing wrong, and showing it in red beside real
@@ -444,19 +367,6 @@ function _mcNeeds(r){
   </span>`;
 }
 
-const _mcAgo=ts=>amvAgo(Number(ts)||0);
-/* A COST NOBODY REPORTED IS NOT ZERO (Build 21 audit AMV21-83). Missing and
-   free printed the same word, and the total counted missing as nothing.
-   Missing reads as not reported yet; a confirmed zero as no charge. */
-function _mcCostKnown(n){ return n !== null && n !== undefined && n !== '' && isFinite(Number(n)); }
-function _mcMoney(n){
-  if(!_mcCostKnown(n)) return T('cost not reported yet');
-  const v = Number(n);
-  if(v <= 0) return T('no charge');
-  if(v < 0.01) return T('under a cent');
-  return '$' + v.toFixed(2);
-}
-try{ window._mcMoney = _mcMoney; }catch(e){}
 /* ── A LETTER YOU CAN ACTUALLY SEND ────────────────────────────────────────
    The end of option (a), and the reason it is worth anything.
 
@@ -522,10 +432,10 @@ async function mcSendDraft(arg){
   try{
     const d = await AMV_API.draftLetter(id, Number(ix)), a = d.approval;
     _cwSaveApprovals(_cwApprovals().filter(x => x.id !== a.id).concat(Object.assign({}, a, { srv: 1 })));
-    renderCrewView(); apvPreview(a.id);
+    _crewShow(); apvPreview(a.id);
   }catch(e){
     toast(T('Nothing was sent.') + _whySaid(e), 'error', 7000);
-    if(/^letter_/.test(String(e && e.code || ''))) _autoRefresh().then(renderCrewView, () => {});
+    if(/^letter_/.test(String(e && e.code || ''))) _autoRefresh().then(_crewShow, () => {});
   }
   finally{ _mcLetterAsked = ''; }
 }
@@ -555,64 +465,6 @@ async function mcCopyDraft(arg){
 }
 try{ window.mcCopyDraft = mcCopyDraft; }catch(e){}
 
-function _mcActivityHTML(){
-  const all = (typeof _AUTO_RESULTS!=='undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  /* EVERY RUN THE TOTAL COUNTS CAN BE OPENED (Build 21 audit AMV21-85). It
-     drew the newest twelve and totalled all of them, with no way to the
-     rest. The newest stay first; "Show all" draws the others, and the total
-     says how many runs it covers. */
-  const rows = all.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0, (typeof S !== 'undefined' && S._mcActAll) ? all.length : MC_ACT_SHOWN);
-  const spent = all.reduce((t,r)=>t + (_mcCostKnown(r.costUSD) ? Number(r.costUSD) : 0), 0);
-  const uncosted = all.filter(r => !_mcCostKnown(r.costUSD)).length;
-
-  if(!rows.length){
-    /* An empty timeline and a timeline that could not be loaded are different
-       facts, and only one of them means "nothing has happened". */
-    const st = (typeof window._autoLoadState==='function') ? window._autoLoadState() : { loaded:true, error:'' };
-    /* Nothing yet, and nothing wrong: no section. Crew is one box and the
-       examples (Oct 26); an empty history is a box that says nothing. */
-    if(!(st && st.error)) return '';
-    return `<section id="mc-activity" class="mc-sec">
-      <div class="sec-head"><h3>${escH(T('What AMV did on its own'))}</h3><span class="sec-sub">${escH(T('Every unattended run, what it cost, and where its report went.'))}</span></div>
-      <div class="mc-empty-row">${escH(T('This could not be loaded. It does not mean nothing ran.')+_whySaid(st.error))} <button class="mc-sec-link" data-dact="mcReloadJobs">${escH(T('Try again'))}</button></div>
-    </section>`;
-  }
-
-  return `<section id="mc-activity" class="mc-sec">
-    <div class="sec-head">
-      <h3>${escH(T('What AMV did on its own'))}</h3>
-      <span class="sec-sub">${escH(T('Every unattended run, what it cost, and where its report went.'))}</span>
-    </div>
-    <div class="mc-act">${rows.map(r=>{
-      const oc = _mcOutcomeOf(r), o = [oc.cls, oc.label];
-      return `<div class="mc-act-row ${o[0]}">
-        <span class="mc-act-when">${escH(_mcAgo(r.at))}</span>
-        <span class="mc-act-b">
-          ${r.id ? `<button type="button" class="mc-act-t mc-act-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}">${escH(String(r.detail||T('Background job')).slice(0,120))}</button>` : `<span class="mc-act-t">${escH(String(r.detail||T('Background job')).slice(0,120))}</span>`}
-          <span class="mc-act-m">
-            <span class="mc-act-st">${escH(o[1])}</span>
-            <span class="mc-act-sep">·</span>${escH(_mcMoney(r.costUSD))}
-            ${r.approval?`<span class="mc-act-sep">·</span>${escH(_tf('ran as “{0}”', T((MC_LEVELS.find(l=>l.id===r.approval)||{}).label || r.approval)))}`:''}
-          </span>
-          ${_mcNeeds(r)}
-          ${_mcDraftsHTML(r)}
-        </span>
-      </div>`;
-    }).join('')}</div>
-    <div class="mc-act-foot">
-      ${all.length > rows.length ? escH(T('Showing the newest {0} of {1} runs.').replace('{0}', rows.length).replace('{1}', all.length)) + ' <button class="mc-sec-link" type="button" data-dact="mcActAll">' + escH(T('Show all {0}').replace('{0}', all.length)) + '</button> ' : ''}
-      ${all.length > 1 ? escH(T('Across all {0} runs:').replace('{0}', all.length)) + ' ' : ''}
-      ${uncosted
-        ? escH(T('Spent on background work in this record: at least {0} - {1} not reported yet.').replace('{0}', spent > 0 ? _mcMoney(spent) : '$0.00').replace('{1}', uncosted === 1 ? T('1 run') : T('{0} runs').replace('{0}', uncosted)))
-        : escH(T('Total spent on background work in this record:')) + ' <b>' + escH(_mcMoney(spent)) + '</b>.'}
-    </div>
-  </section>`;
-}
-
-function mcActAll(){
-  try{ S._mcActAll = true; const sec = document.getElementById('mc-activity'); if(sec){ const tmp = document.createElement('div'); tmp.innerHTML = _mcActivityHTML(); const n = tmp.firstElementChild; if(n) sec.replaceWith(n); } }catch(e){ console.warn('[AMV] could not show every run', e); }
-}
-try{ window.mcActAll = mcActAll; }catch(e){}
 async function mcSaveStanding(){
   const box = $('mc-standing-box'), btn = $('mc-standing-save');
   if(!box) return;
@@ -694,22 +546,18 @@ function _mcAgentName(id){
   return a ? a.name : '';
 }
 function _mcAgentCard(a){
-  const spent = a.spentUSD == null ? T('spend could not be read') : '$' + (+a.spentUSD).toFixed(2);
-  const money = a.budgetUSD > 0
-    ? T('{0} of its {1} monthly budget').replace('{0}', spent).replace('{1}', '$' + (+a.budgetUSD).toFixed(2))
-    : T('{0} this month · no budget of its own, your plan’s applies').replace('{0}', spent);
   const over = a.budgetUSD > 0 && a.spentUSD != null && a.spentUSD >= a.budgetUSD;
   const live = (a.jobs || []).filter(j => j.active);
   const jobs = (a.jobs || []).length
     ? '<ul class="mc-agent-jobs">' + a.jobs.slice(0, 4).map(j => '<li>' + escH(j.detail)
-        + (j.lastError ? ' <span class="mc-agent-err">' + escH(j.lastError) + '</span>' : '') + '</li>').join('') + '</ul>'
+        + (j.lastError ? ' <span class="mc-agent-err">' + escH(_crewWhy(j.lastError)) + '</span>' : '') + '</li>').join('') + '</ul>'
     : '<p class="mc-agent-none">' + escH(T('No jobs yet. Give it one and it starts working on its own.')) + '</p>';
   const last = (a.results || [])[0];
   return '<article class="mc-agent' + (a.paused ? ' paused' : '') + '" aria-label="' + escH(a.name) + '">'
     + '<div class="mc-agent-h"><h4>' + escH(a.name) + '</h4><span class="mc-agent-state' + (a.paused ? '' : ' on') + '">'
     + escH(a.paused ? T('Paused') : live.length ? T('Working') : T('Idle')) + '</span></div>'
     + (a.role ? '<p class="mc-agent-role">' + escH(a.role) + '</p>' : '')
-    + '<p class="mc-agent-money' + (over ? ' over' : '') + '">' + escH(money) + (over ? ' · ' + escH(T('budget reached, its jobs wait for next month')) : '') + '</p>'
+    + (over ? '<p class="mc-agent-err" role="status">' + escH(T('Waiting - it reached its limit for this month')) + '</p>' : '')
     + _mcAgentScore(a)
     + jobs
     + _mcAgentSignIns(a)
@@ -722,8 +570,8 @@ function _mcAgentCard(a){
     + '</div></article>';
 }
 /* HOW IT IS DOING (AGENT-007): counted by the server from what its runs
-   produced - good, failed, off the form it promises - with cost per good
-   result, and why it was paused when AMV paused it. */
+   produced - good, failed, off the form it promises - and why it was paused
+   when AMV paused it. What it came to in money is not said (owner, Dec 23). */
 function _mcAgentScore(a){
   const sc = a.score || null;
   const why = a.paused && a.pausedWhy ? '<p class="mc-agent-err" role="status">' + escH(T('AMV paused it: {0}. Resume it to try again.').replace('{0}', T(a.pausedWhy))) + '</p>' : '';
@@ -731,7 +579,6 @@ function _mcAgentScore(a){
   const parts = [T('{0} runs in 30 days').replace('{0}', String(sc.runs)), T('{0} good').replace('{0}', String(sc.good))];
   if(sc.failed) parts.push(T('{0} failed').replace('{0}', String(sc.failed)));
   if(sc.offForm) parts.push(T('{0} off-form').replace('{0}', String(sc.offForm)));
-  if(sc.costPerGoodUSD != null) parts.push(T('{0} per good result').replace('{0}', '$' + (+sc.costPerGoodUSD).toFixed(2)));
   return '<p class="mc-agent-score">' + escH(parts.join(' · ')) + '</p>' + why;
 }
 /* SAVED SIGN-INS (owner decision #46): which sites it holds a sign-in for,
@@ -802,7 +649,7 @@ function _mcAgentsHTML(){
   if(!d || !(d.agents || []).length) return '<section id="mc-agents" hidden></section>';
   const canAdd = d && d.allowed && (d.agents || []).length < d.max;
   const head = '<div class="sec-head"><h3>' + escH(T('Agents')) + '</h3><span class="sec-sub">'
-    + escH(T('Named workers that keep going: each has its own instructions, its own monthly budget and its own jobs, and you can pause it at any time.'))
+    + escH(T('Named workers that keep going: each has its own instructions and its own jobs, and you can pause it at any time.'))
     + '</span>' + (canAdd ? '<button class="mc-sec-link" data-dact="mcAgentEdit" data-darg="">' + escH(T('New agent')) + '</button>' : '') + '</div>';
   let body;
   if(!d && _mcAgentsErr) body = '<div class="mc-empty-row">' + escH(T('Your agents could not be loaded ({0}). Their jobs have not stopped.').replace('{0}', _mcAgentsErr))
@@ -839,13 +686,12 @@ function mcAgentEdit(id){
     '<label class="ob-sub" for="ag-name">' + escH(T('Name')) + '</label><input id="ag-name" class="fp-in" maxlength="60" value="' + escH(a ? a.name : '') + '">'
     + '<label class="ob-sub" for="ag-role">' + escH(T('Role, in a line')) + '</label><input id="ag-role" class="fp-in" maxlength="160" value="' + escH(a ? a.role : '') + '" placeholder="' + escH(T('e.g. Reads the news in my field and tells me what matters')) + '">'
     + '<label class="ob-sub" for="ag-instr">' + escH(T('How it should work')) + '</label><textarea id="ag-instr" class="fp-in" rows="6" maxlength="4000">' + escH(a ? a.instructions : '') + '</textarea>'
-    + '<label class="ob-sub" for="ag-budget">' + escH(T('Monthly budget in dollars (0 = no budget of its own)')) + '</label><input id="ag-budget" class="fp-in" type="number" inputmode="decimal" min="0" max="10000" step="1" value="' + escH(String(a ? a.budgetUSD : 0)) + '">'
-    + '<p class="ob-sub">' + escH(T('Its jobs stop for the month when the budget is reached. Your plan’s own limit always applies as well.')) + '</p>'
+    + (a && +a.budgetUSD > 0 ? '<label class="cr-mode-opt"><input type="checkbox" id="ag-limit" checked><span><b>' + escH(T('Stop at its monthly limit')) + '</b></span></label>' : '')
     + _mcAgentEngineFields(a)
     + _mcAgentContractFields(a)
     + _mcAgentSignInFields(a),
     async () => {
-      const body = { name: $('ag-name').value, role: $('ag-role').value, instructions: $('ag-instr').value, budgetUSD: +$('ag-budget').value || 0 };
+      const body = { name: $('ag-name').value, role: $('ag-role').value, instructions: $('ag-instr').value, budgetUSD: $('ag-limit') && $('ag-limit').checked ? +a.budgetUSD : 0 };
       if($('ag-engine')) body.engine = $('ag-engine').value;
       if($('ag-web')) body.web = !!$('ag-web').checked;
       if($('ag-form')){
@@ -875,7 +721,7 @@ function _mcAgentEngineFields(a){
   return '<label class="ob-sub" for="ag-engine">' + escH(T('Engine')) + '</label>'
     + '<select id="ag-engine" class="fp-in"><option value=""' + (cur ? '' : ' selected') + '>' + escH(T('The everyday engine')) + '</option>'
     + list.map(k => '<option value="' + escH(k) + '"' + (k === cur ? ' selected' : '') + '>' + escH(label(k)) + '</option>').join('') + '</select>'
-    + '<p class="ob-sub">' + escH(T('A heavier engine costs more per run, and counts against its budget at that price.')) + '</p>'
+    + '<p class="ob-sub">' + escH(T('A heavier engine uses more of your plan in every run.')) + '</p>'
     + '<label class="cr-mode-opt"><input type="checkbox" id="ag-web"' + (a && a.web === false ? '' : ' checked') + '><span><b>' + escH(T('May search the web')) + '</b></span></label>';
 }
 /* THE FORM OF ITS RESULTS (AGENT-017). Checked by the server after every
@@ -946,9 +792,9 @@ async function mcAgentDelete(id){
   await mcAgentsReload();
 }
 /* "KEEP THIS AS AN AGENT?" on a job that works: the agent is made from the
-   job (its name, the job as its role and instructions, a budget if wanted),
-   and the job is handed to it - from its next run it works under the
-   agent's instructions, budget and pause. */
+   job (its name, the job as its role and instructions), and the job is
+   handed to it - from its next run it works under the agent's
+   instructions and pause. */
 function mcKeepAsAgent(jobId){
   /* The job's own words, carried on its button: the row was drawn from the
      server's list a moment ago, so this is what the server holds. */
@@ -956,33 +802,15 @@ function mcKeepAsAgent(jobId){
   try{ const b = document.querySelector('[data-keep-job="' + CSS.escape(String(jobId)) + '"]'); detail = String((b && b.dataset.keepDetail) || '').trim(); }catch(e){}
   const guess = detail.split(/[.,;:\n]/)[0].split(/\s+/).slice(0, 4).join(' ');
   _mcAgentDialog(T('Keep this as an agent'),
-    '<p class="ob-sub">' + escH(T('It gets a name, keeps doing this job, and you can give it more, pause it, or set it a monthly budget.')) + '</p>'
-    + '<label class="ob-sub" for="ag-name">' + escH(T('Name')) + '</label><input id="ag-name" class="fp-in" maxlength="60" value="' + escH(guess) + '">'
-    + '<label class="ob-sub" for="ag-budget">' + escH(T('Monthly budget in dollars (0 = no budget of its own)')) + '</label><input id="ag-budget" class="fp-in" type="number" inputmode="decimal" min="0" max="10000" step="1" value="0">',
+    '<p class="ob-sub">' + escH(T('It gets a name, keeps doing this job, and you can give it more or pause it.')) + '</p>'
+    + '<label class="ob-sub" for="ag-name">' + escH(T('Name')) + '</label><input id="ag-name" class="fp-in" maxlength="60" value="' + escH(guess) + '">',
     async () => {
-      const made = await _autoApi('/v1/agents/save', { name: $('ag-name').value, role: detail.slice(0, 160), instructions: detail.slice(0, 4000), budgetUSD: +$('ag-budget').value || 0 });
+      const made = await _autoApi('/v1/agents/save', { name: $('ag-name').value, role: detail.slice(0, 160), instructions: detail.slice(0, 4000) });
       const id = made && made.agent && made.agent.id;
       if(!id) throw new Error(T('The agent could not be saved. Nothing changed - try again.'));
       await _autoApi('/auto/update', { action: 'agent', id: jobId, agent: id });
       toast(T('{0} has the job now. Find it under Crew.').replace('{0}', made.agent.name), 'success', 5000);
       await mcAgentsReload();
-    });
-}
-/* A JOB'S OWN MONTHLY BUDGET (Oct 31 audit, item 68). The server enforces
-   it before every run, like an agent's; this only asks for the number and
-   says what was spent so far this month. */
-function mcJobBudget(arg){
-  const [jobId, cur] = String(arg || '').split('|');
-  _mcAgentDialog(T('Monthly budget for this job'),
-    '<p class="ob-sub">' + escH(T('This job stops for the month when it has spent this much. Your plan’s own limit always applies as well.')) + '</p>'
-    + '<label class="ob-sub" for="ag-budget">' + escH(T('Monthly budget in dollars (0 = no budget of its own)')) + '</label><input id="ag-budget" class="fp-in" type="number" inputmode="decimal" min="0" max="10000" step="1" value="' + escH(String(+cur || 0)) + '">',
-    async () => {
-      const d = await _autoApi('/auto/update', { action: 'budget', id: jobId, budgetUSD: +$('ag-budget').value || 0 });
-      toast(d.budgetUSD
-        ? T('Budget set: ${0} a month. ${1} spent so far this month.').replace('{0}', d.budgetUSD.toFixed(2)).replace('{1}', (+d.spentUSD || 0).toFixed(2))
-        : T('This job has no budget of its own now.'), 'success', 5000);
-      if(typeof _autoRefresh === 'function') await _autoRefresh();
-      renderCrewView();
     });
 }
 /* STEER THE NEXT RUN (Oct 31 audit, item 28): a note this job's next run
@@ -999,88 +827,12 @@ function mcJobSteer(arg){
       await _autoApi('/auto/update', { action: 'steer', id: jobId, note });
       toast(note ? T('Saved. The next run will read it.') : T('Note removed.'), 'success', 4000);
       if(typeof _autoRefresh === 'function') await _autoRefresh();
-      renderCrewView();
+      _crewShow();
     });
 }
-try{ Object.assign(window, { mcJobBudget, mcJobSteer }); }catch(e){}
+try{ window.mcJobSteer = mcJobSteer; }catch(e){}
 try{ Object.assign(window, { mcAgentsReload, mcAgentEdit, mcAgentJob, mcAgentPause, mcAgentDelete, mcKeepAsAgent, mcAgentForgetSite, mcAgentSignIn, _mcAgentName }); }catch(e){}
 
-function _mcServerSchedRow(x){
-  /* The time it runs on their clock when it has one - "every day at 8:00 AM",
-     "every weekday at 7:30 PM" - rather than only how often. */
-  const every = x.sched ? _schedSaid(x.sched) : _everySaid(x.repeat);
-  const paused = x.active === false && !x.done;
-  const auto = x.approval === 'auto';
-  /* A one-time job reads as one: when it runs, then that it ran - never as
-     "Paused", which is what an inactive job looked like before. */
-  /* A step of a task says which step it is, and a step that never ran says
-     so - "Ran once · finished" about a step that was cancelled would be the
-     row lying about the one thing somebody opened it to check. */
-  const stepOf = x.step ? T('Step {0} of {1}').replace('{0}', x.step.n).replace('{1}', x.step.of) + ' · ' : '';
-  const when = stepOf + (x.done && /^did not run/.test(String(x.lastError||'')) ? T('Did not run') + ' - ' + T(String(x.lastError).replace(/^did not run - /, ''))
-    : x.waiting ? (Array.isArray(x.after) && x.after.length > 1
-        ? T('Waits for {0} steps to finish').replace('{0}', x.after.length) + ' \u00b7 ' + T('{0} done').replace('{0}', Object.keys(x.got || {}).length)
-        : T('Waits for the step before it to finish'))
-    : (x.when && x.active !== false) ? (/^not watching/.test(String(x.lastError || '')) ? T('Not watching') + ' - ' + T(String(x.lastError).replace(/^not watching - /, ''))
-        : T('Watching for {0}').replace('{0}', _whenSay(x.when)) + (x.lastCheckAt ? ' \u00b7 ' + T('last checked {0}').replace('{0}', _agoLabel(x.lastCheckAt)) : ''))
-    : x.done ? [x.doneAt ? _tf('Ran once, {0}', _dayLabel(x.doneAt)) : T('Ran once'), T('finished')].join(' · ')
-    : x.repeat === 'once' ? (x.next ? _tf('Runs once, {0} ({1})', _onceWhen(x.next), _mcWhen(x.next)) : T('Runs once'))
-    : paused ? T('Paused') : [every, x.next ? _tf('next {0}', _mcWhen(x.next)) : ''].filter(Boolean).join(' · '));
-  return `<div class="mc-sched-row${paused?' paused':''}" data-auto-id="${escH(String(x.id||''))}">
-    <div class="mc-sched-b">
-      <div class="mc-sched-goal">${escH((()=>{ try{ const j = _cwJobs().find(m => m && m.autoId === x.id); if(j && j.title) return j.title; }catch(e){} return String(x.detail||T('Background job')).slice(0,180); })())}</div>
-      <div class="mc-sched-meta">${x.agent && _mcAgentName(x.agent) ? escH(T('Agent: {0}').replace('{0}', _mcAgentName(x.agent))) + ' · ' : ''}${escH(when)} · ${escH(T('Runs on AMV\u2019s servers, whether or not this is open'))}</div>
-      <div class="mc-sched-mode-row">${(()=>{
-        /* What this job will ACTUALLY do tonight - its own level capped by the
-           account ceiling. Showing the job's own setting here would have it
-           reading "Autonomous" under a ceiling that stops it, which is the one
-           sentence on this screen that must never be wrong. */
-        const own = String(x.approval||'require');
-        const cap = (typeof window._autoCeilingLevel==='function' ? window._autoCeilingLevel() : 'auto') || 'auto';
-        const rank = l => ['suggest','require','auto'].indexOf(l);
-        /* One whose work is for somebody else always waits for them. */
-        const low = rank(own) <= rank(cap) ? own : cap, eff = x.sendTo && low === 'auto' ? 'require' : low;
-        const say = T(_MC_SAY[eff] || _MC_SAY.require);
-        /* Two different sentences that both begin "held". The gold one is the
-           account ceiling holding a job BELOW the level it was set to, which
-           is permanent until somebody raises the ceiling. The quiet one is
-           tonight's window pushing this run back a few hours. A row can
-           honestly show both at once. */
-        const quiet = (x.heldUntil && x.heldUntil > Date.now())
-          ? `<span class="mc-sched-quiet">${escH(T('Held until your quiet hours end'))}</span>` : '';
-        /* A THIRD SENTENCE, AND THE REASON IT HAS TO BE HERE.
-
-           This job is running and is deliberately not emailing, because the
-           person accepted "email me only when it changes". Without a line
-           saying so, a job that has quietly stopped working looks exactly like
-           a job that is working and has nothing new to say - and the whole
-           bargain was that they lose nothing by not looking. */
-        const same = x.quietSince
-          ? `<span class="mc-sched-same">${escH(_tf('Same answer since {0} · in AMV, not your inbox', _dayLabel(x.quietSince)))}</span>` : '';
-        /* ITS OWN BUDGET, WHERE IT STANDS (USAGE-004): spent and left this
-           month, from the counter the run is held to; when it is used up the
-           row says that is why the job is waiting. */
-        const money = (+x.budgetUSD > 0 && x.spentUSD != null)
-          ? `<span class="mc-sched-money${x.leftUSD <= 0 ? ' over' : ''}">${escH(x.leftUSD <= 0
-              ? T('Budget of {0} used up this month - it waits for next month').replace('{0}', '$' + (+x.budgetUSD).toFixed(2))
-              : T('{0} of {1} spent this month · {2} left').replace('{0}', '$' + (+x.spentUSD).toFixed(2)).replace('{1}', '$' + (+x.budgetUSD).toFixed(2)).replace('{2}', '$' + (+x.leftUSD).toFixed(2)))}</span>` : '';
-        return `<span class="mc-sched-mode ${eff==='auto'?'auto':''}">${escH(say)}</span>`
-             + _mcGoesTo(x)
-             + (low!==own?`<span class="mc-sched-held">${escH(_tf('held back from “{0}” by your account setting', T((MC_LEVELS.find(l=>l.id===own)||{}).label || own)))}</span>`:'')
-             + quiet + same + money;
-      })()}</div>
-    </div>
-    <div class="mc-sched-acts">
-      ${x.done || !x.sendTo ? '' : `<button class="btn mc-mini ghost" data-dact="mcJobSendTo" data-darg="${escH(x.id)}">${escH(T('Where it goes'))}</button>`}
-      ${x.done ? '' : `<button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|${paused?'resume':'pause'}">${escH(T(paused?'Resume':'Pause'))}</button>`}
-      ${x.done || !(x.when && x.when.source === 'hook') ? '' : `<button class="btn mc-mini ghost" data-dact="mcHookAddress" data-darg="${escH(x.id)}|show">${escH(T('Copy address'))}</button><button class="btn mc-mini ghost" data-dact="mcHookAddress" data-darg="${escH(x.id)}|renew">${escH(T('New address'))}</button><button class="btn mc-mini ghost" data-dact="mcHookSigning" data-darg="${escH(x.id)}|${escH((x.hook && x.hook.signed) || '')}">${escH(x.hook && x.hook.signed ? T('Signed') + ' · ' + T(_HOOK_SIGNERS[x.hook.signed]) : T('Require signing'))}</button>`}
-      ${x.done || x.agent || x.step || paused || !(x.runs > 0) ? '' : `<button class="btn mc-mini ghost" data-dact="mcKeepAsAgent" data-darg="${escH(x.id)}" data-keep-job="${escH(x.id)}" data-keep-detail="${escH(String(x.detail||'').slice(0, 400))}">${escH(T('Keep as an agent'))}</button>`}
-      ${x.done ? '' : `<button class="btn mc-mini ghost" data-dact="mcJobSteer" data-darg="${escH(x.id)}">${escH(x.steer && +x.steer.at > +(x.lastSteerAt || 0) ? T('Note for next run \u2713') : T('Note for next run'))}</button>`}
-      ${x.done || x.agent ? '' : `<button class="btn mc-mini ghost" data-dact="mcJobBudget" data-darg="${escH(x.id)}|${escH(String(+x.budgetUSD > 0 ? +x.budgetUSD : 0))}">${escH(+x.budgetUSD > 0 ? T('Budget') + ' $' + (+x.budgetUSD).toFixed(2) : T('Monthly budget'))}</button>`}
-      <button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|delete">${escH(T('Remove'))}</button>
-    </div>
-  </div>`;
-}
 /* Where a job's work goes once approved, when that is not to them. */
 function _mcGoesTo(x){
   const s = x && x.sendTo; if(!s) return '';
@@ -1095,16 +847,11 @@ function mcJobSendTo(id){
       await _autoApi('/auto/update', { action: 'edit', id: x.id, sendTo: _sendToRead() });
       toast(T('Saved. Nothing goes out until you approve it.'), 'success', 4000);
       if(typeof _autoRefresh === 'function') await _autoRefresh();
-      renderCrewView();
+      _crewShow();
     });
   _sendToWire($('ovr'), by => { const n = $('sto-says'); if(n) n.textContent = by === 'me' ? '' : _sendToSays(by); });
 }
 try{ window.mcJobSendTo = mcJobSendTo; }catch(e){}
-function _onceWhen(ts){
-  try{ return new Date(Number(ts)).toLocaleString(_pageLang(), { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
-  catch(e){ return ''; }
-}
-function _mcWhen(ts){ const d = Number(ts)||0; return !d ? '' : d <= Date.now() ? T('due now') : amvAgo(d); }
 /* Pause, resume or remove a real server job from the screen. Removing asks
    first, because it takes the job and its history and cannot be undone. */
 async function mcServerJob(arg){
@@ -1114,13 +861,20 @@ async function mcServerJob(arg){
     const yes = await showConfirmAsync(T('Remove this background job? It stops running and its history goes with it. Pausing keeps both.'));
     if(!yes) return;
   }
+  const ok = await _crewJobDo(id, action);
+  /* The window it was pressed in says what is true now, or closes with the job. */
+  if($('crew-auto-bg')){ if(ok && action === 'delete') closeOvr(); else if(_crewSrvJob(id)) crewOpenAuto(id); }
+}
+/* A switch that moved says it itself (`quiet`); anything that went wrong is always said. */
+async function _crewJobDo(id, action, quiet){
   try{
     await _autoApi('/auto/update', { id, action });
     if(typeof _autoRefresh === 'function') await _autoRefresh();
-    renderCrewView();
-    toast(T(action === 'delete' ? 'Removed. It will not run again.'
+    _crewShow();
+    if(!quiet) toast(T(action === 'delete' ? 'Removed. It will not run again.'
         : action === 'pause' ? 'Paused. It stays here and will not run until you resume it.'
-        : 'Resumed. Its next run is one interval from now.'), 'success', 4000);
+        : 'Resumed. Its jobs run at their next time.'), 'success', 4000);
+    return true;
   }catch(e){
     /* Never redraw as though it worked - the job is still running, and saying
        otherwise is how somebody stops watching something that is still
@@ -1137,8 +891,9 @@ async function mcServerJob(arg){
       toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500);
     else {
       toast(T('AMV could not confirm whether that took effect. Showing the job as it is now.'), 'error', 6500);
-      try{ if(typeof _autoRefresh === 'function') await _autoRefresh(); renderCrewView(); }catch(_){}
+      try{ if(typeof _autoRefresh === 'function') await _autoRefresh(); _crewShow(); }catch(_){}
     }
+    return false;
   }
 }
 /* A JOB ANOTHER SERVICE STARTS: its address, asked for again or replaced.
@@ -1209,27 +964,10 @@ function mcHookSigning(arg){
 }
 async function mcReloadJobs(){
   try{ if(typeof _autoRefresh === 'function') await _autoRefresh(); }catch(e){}
-  renderCrewView();
+  _crewShow();
 }
 try{ window.mcServerJob = mcServerJob; window.mcReloadJobs = mcReloadJobs; window.mcHookAddress = mcHookAddress; window.mcHookSigning = mcHookSigning; }catch(e){}
 
-/* A standing job shown as a row in the unified Scheduled section. */
-function _mcAutonSchedRow(j){
-  return `<div class="mc-sched-row">
-    <div class="mc-sched-b">
-      <div class="mc-sched-goal">${escH(j.title)}</div>
-      <div class="mc-sched-meta">${escH(j.desc||T('Runs in the background'))} · ${escH(_cwUsesLine(j, j.needs||''))}</div>
-      <div class="mc-sched-mode-row"><span class="mc-sched-mode">${escH(T('Runs while AMV is open'))}</span></div>
-    </div>
-    <div class="mc-sched-acts"><button class="btn mc-mini ghost" data-dact="cwToggle" data-darg="${escH(j.id)}">${escH(T('Turn off'))}</button></div>
-  </div>`;
-}
-/* A rotation rewraps the example. One listener for the page, finding the box
-   each time, because the view is redrawn and a listener per draw would pile up. */
-function _mcDoneCard(t){
-  const snip=t.result?String(t.result).replace(/\s+/g,' ').trim():'';
-  return `<div class="mc-card done"><div class="mc-card-top"><span class="mc-card-t"${_ownAttr(t.title)}>${escH(t.title||'Task')}</span><span class="mc-pill ok">Done</span></div>${snip?`<div class="mc-card-sub">${escH(snip.slice(0,140))}${snip.length>140?'…':''}</div>`:''}</div>`;
-}
 /* ── QUIET HOURS, THE CONTROL ──────────────────────────────────────────────
    The server has enforced these since the tick learned about them, and the
    bound was unreachable: nothing in the product could set one. That is the
@@ -1294,7 +1032,7 @@ async function _mcQuietSave(q){
 }
 function mcQuietToggle(){
   const on = !!(document.getElementById('mc-quiet-on')||{}).checked;
-  _mcQuietSave(on ? { from:23, to:7, tz:_mcQuietTz() } : null).then(()=>renderCrewView());
+  _mcQuietSave(on ? { from:23, to:7, tz:_mcQuietTz() } : null).then(_crewShow);
 }
 function mcQuietChange(){
   const f = +(document.getElementById('mc-quiet-from')||{}).value;
@@ -1348,19 +1086,19 @@ async function mcOfferAnswer(arg){
      restored if the request fails, because an offer that vanished without
      being recorded is one the person will never be asked about again. */
   try{ window._autoOfferClear(); }catch(e){}
-  renderCrewView();
+  _crewShow();
   try{
     const d = await _autoApi('/auto/update', { action:'offer', job:o.job, accept });
     if(!accept) toast(T('AMV will not ask about that one again.'),'info',4000);
-    else if(d.applied === 'auto') toast(T('This job delivers without asking now. You can change it back on its row.'),'success',6000);
-    else if(d.applied === 'pause') toast(T('Paused. It stops running and stops costing anything; resume it on its row whenever you want.'),'success',6000);
+    else if(d.applied === 'auto') toast(T('This job works without asking now. You can change that in Crew settings or in the job itself.'),'success',6000);
+    else if(d.applied === 'pause') toast(T('Paused. It does not run until you switch it on again.'),'success',6000);
     else toast(T('Nothing changed - that offer was no longer valid for this job.'),'info',5000);
     try{ await _autoRefresh(); }catch(e){}
-    renderCrewView();
+    _crewShow();
   }catch(e){
     toast(T('That did NOT go through, so nothing has changed. It will be offered again.') + _whySaid(e),'error',7000);
     try{ await _autoRefresh(); }catch(_){}
-    renderCrewView();
+    _crewShow();
   }
 }
 try{ window.mcOfferAnswer = mcOfferAnswer; }catch(e){}
@@ -1412,7 +1150,7 @@ async function mcNeverSave(){
     toast(list.length
       ? (list.length === 1 ? _tf('Saved. AMV will not offer to write to {0}.', list[0]) : _tf('Saved. AMV will not offer to write to these {0}.', list.length))
       : T('Cleared. AMV can offer to write to anyone again.'), 'success', 4000);
-    renderCrewView();
+    _crewShow();
   }catch(e){
     /* The server refuses the WHOLE list when one entry is unreadable, and says
        which - so the person fixes that line rather than hunting for it. Saying
@@ -1892,224 +1630,506 @@ function _cjJobsHTML(){
    and the result comes back to you. */
 /* A phone gets the short example, so the box stays one slim line. */
 function _cjNarrow(){ try{ return window.matchMedia('(max-width:560px)').matches; }catch(e){ return false; } }
-/* RUNNING NOW, RIGHT UNDER THE BOX (Nov 17, the owner: "Crew has to have a
-   running jobs section below the textbox to see if anything is running and
-   it actually works").
+/* ── CREW'S PAGE: EVERY JOB IN ONE PLACE ────────────────────────────────────
 
-   Read from what is real, never drawn from a wish: work running in this tab
-   (the background queue, with its progress); jobs AMV's servers have due -
-   the scheduler runs every minute, so a due job is starting, and says so; the
-   last results the server wrote in the past day, with what happened (done,
-   sent to your email, waiting for your approval, failed, needs a
-   connection); and what is switched on, with when the next one runs. It
-   refreshes itself while something is due or running, so a job pressed Run
-   on is seen starting and then finishing. The detail - approving, pausing,
-   the whole list - stays in the sections below. */
+   The owner, Dec 23: "the running now has to be organized ... split up ... what's
+   actually running, what's coming up, what's done, which you can X out ... and
+   then below that are the continuously running ones, things that happen every
+   couple hours, every day. But that's not part of running now. That's a whole
+   other section." And: "it should never say how much you're spending on these
+   background jobs."
+
+   Three places, and a job stands in one of them. NEEDS YOU is there only while
+   something does: a draft to decide, an account to connect, a run that failed.
+   RUNNING NOW is what is at work this minute (its step, since when, Stop), what
+   runs once and is still to come, and what is done. ALWAYS ON is what comes back
+   by itself, each with a switch; one of those stands under Running now only while
+   it runs.
+
+   Read from what is real: the server's list with the step each run has come to,
+   its results, the work in this tab and this browser's own schedule. A state that
+   is not known is said as that and never as done, and a job whose time has come is
+   "due" until something says that it has started (Build 21 audit AMV21-81, 82). */
+const _CREW_SHOWN = { needs:3, soon:5, done:5, always:10 };
+let _crewOpenAll = {}, _crewLast = null;
+const _crewAwayIds = new Set(), _crewBusy = new Set(), _crewCats = new Map(), _crewGone = {};
+/* EACH STATE HAS ITS OWN SHAPE, NOT ONLY ITS OWN COLOUR (Build 26 audit A167). */
+const _CREW_IC = { run:'<path d="M12 3a9 9 0 1 1-9 9"/>', queue:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  ask:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  unk:'<path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9.5"/>',
+  done:'<path d="m5 12.5 4.5 4.5L19 7.5"/>', fail:'<path d="M12 8v5"/><path d="M12 16.5h.01"/><path d="M12 3 2.5 20h19z"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>', letter:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>' };
+const _crewIc = (k) => `<svg class="crw-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_CREW_IC[k] || _CREW_IC.queue}</svg>`;
+const _CREW_CROSS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+/* A day is a day on the calendar: thirty hours from now is "tomorrow" or the day after, whichever it is. */
 function _crewAgo(ts, future){
   try{
-    const l = (typeof _lang === 'function' && _lang() !== 'auto') ? _lang() : undefined;
-    const f = new Intl.RelativeTimeFormat(l, { numeric: 'auto' });
-    const m = Math.round((Number(ts) - Date.now()) / 60000);
+    const f = new Intl.RelativeTimeFormat(_loc(), { numeric: 'auto' }), m = Math.round((Number(ts) - Date.now()) / 60000);
     if(Math.abs(m) < 1) return future ? T('now') : T('just now');
     if(Math.abs(m) < 60) return f.format(m, 'minute');
     if(Math.abs(m) < 1440) return f.format(Math.round(m / 60), 'hour');
-    return f.format(Math.round(m / 1440), 'day');
+    const day = (t) => { const d = new Date(Number(t)); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
+    return f.format(day(ts) - day(Date.now()), 'day');
   }catch(e){ return ''; }
 }
-function _crewNowHTML(){
-  const st = _mcState(), now = Date.now();
-  const res = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  const live = (x) => x.active !== false && !x.done;
-  const goal = (x) => String((x && (x.detail || x.title)) || T('Background job')).slice(0, 140);
-  const rows = [];
-  st.active.forEach(t => rows.push({ bg: t.id, k: t.status === 'running' ? 'run' : 'wait', st: t.status === 'running' ? 'run' : 'queue', t: t.title || t.type || T('Task'),
-    s: t.status === 'running' ? T('Running') : T('Queued'), p: t.status === 'running' ? (+t.progress || 0) : null }));
-  /* DUE IS NOT STARTED (Build 21 audit AMV21-81). A job due within the
-     minute was drawn as running, with "Starting", though nothing had picked
-     it up - the schedule was the only evidence. It is listed as due, in the
-     waiting style, until a run is actually reported (the results below). */
-  st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
-    .forEach(x => rows.push({ id: x.id, k: 'wait', st: 'queue', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
-  const OUT = { emailed: ['done', 'Report emailed to you'], 'in-app': ['done', 'Report waiting in AMV'], waiting: ['wait', 'Ready for your approval'],
-    failed: ['fail', 'Failed'], needs_access: ['wait', 'Needs a connection'], suggested: ['done', 'Suggestion ready'],
-    approved: ['done', 'Approved'], discarded: ['done', 'Rejected'], posted: ['done', ''], sent: ['done', ''] };
-  res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
-    const oc = _mcOutcomeOf(r);
-    const o = OUT[oc.key] || ['wait', oc.label];
-    rows.push({ k: o[0], st: oc.key === 'waiting' || oc.key === 'needs_access' ? 'ask' : oc.key === 'unknown' ? 'unk' : o[0] === 'wait' ? 'queue' : o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] && o[1] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
-  });
-  /* EVERY JOB THAT IS SWITCHED ON, WITH WHEN IT RUNS (Nov 22). The owner:
-     "they see it at their Crew as running - every day, or every morning at
-     7". This panel listed only what was executing this minute, so a job
-     switched on a moment ago read "Nothing is running right now" with the
-     job behind a See all. Each scheduled job is now a row of its own: the
-     Crew job's own title where it came from one, how often and at what time,
-     and when it next runs. What is executing or just finished stays above. */
-  const shownIds = new Set(st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3).map(x => x.id));
-  const mine = (() => { try{ return _cwJobs(); }catch(e){ return []; } })();
-  const schedOf = (x) => {
-    const j = mine.find(m => m && m.autoId === x.id);
-    let sc = null; try{ sc = j ? _cwJobWhen(j) : null; }catch(e){}
-    if(!sc && x.sched && typeof x.sched === 'object') sc = x.sched;
-    if(!sc && x.repeat) sc = { cad: x.repeat };
-    return { title: (j && j.title) || goal(x), when: sc ? _cjWhenLabel(sc) : '' };
-  };
-  st.server.filter(x => live(x) && !shownIds.has(x.id)).sort((a, b) => (a.next || 9e15) - (b.next || 9e15)).slice(0, 8).forEach(x => {
-    const w = schedOf(x);
-    const nx = x.next && x.next > now ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', st: x.waiting ? 'queue' : 'on', t: w.title, s: x.waiting ? T('Waits for the step before it to finish') : [w.when, nx].filter(Boolean).join(' \u00b7 ') });
-  });
-  const on = st.server.filter(live).length + st.auton.length;
-  const nextJob = st.server.filter(x => live(x) && !x.waiting && x.next > now + 60e3).sort((a, b) => a.next - b.next)[0];
-  const serverOk = !!(window.AMV_API && AMV_API.live);
-  const note = !serverOk ? ''
-    : st.serverError ? T('AMV’s servers could not be reached just now. Your jobs have not stopped.')
-    : !st.serverLoaded ? T('Checking AMV’s servers…') : '';
-  const busy = rows.some(r => r.k === 'run');
-  /* EACH STATE HAS ITS OWN SHAPE, NOT ONLY ITS OWN COLOUR (Build 26 audit
-     A167): a dot in one of four colours made "waiting for you" and "in the
-     queue" the same thing, and all four the same to somebody who does not
-     see them apart. The words beside it say it too. */
-  const IC = { run:'<path d="M12 3a9 9 0 1 1-9 9"/>', queue:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ask:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', unk:'<path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9.5"/>',
-    done:'<path d="m5 12.5 4.5 4.5L19 7.5"/>', fail:'<path d="M12 8v5"/><path d="M12 16.5h.01"/><path d="M12 3 2.5 20h19z"/>', on:'<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>' };
-  const row = (r) => `<li class="crew-now-row ${r.k}" data-st="${r.st}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
-      <svg class="crew-now-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[r.st] || IC.queue}</svg>
-      <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}"${_ownAttr(r.t)}>${escH(String(r.t))}</button>` : `<span class="crew-now-t"${_ownAttr(r.t)}>${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
-        ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span>${r.bg ? `<button type="button" class="btn mc-mini ghost crew-now-stop" data-dact="_bgStop" data-darg="${escH(String(r.bg))}" aria-label="${escH(T('Stop') + ' ' + r.t)}">${escH(T('Stop'))}</button>` : ''}</li>`;
-  return `<div class="crew-now-head">
-      <h2 id="crew-now-h">${busy ? '<span class="crew-now-live" aria-hidden="true"></span>' : ''}${escH(T('Running now'))}</h2>
-      ${on ? `<span class="crew-now-sum">${escH(T('{0} switched on').replace('{0}', on.toLocaleString(_loc())))}${nextJob ? ' \u00b7 ' + escH(T('next {0}').replace('{0}', _crewAgo(nextJob.next, true))) : ''}</span>` : ''}
-      ${document.getElementById('mc-sched') || on ? `<button class="cj-link crew-now-all" type="button" data-dact="crewNowAll">${escH(T('See all'))}</button>` : ''}
-    </div>
-    ${rows.length ? `<ul class="crew-now-list">${rows.map(row).join('')}</ul>`
-      : `<p class="crew-now-empty">${escH(T('Nothing is running right now.'))} ${escH(on ? (nextJob ? T('The next job runs {0}.').replace('{0}', _crewAgo(nextJob.next, true)) : '') : T('Turn on a job below, or tell AMV what to do above.'))}</p>`}
-    ${note ? `<p class="crew-now-note">${escH(note)}</p>` : ''}`;
+/* When something that runs once is due: how far off, and the day and time it is. */
+function _crewAt(ts){
+  const t = Number(ts) || 0; if(!t) return '';
+  const today = new Date(t).toDateString() === new Date().toDateString(), far = t - Date.now() > 6 * 864e5;
+  const how = Object.assign({ hour:'numeric', minute:'2-digit' }, today ? {} : far ? { month:'short', day:'numeric' } : { weekday:'short' });
+  return _dateIn(t, how) + ' \u00b7 ' + _crewAgo(t, true);
 }
-/* THE ROW OPENS ITS OWN JOB (Build 21 audit AMV21-91). The running summary
-   named a job with nothing to press. Its name now opens that job - the
-   catalogue card it came from when there is one, otherwise what it does and
-   when - and closing returns focus to the row it was opened from. */
+/* How long it has been at work: "42 seconds", "3 minutes". */
+function _crewLong(ts){
+  const s = Math.max(1, Math.round((Date.now() - (Number(ts) || Date.now())) / 1000)), u = s < 60 ? [s, 'second'] : s < 3600 ? [Math.floor(s / 60), 'minute'] : [Math.floor(s / 3600), 'hour'];
+  try{ return new Intl.NumberFormat(_loc(), { style:'unit', unit:u[1], unitDisplay:'long' }).format(u[0]); }catch(e){ return ''; }
+}
+const _crewSrvJob = (id) => (Array.isArray(_AUTOS) ? _AUTOS : []).find(x => x && String(x.id) === String(id || '')) || null;
+const _crewMine = () => { try{ return _cwJobs() || []; }catch(e){ return []; } };
+const _crewShort = (s) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 140 ? s.slice(0, 139).trim() + '\u2026' : s; };
+/* THE CATALOGUE JOB BEHIND A SERVER JOB: the one that holds its id here, or - made on
+   another device - the one it says it came from. Found once and kept. */
+function _crewCatOf(x, mine){
+  if(!x) return null;
+  const j = (mine || _crewMine()).find(m => m && m.autoId && m.autoId === x.id); if(j) return j;
+  if(!x.src) return null;
+  const k = _crewCats.get(x.src); if(k && (k.j || Date.now() - k.at < 30000)) return k.j;
+  let w = null; try{ w = _cwFindJob(x.src) || null; }catch(e){}
+  _crewCats.set(x.src, { j: w, at: Date.now() }); return w;
+}
+/* What a job is called, and whether those are words of the page or somebody's own. */
+function _crewTitle(x, mine){
+  const j = _crewCatOf(x, mine); if(j) return { t: _cwTitle(j), own: !!j.ccKind };
+  const s = _crewShort((x && ((x.step && x.step.title) || x.title || x.detail)) || ''); return s ? { t: s, own: true } : { t: T('Background job'), own: false };
+}
+/* What a job may do tonight: its own setting, held down by the account's. One whose
+   work is for somebody else always waits for them. A row that read "by itself" under a
+   ceiling that stops it would be the one sentence here that must never be wrong. */
+function _crewLevel(x){
+  const rank = l => ['suggest','require','auto'].indexOf(l), own = String(x.approval || 'require');
+  const cap = (typeof window._autoCeilingLevel === 'function' ? window._autoCeilingLevel() : 'auto') || 'auto';
+  const low = rank(own) <= rank(cap) ? own : cap;
+  return { own, low, eff: x.sendTo && low === 'auto' ? 'require' : low };
+}
+/* WHY IT IS WAITING, in words of its own: the server keeps the reason on the job. The
+   ones marked 1 hold only until the job's time has moved on. No figure is said. */
+const _CREW_HOLDS = [
+  [/^above your plan.s job limit/, 'Waiting - more jobs are on than your plan runs', 1],
+  [/^the day.s capacity is used up/, 'Waiting - AMV is full for today, it runs tomorrow', 1],
+  [/^monthly (allowance|limit)/, 'Waiting - this month\u2019s usage is used up', 1],
+  [/^not run - its agent reached/, 'Waiting - its agent reached its limit for this month'],
+  [/^not run - this job reached/, 'Waiting - it reached its limit for this month'],
+  [/^not run - its agent .*could not be read/, 'Its agent could not be read, AMV tries again'],
+  [/^stopped - its agent was deleted/, 'Stopped - its agent was deleted'],
+  [/^stopped: this run was cut off/, 'The last run was cut off, it runs again at its next time'],
+  [/could not be delivered/, 'The last email could not be delivered, the result is here in AMV'],
+  [/^last result did not have the form/, 'The last result did not have the form it should have'],
+];
+const _crewWhy = (s) => { const h = _CREW_HOLDS.find(r => r[0].test(String(s || ''))); return T(h ? h[1] : String(s || '')); };
+function _crewHold(x, now){
+  const why = String(x.lastError || ''), a = x.agent && _AUTO_AGENTS.find(g => g && g.id === x.agent);
+  if(a && a.paused) return T('Its agent is paused');
+  const h = why && _CREW_HOLDS.find(r => r[0].test(why) && (!r[2] || !(x.next > now)));
+  return h ? T(h[1]) : '';
+}
+/* The first words of what a run made, without the marks that make it a page. */
+const _crewSaid = (r) => _crewShort(String((r && r.out) || '').replace(/```[\s\S]*?```/g, ' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*[-*+]\s+/gm, '').replace(/[*_#`>|]+/g, ''));
+/* A result as this page may show it: put away here, or on another device, is put away. */
+const _crewResults = () => (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).filter(r => r && !_crewAwayIds.has(String(r.id)));
+const _CREW_STEP = { start:'Starting\u2026', read:'Reading the accounts it uses', write:'Working\u2026', end:'Finishing' };
+function _crewFlow(){
+  const now = Date.now(), st = _mcState(), stop = _autonomyPaused(), mine = _crewMine(), byId = new Map(st.server.map(x => [String(x.id), x]));
+  const f = { st, stop, apv: st.appr.filter(a => a && a.id), needs: [], run: [], soon: [], done: [], always: [], over: 0, on: 0, next: 0 };
+  const name = (x) => _crewTitle(x, mine), open = (x) => ['crewOpenAuto', String(x.id)], say = (...p) => p.filter(Boolean).join(' \u00b7 ');
+  const once = (x) => x.repeat === 'once' && !x.when, on = (x) => x.active !== false && !x.done;
+  /* The plan runs so many at a time, in the order they were made: the others are said to wait. */
+  const act = st.server.filter(x => x.active !== false), late = new Set(_AUTO_MAX > 0 ? act.slice(_AUTO_MAX).map(x => String(x.id)) : []);
+  f.on = act.length; f.over = late.size;
+  /* What each job last did. The newest one decides whether it needs somebody. */
+  const by = new Map();
+  _crewResults().forEach(r => { const k = r.autoId ? 'job:' + r.autoId : 'run:' + r.id; (by.get(k) || by.set(k, []).get(k)).push(r); });
+  by.forEach(l => l.sort((a, b) => (+b.at || 0) - (+a.at || 0)));
+  st.server.forEach(x => {
+    const id = String(x.id), n = name(x), key = 'job:' + id, base = { key, autoId: id, t: n.t, own: n.own, open: open(x), at: +x.next || 0 };
+    const need = on(x) && Array.isArray(x.willNeed) && x.willNeed.length > 0, hold = _crewHold(x, now) || (late.has(id) ? T(_CREW_HOLDS[0][1]) : '');
+    const due = on(x) && !stop && !need && !hold && !x.waiting && !x.when && ((+x.next > 0 && +x.next <= now) || +x.nowAt > 0);
+    if(x.live) f.run.push(Object.assign({}, base, { st: 'run', line: T(x.live.stopping ? 'Stopping\u2026' : _CREW_STEP[x.live.step] || 'Working\u2026'), since: +x.live.at || 0,
+      end: x.live.stopping || x.live.step === 'end' ? '' : _crewBtn('crewStop', id, 'Stop', n.t) }));
+    else if(due) f.run.push(Object.assign({}, base, { st: 'queue', line: _tf('Due {0} \u00b7 not started yet', _crewAgo(Math.min(+x.nowAt || now, +x.next || now), true)) }));
+    if(need){
+      const w = x.willNeed, who = w.some(k => k.id === 'recipient');
+      f.needs.push(Object.assign({}, base, { st: 'ask', wrap: 1, line: _tf('It cannot run yet. It needs: {0}', w.map(k => T(String(k.needs || k.id || ''))).join(' \u00b7 ')),
+        end: _crewBtn(who ? 'crewOpenAuto' : 'crewFix', id, who ? 'Open' : 'Connect', n.t) }));
+    }
+    if(once(x)){
+      if(x.done || x.live || due || need) return;
+      const w = x.waiting ? (Array.isArray(x.after) && x.after.length > 1 ? say(_tf('Waits for {0} steps to finish', x.after.length), _tf('{0} done', Object.keys(x.got || {}).length)) : T('Waits for the step before it to finish'))
+        : x.active === false ? T('Paused') : hold || (+x.heldUntil > now ? T('Held until your quiet hours end') : stop ? T('Paused') : _crewAt(x.next));
+      f.soon.push(Object.assign({}, base, { st: 'queue', wrap: !!hold, rank: x.active === false ? 2 : x.waiting ? 1 : 0, line: say(x.step ? _tf('Step {0} of {1}', x.step.n, x.step.of) : '', w) }));
+      return;
+    }
+    if(x.done) return;
+    /* ALWAYS ON: how often; when next, or why not; and one thing out of the ordinary. */
+    const off = x.active === false, lv = _crewLevel(x), last = (by.get(key) || [])[0], mailed = last && last.outcome === 'emailed' && now - last.at < 864e5;
+    const blind = x.when && /^not watching/.test(String(x.lastError || ''));
+    const often = x.when ? (blind ? T('Not watching') : _tf('Watching for {0}', _whenSay(x.when))) : x.sched ? _schedSaid(x.sched) : _everySaid(x.repeat);
+    const then = off ? T('Paused') : x.live ? T('Running now') : need ? '' : hold ? hold : +x.heldUntil > now ? T('Held until your quiet hours end') : stop ? ''
+      : x.when ? (x.lastCheckAt ? _tf('last checked {0}', _agoLabel(x.lastCheckAt)) : '') : +x.next > now ? _tf('next {0}', _crewAgo(x.next, true)) : '';
+    const more = off ? '' : need ? T('Needs you') : lv.eff === 'suggest' ? T('Suggest only') : x.quietSince ? _tf('Same answer since {0} \u00b7 in AMV, not your inbox', _dayLabel(x.quietSince))
+      : mailed ? _tf('Sent to your email {0}', _crewAgo(last.at)) : lv.eff === 'require' ? T('Asks you first') : '';
+    f.always.push(Object.assign({}, base, { line: say(often, then, more), wrap: !!hold, rank: off ? 2 : late.has(id) ? 1 : 0, sw: 'srv|' + id, on: !off }));
+    if(on(x) && !need && !hold && !stop && !x.when && +x.next > now && (!f.next || x.next < f.next)) f.next = +x.next;
+  });
+  f.soon.concat(f.run).forEach(r => { if(r.at > now && !r.rank && !stop && (!f.next || r.at < f.next)) f.next = r.at; });
+  /* This browser's own schedule: what never went to the server, and - while the server's
+     list cannot be read - the jobs this browser knows of, so none of them disappears. */
+  _mcLocalOnly(st).forEach(t => {
+    const j = t.fromCrewJob ? _cwFindJob(t.fromCrewJob) : t.autoId ? mine.find(m => m.autoId === t.autoId) : null, off = !!t.paused, own = _crewShort(t.goal);
+    const ran = Math.max(+t.lastRun || 0, ...st.runsOfJobs.filter(b => b.schedId === t.id).map(b => +b.ended || +b.created || 0));
+    const then = off ? T('Paused') : t.blocked ? T('Waiting - AMV is not connected, so this has not run. It runs once it is.') : +t.heldUntil > now ? T('Held until your quiet hours end') : stop || !(t.next > now) ? '' : _tf('next {0}', _crewAgo(t.next, true));
+    f.always.push({ key: 'loc:' + t.id, t: j ? _cwTitle(j) : own || T('Background job'), own: j ? !!j.ccKind : !!own, at: +t.next || 0, rank: off ? 2 : 0, sw: 'loc|' + t.id, on: !off, wrap: !!t.blocked,
+      line: say(t.sched ? _schedSaid(t.sched) : _everySaid(t.freq), then, ran > 0 ? _tf('last ran {0}', _crewAgo(ran)) : '', !off && !t.autoId ? T('Runs while AMV is open') : ''), open: j ? ['cwPeek', String(j.id)] : ['_schedEdit', String(t.id)] });
+    if(!off && !stop && !t.blocked && t.next > now && (!f.next || t.next < f.next)) f.next = +t.next;
+  });
+  /* WHAT CAME OF THE RUNS. One row a job: the newest result there is something to read in. */
+  by.forEach((l, key) => {
+    const x = byId.get(String(l[0].autoId || '')), n = x ? name(x) : (() => { const s = _crewShort(l[0].detail); return { t: s || T('Background job'), own: !!s }; })();
+    const top = l[0], oc = _mcOutcomeOf(top), base = { autoId: x ? String(x.id) : '', t: n.t, own: n.own, open: ['crewOpenRun', String(top.id)], at: +top.at || 0 };
+    const shut = _crewBtnX(key, n.t), why = _crewSaid(top).replace(/[.\u3002\u0964]$/, '');
+    if(!top.cleared && !(x && x.live)){
+      if(oc.key === 'failed') f.needs.push(Object.assign({}, base, { key, st: 'fail', wrap: 1, line: say(why || oc.label, x && x.active === false && !x.done && +x.errors >= 5 ? T('It was switched off after five tries that did not finish.') : '', _crewAgo(top.at)), ids: l.filter(r => _mcOutcomeOf(r).key === 'failed').map(r => String(r.id)), end: _crewBtn('crewAgain', (x ? x.id : '') + '|' + top.id, 'Try again', n.t) + shut }));
+      else if(oc.key === 'unknown') f.needs.push(Object.assign({}, base, { key, st: 'unk', wrap: 1, line: say(oc.label, _crewAgo(top.at)), ids: [String(top.id)], end: _crewBtn('crewRetryInChat', top.id, 'Try it now in chat', n.t) + shut }));
+      else if(oc.key === 'suggested') f.needs.push(Object.assign({}, base, { key, st: 'ask', wrap: 1, line: say(oc.label, _crewAgo(top.at)), ids: l.filter(r => r.outcome === 'suggested').map(r => String(r.id)), end: _crewBtn('crewRetryInChat', top.id, 'Try it now in chat', n.t) + shut }));
+    }
+    const left = l.find(r => !r.cleared && Array.isArray(r.drafts) && r.drafts.some(d => d && !d.sentAt));
+    if(left){ const k = left.drafts.filter(d => d && !d.sentAt).length; f.needs.push(Object.assign({}, base, { key: 'let:' + left.id, st: 'letter', wrap: 1, open: ['crewOpenRun', String(left.id)], line: say(k === 1 ? T('A cancellation is ready to send') : _tf('{0} cancellations are ready to send', k), _crewAgo(left.at)), ids: [String(left.id)], end: _crewBtn('crewOpenRun', left.id, 'Open', n.t) + _crewBtnX('let:' + left.id, n.t) })); }
+    /* Sent to their email is not said a second time here - unless the job is over, and this is its end. */
+    const read = l.filter(r => { const k = _mcOutcomeOf(r).key; return !r.cleared && r !== left && /^(in-app|emailed|approved|posted|sent|stopped)$/.test(k) && !(k === 'emailed' && x && !once(x) && !x.done) && (!r.read || now - r.at < 2 * 864e5); });
+    if(read[0] && !(x && x.live)){ const r = read[0], o = _mcOutcomeOf(r); f.done.push(Object.assign({}, base, { key: 'done:' + key, st: /^(emailed|sent|posted)$/.test(o.key) ? 'letter' : o.key === 'stopped' ? 'stop' : 'done', at: +r.at || 0, fresh: !r.read, line: o.key === 'in-app' && _crewSaid(r) ? _crewAgo(r.at) : say(o.label, _crewAgo(r.at)), said: o.key === 'in-app' ? _crewSaid(r) : '', open: ['crewOpenRun', String(r.id)], ids: read.map(q => String(q.id)), end: _crewBtnX('done:' + key, n.t) })); }
+  });
+  /* A step that never ran is said once; its X takes the job off the list, since nothing else will. */
+  st.server.forEach(x => { const why = String(x.lastError || ''); if(!x.done || !/^did not run/.test(why) || by.has('job:' + x.id) || _crewAwayIds.has(String(x.id))) return;
+    const n = name(x), k = 'gone:' + x.id; f.done.push({ key: k, st: 'stop', autoId: String(x.id), t: n.t, own: n.own, at: +x.doneAt || +x.next || 0, open: open(x), wrap: 1, line: T('Did not run') + ' - ' + T(why.replace(/^did not run - /, '')), ids: [], drop: String(x.id), end: _crewBtnX(k, n.t) }); });
+  /* The work in this tab. How far it is, is not known, so only how long it has been is said. */
+  const bg = (typeof _bgQueue !== 'undefined' && _bgQueue.tasks) || [];
+  bg.forEach(t => {
+    const own = _crewShort(t.title), b = { key: 'bg:' + t.id, bg: t.id, t: own || T('Task'), own: !!own, at: +t.created || 0 };
+    if(t.status === 'running') f.run.push(Object.assign(b, { st: 'run', line: T(t.stopped ? 'Stopping\u2026' : 'Working\u2026'), since: +t.started || +t.created || 0, end: t.stopped ? '' : _crewBtn('_bgStop', t.id, 'Stop', b.t) }));
+    else if(t.status === 'queued') f.run.push(Object.assign(b, { st: 'queue', line: T('Waiting to start.'), end: _crewBtn('_bgStop', t.id, 'Stop', b.t) }));
+    else if(t.status === 'failed') f.needs.push(Object.assign(b, { st: 'fail', wrap: 1, line: T(String(t.error || 'This task could not complete.')), end: _crewBtn('_mcRetry', t.id, 'Retry', b.t) + _crewBtnX(b.key, b.t) }));
+    else if(t.status === 'done' || t.status === 'stopped') f.done.push(Object.assign(b, { st: t.status === 'done' ? 'done' : 'stop', line: say(T(t.status === 'done' ? 'Done' : 'Stopped'), _crewAgo(t.ended || t.created)), open: t.result ? ['crewOpenTask', String(t.id)] : null, end: _crewBtnX(b.key, b.t) }));
+  });
+  f.run.sort((a, b) => (a.st === 'run' ? 0 : 1) - (b.st === 'run' ? 0 : 1) || a.at - b.at);
+  f.soon.sort((a, b) => (a.rank - b.rank) || (a.at - b.at)); f.always.sort((a, b) => (a.rank - b.rank) || ((a.at || 9e15) - (b.at || 9e15)));
+  f.done.sort((a, b) => b.at - a.at);
+  return (_crewLast = f);
+}
+/* ONE ROW, THE SAME IN EVERY LIST: what it is, one line about it, and one thing to press at the end.
+   The whole row opens it. */
+function _crewBtn(act, arg, word, name){ return `<button type="button" class="crw-btn" data-dact="${act}" data-darg="${escH(String(arg))}" aria-label="${escH(T(word) + ' ' + name)}">${escH(T(word))}</button>`; }
+function _crewBtnX(key, name){ return `<button type="button" class="crw-x" data-dact="crewClear" data-darg="${escH(key)}" aria-label="${escH(_tf('Clear {0}', name))}">${_CREW_CROSS}</button>`; }
+function _crewSwitch(r){ const b = _crewBusy.has(r.sw); return `<button type="button" class="cw-toggle${r.on ? ' on' : ''}" role="switch" aria-checked="${!!r.on}"${b ? ' aria-busy="true"' : ''} data-dact="crewSwitch" data-darg="${escH(r.sw)}" aria-label="${escH(r.t)}"><span class="cw-knob"></span></button>`; }
+function _crewRow(r){
+  const own = r.own ? _ownAttr(r.t) : '', t = escH(r.t);
+  return `<li class="crw-row${r.wrap ? ' crw-wrap' : ''}${r.on === false ? ' off' : ''}" data-st="${r.st || 'on'}"${r.autoId ? ` data-auto-id="${escH(r.autoId)}"` : ''}>${r.st ? _crewIc(r.st) : ''}${r.open ? `<button type="button" class="crw-b crw-open" data-dact="${r.open[0]}" data-darg="${escH(r.open[1])}">` : '<div class="crw-b">'}<span class="crw-t${r.fresh ? ' fresh' : ''}"${own}>${t}</span><span class="crw-s${r.said && !r.wrap ? ' crw-s2' : ''}">${r.said ? `<span>${escH(r.line)} \u00b7 </span><span class="crw-said" data-no-i18n${_dirAttr(r.said)}>${escH(r.said)}</span>` : escH(r.line)}${r.since ? `<span data-no-i18n aria-hidden="true"> \u00b7 <span data-since="${r.since}"></span></span>` : ''}</span>${r.open ? '</button>' : '</div>'}${r.sw || r.end ? `<span class="crw-end">${r.sw ? _crewSwitch(r) : r.end}</span>` : ''}</li>`;
+}
+function _crewListHTML(rows, part){
+  const n = _CREW_SHOWN[part] || rows.length, all = _crewOpenAll[part] || rows.length <= n + 1;
+  return `<ul class="crw-list">${(all ? rows : rows.slice(0, n)).map(_crewRow).join('')}</ul>${all ? '' : `<button type="button" class="crw-link crw-more" data-dact="crewShowAll" data-darg="${part}">${escH(_tf('Show all {0}', rows.length))}</button>`}`;
+}
+const _crewN = (n) => n > 1 ? `<span class="crw-n">${n.toLocaleString(_loc())}</span>` : '';
+const _crewWaits = (st) => !!(window.AMV_API && AMV_API.live && AMV_API.hasSession) && !st.serverLoaded && !st.serverError;
+function _crewNeedsHTML(f){
+  const ask = _mcOfferHTML(), n = f.apv.length + f.needs.length; if(!n && !ask) return '';
+  const cut = _crewOpenAll.apv || f.apv.length <= _CREW_SHOWN.needs + 1 ? f.apv : f.apv.slice(0, _CREW_SHOWN.needs);
+  return `<div class="crw-head"><h2 class="crw-h" id="crew-needs-h">${escH(T('Needs you'))}</h2>${_crewN(n)}</div>
+    ${cut.map(_apvCard).join('')}${cut.length < f.apv.length ? `<button type="button" class="crw-link crw-more" data-dact="crewShowAll" data-darg="apv">${escH(_tf('Show all {0}', f.apv.length))}</button>` : ''}
+    ${f.needs.length ? `<div class="crw-box">${_crewListHTML(f.needs, 'needs')}</div>` : ''}${ask}`;
+}
+function _crewNowHTML(f){
+  f = f || _crewFlow();
+  const st = f.st, waits = _crewWaits(st), here = f.run.length, any = f.on || f.always.length || f.soon.length;
+  /* A failed read is not an empty list: the jobs have not stopped. */
+  const note = st.serverError ? `<p class="crw-note" role="status">${escH(T(st.serverLoaded ? 'AMV\u2019s servers could not be reached just now. Your jobs have not stopped.' : 'Your running jobs could not be loaded. They have NOT stopped - this screen just cannot show them right now.'))} <button type="button" class="crw-link" data-dact="mcReloadJobs">${escH(T('Try again'))}</button></p>` : '';
+  const quiet = here || waits || (st.serverError && !st.serverLoaded) ? '' : f.stop ? '' : T('Nothing is running right now.') + (f.next ? ' ' + _tf('The next job runs {0}.', _crewAgo(f.next, true)) : any ? '' : ' ' + T('Turn on a job below, or tell AMV what to do above.'));
+  const part = (word, rows, key, end) => rows.length ? `<div class="crw-part"><div class="crw-ph"><h3 class="crw-pt">${escH(T(word))}</h3>${end || ''}</div>${_crewListHTML(rows, key)}</div>` : '';
+  const pause = f.always.length || !(f.soon.length || here) || f.stop ? '' : _crewPause();
+  const log = (Array.isArray(_AUTO_RESULTS) && _AUTO_RESULTS.length) || st.serverError;
+  return `<div class="crw-head"><h2 class="crw-h" id="crew-now-h">${escH(T('Running now'))}</h2>${pause}</div>
+    ${f.stop ? `<p class="crw-paused" role="status"><span><b>${escH(T('Autonomous work is paused.'))}</b> ${escH(T('Scheduled and standing jobs won\u2019t run until you resume. Anything already waiting still needs your approval.'))}</span> <button type="button" class="crw-btn" data-dact="resumeAllAutonomous">${escH(T('Resume all'))}</button></p>` : ''}
+    <div class="crw-box">${waits ? _waitRows(2) : ''}${here ? _crewListHTML(f.run, 'run') : ''}${quiet ? `<p class="crw-quiet">${escH(quiet)}</p>` : ''}${note}
+      ${part('Coming up', f.soon, 'soon')}
+      ${part('Done', f.done, 'done', f.done.length > 1 ? `<button type="button" class="crw-link" data-dact="crewClearAll">${escH(T('Clear all'))}</button>` : '')}</div>
+    ${log ? `<button type="button" class="crw-link crw-log" data-dact="crewHistory">${escH(T('What AMV did on its own'))}</button>` : ''}`;
+}
+const _crewPause = () => `<button type="button" class="crw-link" data-dact="pauseAllAutonomous">${escH(T('Pause all'))}</button>`;
+function _crewAlwaysHTML(f){
+  if(!f.always.length) return '';
+  return `<div class="crw-head"><h2 class="crw-h" id="crew-always-h">${escH(T('Always on'))}</h2>${_crewN(f.always.length)}${f.stop ? '' : _crewPause()}</div>
+    ${f.over ? `<p class="crw-note">${escH(_tf('Your plan runs {0} jobs at a time, and {1} are on. The others wait.', _AUTO_MAX, f.on))} <button type="button" class="crw-link" data-dact="setTab" data-darg="plans">${escH(T('See plans'))}</button></p>` : ''}
+    <div class="crw-box">${_crewListHTML(f.always, 'always')}</div>`;
+}
+/* PAINTED IN PLACE, AND ONLY WHERE IT SAYS SOMETHING ELSE. The page is not built again when a run
+   ends: nobody loses their place, what they are typing or what they were about to press. */
+let _crewHeld = 0;
+function _crewPut(id, html){
+  const el = document.getElementById(id); if(!el || el._said === html) return;
+  if(el.matches(':active')){ clearTimeout(_crewHeld); _crewHeld = setTimeout(_crewShow, 250); return; }   // in the middle of a press
+  const at = document.activeElement, had = at && at !== el && el.contains(at) ? at : null, act = had && had.getAttribute('data-dact'), arg = had && had.getAttribute('data-darg');
+  const like = () => act ? [...el.querySelectorAll('[data-dact]')].filter(b => b.getAttribute('data-dact') === act) : [], ix = like().indexOf(had);
+  el._said = html; el.innerHTML = html; el.hidden = !html;
+  if(!had) return;
+  const now = like(), to = now.find(b => b.getAttribute('data-darg') === arg) || now[Math.min(Math.max(ix, 0), now.length - 1)] || el.querySelector('h2') || document.getElementById('crew-now-h');
+  if(to){ if(!/^(BUTTON|A)$/.test(to.tagName)) to.tabIndex = -1; try{ to.focus({ preventScroll: true }); }catch(e){} }
+}
+let _crewSaidRun = null, _crewAskedAt = 0, _crewConn = false;
+function _crewPaint(){
+  try{ if(_crewLink()) _cjRepaint(); }catch(e){ console.warn('[AMV] the jobs could not be matched with the catalogue', e); }
+  const f = _crewFlow();
+  _crewPut('mc-appr', _crewNeedsHTML(f)); _crewPut('crew-now', _crewNowHTML(f)); _crewPut('mc-sched', _crewAlwaysHTML(f));
+  /* Said out loud when something starts or is done, not every time the minutes move on. */
+  const run = f.run.filter(r => r.st === 'run').map(r => r.t), was = _crewSaidRun, say = document.getElementById('crew-now-say');
+  if(say && was && run.join('\n') !== was.join('\n')){ const end = f.done.concat(f.needs).find(r => was.includes(r.t) && !run.includes(r.t));
+    say.textContent = end ? [end.t, end.line, end.said].filter(Boolean).join('. ') : run.length ? _tf('Running now: {0}', run.join(', ')) : ''; }
+  _crewSaidRun = run; _crewClock();
+  _crewFromAddress();
+}
+/* What every action here ends with. The whole page only when it is not on the screen yet. */
+function _crewShow(){
+  _notifPaint();
+  if(S.tab !== 'crew' && S.tab !== 'extensions') return;
+  if(document.getElementById('crew-now')) _crewPaint(); else renderCrewView();
+}
+let _crewClockT = 0;
+function _crewClock(){
+  clearTimeout(_crewClockT);
+  const all = document.querySelectorAll('.crew-page [data-since]'); if(!all.length) return;
+  all.forEach(e => { const s = _crewLong(e.getAttribute('data-since')); if(e.textContent !== s) e.textContent = s; });
+  _crewClockT = setTimeout(_crewClock, 1000);
+}
+/* THE CATALOGUE KNOWS WHAT THE SERVER RUNS. Which job of the catalogue a server job came from was
+   remembered only by the device that switched it on: everywhere else its card said Off, and a press on
+   it started a second one. The server says where each came from (`src`). One that is not on its list any
+   more is off - after two looks at least two minutes apart, since the list may be a moment behind. */
+function _crewLink(){
+  const st = typeof window._autoLoadState === 'function' ? window._autoLoadState() : {}; if(!st.loaded || st.error) return false;
+  const live = (Array.isArray(_AUTOS) ? _AUTOS : []).filter(x => x && x.id && !x.done), ids = new Set(live.map(x => String(x.id))), jobs = _crewMine(), now = Date.now(); let ch = false;
+  live.forEach(x => {
+    if(!x.src || jobs.some(j => j && j.autoId === x.id)) return;
+    const j = jobs.find(m => m && m.id === x.src);
+    if(j){ if(!j.autoId || !ids.has(String(j.autoId))){ j.autoId = x.id; j.on = true; ch = true; } return; }
+    const w = _crewCatOf(x, jobs); if(w){ jobs.push(Object.assign({}, w, { on: true, autoId: x.id })); ch = true; }
+  });
+  jobs.forEach(j => {
+    if(!j || !j.autoId) return;
+    if(ids.has(String(j.autoId))){ delete _crewGone[j.id]; return; }
+    if(!_crewGone[j.id]) _crewGone[j.id] = now;
+    else if(now - _crewGone[j.id] > 120000){ delete _crewGone[j.id]; j.autoId = null; j.on = false; ch = true; }
+  });
+  if(ch) _cwSaveJobs(jobs);
+  return ch;
+}
+/* ── WHAT CAN BE DONE WITH A ROW ── */
+async function crewStop(id){
+  const x = _crewSrvJob(id); if(!x || !x.live) return;
+  x.live.stopping = true; _crewPaint();
+  try{
+    const d = await _autoApi('/auto/update', { id: x.id, action: 'stop' });
+    if(d && d.stopped === false) toast(T('It had already finished.'), 'info', 4000);
+  }catch(e){ x.live.stopping = false; toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500); }
+  await _autoRefresh(); _crewShow();
+}
+/* X: gone at once, and put away on the server, so it is gone everywhere. It stays in the job's own
+   history. Refused, it comes back, and says so. */
+async function _crewAway(rows){
+  const ids = rows.flatMap(r => r.ids || []), drop = rows.map(r => r.drop).filter(Boolean), mine = rows.map(r => r.bg).filter(Boolean);
+  ids.concat(drop).forEach(i => _crewAwayIds.add(i));
+  if(mine.length) _bgQueue.tasks = _bgQueue.tasks.filter(t => !mine.includes(t.id));
+  _crewPaint();
+  if(!ids.length && !drop.length) return;
+  const back = [];
+  if(ids.length) try{ await _autoApi('/auto/read', { ids, clear: true }); }catch(e){ back.push(...ids); }
+  for(const id of drop) try{ await _autoApi('/auto/update', { id, action: 'delete' }); }catch(e){ if(e && e.status !== 404) back.push(id); }
+  back.forEach(i => _crewAwayIds.delete(i));
+  if(back.length) toast(T('That did not work, so it is back in the list.'), 'error', 6000);
+  await _autoRefresh(); _crewShow();
+}
+function crewClear(key){ const f = _crewLast, r = f && f.done.concat(f.needs).find(x => x.key === key); return r ? _crewAway([r]) : undefined; }
+function crewClearAll(){ return _crewLast ? _crewAway(_crewLast.done.slice()) : undefined; }
+/* AGAIN: the job itself, now, when it is one that comes back; anything else is asked again in chat. */
+async function crewAgain(arg){
+  const i = String(arg || '').indexOf('|'), jid = String(arg).slice(0, i), rid = String(arg).slice(i + 1), x = _crewSrvJob(jid);
+  if(!x || x.done || x.when || x.step || x.waiting){ crewRetryInChat(rid); return; }
+  if(_crewBusy.has(jid)) return; _crewBusy.add(jid);
+  try{
+    if(x.active === false) await _autoApi('/auto/update', { id: jid, action: 'resume' });
+    await _autoApi('/auto/update', { id: jid, action: 'run' });
+    toast(T('It starts within a minute.'), 'success', 4000);
+    if(rid){ const ids = _crewResults().filter(r => String(r.autoId) === jid && _mcOutcomeOf(r).key === 'failed').map(r => String(r.id)); ids.forEach(k => _crewAwayIds.add(k)); await _autoApi('/auto/read', { ids, clear: true }).catch(e => _logErr('crewAgain', e)); }
+  }catch(e){ toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500); }
+  finally{ _crewBusy.delete(jid); }
+  await _autoRefresh(); _crewShow();
+}
+/* The switch pauses and resumes, and moves once the server has answered. */
+async function crewSwitch(arg){
+  const [k, id] = String(arg || '').split('|'); if(_crewBusy.has(arg)) return;
+  _crewBusy.add(arg); _crewPaint();
+  try{ if(k === 'srv'){ const x = _crewSrvJob(id); if(x) await _crewJobDo(id, x.active === false ? 'resume' : 'pause', true); } else await _schedTogglePause(id, true); }
+  finally{ _crewBusy.delete(arg); _crewShow(); }
+}
+function crewShowAll(part){
+  const box = document.getElementById(part === 'always' ? 'mc-sched' : /^(needs|apv)$/.test(part) ? 'mc-appr' : 'crew-now'), n = part === 'apv' ? 0 : _CREW_SHOWN[part];
+  const was = box && document.activeElement && document.activeElement.getAttribute('data-darg') === part ? document.activeElement.previousElementSibling : null, ix = was ? [...box.querySelectorAll('.crw-list')].indexOf(was) : -1;
+  _crewOpenAll[part] = true; _crewPaint();
+  const l = ix >= 0 && box.querySelectorAll('.crw-list')[ix], b = l && l.children[n] && l.children[n].querySelector('button'); if(b) b.focus();
+}
+/* The account a job is missing, connected from here. */
+function crewFix(id){
+  const x = _crewSrvJob(id); if(!x) return;
+  const j = _crewCatOf(x); if(j && _cwNeedsMissing(j).length){ cwNeeds(j.id); return; }
+  const need = String(((x.willNeed || [])[0] || {}).id || ''), cap = { calendar: 'calendar.read', mail: 'mail.read', google: 'drive.read' }[need], word = { calendar: 'Calendar', mail: 'Email', google: 'Google' }[need];
+  if(!cap){ if(need === 'bank') openBankLink(); else if(need === 'github') connFind('GitHub'); else if(need === 'school') connFind('Canvas'); else crewOpenAuto(id); return; }
+  const again = () => _cwConnectSheet({ ways: _cwConnectWays(cap), title: _tf('Connect {0}', T(word)), lead: _tf('For \u201c{0}\u201d. Pick the one you use - one is enough, and every job that needs it uses the same one.', _crewTitle(x).t), none: _tf('This AMV cannot connect {0} yet, so this job cannot run here.', T(word)), caps: [cap], again });
+  again();
+}
+/* A limit set for one job is kept until it is taken off; it is not offered on new ones. */
+async function crewNoLimit(id){
+  try{ await _autoApi('/auto/update', { action: 'budget', id, budgetUSD: 0 }); toast(T('Saved.'), 'success', 3000); }
+  catch(e){ toast(T('That did not work. The job is unchanged.') + _whySaid(e), 'error', 6500); }
+  await _autoRefresh(); _crewShow(); if($('crew-auto-bg')) crewOpenAuto(id);
+}
+/* A job that was just made or switched on, where it stands on this page: by the server's id, or by
+   the catalogue job it is when it runs in this browser. */
+function crewShowJob(id, cat){
+  /* Its row when it is there. Until it is, the head of the list - and then on to the row, unless
+     somebody has gone on to something else by then. */
+  const go = (n) => { const h = document.getElementById('crew-now-h'), at = document.activeElement, el = [...document.querySelectorAll('.crew-page .crw-row')].find(e => (id && e.getAttribute('data-auto-id') === String(id)) || (cat && e.querySelector('.crw-open[data-dact="cwPeek"]') && e.querySelector('.crw-open').getAttribute('data-darg') === String(cat)));
+    const to = (e, b) => { try{ e.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); }catch(x){} };
+    if(el){ el.classList.add('mc-sched-new'); if(n === 20 || at === h || !at || at === document.body) to(el, el.querySelector('button')); return; }
+    if(h && (n === 20 || !at || at === document.body)){ h.tabIndex = -1; to(h, h); }
+    if(n) setTimeout(() => go(n - 1), 100); };
+  if(S.tab !== 'crew') setTab('crew');
+  go(20); Promise.resolve(_autoRefresh()).then(() => { _crewShow(); go(19); });
+}
+try{ Object.assign(window, { crewStop, crewClear, crewClearAll, crewAgain, crewSwitch, crewShowAll, crewFix, crewNoLimit, crewShowJob, _crewNowHTML, _crewFlow, _crewPaint, _crewShow }); }catch(e){}
+/* ── THE WINDOWS ──────────────────────────────────────────────────────────── one frame for a run, a
+   job of somebody's own, and the list of everything that ran. It gives the cursor back where it came from. */
+function _crewWin(id, title, own, body, foot, attr){
+  const r = $('ovr'); if(!r) return null;
+  const at = document.activeElement, act = at && at.getAttribute && at.getAttribute('data-dact'), arg = act && at.getAttribute('data-darg');
+  r.innerHTML = `<div class="ov crw-ov" id="${id}"><div class="crw-win" role="dialog" aria-modal="true" aria-labelledby="${id}-h"${attr || ''}><header class="crw-win-h"><h2 class="crw-win-t" id="${id}-h"${own ? _ownAttr(title) : ''}>${escH(title)}</h2><button type="button" class="crw-x" data-dact="closeOvr" aria-label="${escH(T('Close'))}">${_CREW_CROSS}</button></header><div class="crw-win-b">${body}</div>${foot ? `<footer class="crw-win-f">${foot}</footer>` : ''}</div></div>`;
+  r.classList.add('on'); onBackdrop($(id), closeOvr);
+  const win = r.firstElementChild, x = win.querySelector('.crw-x'); try{ x.focus({ preventScroll: true }); }catch(e){}
+  if(at && at !== document.body && !r.contains(at)){ let n = 0; const iv = setInterval(() => {
+    if(r.classList.contains('on') && r.innerHTML.trim()){ if(++n > 3000) clearInterval(iv); return; }
+    clearInterval(iv); const b = at.isConnected ? at : act ? [...document.querySelectorAll('[data-dact]')].find(e => e.getAttribute('data-dact') === act && e.getAttribute('data-darg') === arg) : null; if(b) try{ b.focus(); }catch(e){} }, 200); }
+  return win;
+}
+/* THE ROW OPENS ITS OWN JOB (Build 21 audit AMV21-91): the window of the catalogue job it came
+   from, or what it does, when, and what it did. */
 function crewOpenAuto(id){
-  id = String(id || '');
-  const x = (Array.isArray(_AUTOS) ? _AUTOS : []).find(a => a && a.id === id);
+  id = String(id || ''); const x = _crewSrvJob(id);
   if(!x){ toast(T('That job is no longer here - it may have been removed.'), 'info', 5000); return; }
-  let j = null; try{ j = _cwJobs().find(m => m && m.autoId === id) || null; }catch(e){}
-  if(j && typeof cwPeek === 'function') cwPeek(j.id);
-  else {
-    const r = $('ovr'); if(!r) return;
-    const nx = x.next ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    r.innerHTML = '<div class="ov on" id="crew-auto-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="crew-auto-h" style="max-width:520px">'
-      + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
-      + '<h2 id="crew-auto-h">' + escH(T('What this job does')) + '</h2>'
-      + '<p class="crew-auto-d">' + escH(String(x.detail || '').slice(0, 1200)) + '</p>'
-      + '<p class="crew-auto-m">' + escH([x.repeat ? _everySaid(x.repeat) : '', nx].filter(Boolean).join(' · ')) + '</p>'
-      + _crewRunsHTML(id)
-      + '<button class="btn bs" type="button" data-dact="openSchedManager">' + escH(T('Manage running jobs')) + '</button>'
-      + '</div></div>';
-    r.classList.add('on');
-    try{ onBackdrop($('crew-auto-bg'), closeOvr); }catch(e){}
-    try{ r.querySelector('.oc').focus(); }catch(e){}
+  const j = _crewCatOf(x), at = document.activeElement;
+  if(j && typeof cwPeek === 'function'){
+    cwPeek(j.id);
+    let n = 0; const iv = setInterval(() => { const o = $('ovr'); if(o && (o.classList.contains('on') || o.innerHTML.trim())){ if(++n > 3000) clearInterval(iv); return; }
+      clearInterval(iv); const b = at && at.isConnected && at.matches('button') ? at : [...document.querySelectorAll('.crw-open')].find(e => e.getAttribute('data-darg') === id); if(b) try{ b.focus(); }catch(e){} }, 200);
+    return;
   }
-  /* Back to the row it came from once the dialog is gone. */
-  const back = () => [...document.querySelectorAll('.crew-now-open')].find(b => b.getAttribute('data-darg') === id);
-  let n = 0;
-  const iv = setInterval(() => {
-    const o = $('ovr'), open = o && (o.classList.contains('on') || o.innerHTML.trim());
-    if(!open){ clearInterval(iv); const b = back(); if(b) try{ b.focus(); }catch(e){} }
-    else if(++n > 3000) clearInterval(iv);
-  }, 200);
+  const n = _crewTitle(x), all = String(x.detail || ''), often = x.when ? _tf('Watching for {0}', _whenSay(x.when)) : x.repeat === 'once' ? '' : x.sched ? _schedSaid(x.sched) : _everySaid(x.repeat);
+  const then = x.done ? '' : x.active === false ? T('Paused') : _crewHold(x, Date.now()) || (x.waiting ? T('Waits for the step before it to finish') : +x.next > Date.now() && !x.when ? _tf('next {0}', _crewAt(x.next)) : '');
+  _crewWin('crew-auto-bg', all.length > 90 ? T('What this job does') : n.t, all.length <= 90 && n.own, `${all.length > 90 ? `<p class="crew-auto-d"${_ownAttr(all)}>${escH(all.slice(0, 2000))}</p>` : ''}<p class="crew-auto-m">${escH([x.agent && _mcAgentName(x.agent) ? _tf('Agent: {0}', _mcAgentName(x.agent)) : '', x.step ? _tf('Step {0} of {1}', x.step.n, x.step.of) : '', often, then].filter(Boolean).join(' \u00b7 '))}</p>${_crewRunsHTML(id)}`);
 }
-try{ window.crewOpenAuto = crewOpenAuto; }catch(e){}
-/* ONE RUN, BY ITS OWN ID (Build 21 audit AMV21-91). A job's runs were a
-   timeline with nothing to open: a result could be read only from the card
-   that greets you after time away. Every run the server records has a stable
-   id (`results[].id`, with the job's `autoId`); the activity row and the
-   job's own panel now open that run - what was asked, when, how it ended,
-   what it cost and its full report, rendered like a chat answer. */
+/* What can be done with a job besides its switch: where its work goes, the address another service
+   calls, a note for its next run, an agent made of it, one run now, and Remove. */
+function _crewJobActsHTML(x, cat){
+  if(!x) return '';
+  const id = String(x.id), b = (act, arg, word, extra) => `<button type="button" class="crw-btn" data-dact="${act}" data-darg="${escH(arg)}"${extra || ''}>${escH(word)}</button>`, live = !x.done, off = x.active === false, out = [];
+  if(live && !off && !x.when && !x.waiting && !x.live && x.repeat !== 'once') out.push(b('crewAgain', id + '|', T('Run it now')));
+  if(live && x.repeat === 'once' && !x.when && !x.live) out.push(b('mcServerJob', id + '|' + (off ? 'resume' : 'pause'), T(off ? 'Resume' : 'Pause')));
+  if(live && +x.budgetUSD > 0) out.push(b('crewNoLimit', id, T('Remove its monthly limit')));
+  if(live && x.sendTo) out.push(b('mcJobSendTo', id, T('Where it goes')));
+  if(live && x.when && x.when.source === 'hook') out.push(b('mcHookAddress', id + '|show', T('Copy address')), b('mcHookAddress', id + '|renew', T('New address')), b('mcHookSigning', id + '|' + ((x.hook && x.hook.signed) || ''), x.hook && x.hook.signed ? T('Signed') + ' \u00b7 ' + T(_HOOK_SIGNERS[x.hook.signed]) : T('Require signing')));
+  if(live) out.push(b('mcJobSteer', id, x.steer && +x.steer.at > +(x.lastSteerAt || 0) ? T('Note for next run \u2713') : T('Note for next run')));
+  if(live && !x.agent && !x.step && !off && +x.runs > 0) out.push(b('mcKeepAsAgent', id, T('Keep as an agent'), ` data-keep-job="${escH(id)}" data-keep-detail="${escH(String(x.detail || '').slice(0, 400))}"`));
+  if(!cat) out.push(b('mcServerJob', id + '|delete', T('Remove')));
+  return `<div class="crw-acts">${out.join('')}</div>`;
+}
+/* What it may do by itself, and where its work goes. */
+function _crewJobSays(x){
+  if(!x || x.done) return '';
+  const lv = _crewLevel(x), held = lv.low !== lv.own ? _tf('held back from \u201c{0}\u201d by your account setting', T((MC_LEVELS.find(l => l.id === lv.own) || {}).label || lv.own)) : '';
+  return `<p class="crw-win-s">${escH([T(_MC_SAY[lv.eff] || _MC_SAY.require), held].filter(Boolean).join(' \u00b7 '))}</p>${x.sendTo ? `<p class="crw-win-s">${_mcGoesTo(x)}</p>` : ''}`;
+}
+/* ONE RUN, BY ITS OWN ID (Build 21 audit AMV21-91): what it was, when, how it ended and all of what
+   it made, as an answer in chat is drawn. To open it is to have read it. */
 const CREW_RUNS_SHOWN = 5;
-function _crewRunsOf(autoId){
-  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  return all.filter(r => r && r.id && String(r.autoId || '') === String(autoId || '')).sort((a, b) => (b.at || 0) - (a.at || 0));
-}
+function _crewRunsOf(autoId){ return (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).filter(r => r && r.id && String(r.autoId || '') === String(autoId || '')).sort((a, b) => (b.at || 0) - (a.at || 0)); }
+const _crewRunRow = (r, t, own) => { const oc = _mcOutcomeOf(r); if(!t){ t = _crewSaid(r) || oc.label; own = t !== oc.label; } return `<li class="crw-row" data-st="${escH(oc.cls)}" data-run="${escH(String(r.id))}"><button type="button" class="crw-b crw-open crew-run-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}"><span class="crw-t"${own ? _ownAttr(t) : ''}>${escH(t)}</span><span class="crw-s">${escH(t === oc.label ? _crewAgo(r.at) : oc.label + ' \u00b7 ' + _crewAgo(r.at))}</span></button></li>`; };
 function _crewRunsHTML(autoId){
-  const runs = _crewRunsOf(autoId);
-  if(!runs.length) return '<p class="crew-runs-none">' + escH(T('This job has not run yet.')) + '</p>';
-  return '<div class="crew-runs"><h3 class="crew-runs-h">' + escH(T('Recent runs')) + '</h3><ul class="crew-runs-l">'
-    + runs.slice(0, CREW_RUNS_SHOWN).map(r => {
-        const oc = _mcOutcomeOf(r);
-        return '<li><button type="button" class="crew-run-open" data-dact="crewOpenRun" data-darg="' + escH(String(r.id)) + '">'
-          + '<span class="crew-run-when">' + escH(_mcAgo(r.at)) + '</span><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span></button></li>';
-      }).join('')
-    + '</ul>' + (runs.length > CREW_RUNS_SHOWN ? '<p class="crew-runs-more">' + escH(T('Showing the newest {0} of {1} runs.').replace('{0}', CREW_RUNS_SHOWN).replace('{1}', runs.length)) + '</p>' : '')
-    + '</div>';
+  const runs = _crewRunsOf(autoId), x = _crewSrvJob(autoId), acts = _crewJobActsHTML(x, !!_crewCatOf(x));
+  return `${_crewJobSays(x)}<div class="crew-runs"><h3 class="crw-pt">${escH(T('What it did'))}</h3>${runs.length ? `<div class="crw-box"><ul class="crw-list">${runs.slice(0, CREW_RUNS_SHOWN).map(r => _crewRunRow(r)).join('')}</ul></div>` : `<p class="crw-win-s">${escH(T('This job has not run yet.'))}</p>`}${runs.length > CREW_RUNS_SHOWN ? `<p class="crw-win-s">${escH(_tf('Showing the newest {0} of {1} runs.', CREW_RUNS_SHOWN, runs.length))}</p>` : ''}</div>${acts}`;
 }
+function _crewRead(r){
+  if(!r || r.read) return; r.read = true;
+  _notifPaint();
+  _autoApi('/auto/read', { ids: [String(r.id)] }).catch(e => { if(!e || e.message !== 'not-connected') _logErr('crewRead', e); });
+}
+const _crewDraftOf = (r) => r && r.outcome === 'waiting' && _cwApprovals().find(a => a && a.fromResult === r.id);
 function crewOpenRun(id){
-  id = String(id || '');
-  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  const r = all.find(x => x && String(x.id) === id);
+  id = String(id || ''); const r = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).find(x => x && String(x.id) === id);
   if(!r){ toast(T('That run is no longer in this record.'), 'info', 5000); return; }
-  const from = document.activeElement;
-  const oc = _mcOutcomeOf(r), out = String(r.out || '');
-  let when = '';
-  if(r.at) when = _dateIn(r.at, { dateStyle: 'medium', timeStyle: 'short' });
-  const o = $('ovr'); if(!o) return;
-  o.innerHTML = '<div class="ov on" id="crew-run-bg"><div class="ob crew-run" role="dialog" aria-modal="true" aria-labelledby="crew-run-h" data-run="' + escH(id) + '">'
-    + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
-    + '<h2 id="crew-run-h">' + escH(T('One run')) + '</h2>'
-    + '<p class="crew-run-ask">' + escH(String(r.detail || T('Background job')).slice(0, 600)) + '</p>'
-    + '<p class="crew-run-meta"><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span> · <time datetime="' + escH(r.at ? new Date(r.at).toISOString() : '') + '">' + escH(when) + '</time> · ' + escH(_mcMoney(r.costUSD)) + '</p>'
-    + _mcNeeds(r)
-    /* WHAT IT WAS SET UP TO USE, AND ONE WAY TO TRY AGAIN (Build 26 audit
-       A170). A run does not record which account it touched, so this says
-       what its job is set up to use - not that it used it. A run that did not
-       end well can be tried again now in chat, metered like any message. */
-    + (() => { const j = ((_mcState().server) || []).find(x => x && String(x.id) === String(r.autoId || '')); const u = j && (j.needs || '') ? _cwUsesLine(j) : ''; return u ? '<p class="crew-run-uses">' + escH(u) + '</p>' : ''; })()
-    + '<div class="crew-run-out" data-no-i18n>' + (out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>') + '</div>'
-    + _mcDraftsHTML(r)
-    + '<div class="crew-run-f">' + (r.autoId ? '<button class="btn bs" type="button" data-dact="crewOpenAuto" data-darg="' + escH(String(r.autoId)) + '">' + escH(T('The job')) + '</button>' : '')
-    + (out ? '<button class="btn bs" type="button" data-dact="awayShare" data-darg="' + escH(id) + '">' + escH(T('Share')) + '</button>' : '')
-    + (oc.cls === 'err' || oc.key === 'unknown' ? '<button class="btn bp" type="button" data-dact="crewRetryInChat" data-darg="' + escH(id) + '">' + escH(T('Try it now in chat')) + '</button>' : '') + '</div>'
-    + '</div></div>';
-  o.classList.add('on');
-  try{ onBackdrop($('crew-run-bg'), closeOvr); }catch(e){}
-  try{ o.querySelector('.oc').focus(); }catch(e){}
-  let n = 0;
-  const iv = setInterval(() => {
-    const ov = $('ovr'), open = ov && ov.querySelector('#crew-run-bg');
-    if(!open){ clearInterval(iv); if(from && from.isConnected) try{ from.focus(); }catch(e){} }
-    else if(++n > 3000) clearInterval(iv);
-  }, 200);
+  const oc = _mcOutcomeOf(r), out = String(r.out || ''), draft = _crewDraftOf(r), x = _crewSrvJob(r.autoId), n = x ? _crewTitle(x) : { t: _crewShort(r.detail) || T('Background job'), own: !!r.detail };
+  /* A run does not record which account it touched, so this says what its job is set up to use - not
+     that it used it (Build 26 audit A170). */
+  const use = x && x.needs ? _cwUsesLine(x) : '', btn = (act, arg, word, main) => `<button class="crw-btn${main ? ' main' : ''}" type="button" data-dact="${act}" data-darg="${escH(arg)}">${escH(T(word))}</button>`;
+  _crewWin('crew-run-bg', n.t, n.own, `<p class="crew-run-meta"><span class="crew-run-st ${escH(oc.cls)}">${escH(oc.label)}</span>${r.at ? ` \u00b7 <time datetime="${escH(new Date(r.at).toISOString())}">${escH(_dateIn(r.at, { dateStyle: 'medium', timeStyle: 'short' }))}</time>` : ''}</p>`
+    + _mcNeeds(r) + (use ? `<p class="crew-run-uses">${escH(use)}</p>` : '') + _mcDraftsHTML(r)
+    + `<div class="crew-run-out mb" data-no-i18n>${out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>'}</div>`,
+    (x ? btn('crewOpenAuto', String(x.id), 'The job') : '') + (draft ? btn('apvPreview', String(draft.id), 'Review', 1) : '') + (out ? btn('awayShare', id, 'Share') : '') + (oc.cls === 'err' || /^(unknown|suggested)$/.test(oc.key) ? btn('crewRetryInChat', id, 'Try it now in chat', 1) : ''), ` data-run="${escH(id)}"`);
+  _crewRead(r); _crewShow();
+}
+/* AN ADDRESS THAT NAMES A RUN OPENS IT (the owner, Dec 23: "a notification opens the job and shows how
+   it ran"). A notice on a device or an email leads here with ?run= in the address. Read once, when the
+   list is here, and taken out of the address, so a refresh does not open it again. */
+function _crewFromAddress(){
+  const q = new URLSearchParams(location.search), id = q.get('run'); if(!id || !_AUTO_LOADED) return;
+  q.delete('run'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  const d = _crewDraftOf(_crewResults().find(r => String(r.id) === id)); if(d) apvPreview(d.id); else crewOpenRun(id);
+}
+/* What work in this tab made. */
+function crewOpenTask(id){
+  const t = ((typeof _bgQueue !== 'undefined' && _bgQueue.tasks) || []).find(x => String(x.id) === String(id)); if(!t || !t.result) return;
+  _crewWin('crew-task-bg', _crewShort(t.title) || T('Task'), true, `<div class="crew-run-out mb" data-no-i18n>${md(String(t.result))}</div>`);
 }
 function crewRetryInChat(id){
-  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  const r = all.find(x => x && String(x.id) === String(id || '')); if(!r || !r.detail) return;
+  const r = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).find(x => x && String(x.id) === String(id || '')); if(!r || !r.detail) return;
   try{ closeOvr(); }catch(e){}
   newChat(); setTab('chat');
   setTimeout(() => { try{ sendMsg({ _text: String(r.detail) }); }catch(e){} }, 50);
 }
-try{ window.crewOpenRun = crewOpenRun; window._crewRunsHTML = _crewRunsHTML; window.crewRetryInChat = crewRetryInChat; }catch(e){}
-
-function crewNowAll(){
-  const el = document.getElementById('mc-sched');
-  if(el){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }
-  else try{ openSchedManager(); }catch(e){}
+/* EVERYTHING IT DID ON ITS OWN (Build 21 audit AMV21-85): every run in the record, the newest first,
+   each one opens. One that could not be read is said as that: it does not mean that nothing ran. */
+function crewHistory(){
+  const all = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).slice().sort((a, b) => (b.at || 0) - (a.at || 0)), st = typeof window._autoLoadState === 'function' ? window._autoLoadState() : {}, mine = _crewMine();
+  const bad = st.error ? `<p class="crw-win-s" role="status">${escH(T('This could not be loaded. It does not mean nothing ran.'))}</p>` : '';
+  _crewWin('mc-activity', T('What AMV did on its own'), false, bad + (all.length ? `<p class="crw-win-s">${escH(all.length === 1 ? T('1 run') : _tf('{0} runs', all.length))}</p><div class="crw-box"><ul class="crw-list">${all.map(r => { const x = _crewSrvJob(r.autoId), n = x ? _crewTitle(x, mine) : { t: _crewShort(r.detail) || T('Background job'), own: !!r.detail }; return _crewRunRow(r, n.t, n.own); }).join('')}</ul></div>` : bad ? '' : `<p class="crw-win-s">${escH(T('Nothing is running right now.'))}</p>`));
 }
-/* Kept current while Crew is on screen: every 15 seconds while something is
-   due or running, every minute otherwise - one read of the server's list, and
-   only this panel redrawn, only when what it says changed. */
+try{ Object.assign(window, { crewOpenAuto, crewOpenRun, crewOpenTask, crewRetryInChat, crewHistory, _crewRunsHTML }); }catch(e){}
+/* Kept current while Crew is on the screen: every 15 seconds while something runs or is due, every
+   minute otherwise. One read of the server's list, and only what says something else is painted. */
 let _crewNowT = 0, _crewNowN = 0;
 function _crewNowTick(){
   clearTimeout(_crewNowT);
   _crewNowT = setTimeout(async () => {
-    const el = document.getElementById('crew-now');
-    if(!el || S.tab !== 'crew'){ _crewNowT = 0; return; }
-    const busy = !!el.querySelector('.crew-now-row.run, .crew-now-row.wait');
-    if(busy || ++_crewNowN % 4 === 0){ try{ if(typeof _autoRefresh === 'function' && window.AMV_API && AMV_API.live) await _autoRefresh(); }catch(e){} }
-    const html = _crewNowHTML(); if(el.isConnected && el.innerHTML !== html) el.innerHTML = html;
+    if(!document.getElementById('crew-now') || S.tab !== 'crew'){ _crewNowT = 0; return; }
+    if((_crewLast && _crewLast.run.length) || ++_crewNowN % 4 === 0){ try{ if(window.AMV_API && AMV_API.live) await _autoRefresh(); }catch(e){} }
+    if(document.getElementById('crew-now')) _crewPaint();
     _crewNowTick();
   }, 15000);
 }
-try{ window.crewNowAll = crewNowAll; window._crewNowHTML = _crewNowHTML; window._crewNowTick = _crewNowTick; }catch(e){}
+try{ window._crewNowTick = _crewNowTick; }catch(e){}
 /* THE BOX IS A CONVERSATION (Nov 17, the owner: "make it like a chatbot - I
    search twitter, it opens and says 'say more'. I say 'tell me every time
    Trump tweets about something finance'. AMV asks 'by email or in AMV?', I
@@ -2221,17 +2241,17 @@ async function _cvGo(){
     _cvSay('amv', (typeof _mcWhereItRuns === 'function' && _mcWhereItRuns(res)) || res.error || T('That could not be set up just now. Try again in a moment.'));
     return;
   }
-  _cv.step = 'done';
+  _cv.step = 'done'; _cv.job = res.id || '';
   /* What the server stored, not what was asked: with no way to send email it
      keeps the job and tells them in AMV, and saying "by email" would be a lie. */
   const told = res.notify || (_cv.notify === 'email' ? 'email' : 'app');
   const how = told === 'email' ? T('by email') : T('here in AMV');
   const fell = _cv.notify === 'email' && told !== 'email';
   const when = w.now ? T('It starts within a minute') : (w.label || '');
-  _cvSay('amv', T('Done - it is running. {0}, and AMV tells you {1}. You can see it under Running now.').replace('{0}', when).replace('{1}', how)
+  _cvSay('amv', T(w.now ? 'Done - it is running. {0}, and AMV tells you {1}. You can see it under Running now.' : 'Done - it is on. {0}, and AMV tells you {1}. You can see it under Always on.').replace('{0}', when).replace('{1}', how)
     + (fell ? ' ' + T('Email cannot be sent from AMV right now, so it tells you here instead.') : '')
-    + (auto ? '' : ' ' + T('It asks you before it sends or changes anything.')), [['close', T('See it running')]]);
-  try{ if(typeof _autoRefresh === 'function') _autoRefresh().then(() => { const el = document.getElementById('crew-now'); if(el) el.innerHTML = _crewNowHTML(); }); }catch(e){}
+    + (auto ? '' : ' ' + T('It asks you before it sends or changes anything.')), [['close', T('See it')]]);
+  try{ _autoRefresh().then(_crewShow); }catch(e){}
 }
 function _cvOpen(){
   const r = document.getElementById('ovr'); if(!r) return;
@@ -2250,7 +2270,7 @@ function _cvOpen(){
   on(inp, 'keydown', (e) => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); document.getElementById('cv-form').requestSubmit(); } });
   on(document.getElementById('cv-log'), 'click', (e) => {
     const b = e.target.closest && e.target.closest('[data-cv]'); if(!b) return;
-    if(b.dataset.cv === 'close'){ close(); const el = document.getElementById('crew-now'); if(el) try{ el.scrollIntoView({ block: 'center' }); }catch(_){} return; }
+    if(b.dataset.cv === 'close'){ const id = _cv && _cv.job; close(); crewShowJob(id); return; }
     _cvAnswer(b.dataset.cv);
   });
   setTimeout(() => { try{ inp.focus(); }catch(e){} }, 30);
@@ -2500,94 +2520,35 @@ function _crewDraw(vc){
     _cwWireCmd(vc); _cjWire(vc);
     return;
   }
-  const jobs=_cwJobs(); const appr=_cwApprovals();
-  const jobCard=_cwJobCard;
-  const st=_mcState();
-  /* Ask the server what it is running, the first time this screen is opened in
-     a session. The list is rendered from whatever is already known so the page
-     appears instantly, and the refresh redraws it a moment later - which is the
-     difference between a screen that is briefly out of date and one that is
-     permanently wrong about jobs on another device. */
-  if(!st.serverLoaded && !_mcAskedServer){
-    _mcAskedServer = true;
-    try{ _autoOnce().then(_cwRedrawIfChanged); }catch(e){}
-    /* And what is connected, because that decides whether a job needing a
-       mailbox says "runs with AMV closed" or "connect the account to run it
-       closed". Without this the screen answers that question from an empty
-       list and always gives the pessimistic answer. */
-    try{ Promise.all([_connLoad(false), _waysLoad()]).then(_cwRedrawIfChanged); }catch(e){}
-  }
-  const paused=_autonomyPaused();
-  const running = st.server.length + _mcLocalOnly(st).length + st.auton.length;
+  /* ONE BOX, WHAT NEEDS THEM, WHAT IS GOING ON, THEN EXAMPLES - LAST (the owner, Oct 26:
+     "simple. You type in the textbox something and AMV does it", and Dec 23: what is running
+     is one place, what always runs is another).
 
-  /* ONE BOX, THEN WHAT NEEDS YOU, THEN EXAMPLES - LAST (the owner, Oct 26: "simple.
-     You type in the textbox something and AMV does it. It scans and then says
-     what it needs. Below that, examples for all different countries").
-
-     The box is the same one the free screen has, on the same run path: it
-     reviews what was asked, says what it needs (an account to connect, a
-     time), asks for it, and does it. Under it, only what is happening and
-     needs the person - approvals, problems, running jobs - and only when
-     there is any. Then the examples for the country chosen at the top. The
-     settings for background work sit folded above the examples; they are set
-     once and rarely. The examples are the last thing on the page - an
-     earlier fault was work stacked under the catalogue, out of sight. */
-  const allow=_crewJobAllowance();
-  const tools=`<div class="cj-ask-tools cw-simple-head-r">${allow?`<span class="cj-allow">${escH(T('{0} of {1} jobs on').replace('{0}', running).replace('{1}', allow))}</span>`:''}${paused
-        ? `<button class="cj-icon-btn mc-pause paused" data-dact="resumeAllAutonomous">${escH(T('Resume all'))}</button>`
-        : running ? `<button class="cj-icon-btn mc-pause" data-dact="pauseAllAutonomous">${escH(T('Pause all'))}</button>` : ''}<button class="cj-icon-btn" type="button" data-dact="openCrewSettings" aria-label="${escH(T('Crew settings'))}" title="${escH(T('Crew settings'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>`;
+     The box is the same one the free screen has, on the same run path. Under it stand the
+     three places named above _crewFlow, empty and hidden while they have nothing to say,
+     and painted in place from then on. The examples for the country chosen stay the last
+     thing on the page - an earlier fault was work stacked under the catalogue, out of sight. */
+  try{ _crewLink(); }catch(e){ console.warn('[AMV] the jobs could not be matched with the catalogue', e); }
+  const tools=`<div class="cj-ask-tools"><button class="cj-icon-btn" type="button" data-dact="openCrewSettings" aria-label="${escH(T('Crew settings'))}" title="${escH(T('Crew settings'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>`;
+  const place=(id, by)=>`<section id="${id}" class="crw-sec" aria-labelledby="${by}" hidden></section>`;
   vc.innerHTML = `<div class="sv fi"><div class="cj crew-page mc-page">
     ${_cjAskHTML(tools)}
-    <section id="crew-now" class="crew-now" aria-labelledby="crew-now-h" aria-live="polite">${_crewNowHTML()}</section>
-    <div id="crew-live" class="crew-live">${_crewResultsHTML()}</div>
-    ${/* AMV asking you something stays on the page - it is a question, not a
-          setting, so it did not go into the settings dialog with the rest. */ ''}
-    ${_mcOfferHTML()}
-    ${paused?`<div class="mc-paused-banner"><b>${escH(T('Autonomous work is paused.'))}</b> ${escH(T('Scheduled and standing jobs won’t run until you resume. Anything already waiting still needs your approval.'))}</div>`:''}
-
-    ${appr.length?`<section id="mc-appr" class="mc-sec">
-      <div class="sec-head"><h3>${escH(T('Needs your approval'))} <span class="cw-badge">${appr.length}</span></h3><span class="sec-sub">${escH(T('Nothing here sends until you approve it.'))}</span></div>
-      ${appr.map(_apvCard).join('')}
-    </section>`:''}
-
-    ${st.failed.length?`<section id="mc-fail" class="mc-sec">
-      <div class="sec-head"><h3>${escH(T('Action required'))} <span class="cw-badge err">${st.failed.length}</span></h3><span class="sec-sub">${escH(T('Blocked or failed - these need you.'))}</span></div>
-      <div class="mc-grid">${st.failed.map(_mcFailCard).join('')}</div>
-    </section>`:''}
-
-    ${/* Active work is in Running now, under the box (Nov 17) - with its
-          progress - so it is not drawn a second time here. */ ''}
-
-    ${(running || st.serverError)?`<section id="mc-sched" class="mc-sec">
-      <div class="sec-head"><h3>${escH(T('Running jobs'))}</h3><button class="mc-sec-link" data-dact="openSchedManager">${escH(T('Manage'))}</button></div>
-      ${(()=>{
-        const local = _mcLocalOnly(st);
-        const rows = st.server.map(_mcServerSchedRow).join('')
-                   + st.auton.map(_mcAutonSchedRow).join('')
-                   + local.slice(0,8).map(t=>_mcSchedRow(t,st)).join('');
-        if(rows) return `<div class="mc-sched">${rows}</div>`
-          + (local.length?`<div class="mc-sched-note">${escH(_tf(local.length===1?'{0} job above is not on AMV\u2019s servers, so it runs only while AMV is open.':'{0} jobs above are not on AMV\u2019s servers, so they run only while AMV is open.', local.length))}</div>`:'');
-        /* A failed read is not an empty list: the jobs have not stopped. */
-        return `<div class="mc-empty-row">${escH(T('Your running jobs could not be loaded. They have NOT stopped - this screen just cannot show them right now.')+_whySaid(st.serverError))} <button class="mc-sec-link" data-dact="mcReloadJobs">${escH(T('Try again'))}</button></div>`;
-      })()}
-    </section>`:''}
-
+    ${place('mc-appr','crew-needs-h')}${place('crew-now','crew-now-h')}${place('mc-sched','crew-always-h')}
+    <p class="sr-only" role="status" id="crew-now-say"></p>
     ${_mcAgentsHTML()}
-
-    ${st.done.length?`<section id="mc-done" class="mc-sec">
-      <div class="sec-head"><h3>${escH(T('Recently completed'))}</h3></div>
-      <div class="mc-grid">${st.done.slice(-6).reverse().map(_mcDoneCard).join('')}</div>
-    </section>`:''}
-    ${_mcActivityHTML()}
     <section class="mc-sec" id="crew-games-sec" hidden><div class="sec-head"><h3>${escH(T('Games you are running'))}</h3><span class="sec-sub">${escH(T('A game is a link anybody can open - no account needed.'))}</span></div><div id="crew-games"></div></section>
     ${_mcBoughtCrewsHTML()}
-    ${/* THE ORDER THE OWNER ASKED FOR (Nov 10): the box, what is running now,
-          then every job for where you are. The settings for background work
-          are a button in the header (openCrewSettings) - set once, rarely
-          changed, and a section of their own pushed the jobs down the page.
-          The catalogue stays the last thing on the page. */ ''}
     ${_cjJobsHTML()}
   </div></div>`;
+  _crewSaidRun = null; _crewPaint();
+  /* The page is drawn from what is known, and the server is asked beside it: when the page opens,
+     and again when what it last said is a quarter of a minute old. What is connected too, once,
+     because that decides whether a job needing a mailbox says "runs with AMV closed". */
+  if(Date.now() - _crewAskedAt > 15000){
+    _crewAskedAt = Date.now();
+    try{ Promise.resolve(_AUTO_LOADED ? _autoRefresh() : _autoOnce()).then(_cwRedrawIfChanged); }catch(e){}
+  }
+  if(!_crewConn){ _crewConn = true; try{ Promise.all([_connLoad(false), _waysLoad()]).then(_cwRedrawIfChanged); }catch(e){} }
   _cwWireCmd(vc); _cjWire(vc);
   _crewNowTick();
   /* Filled after the view exists, never before: the panel renders into an
@@ -2713,34 +2674,21 @@ function _apvHeads(a){
   return (u?`<div class="apv-warn" role="status">${escH(u)}</div>`:'')+(n?`<div class="apv-note"><b>${escH(T('Only for you, not sent:'))}</b> <bdi>${escH(n)}</bdi></div>`:'');
 }
 function _apvCard(a){
-  const act=_apvAction(a), lapse=_apvLapse(a);
-  const w=_apvOut(a), says=w?_apvBodyField(a).replace(/\s+/g,' ').trim():'';
-  const meta=[ ...(w ? _apvFacts(a) : a.destination ? [_tf('It goes to: {0}', a.destination)] : []),
-    a.jobSchedule ? _tf('How often: {0}', T(a.jobSchedule)) : '',
-    a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
-  const terms=[ _apvOneWay(a) ? `<span class="apv-term oneway">${escH(T('An email cannot be called back'))}</span>` : '',
-    lapse.text ? `<span class="apv-term ${lapse.expired?'lapsed':''}">${escH(lapse.text)}</span>` : '' ].join('');
-  return `<div class="apv-card" data-apv-id="${escH(String(a.id||''))}">
-      <div class="apv-card-top">
-        <span class="apv-ic">${_safeIcon(a.icon||'\u2709\uFE0F')}</span>
-        <div class="apv-card-hd">
-          <div class="apv-title"${_ownAttr(a.title)}>${escH(a.title)}</div>
-          <div class="apv-req">${escH(act.line)}</div>
-        </div>
-        <span class="apv-status wait">${escH(T('Needs approval'))}</span>
-      </div>
-      ${a.fromJob&&a.jobSchedule?`<div class="apv-fromjob">↻ ${escH(T('From your running job. It keeps running, and you get a new one to review each time.'))}</div>`:''}
-      ${/* What other people will read is on the card, not behind Preview. */ ''}${says?`<div class="apv-says"${_dirAttr(says)}>${escH(says.length>320?says.slice(0,320)+'\u2026':says)}</div>`:''}
+  const act=_apvAction(a), lapse=_apvLapse(a), w=_apvOut(a), says=String(_apvBodyField(a)||'').replace(/\s+/g,' ').trim(), id=escH(String(a.id||''));
+  const meta=[ w && w.ready ? _tf('Sent from: {0}', _apvFrom(w)) : !w && a.destination ? _tf('It goes to: {0}', a.destination) : '',
+    a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '', _apvOneWay(a) ? T('An email cannot be called back') : '', lapse.text ].filter(Boolean);
+  const quiet=(act2, cls, word)=>`<button type="button" class="crw-link ${cls}" data-dact="${act2}" data-darg="${id}">${escH(word)}</button>`;
+  return `<article class="apv-card" data-apv-id="${id}">
+      <h3 class="apv-title"${_ownAttr(a.title)}>${escH(a.title)}</h3>
+      <p class="apv-req">${escH(act.line)}</p>
+      ${says?`<p class="apv-says"${_dirAttr(says)}>${escH(says.length>320?says.slice(0,320)+'\u2026':says)}</p>`:''}
       ${_apvHeads(a)}
-      ${meta.length?`<div class="apv-meta">${meta.map(m=>`<span class="apv-mi">${escH(m)}</span>`).join('')}</div>`:''}
-      ${terms?`<div class="apv-terms">${terms}</div>`:''}
+      ${meta.length?`<p class="apv-meta">${meta.map(x=>`<span class="apv-mi">${escH(x)}</span>`).join(' ')}</p>`:''}
       <div class="apv-act">
-        <button class="btn apv-preview" data-dact="apvPreview" data-darg="${escH(a.id)}">${escH(T('Preview'))}</button>
-        <button class="btn apv-ghost" data-dact="apvEdit" data-darg="${escH(a.id)}">${escH(T('Edit'))}</button>
-        <button class="btn bd2 apv-reject" data-dact="apvReject" data-darg="${escH(a.id)}">${escH(_apvNoWord(a))}</button>
         ${_apvGoBtn(a,'apv-approve','apvQuickApprove')}
+        ${quiet('apvPreview','apv-preview',T('Preview'))}${quiet('apvEdit','apv-ghost',T('Edit'))}${quiet('apvReject','apv-reject',_apvNoWord(a))}
       </div>
-    </div>`;
+    </article>`;
 }
 
 /* ---- the finished result, rendered as close to reality as the data allows ---- */
@@ -2779,8 +2727,8 @@ function _apvFrame(a){
   return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
 }
 function _apvTimeline(a){
-  const bits=[ a.startedAt ? _tf('Started: {0}', _apvAgo(a.startedAt)) : '', a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
-  return bits.length ? `<div class="pvw-sec"><div class="pvw-sec-h">${escH(T('Activity'))}</div><div class="pvw-tl-min">${escH(bits.join(' · '))}</div></div>` : '';
+  const again=a.fromJob&&a.jobSchedule, bits=[ again ? _tf('How often: {0}', T(a.jobSchedule)) : '', a.startedAt ? _tf('Started: {0}', _apvAgo(a.startedAt)) : '', a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
+  return bits.length ? `<div class="pvw-sec"><div class="pvw-sec-h">${escH(T('Activity'))}</div>${again?`<div class="pvw-tl-min">${escH(T('From your running job. It keeps running, and you get a new one to review each time.'))}</div>`:''}<div class="pvw-tl-min">${escH(bits.join(' · '))}</div></div>` : '';
 }
 
 /* NO STATUS IS NOT "WORKING" (Build 21 audit AMV21-90). An agent with no
@@ -2877,7 +2825,7 @@ function apvPreview(id){
 
 /* Approve straight from a card (no preview) with a confirm on the consequence. */
 async function apvQuickApprove(id){
-  const a=_apvOf(id); if(!a){ renderCrewView(); return; }
+  const a=_apvOf(id); if(!a){ _crewShow(); return; }
   /* WHAT IS ABOUT TO HAPPEN, IN FULL (Build 26 audit A168): approving from a
      card asked only "Approve to send this email." - not to whom, or which one.
      The same facts the full preview shows are asked here. */
@@ -2905,8 +2853,8 @@ async function _apvDoApprove(a){
 }
 async function _apvSend(a){
   const out=_apvAction(a).verb==='out', sends=out||a.actionType==='send', live=!!(window.AMV_API && AMV_API.live);
-  const stay=(code, words, ms, more)=>{ toast(words,'error',ms||8000); renderCrewView(); return Object.assign({ ok:false, code }, more); };
-  const gone=(words, kind, ms, more)=>{ _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); toast(words, kind, ms); renderCrewView(); return Object.assign({ ok:true, delivered:null }, more); };
+  const stay=(code, words, ms, more)=>{ toast(words,'error',ms||8000); _crewShow(); return Object.assign({ ok:false, code }, more); };
+  const gone=(words, kind, ms, more)=>{ _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); toast(words, kind, ms); _crewShow(); return Object.assign({ ok:true, delivered:null }, more); };
   /* Made by a job that runs on this device, so there is no server to ask: AMV has
      no way to send it, and one that sends nothing has only been read. */
   if(!_apvHeld(a)) return sends
@@ -2962,7 +2910,7 @@ async function _apvSend(a){
     const w=a.way, undo=d.receipt&&d.receipt.undo, words=w.by==='slack' ? _tf('Posted in {0}', w.to) : _tf('Sent to {0}', w.to);
     if(d.confirmed===false) return gone(_tf('{0} took it, for {1}. It does not say whether it went, so look in your Sent folder.', w.name, w.to),'info',9000,{ delivered:true });
     if(!undo) return gone(words,'success',5000,{ delivered:true });
-    _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); renderCrewView();
+    _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); _crewShow();
     _actOfferUndo('slack.post', undo, words);
     return { ok:true, delivered:true };
   }
@@ -3143,7 +3091,7 @@ async function _apvEditSave(id){
   if(st==='saved') toast(a._forJob&&a.sendTo ? T('Changes saved. The next ones from this job will be ready for the same place. Nothing goes out until you approve it.') : T('Changes saved'),'success', a._forJob?7000:3000);
   else if(st==='local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
   else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.')+_whySaid(a._editWhy),'error',9000);
-  if(S.tab==='crew') renderCrewView();
+  if(S.tab==='crew') _crewShow();
 }
 async function _apvEditSend(id){
   const a=_apvCollectEdit(id); apvClose(); if(a) await _apvDoApprove(a);

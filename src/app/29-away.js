@@ -1,53 +1,25 @@
 /* ============================================================
-   AMV-083  WHILE YOU WERE AWAY.
+   WHILE YOU WERE AWAY (AMV-083; one quiet line since Dec 24).
 
-   The background half of AMV already worked. Automations ran on the server on
-   their own schedule, produced real answers, and stored them. What happened
-   next was a toast that vanished in six seconds and a small number on a nav
-   item. So the one thing that makes a product worth returning to - it did
-   something for you while you were gone - was the least visible thing in it.
+   AMV's jobs run on the server while nobody is there, and work that is already
+   done is the best reason to have come back. So somebody who opens AMV on the
+   chat is told, in one line above it, and a press opens what was made. It was a
+   card with five results in it, which is the Inbox a second time.
 
-   That asymmetry is the whole retention problem. A user who opens AMV and sees
-   work already done comes back tomorrow. A user who opens AMV, sees an empty
-   chat box, and has to go looking in a tab called Tasks to discover there was
-   a reason to come back, does not.
-
-   So the results are put where the user already is, with the answer readable
-   in place. No navigation, no hunting.
-
-   What it refuses to do:
-     - It never marks anything read just by rendering. Something that
-       disappears because it scrolled past was never delivered.
-     - It never appears when there is nothing unread, and never fabricates a
-       count. No results, no card.
-     - It never appears when the results could not be loaded - a card that says
-       "nothing new" because the network failed is a lie.
-     - Dismissing says exactly what it does, because it marks every listed
-       result read, not only the one that was opened.
+     - Being shown marks nothing as read. Only opening a result does.
+     - It is not there when nothing is unread, nor when nothing could be read.
+     - What went out by email is not said again (the owner, Dec 23).
+     - The X puts the line away on this device. The Inbox keeps what it is about.
    ============================================================ */
 
-/* Dismissed batches, so a card the user has closed does not come back on the
-   next render. Keyed by the newest result in the batch: a genuinely NEW result
-   makes a new batch, which should appear. */
+/* The line that was put away, by the newest result it stood for: a genuinely new
+   result makes a new one. A result with neither an id nor a time cannot be told from
+   another, so its line always shows. */
 const AWAY_DISMISS_KEY = 'amv_away_seen';
-function _awayDismissed(){ try{ return loadStr(AWAY_DISMISS_KEY) || ''; }catch(e){ return ''; } }
-function _awayBatchId(unread){
-  return unread.length ? String(unread[unread.length - 1].id || unread[unread.length - 1].at || '') : '';
-}
-
+function _awayBatchId(l){ const r = l[l.length - 1]; return r ? String(r.id || r.at || '') : ''; }
 function _awayUnread(){
-  try{
-    if(!Array.isArray(_AUTO_RESULTS)) return [];
-    return _AUTO_RESULTS.filter(r => r && !r.read).sort((a, b) => (a.at || 0) - (b.at || 0));
-  }catch(e){ return []; }
-}
-
-function _awayWhen(ts){
-  const diff = Date.now() - (+ts || 0);
-  if(diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + ' min ago';
-  if(diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
-  try{ return new Date(ts).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }); }
-  catch(e){ return ''; }
+  /* The chat is drawn while the rest of the page is still starting, before the list below exists. */
+  try{ return _AUTO_RESULTS.filter(r => r && !r.read && !r.cleared && r.outcome === 'in-app').sort((a, b) => (a.at || 0) - (b.at || 0)); }catch(e){ return []; }
 }
 
 /* The opening of the answer, enough to know whether it is worth reading now.
@@ -63,46 +35,19 @@ function _awaySnippet(text, n){
 }
 
 function _awayCardHTML(){
-  const unread = _awayUnread();
-  if(!unread.length) return '';
-  /* A batch with no id to key on is NOT the same batch as "never dismissed",
-     even though both are the empty string. Comparing them directly hid the card
-     outright for results that arrived without an id or a timestamp - work that
-     really was done, silently never shown. An unkeyable batch shows. */
-  const batch = _awayBatchId(unread);
-  if(batch && _awayDismissed() === batch) return '';
-
-  const items = unread.slice(-5).reverse().map(r => {
-    const title = _awaySnippet(r.detail, 70) || 'Scheduled task';
-    const body = _awaySnippet(r.out, 150);
-    return '<div class="away-item" data-away-id="'+escH(String(r.id||''))+'">'+
-      '<button class="away-head" type="button" data-away-open="'+escH(String(r.id||''))+'" aria-expanded="false">'+
-        '<span class="away-t">'+escH(title)+'</span>'+
-        '<span class="away-w">'+escH(_awayWhen(r.at))+'</span>'+
-      '</button>'+
-      (body ? '<div class="away-snip" data-no-i18n>'+escH(body)+(String(r.out||'').length > 150 ? '…' : '')+'</div>' : '')+
-      '<div class="away-full" data-no-i18n hidden></div>'+
-      (body ? '<button class="away-share" type="button" data-away-share="'+escH(String(r.id||''))+'">Share what it found</button>' : '')+
-    '</div>';
-  }).join('');
-
-  const n = unread.length;
-  /* AMV's own words, so they follow the user's language even though they sit
-     inside the chat area's translation guard (AMV-093). The result bodies below
-     are NOT marked - those are model output and stay exactly as written. */
-  return '<div class="away-card" data-i18n role="region" aria-label="Work completed while you were away">'+
-    '<div class="away-top">'+
-      '<div class="away-h">While you were away</div>'+
-      '<div class="away-sub">AMV finished '+n+' scheduled '+(n === 1 ? 'task' : 'tasks')+' on its own.</div>'+
-    '</div>'+
-    '<div class="away-list">'+items+'</div>'+
-    (unread.length > 5 ? '<div class="away-more">'+(unread.length - 5)+' more in Tasks.</div>' : '')+
-    '<div class="away-acts">'+
-      '<button class="btn bs" type="button" data-away-tasks="1">Open Tasks</button>'+
-      '<button class="btn bs" type="button" data-away-dismiss="1">Mark all as read</button>'+
-    '</div>'+
-  '</div>';
+  const l = _awayUnread(), at = _awayBatchId(l), one = l.length === 1 ? l[0] : null, say = one ? _awaySnippet(one.detail, 200) : '', name = say.length > 60 ? say.slice(0, 60).replace(/\s+\S*$/, '') + '\u2026' : say;
+  if(!l.length || (at && loadStr(AWAY_DISMISS_KEY) === at)) return '';
+  return '<div class="away-line"><button type="button" class="away-open" data-dact="awayOpen" data-darg="'+escH(one ? String(one.id || '') : '')+'">'+
+    escH(name ? _tf('While you were away, AMV finished \u201c{0}\u201d.', _iso(name)) : _tf('While you were away, AMV finished {0} things for you to read.', l.length))+
+    '</button><button type="button" class="crw-x" data-dact="awayPut" aria-label="'+escH(T('Close'))+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>';
 }
+const _awayGone = () => document.querySelectorAll('.away-line').forEach(e => e.remove());
+function awayOpen(id){
+  _awayGone();
+  if(!id){ notifToggle(); return; }
+  _loadCrewView().then(ok => { if(ok) window.crewOpenRun(id); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); });
+}
+function awayPut(){ saveStr(AWAY_DISMISS_KEY, _awayBatchId(_awayUnread())); _awayGone(); }
 
 /* ── SHOWING SOMEBODY WHAT IT DID WHILE YOU SLEPT ───────────────────────────
 
@@ -201,53 +146,4 @@ function awayShare(id){
 }
 try{ window.awayShare = awayShare; }catch(e){}
 
-/* Wire a rendered card. Called with the container the card was rendered into,
-   so it works from the empty home screen and from a conversation alike. */
-function _wireAwayCard(root){
-  const el = root || document;
-
-  el.querySelectorAll('[data-away-open]').forEach(btn => btn.addEventListener('click', () => {
-    const id = btn.dataset.awayOpen;
-    const item = btn.closest('.away-item');
-    const full = item && item.querySelector('.away-full');
-    const snip = item && item.querySelector('.away-snip');
-    if(!full) return;
-    const open = !full.hidden;
-    if(open){
-      full.hidden = true; full.innerHTML = '';
-      if(snip) snip.hidden = false;
-      btn.setAttribute('aria-expanded', 'false');
-      return;
-    }
-    const rec = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).find(r => String(r.id) === String(id));
-    /* Render through the same markdown path as a chat answer, so a scheduled
-       result reads exactly like one AMV just wrote. */
-    const out = (rec && rec.out) || '';
-    full.innerHTML = out
-      ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>')
-      : '<p class="away-empty">This run produced no output.</p>';
-    full.hidden = false;
-    if(snip) snip.hidden = true;
-    btn.setAttribute('aria-expanded', 'true');
-  }));
-
-  el.querySelectorAll('[data-away-share]').forEach(b => b.addEventListener('click', () => {
-    awayShare(b.dataset.awayShare);
-  }));
-
-  el.querySelectorAll('[data-away-tasks]').forEach(b => b.addEventListener('click', () => {
-    try{ S.tab = 'tasks'; setTab('tasks'); }catch(e){
-      try{ S.tab = 'automation'; setTab('automation'); }catch(_){}
-    }
-  }));
-
-  el.querySelectorAll('[data-away-dismiss]').forEach(b => b.addEventListener('click', async () => {
-    /* Remember the batch locally FIRST, so the card goes away immediately even
-       if the server call fails - and mark it read on the server, which is what
-       makes it stay gone on the user's other devices. */
-    try{ saveStr(AWAY_DISMISS_KEY, _awayBatchId(_awayUnread())); }catch(e){}
-    const card = b.closest('.away-card'); if(card) card.remove();
-    try{ if(typeof _autoMarkRead === 'function') await _autoMarkRead(); }catch(e){}
-  }));
-}
-try{ window._awayCardHTML=_awayCardHTML; window._wireAwayCard=_wireAwayCard; window._awayUnread=_awayUnread; }catch(e){}
+try{ Object.assign(window, { _awayCardHTML, awayOpen, awayPut }); }catch(e){}

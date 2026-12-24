@@ -19,6 +19,7 @@
 import { keepCrewSettingsOpen } from '../lib/crew-settings.mjs';
 import { bootLive, makeEnv, makeOutbound, liveDB } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { crewWindow } from '../lib/crew-page.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
 
 const modelCalls = [];
@@ -167,13 +168,16 @@ section('A job row says what will happen, not what the job is set to');
      passed while the row itself said "Autonomous" - a check that agreed with
      the bug. */
   const row = await page.evaluate(() => {
-    const el = document.querySelector('#mc-sched .mc-sched-row');
+    const el = document.querySelector('.crew-page .crw-row[data-auto-id="j1"]');
     return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : null;
   });
   ok(row !== null, 'the job has a row on the screen', row);
-  ok(/Ask first/i.test(row), 'and the row itself reads as ask-first', row);
-  ok(!/Autonomous/i.test(row), 'and does NOT claim it will deliver on its own', row);
-  ok(/held back/i.test(row), 'saying plainly that the account setting is holding it back', row);
+  ok(!/Autonomous/i.test(row), 'which does NOT claim it will deliver on its own', row);
+  /* What it may do, and what holds it back, is said in the job's window (Dec 24). */
+  const win = await crewWindow(page, 'crewOpenAuto', 'j1');
+  ok(/Ask first - each result waits for your approval/.test(win || ''), 'its window reads as ask-first', win);
+  ok(!/Autonomous - results are delivered/i.test(win || '') && /held back from “[^”]+” by your account setting/.test(win || ''), 'saying plainly that the account setting is holding it back', win);
+  await page.evaluate(() => closeOvr());
 }
 
 section('And the cron agrees with the screen');
@@ -202,30 +206,31 @@ section('Suggest only spends nothing, and the screen says so');
   await cron();
   ok(modelCalls.length === 0, 'nothing was generated at all', modelCalls.length);
 
-  const text = await crew();
-  ok(/Suggest only/i.test(text), 'and the job row says it will not run until asked', /Suggest only/i.test(text));
+  const text = await crew(), says = await page.evaluate(() => [...document.querySelectorAll('.crew-page .crw-row[data-auto-id="j1"]')].map(r => r.textContent.replace(/\s+/g, ' ').trim()));
+  ok(says.length > 0 && says.some(t => /Suggest only|Not run - suggest only/.test(t)), 'and its row says it will not run until asked', says.length ? says : text.slice(0, 200));
 }
 
-section('The record shows what really happened, including what it cost');
+section('The record shows what really happened, and never what it cost');
 {
   const r = await page.evaluate(async () => {
+    const link = document.querySelector('[data-dact="crewHistory"]'); if (!link) return { found: false };
+    link.click(); await new Promise(x => setTimeout(x, 200));
     const sec = document.getElementById('mc-activity');
     if (!sec) return { found: false };
-    const rows = [...sec.querySelectorAll('.mc-act-row')];
-    return {
+    const rows = [...sec.querySelectorAll('.crw-row')];
+    const out = {
       found: true,
       n: rows.length,
       text: (sec.textContent || '').replace(/\s+/g, ' ').trim(),
-      states: rows.map(x => (x.querySelector('.mc-act-st') || {}).textContent || ''),
+      states: rows.map(x => (x.querySelector('.crw-s') || {}).textContent || ''),
     };
+    closeOvr(); out.page = ['mc-appr', 'crew-now', 'mc-sched'].map(i => (document.getElementById(i) || {}).innerText || '').join(' '); return out;
   });
   ok(r.found && r.n >= 2, 'every run is listed', r.n);
   ok(/Not run - suggest only/i.test(r.states.join('|')), 'a suggested run says it was not run', r.states);
   ok(/Waiting for your approval/i.test(r.states.join('|')), 'and an earlier one says it is waiting', r.states);
-  ok(/Total spent/i.test(r.text), 'with the total spent on unattended work', true);
-  /* Build 21 audit AMV21-83: a confirmed zero is "no charge" and a cost not
-     yet reported says so - either way a word, never a blank. */
-  ok(/no charge|not reported yet|\$0/i.test(r.text), 'and a run that cost nothing says so, not a blank', r.text.slice(0, 200));
+  /* The owner, Dec 23: "It should never say how much you're spending on these background jobs." */
+  ok(!/\$|\bspent\b|\bcost|no charge|under a cent/i.test(r.text + ' ' + r.page), 'and neither the record nor the page says what a run cost', ((r.text + ' ' + r.page).match(/.{0,20}(\$|spent|cost|no charge|under a cent).{0,20}/i) || [])[0]);
   ok(!/undefined|NaN|\[object/i.test(r.text), 'with no placeholder leaking through', (r.text.match(/undefined|NaN/) || [])[0]);
 }
 
@@ -260,12 +265,13 @@ section('A run that FAILED is in the record too');
     if (typeof window._autoRefresh === 'function') { try { await window._autoRefresh(); } catch (e) {} }
     setTab('crew');
     await new Promise(x => setTimeout(x, 900));
-    const sec = document.getElementById('mc-activity');
-    const err = sec ? sec.querySelector('.mc-act-row.err') : null;
-    return { hasErr: !!err, text: err ? (err.textContent || '').replace(/\s+/g, ' ').trim() : '' };
+    const err = document.querySelector('#mc-appr .crw-row[data-st="fail"]');
+    const out = { hasErr: !!err, again: !!(err && err.querySelector('[data-dact="crewAgain"]')), text: err ? (err.textContent || '').replace(/\s+/g, ' ').trim() : '' };
+    crewHistory(); await new Promise(x => setTimeout(x, 200));
+    const row = document.querySelector('#mc-activity .crw-row[data-st="err"]'); out.kept = row ? row.textContent.replace(/\s+/g, ' ').trim() : ''; closeOvr(); return out;
   });
-  ok(r.hasErr, 'the failed run is on the screen, marked as a failure', r);
-  ok(/did not complete/i.test(r.text), 'saying so in words', r.text.slice(0, 120));
+  ok(r.hasErr && r.again, 'the failed run is under what needs them, marked as a failure, with a way to try again', r);
+  ok(/did not complete/i.test(r.text) && /did not complete|failed/i.test(r.kept), 'saying so in words, there and in the record', r);
 }
 
 section('A setting that could not be saved never looks saved');
@@ -279,6 +285,7 @@ section('A setting that could not be saved never looks saved');
        failure had been announced cheerfully - a passing assertion about the
        wrong element. */
     document.querySelectorAll('.toast, #toast, [class*="toast"]').forEach(t => t.remove());
+    setTab('crew'); await new Promise(x => setTimeout(x, 900));
     const orig = window._autoCeiling;
     window._autoCeiling = async () => { throw new Error('the server refused it'); };
     document.querySelector('.mc-lv-opt[data-darg="suggest"]').click();
@@ -343,12 +350,13 @@ section('It works on a phone and without a mouse');
     setTab('crew');
     await new Promise(x => setTimeout(x, 800));
     const opts = [...document.querySelectorAll('.mc-lv-opt')];
-    const rows = [...document.querySelectorAll('.mc-act-row')];
     const fits = el => { const b = el.getBoundingClientRect(); return b.left >= -1 && b.right <= window.innerWidth + 1; };
+    const seen = { opts: opts.length && opts.every(fits), tappable: opts.every(o => !__under(o.getBoundingClientRect().height, 44)) };
+    closeOvr(); crewHistory(); await new Promise(x => setTimeout(x, 200));
+    const rows = [...document.querySelectorAll('#mc-activity .crw-row, #mc-activity .crw-win')];
     return {
-      opts: opts.length && opts.every(fits),
-      tappable: opts.every(o => !__under(o.getBoundingClientRect().height, 44)),
-      rows: !rows.length || rows.every(fits),
+      opts: seen.opts, tappable: seen.tappable,
+      rows: rows.length > 2 && rows.every(fits),
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
     };
   });

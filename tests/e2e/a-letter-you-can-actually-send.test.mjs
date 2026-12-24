@@ -38,10 +38,14 @@ const render = (drafts) => page.evaluate(([ds]) => {
     ...(ds ? { drafts: ds } : {}),
   }] });
   return _autoRefresh().then(() => {
-    renderCrewView();
-    const sec = document.getElementById('mc-activity');
+    /* The page says there is a letter; the letter itself is in the run's own window (Dec 24). */
+    closeOvr(); renderCrewView();
+    const row = document.querySelector('#mc-appr .crw-row[data-st="letter"]');
+    crewOpenRun('r1');
+    const sec = document.querySelector('#ovr .crw-win');
     const a = sec && sec.querySelector('.mc-draft-go[href]');
     return {
+      row: row ? row.textContent.replace(/\s+/g, ' ').trim() : '', opens: row ? (row.querySelector('.crw-open') || { dataset: {} }).dataset.darg : '',
       text: sec ? (sec.textContent || '').replace(/\s+/g, ' ').trim() : null,
       href: a ? a.getAttribute('href') : null,
       controls: sec ? sec.querySelectorAll('.mc-draft-go').length : 0,
@@ -53,6 +57,7 @@ const render = (drafts) => page.evaluate(([ds]) => {
 section('The letter reaches a control that opens it');
 {
   const r = await render([DRAFT]);
+  ok(/^Inbox digest ?A cancellation is ready to send/.test(r.row) && r.opens === 'r1', 'the page says so under Needs you, and that row opens it', r);
   ok(r.text && /A cancellation is ready to send/i.test(r.text),
      'the run says it produced one', r.text && r.text.slice(0, 200));
   ok(/Acme/.test(r.text) && /billing@acme\.com/.test(r.text),
@@ -90,6 +95,7 @@ section('Nothing on the screen says AMV sent it');
 section('A run with nothing to send shows nothing');
 {
   const r = await render(null);
+  ok(!r.row, 'no row that waits for them', r.row);
   ok(r.rows === 0 && r.controls === 0,
      'no empty block on a run that produced no letters', r);
   ok(r.text && !/ready to send/i.test(r.text),
@@ -154,7 +160,7 @@ section('It fits a phone, and the controls are big enough to hit');
   await page.setViewportSize({ width: 390, height: 844 });
   await render([DRAFT]);
   const m = await page.evaluate(() => {
-    const els = [...document.querySelectorAll('#mc-activity .mc-draft-go')];
+    const els = [...document.querySelectorAll('#ovr .crw-win .mc-draft-go')];
     return { heights: els.map(e => Math.round(e.getBoundingClientRect().height)),
              overflowX: document.documentElement.scrollWidth > window.innerWidth };
   });

@@ -74,14 +74,21 @@ section('Without a server, nothing is promised');
 
 section('A one-time job reads as one in Crew');
 {
-  const rows = await page.evaluate(() => ({
-    soon: _mcServerSchedRow({ id: 'a', detail: 'Tickets', repeat: 'once', active: true, next: Date.now() + 3 * 86400e3, approval: 'auto' }),
-    ran: _mcServerSchedRow({ id: 'b', detail: 'Tickets', repeat: 'once', active: false, done: true, doneAt: Date.now() - 3600e3, approval: 'auto' }),
-    tool: _crewLine({ id: 'b', detail: 'Tickets', repeat: 'once', active: false, done: true }),
-  }));
-  ok(/Runs once/.test(rows.soon) && /Pause/.test(rows.soon), 'a coming one says when it runs, and can be paused', rows.soon.slice(0, 300));
-  ok(/Ran once/.test(rows.ran) && !/Paused/.test(rows.ran), 'one that has run says so, and is not called paused');
-  ok(!/>Resume</.test(rows.ran) && !/>Pause</.test(rows.ran), 'and offers no Resume that the server would refuse');
+  const rows = await page.evaluate(async () => {
+    const was = [_AUTOS, _AUTO_RESULTS], now = Date.now(), win = () => { const w = document.querySelector('#ovr .crw-win'); return w ? w.innerText.replace(/\s+/g, ' ') : ''; };
+    _AUTOS = [{ id: 'a', detail: 'Tickets', repeat: 'once', active: true, next: now + 3 * 86400e3, approval: 'auto' },
+              { id: 'b', detail: 'Seats', repeat: 'once', active: false, done: true, doneAt: now - 3600e3, approval: 'auto' }];
+    _AUTO_RESULTS = [{ id: 'rb', autoId: 'b', detail: 'Seats', at: now - 3600e3, outcome: 'in-app', out: 'Two seats are left in row F.' }];
+    const f = _crewFlow(), when = _dateIn(now + 3 * 86400e3, { hour: 'numeric', minute: '2-digit' });
+    crewOpenAuto('a'); const soonWin = win(); closeOvr(); crewOpenAuto('b'); const ranWin = win(); closeOvr();
+    const out = { soon: f.soon.map(x => x.t + ': ' + x.line), done: f.done.map(x => x.t + ': ' + x.line + ' · ' + x.said), always: f.always.length, when, soonWin, ranWin,
+      tool: _crewLine({ id: 'b', detail: 'Tickets', repeat: 'once', active: false, done: true }) };
+    [_AUTOS, _AUTO_RESULTS] = was; return out;
+  });
+  ok(rows.soon.length === 1 && rows.soon[0].startsWith('Tickets: ') && rows.soon[0].includes(rows.when) && / in 3 days$/.test(rows.soon[0]), 'a coming one stands under Coming up and says when it runs', rows);
+  ok(/ Pause /.test(rows.soonWin), 'and can be paused, in its window', rows.soonWin);
+  ok(rows.done.join() === 'Seats: 1 hour ago · Two seats are left in row F.' && !rows.always, 'one that has run stands under Done, with what it found', rows.done);
+  ok(!/ Resume | Pause /.test(rows.ranWin), 'and offers no Resume that the server would refuse', rows.ranWin);
   ok(/FINISHED/.test(rows.tool), 'and the chat tool is told it is finished, not paused', rows.tool);
 }
 

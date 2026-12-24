@@ -90,11 +90,19 @@ section('Autonomy is a paid capability, said once and calmly');
     saveStr('amv_plan', 'pro');
     renderCrewView();
     const t = document.getElementById('vc').textContent;
-    return { risk: /\brisk\b/i.test(t), allowance: /\d+ of 5 jobs on/.test(t),
+    /* What the plan runs at a time is said when it is what holds a job back, not on
+       every visit (Dec 24). Six are on where five run. */
+    const was = [_AUTOS, _AUTO_MAX], say = () => (document.getElementById('mc-sched').textContent || '').replace(/\s+/g, ' ');
+    const six = [1, 2, 3, 4, 5, 6].map(i => ({ id: 'q' + i, detail: 'Job number ' + i, active: true, repeat: 'daily', approval: 'auto', next: Date.now() + i * 3600e3 }));
+    _AUTO_MAX = 5; _AUTOS = six.slice(0, 5); renderCrewView(); const five = say();
+    _AUTOS = six; renderCrewView(); const over = say(), held = [...document.querySelectorAll('#mc-sched .crw-row')].filter(r => /more jobs are on than your plan runs/.test(r.textContent)).map(r => r.dataset.autoId);
+    [_AUTOS, _AUTO_MAX] = was; renderCrewView();
+    return { risk: /\brisk\b/i.test(t), five, over, held,
              jobs: document.querySelectorAll('#cj-grid .cj-card .cw-toggle').length };
   });
   ok(!paid.risk, 'and an entitled account is not warned about risk either');
-  ok(paid.allowance, 'it is told how many jobs it has, before it hits the limit');
+  ok(!/runs 5 jobs at a time/.test(paid.five) && /Your plan runs 5 jobs at a time, and 6 are on\. The others wait\./.test(paid.over), 'it is told what its plan runs at a time when that is what holds a job back', paid);
+  ok(paid.held.join() === 'q6', 'and which one waits: the newest, by name', paid.held);
   ok(paid.jobs > 0, 'and gets the actual tool', paid.jobs);
 }
 

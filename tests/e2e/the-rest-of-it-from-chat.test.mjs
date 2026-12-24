@@ -222,7 +222,8 @@ section('Account status is read, never estimated');
   const out = await run('account_status');
   ok(/Plan: ultra/i.test(out.text), 'the real plan', out.text.slice(0, 80));
   ok(/Background jobs: \d/.test(out.text), 'the real number of background jobs', out.text.slice(0, 200));
-  ok(/Spent on background work/i.test(out.text), 'and what they have actually cost', true);
+  /* The owner, Dec 23: "It should never say how much you're spending on these background jobs." */
+  ok(!/background work[^.\n]*\$|spent on background/i.test(out.text), 'and never what they cost', out.text.slice(0, 400));
   ok(/never estimate/i.test(out.text), 'with an instruction not to invent any of it', true);
   ok(!/undefined|NaN|\[object/.test(out.text), 'and nothing leaking through', out.text.slice(0, 200));
 }

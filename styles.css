@@ -1008,7 +1008,7 @@ input,textarea,select{font-family:var(--fn);}
 
 /* === schedule note + manager === */
 .cw-freq-note{font-size:var(--t-sm);color:var(--accent-txt);margin:-6px 0 14px;line-height:1.45}
-.sched-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+
 
 /* === Clean scheduler UI === */
 .sched-panel{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-xl);padding:18px;margin-bottom:18px;display:flex;flex-direction:column;gap:16px}
@@ -5016,22 +5016,7 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 @media(min-width:1500px){ .crew-page{max-width:1180px;margin-inline-start:auto;margin-inline-end:auto} }
 
 /* ---- Approval card ---- */
-.apv-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rk);padding:var(--sp-4) var(--sp-4) var(--sp-3);margin-bottom:var(--sp-3);transition:border-color .16s,box-shadow .16s}
-.apv-card:hover{border-color:rgba(87, 132, 218,.34)}
-.apv-card-top{display:flex;align-items:flex-start;gap:var(--sp-3)}
-.apv-ic{width:36px;height:36px;flex:none;display:grid;place-items:center;font-size:var(--ic-sm);background:var(--s2);border-radius:var(--rc)}
-.apv-card-hd{flex:1;min-width:0}
-.apv-title{font-size:var(--t-lg);font-weight:500;color:var(--tx);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.apv-req{font-size:var(--t-base);color:var(--mu);margin-top:2px;line-height:1.45}
-.apv-status{flex:none;font-size:var(--t-xs);font-weight:500;letter-spacing:.02em;padding:4px 9px;border-radius:var(--r-pill);white-space:nowrap}
-.apv-status.wait{color:var(--wait);background:var(--wait-soft)}
-.apv-meta{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);margin:var(--sp-3) 0 0;padding-inline-start:48px}
-.apv-mi{font-size:var(--t-sm);color:var(--tx);display:inline-flex;gap:6px;align-items:baseline}
-.apv-act{display:flex;gap:var(--sp-2);margin-top:var(--sp-4);padding-inline-start:48px;flex-wrap:wrap}
-.apv-act .btn{font-size:var(--t-base);padding:8px 16px;border-radius:var(--rc)}
-.apv-preview{order:1}
-.apv-approve{margin-inline-start:auto;order:4}
-.apv-ghost{order:2}.apv-reject{order:3}
+
 
 /* ---- Skeletons (real loading state) ---- */
 .skel{position:relative;overflow:hidden;background:var(--s2);border-radius:var(--rc)}
@@ -5142,7 +5127,7 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
   .pvw{width:100%;max-height:100vh;height:100vh;border-radius:0;border:none}
   .pvw-stage{padding:var(--sp-4)}
   .pvw-side{padding:var(--sp-4)}
-  .apv-meta,.apv-act{padding-inline-start:0}
+  
   .pvw-foot{position:sticky;bottom:0;gap:var(--sp-2)}
   .pvw-foot-line{flex-basis:100%;font-size:var(--t-base)}
   .pvw-foot-act{flex:1}
@@ -5151,19 +5136,14 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
   .pvw-foot-act.open .pvw-revise,.pvw-foot-act.open .pvw-edit,.pvw-foot-act.open .pvw-reject{display:inline-flex}
   .pvw-more{display:grid;place-items:center}
   .pvw-mail-body{font-size:var(--t-prose);padding:var(--sp-4)}
-  .apv-title{white-space:normal}
+  
 }
-@media(hover:none){ .apv-approve,.pvw-approve,.apv-preview{min-height:44px} }
+@media(hover:none){ .pvw-approve{min-height:44px} }
 
 /* ============================================================
    LAYER 27 - MISSION CONTROL  (workforce overview)
    ============================================================ */
 
-.mc-pause{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-base);font-weight:500;padding:9px 15px;border-radius:var(--rc);background:var(--s2);border:1px solid var(--bd);color:var(--tx);cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
-.mc-pause:hover{border-color:var(--warn);color:var(--warn)}
-.mc-pause.paused{background:var(--ok-soft);border-color:rgba(66,184,131,.4);color:var(--ok)}
-.mc-paused-banner{margin:0 0 var(--sp-4);padding:11px 14px;font-size:var(--t-base);color:var(--warn);background:var(--warn-soft);border:1px solid rgba(216,168,78,.3);border-radius:var(--rk);line-height:1.5}
-.mc-paused-banner b{color:var(--warn)}
 
 .mc-sec{margin-bottom:var(--sp-6);scroll-margin-top:70px}
 .mc-sec .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:var(--sp-3)}
@@ -5191,29 +5171,18 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .mc-mini.ghost{background:transparent;border:1px solid var(--bd);color:var(--mu)}
 .mc-mini.ghost:hover{background:var(--s2);color:var(--tx)}
 
-.mc-bar{height:5px;border-radius:var(--r-2xs);background:var(--s3);overflow:hidden;margin:8px 0}
-.mc-bar>span{display:block;height:100%;background:var(--accent);border-radius:var(--r-2xs);transition:width .5s ease}
-.mc-bar.indet>span{width:35%;animation:mcIndet 1.25s ease-in-out infinite}
-@keyframes mcIndet{0%{margin-left:-38%}100%{margin-left:100%}}
-@media(prefers-reduced-motion:reduce){.mc-bar.indet>span{animation:none;width:100%;opacity:.5}}
-
-.mc-sched{display:flex;flex-direction:column;gap:var(--sp-2)}
-.mc-sched-row{display:flex;align-items:center;gap:var(--sp-3);padding:12px var(--sp-4);background:var(--s1);border:1px solid var(--bd);border-radius:var(--rk)}
-.mc-sched-b{flex:1;min-width:0}
-.mc-sched-goal{font-size:var(--t-base);font-weight:500;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mc-sched-meta{font-size:var(--t-sm);color:var(--mu);margin-top:2px}
 
 /* tablet / mobile: tiles wrap to 3 then 2 across, sections stay readable */
 
 @media(max-width:560px){
 
   
-  .mc-pause{width:100%;justify-content:center}
+  
 
   
   .mc-grid{grid-template-columns:1fr}
 }
-@media(hover:none){ .mc-pause,.mc-mini{min-height:40px} }
+@media(hover:none){ .mc-mini{min-height:40px} }
 
 /* ============================================================
    LAYER A1 - AUTO APPROVE setup (task creation) (in task creation)
@@ -5249,9 +5218,7 @@ body.light .aa-date{color-scheme:light}
 @media(hover:none){ .aa-seg button,.aa-clear{min-height:38px} }
 
 /* Mission Control: scheduled approval-mode badge */
-.mc-sched-mode{flex:none;font-size:var(--t-2xs);font-weight:500;padding:3px 9px;border-radius:var(--r-pill);margin-inline-end:8px}
-.mc-sched-mode.auto{color:var(--ok);background:var(--ok-soft)}
-.mc-sched-mode.req{color:var(--wait);background:var(--wait-soft)}
+
 
 /* ============================================================
    LAYER A2 - CREW LIVE / RUN ROOM (live autonomous execution)
@@ -5327,16 +5294,7 @@ body.light .aa-date{color-scheme:light}
 /* ============================================================
    LAYER A3 - SCHEDULED AUTONOMOUS MANAGEMENT rows
    ============================================================ */
-.smr{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rk);padding:var(--sp-4);margin-bottom:var(--sp-3)}
-.smr.paused{opacity:.72}
-.smr-top{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:8px}
-.smr-goal{flex:1;min-width:0;font-size:var(--t-md);font-weight:500;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.smr-meta{display:flex;flex-wrap:wrap;gap:6px var(--sp-4);font-size:var(--t-sm);color:var(--mu);margin-bottom:var(--sp-3)}
-.smr-meta b{color:var(--dim);font-weight:500;font-size:var(--t-xs);margin-inline-end:4px}
-.smr-local{color:var(--dim)}
-.smr-act{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.smr-cancel:hover{color:var(--err)!important;border-color:rgba(217,102,102,.4)!important}
-@media(max-width:560px){ .smr-act{width:100%} .smr-act .btn{flex:1} }
+
 
 /* ============================================================
    LAYER A4 - ULTRAWIDE: cap + center create views so content
@@ -5622,7 +5580,7 @@ html,body{height:100%;height:100dvh}
 }
 
 /* ---- Crew scheduled row: room for Edit + Cancel ---- */
-.mc-sched-acts{display:flex;gap:6px;flex:none}
+
 
 /* ---- Crew command box: bigger, warmer, more inviting ---- */
 
@@ -5647,8 +5605,6 @@ html,body{height:100%;height:100dvh}
 .mc-ask-mode>span{flex:1 1 auto;min-width:0}
 .mc-ask-mode:has(input:checked){border-color:var(--accent-txt);background:var(--accent-soft)}
 
-.apv-fromjob{font-size:var(--t-sm);color:var(--tx);background:var(--accent-soft);border:1px solid rgba(87, 132, 218,.24);border-radius:var(--rk,10px);padding:8px 11px;margin:8px 0 0;line-height:1.5}
-.mc-sched-waiting{display:inline-block;margin-inline-start:8px;font-size:var(--t-xs);font-weight:500;color:var(--wait,#d8a84e);background:var(--wait-soft,rgba(216,168,78,.15));border-radius:var(--r-pill);padding:2px 9px}
 
 .cw-clarify{background:var(--s2);border:1px solid var(--bd);border-radius:var(--rk);padding:14px 16px;margin-top:12px}
 .cw-clarify-h{font-weight:500;font-size:var(--t-base);color:var(--tx);margin-bottom:6px}
@@ -6119,44 +6075,7 @@ html,body{height:100%;height:100dvh}
   .adm-tokrow .btn{width:100%}
 }
 
-/* ==========================================================================
-   LAYER A38 - While you were away
-   The card that shows work AMV finished on its own. It sits above the
-   conversation because it is the reason the user opened the app; it is quiet
-   enough not to read as an ad for a feature they already own.
-   ========================================================================== */
-.away-card{
-  margin:0 0 var(--sp-5);padding:var(--sp-4);border-radius:var(--r-lg);
-  background:var(--s2);border:1px solid var(--bd);
-}
-.away-top{margin-bottom:var(--sp-3)}
-.away-h{font-size:var(--t-md);font-weight:500;color:var(--tx);letter-spacing:-.2px}
-.away-sub{font-size:var(--t-sm);color:var(--mu);margin-top:2px}
-.away-list{display:flex;flex-direction:column}
-.away-item{border-top:1px solid var(--bd);padding:var(--sp-3) 0}
-.away-item:first-child{border-top:0;padding-top:0}
-.away-head{
-  display:flex;width:100%;gap:var(--sp-3);align-items:baseline;justify-content:space-between;
-  background:none;border:0;padding:0;cursor:pointer;text-align:start;color:inherit;font:inherit;
-}
-.away-head:hover .away-t{color:var(--accent-txt)}
-.away-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
-.away-t{font-size:var(--t-sm);font-weight:500;color:var(--tx);line-height:1.45}
-.away-w{font-size:var(--t-xs);color:var(--mu);white-space:nowrap;flex-shrink:0}
-.away-snip{font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-top:5px}
-.away-full{font-size:var(--t-sm);color:var(--tx);line-height:1.7;margin-top:var(--sp-3)}
-.away-full p{margin:0 0 10px}
-.away-full pre{overflow-x:auto;max-width:100%}
-.away-empty{color:var(--mu);font-style:italic}
-.away-more{font-size:var(--t-xs);color:var(--mu);margin-top:var(--sp-3)}
-.away-acts{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-4)}
-@media (max-width:520px){
-  .away-card{padding:var(--sp-3);border-radius:var(--r-md)}
-  .away-head{flex-direction:column;gap:2px}
-  .away-w{align-self:flex-start}
-  .away-acts{flex-direction:column;align-items:stretch}
-  .away-acts .btn{width:100%}
-}
+.away-empty{color:var(--mu)}
 
 /* ==========================================================================
    LAYER A39 - Go-Live readiness
@@ -6957,26 +6876,11 @@ html,body{height:100%;height:100dvh}
    are different promises, and showing them identically is how somebody comes to
    believe their laptop being shut does not matter.
    ============================================================ */
-.mc-sched-row.paused{ opacity:.72; }
-.mc-sched-row.paused .mc-sched-goal{ text-decoration:none; color:var(--mu); }
-.mc-sched-note{
-  margin-top:var(--sp-2);
-  padding:var(--sp-2) var(--sp-3);
-  font-size:var(--t-sm);
-  line-height:1.5;
-  color:var(--mu);
-  background:var(--s1);
-  border:1px solid var(--bd);
-  border-radius:var(--r-md);
-}
-.mc-sched-acts{ display:flex; gap:var(--sp-2); flex-wrap:wrap; align-items:center; }
+
+
 /* Two actions per row need room on a phone; stacking the row is better than
    shrinking buttons below a thumb's width. */
-@media (max-width:560px){
-  .mc-sched-row{ flex-wrap:wrap; }
-  .mc-sched-acts{ width:100%; margin-top:var(--sp-2); }
-  .mc-sched-acts .btn{ flex:1 1 auto; min-height:36px; }
-}
+
 
 /* ============================================================
    LAYER A69 - the catalogue sells the product, so it has to be openable
@@ -7140,30 +7044,15 @@ html,body{height:100%;height:100dvh}
 
 /* The record. A failed run has to be findable at a glance, because it is the
    only row anybody is looking for. */
-.mc-act{ display:grid; gap:1px; background:var(--bd); border:1px solid var(--bd); border-radius:var(--r-md); overflow:hidden; }
-.mc-act-row{ display:flex; gap:var(--sp-3); align-items:flex-start; padding:var(--sp-3); background:var(--s1); }
-.mc-act-when{ flex:0 0 88px; font-size:var(--t-xs); color:var(--dim); padding-top:2px; font-variant-numeric:tabular-nums; }
-.mc-act-b{ min-width:0; flex:1; }
-.mc-act-t{ display:block; font-size:var(--t-base); line-height:1.45; color:var(--tx); overflow-wrap:anywhere; }
-.mc-act-m{ display:block; margin-top:3px; font-size:var(--t-xs); color:var(--dim); }
-.mc-act-sep{ margin:0 6px; opacity:.5; }
-.mc-act-st{ font-weight:500; }
-.mc-act-row.sent .mc-act-st{ color:var(--grn-txt); }
-.mc-act-row.done .mc-act-st{ color:var(--accent-txt); }
-.mc-act-row.wait .mc-act-st{ color:var(--gold-txt); }
-.mc-act-row.idle .mc-act-st{ color:var(--mu); }
-.mc-act-row.err{ background:color-mix(in srgb, var(--red) 8%, var(--s1)); }
-.mc-act-row.err .mc-act-st{ color:var(--red-txt); }
-.mc-act-foot{ margin-top:var(--sp-2); font-size:var(--t-sm); color:var(--mu); }
+
 
 @media (max-width:560px){
-  .mc-act-row{ flex-direction:column; gap:2px; }
-  .mc-act-when{ flex:none; }
+  
+  
   .mc-lv-opt{ padding:var(--sp-3) var(--sp-2); }
 }
 @media (prefers-reduced-motion:reduce){ .mc-lv-opt{ transition:none; } }
 
-.mc-sched-held{display:block;margin-top:3px;font-size:var(--t-xs);color:var(--gold-txt);}
 
 /* ── LAYER A71 ─ ADMIN USER LIST: A PAGE AT A TIME ───────────────────────────
    The list arrives in pages now, so it needs a way to ask for the next one and
@@ -7345,8 +7234,8 @@ html,body{height:100%;height:100dvh}
    Its own state rather than a variant of the failure style. A run waiting for
    a token has not broken; showing it in the same red as a real breakage is how
    people learn to scroll past red. */
-.mc-act-row.need{border-inline-start:2px solid var(--gold)}
-.mc-act-row.need .mc-act-st{color:var(--gold-txt)}
+
+
 .mc-need{display:block;margin-top:var(--sp-2);padding:var(--sp-3);
   background:color-mix(in srgb,var(--gold) 10%,transparent);
   border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);
@@ -10948,8 +10837,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    they want stopped, and a mis-tap there costs more than a mis-tap anywhere
    else on the screen. */
 @media(hover:none){
-  .mc-pause,
-.mc-mini,
+  .mc-mini,
 .rr-controls button,
 .mc-cmd-go{ min-height:44px; }
 }
@@ -10964,19 +10852,10 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    worth pausing on. A row where every line shouts is a row nobody reads, and
    most approvals ARE undoable and fresh; the point is that the irreversible
    one looks different from its neighbour. */
-.apv-terms{
-  display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-4);
-  margin:var(--sp-3) 0 0;
-  font-size:var(--t-sm); color:var(--mu);
-}
-.apv-term{ display:inline-flex; align-items:center; gap:var(--sp-1); }
-.apv-term::before{
-  content:''; width:6px; height:6px; border-radius:var(--r-pill);
-  background:currentColor; opacity:.55; flex:0 0 auto;
-}
+
+
 /* The one that changes what somebody should do before clicking. */
-.apv-term.oneway{ color:var(--gold); }
-.apv-term.lapsed{ color:var(--red); }
+
 
 /* ── LAYER A189 · quiet hours, sitting where autonomy is governed ────────────
    A row rather than a settings page, directly under the pause it belongs
@@ -11036,13 +10915,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    restyled the existing one instead of colliding loudly. The unstyled-class
    stage cannot see this: it looks for classes with NO rule, not for a name
    that already means something else. */
-.mc-sched-quiet{
-  display:inline-block; margin-inline-start:var(--sp-2);
-  font-size:var(--t-xs); font-weight:500;
-  color:var(--mu); background:var(--s3);
-  border:1px solid var(--bdl); border-radius:var(--r-pill);
-  padding:2px 9px;
-}
+
 
 /* The same thing said on a server-run job's row, which is a stacked block
    rather than a chip row. Muted, not an alarm: a held job is doing exactly
@@ -11099,13 +10972,8 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    and a "no" styled as a link is not an offer, it is a funnel - and this one
    can propose LESS autonomy as readily as more, which is the only reason it is
    defensible. Styling it as a decision rather than a prompt is part of that. */
-.mc-offer{
-  display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-3) var(--sp-4);
-  margin:var(--sp-3) 0 0; padding:var(--sp-4);
-  background:var(--s2); border:1px solid var(--bd); border-inline-start:3px solid var(--accent);
-  border-radius:var(--r-md);
-}
-.mc-offer-pause{ border-inline-start-color:var(--gold); }
+
+
 .mc-offer-b{ flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:var(--sp-1); }
 .mc-offer-t{ font-size:var(--t-sm); font-weight:500; color:var(--tx); }
 .mc-offer-s{ font-size:var(--t-sm); color:var(--mu); line-height:1.55; }
@@ -11120,12 +10988,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    look like a job that has quietly stopped working, and without a line there
    is nothing to tell them apart. Muted rather than coloured, because it is a
    state, not a warning. */
-.mc-offer-quiet{ border-inline-start-color:var(--grn); }
-.mc-sched-same{
-  display:inline-block; font-size:var(--t-xs); color:var(--mu);
-  background:var(--s3); border:1px solid var(--bd); border-radius:var(--r-pill);
-  padding:2px var(--sp-2); margin-inline-start:var(--sp-2); line-height:1.6;
-}
+
 
 /* ── LAYER A195 · was that worth telling you about ───────────────────────────
    Two answers, the same weight, on the result they are about. A "yes" styled
@@ -11142,9 +11005,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 .asrv-feel-b{ min-height:44px; color:var(--mu); }
 .asrv-feel-b.on{ border-color:var(--accent); color:var(--tx); background:var(--accent-soft); }
 .asrv-feel-b[disabled]{ opacity:.6; }
-.mc-offer-inapp,
-.mc-offer-stop{ border-inline-start-color:var(--gold); }
-.mc-offer-unquiet{ border-inline-start-color:var(--accent); }
+
 
 /* ── LAYER A196 · the games this person is running ───────────────────────────
    The host's half of Crew games. The player's screen is served whole by the
@@ -13414,20 +13275,6 @@ p.bill-leave-s{
 }
 #ovr .away-share-modal .share-actions{ margin-top:var(--sp-3); }
 #ovr .away-share-modal .share-actions .btn{ min-height:44px; }
-/* The button on the card itself. Quiet until hovered - it sits under a result
-   somebody is reading, and it must not compete with the result. */
-.away-share{
-  margin-top:var(--sp-2);
-  padding:6px 10px; min-height:36px;
-  font-size:var(--t-sm); font-weight:500;
-  color:var(--accent); background:transparent;
-  border:1px solid var(--bdl); border-radius:var(--r-pill);
-  cursor:pointer;
-  transition:border-color .15s var(--ease), background-color .15s var(--ease);
-}
-.away-share:hover{ border-color:var(--accent); background:var(--accent-soft); }
-@media (hover:none){ .away-share{ min-height:44px; padding:10px 14px; } }
-
 /* ===========================================================================
    LAYER A249 - the card says what it is waiting for, and when it is not
 
@@ -15356,7 +15203,7 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 .cj-ask-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3);flex-wrap:wrap}
 .cj-ask-top h1{font-family:var(--fdisplay);font-size:var(--t-xl);font-weight:500;letter-spacing:-.01em;margin:0;color:var(--tx)}
 .cj-ask-tools{display:flex;align-items:center;gap:var(--sp-2)}
-.cj-allow{font-size:var(--t-sm);color:var(--mu);margin-inline-end:var(--sp-1)}
+
 .cj-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;min-width:36px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-pill);background:transparent;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 .cj-icon-btn:hover{color:var(--tx);background:var(--s2)}
 .cj-box{display:flex;align-items:flex-end;gap:var(--sp-2);width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-lg);padding-block:6px;padding-inline:var(--sp-4) 6px;transition:border-color .15s var(--ease)}
@@ -15659,7 +15506,7 @@ body.light .cj-box:focus-within,body.light .cj-find:focus-within,body.light .cdi
 @media (max-width:560px){
   .cj-hero .cj-ask-top{flex-wrap:nowrap;align-items:flex-start;margin-bottom:var(--sp-3)}
   .cj-hero .cj-ask-hd{flex:1 1 auto}
-  .cj-hero .cj-allow{display:none}
+  
   /* Heading, then the count under it (as Tasks says "4,548 tasks" under
      "For Spain"), then the pills with See all first. The country is guessed
      first and corrected a moment later, and its name changes width; laid out
@@ -15801,29 +15648,7 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 /* ========== LAYER A375 (Nov 17): Running now, under Crew's box ==========
    What is running, starting, just finished or failed - one quiet panel, the
    same surface and radius as the box above it, a dot per state. */
-.crew-now{margin:var(--sp-4) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5);border:1px solid var(--bd);
-  border-radius:var(--r-lg);background:var(--s1)}
-.crew-now-head{display:flex;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap}
-.crew-now-head h2{margin:0;font-size:var(--t-md);font-weight:500;display:flex;align-items:center;gap:var(--sp-2)}
-.crew-now-sum{color:var(--mu);font-size:var(--t-sm)}
-.crew-now-all{margin-inline-start:auto;font-size:var(--t-sm)}
-.crew-now-live{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 color-mix(in srgb,var(--grn) 60%,transparent);animation:crew-now-pulse 1.6s var(--ease) infinite}
-@keyframes crew-now-pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
-.crew-now-list{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.crew-now-row{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--bd)}
-.crew-now-row:first-child{border-top:0}
-.crew-now-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.crew-now-t{font-size:var(--t-base);color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crew-now-s{font-size:var(--t-sm);color:var(--mu)}
-.crew-now-row.fail .crew-now-s{color:var(--red)}
-.crew-now-bar{display:block;height:3px;margin-top:var(--sp-1);border-radius:var(--r-pill);background:var(--s3);overflow:hidden}
-.crew-now-bar>span{display:block;height:100%;background:var(--accent);border-radius:inherit}
-.crew-now-bar.indet>span{width:30%!important;animation:crew-now-slide 1.4s var(--ease) infinite}
-@keyframes crew-now-slide{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
-.crew-now-empty,.crew-now-note{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm)}
-@media (prefers-reduced-motion:reduce){.crew-now-live,.crew-now-bar.indet>span{animation:none}}
-@media (max-width:560px){.crew-now{padding:var(--sp-3) var(--sp-4)}.crew-now-all{margin-inline-start:0}}
-@media (max-width:560px){.crew-now-head h2{order:1}.crew-now-all{order:2;margin-inline-start:auto}.crew-now-sum{order:3;flex-basis:100%}}
+
 
 /* ========== LAYER A376 (Nov 17): the Crew box as a conversation ==========
    AMV on the left, you on the right in the accent, choices as chips under
@@ -16688,33 +16513,6 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
 .notif-btn{ position:relative; margin-inline-start:var(--sp-1); }
 .notif-btn .notif-n{ position:absolute; top:2px; inset-inline-end:1px; min-width:15px; height:15px; padding:0 4px; border-radius:var(--r-pill);
   background:var(--red); color:#fff; font:500 10px/15px var(--fn); text-align:center; box-shadow:0 0 0 2px var(--bg); }
-.ntf-panel{ position:fixed; z-index:900; top:calc(var(--nav-h, 56px) + 6px); inset-inline-start:12px; width:min(380px, calc(100vw - 24px));
-  max-height:min(560px, calc(100vh - var(--nav-h, 56px) - 24px)); overflow:auto; overscroll-behavior:contain;
-  background:var(--s1); border:1px solid var(--bd); border-radius:var(--r-lg); box-shadow:var(--sh-lg); padding:var(--sp-2) 0; }
-.ntf-h{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) var(--sp-4) var(--sp-3); }
-.ntf-h h2{ margin:0; font:500 var(--t-lg)/1.2 var(--fn); color:var(--tx); }
-.ntf-all{ background:none; border:0; padding:6px 4px; min-height:32px; color:var(--accent); font:500 var(--t-sm)/1 var(--fn); cursor:pointer; border-radius:var(--r-sm); }
-.ntf-all:hover:not(:disabled){ text-decoration:underline; }
-.ntf-all:disabled{ color:var(--dim); cursor:default; }
-.ntf-all:focus-visible, .ntf-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
-.ntf-list{ list-style:none; margin:0; padding:0; }
-.ntf-row{ display:flex; align-items:flex-start; gap:var(--sp-3); width:100%; text-align:start; background:none; border:0; cursor:pointer;
-  padding:var(--sp-3) var(--sp-4); color:var(--tx); font:inherit; }
-.ntf-row:hover{ background:var(--s2); }
-.ntf-ic{ flex:none; width:30px; height:30px; border-radius:var(--r-pill); display:grid; place-items:center; background:var(--s3); color:var(--mu); }
-.ntf-ic.security{ color:var(--gold); } .ntf-ic.approval{ color:var(--accent); }
-.ntf-tx{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.ntf-t{ font:500 var(--t-base)/1.35 var(--fn); }
-.ntf-row:not(.unread) .ntf-t{ color:var(--mu); font-weight:400; }
-.ntf-s{ font-size:var(--t-sm); color:var(--mu); line-height:1.4; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-.ntf-w{ font-size:var(--t-xs); color:var(--dim); }
-.ntf-dot{ flex:none; width:8px; height:8px; margin-top:7px; border-radius:50%; background:var(--accent); }
-.ntf-caught{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:var(--sp-1); padding:var(--sp-5) var(--sp-5) var(--sp-4); color:var(--mu); font-size:var(--t-sm); }
-.ntf-caught svg{ width:28px; height:28px; color:var(--grn); margin-bottom:var(--sp-1); }
-.ntf-caught b{ color:var(--tx); font:500 var(--t-md)/1.3 var(--fn); }
-.ntf-empty{ padding:var(--sp-5); text-align:center; color:var(--mu); font-size:var(--t-sm); }
-.ntf-warn{ margin:0 var(--sp-4) var(--sp-2); padding:var(--sp-2) var(--sp-3); border-radius:var(--r-sm); background:var(--s2); color:var(--gold); font-size:var(--t-sm); }
-@media (max-width:640px){ .ntf-panel{ inset-inline-start:8px; inset-inline-end:8px; width:auto; } }
 /* The plan line, top left of the chat screen (Nov 24). */
 .cv-plan{ position:absolute; top:var(--sp-3); inset-inline-start:var(--sp-4); z-index:2; display:inline-flex; align-items:center; gap:6px;
   font-size:var(--t-sm); color:var(--tx); }
@@ -17287,30 +17085,18 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* LAYER A447 - a watch just started from a report is shown where it lives
    (Build 21 audit AMV21-80). */
-:is(.mc-sched-row,.crew-now-row).mc-sched-new{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-md)}
+
 
 /* LAYER A448 - a run whose outcome this page does not know is said as
    unconfirmed, in the waiting colour, never as success (Build 21 audit AMV21-82). */
-.mc-act-row.unk .mc-act-st{color:var(--gold-txt)}
 
-/* LAYER A449 - a notification says what to do next, and opening it lands on
-   the very item (Build 21 audit AMV21-86, AMV21-87). */
-.ntf-act{display:block;margin-top:var(--sp-1);font-size:var(--t-xs);font-weight:500;color:var(--accent)}
-.ntf-target{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-md)}
-
-/* LAYER A450 - the bell says when older updates are left out (Build 21 audit AMV21-88). */
-.ntf-more{margin:var(--sp-2) var(--sp-3);font-size:var(--t-xs);color:var(--mu)}
 
 /* LAYER A451 - an agent with no reported status is neutral, not "working"
    (Build 21 audit AMV21-90). */
 .pvw-agent-st.unknown{color:var(--mu);background:var(--s3)}
 
 /* LAYER A452 - a running job's name opens the job (Build 21 audit AMV21-91). */
-.crew-now-open{all:unset;cursor:pointer;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:3px;min-height:24px}
-.crew-now-open:hover{text-decoration-color:currentColor}
-.crew-now-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
-.crew-auto-d{white-space:pre-wrap;color:var(--tx)}
-.crew-auto-m{font-size:var(--t-sm);color:var(--mu)}
+
 
 /* LAYER A453 - an email preview with no sender says so (Build 21 audit AMV21-97). */
 .pvw-mail-none{color:var(--gold-txt);font-style:italic}
@@ -17345,23 +17131,10 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 
 /* LAYER A458 - one run, by its own id (Build 21 audit AMV21-91): the
    activity row and the job's panel open a run's report. */
-.mc-act-open{all:unset;cursor:pointer;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:3px;min-height:24px}
-.mc-act-open:hover{text-decoration-color:currentColor}
-.mc-act-open:focus-visible,.crew-run-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+
+
 .crew-runs{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) 0}
-.crew-runs-h{font-size:var(--t-md);margin:0}
-.crew-runs-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
-.crew-run-open{display:flex;justify-content:space-between;gap:var(--sp-3);width:100%;min-height:44px;padding:var(--sp-2) var(--sp-3);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-sm);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer;text-align:start}
-.crew-run-open:hover{border-color:var(--bdl)}
-.crew-run-when{color:var(--mu)}
-.crew-run-st.err{color:var(--red)}
-.crew-run-st.done{color:var(--grn)}
-.crew-runs-none,.crew-runs-more{font-size:var(--t-sm);color:var(--mu);margin:0}
-.crew-run{max-width:640px}
-.crew-run-ask{white-space:pre-wrap;color:var(--tx)}
-.crew-run-meta{font-size:var(--t-sm);color:var(--mu)}
-.crew-run-out{max-height:50vh;overflow:auto;border-top:1px solid var(--bd);padding-top:var(--sp-3);margin-top:var(--sp-2);overflow-wrap:anywhere}
-.crew-run-f{display:flex;flex-wrap:wrap;gap:var(--sp-2);justify-content:flex-end;margin-top:var(--sp-3)}
+
 
 /* LAYER A459 - a highlighted passage in an answer (Main Chat eval CHAT-E13):
    a tint AND an underline, so it is found without colour; readable on both
@@ -18418,14 +18191,13 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 /* ── LAYER A557 - Every "See all" is a full-size target (Build 26 audit A174) ──
    Tasks' was 19px tall with a mouse; on touch it already had 44px. */
 .tk2-all,.int-seemore{min-height:44px;display:inline-flex;align-items:center;padding:0 var(--sp-2)}
-.crew-now-stop{margin-inline-start:auto;flex-shrink:0;min-height:44px}
+
 .mf-lost{margin-top:var(--sp-4);font-size:var(--t-sm)}
 .share-acts{display:flex;gap:var(--sp-2);margin-top:var(--sp-4)}
 
 /* ── LAYER A558 - Neighbouring connection cards line up (Build 26 audit A018) ──
    Centring put a one-line description's title 8px below its neighbour's. */
 
-.crew-run-uses{color:var(--mu);font-size:var(--t-sm);margin:var(--sp-1) 0}
 
 /* ── LAYER A559 - Plans: three differences a card, level rows, and a comparison that fits a phone (Build 26 audit A108-A111) ──
    Name, price, line, button and list are each a shared row, so a label or a
@@ -18470,8 +18242,7 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 /* ── LAYER A561 - Approve is the one filled button; Reject is outlined in red, not dressed as Edit (Build 26 audit A169) ──
    The markup carries the shared .bp and .bd2 now: the card's own colours had
    lost to a later rule for every button, and all four looked the same. */
-.apv-act .btn{min-height:44px}
-.apv-act .apv-reject{order:3}
+
 
 /* ── LAYER A562 - Work to go back to, and a prompt shown as it will be used (Build 26 audit A180, A181) ── */
 .dash-go{min-height:44px;max-width:100%;margin-bottom:var(--sp-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -18532,13 +18303,10 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 #ovr :is(.share-actions,.ml-foot,.dlg-foot){ display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2); }
 
 /* ── LAYER A568 - A running row's state has a shape, and a schedule names its zone (Build 26 audit A166, A167) ── */
-.crew-now-ic{flex:none;margin-top:2px;color:var(--mu)}
-.crew-now-row.run .crew-now-ic{color:var(--accent-txt);animation:spin 1.1s linear infinite}
-.crew-now-row.done .crew-now-ic{color:var(--grn-txt)}
-.crew-now-row[data-st="ask"] .crew-now-ic{color:var(--gold-txt)}
-.crew-now-row.fail .crew-now-ic{color:var(--red-txt)}
+
+
 .cwp-tz{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm)}
-@media (prefers-reduced-motion:reduce){.crew-now-row.run .crew-now-ic{animation:none}}
+
 
 /* ── LAYER A569 - The top bar holds still when the app starts; a table reads at the size of its answer ──
    On a narrow phone the theme button gives way to Sign up. A visitor's Sign up is
@@ -18718,9 +18486,9 @@ body.light .upg2-agree input{color-scheme:light}
    written stood against the edge of its frame. */
 .pvw-doc{padding:var(--sp-5)}
 .pvw-foot-act{flex-wrap:wrap}
-.apv-meta,.apv-act,.apv-terms{padding-inline-start:0;padding-inline-start:48px}
+
 @media (max-width:640px){
-  .apv-meta,.apv-act,.apv-terms{padding-inline-start:0}
+  
   .pvw-ov{padding:0!important}
   .pvw-top{padding-top:max(var(--sp-3),env(safe-area-inset-top,0px))}
   .pvw-doc{padding:var(--sp-4)}
@@ -18744,26 +18512,18 @@ body.light .upg2-agree input{color-scheme:light}
 /* ── LAYER A581 - A draft for somebody else: its words, and what to know first (Dec 22) ──
    One that goes out from your own Slack or mailbox shows what other people will read on
    the card itself, with what is only for you set apart from it. */
-.apv-says,.apv-note,.apv-warn{margin:var(--sp-3) 0 0;margin-inline-start:48px;font-size:var(--t-md);line-height:1.55;overflow-wrap:anywhere}
+
 /* An address is one long word: it breaks inside the card, never out of its side. */
-.apv-req,.apv-meta,.mc-sched-to,.ape-next{overflow-wrap:anywhere}
-.apv-meta>*{min-width:0}
-.apv-says{padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bdl);border-radius:var(--r-md);color:var(--tx);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-.apv-note{font-size:var(--t-sm);color:var(--mu)}
-.apv-note b{color:var(--tx);font-weight:500;margin-inline-end:4px}
-.apv-warn{font-size:var(--t-sm);color:var(--gold)}
+.mc-sched-to,.ape-next{overflow-wrap:anywhere}
+
+
 .pvw-final :is(.apv-note,.apv-warn){margin-inline-start:0}
 .ape-f[hidden]{display:none!important}
 .ape-err{margin:0;font-size:var(--t-sm);color:var(--red)}
 .ape-err[hidden]{display:none!important}
 .ape-body.ape-in{padding:var(--sp-3) 0 0;overflow:visible}
 .mc-sched-to{font-size:var(--t-sm);color:var(--mu)}
-@media (max-width:640px){
-  .apv-says,.apv-note,.apv-warn{margin-inline-start:0}
-  /* The list is headed "Needs your approval": the same words again on each card left
-     its title three words wide. */
-  .apv-card-top .apv-status{display:none}
-}
+
 
 /* ── LAYER A582 - What cannot say start and end (Dec 22) ──
    Every margin, border and place in this sheet is said as a start or an end, so an
@@ -19095,16 +18855,16 @@ body.light .conn-body .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 
    gold or amber as their own accent. */
 :root,body,body.light{--gold:color-mix(in srgb,var(--tx) 38%,var(--s2));--gold-txt:var(--tx);--amber:var(--gold);--warn:var(--tx);--warn-soft:var(--s2)}
 /* The notes that had their yellow written in. */
-.wb,.fr-insuf,.ai-cut,.auto-ev.approve,.mkt-lock,.share-warn,.adm-signal.warn,.mc-cmd-msg.warn,.mc-paused-banner,.rr-appr,.uni-needs,.bill-notice{background:var(--s2);border-color:var(--bd)}
+.wb,.fr-insuf,.ai-cut,.auto-ev.approve,.mkt-lock,.share-warn,.adm-signal.warn,.mc-cmd-msg.warn,.rr-appr,.uni-needs,.bill-notice{background:var(--s2);border-color:var(--bd)}
 .uni-tag.need,.adm-badge.off,.adm-fin-status.s-refunded,.bill-txn-st.pending{background:var(--s3);color:var(--tx)}
-.vfy-chip.warn,.uni-step.blocked,.mc-pause:hover{border-color:var(--bdl)}
+.vfy-chip.warn,.uni-step.blocked{border-color:var(--bdl)}
 .rr-stage.blocked{border-color:var(--bdl);background:var(--s2)}
 .rr-stage.blocked .rr-st-ix,.rr-appr-ic{background:var(--s3);color:var(--tx)}
 .rr-dot.paused,.skl-offline-dot{background:var(--mu)}
 /* What has run, in one column: no row filled in red and none pushed in by an edge of its own. The
    words say how each one ended, and "Did not complete" is red. */
-.mc-act-row.err{background:var(--s1)}
-.mc-act-row.need{border-inline-start:0}
+
+
 /* A job's card: "On · Every Monday at 8:00 AM" is one line of text, not two boxes with a dot left over. */
 .cj-card-w{display:block;line-height:1.5}
 .cj-on::after,.cj-wait::after{content:' \00b7 ';margin:0;color:var(--mu);font-weight:400}
@@ -19296,3 +19056,134 @@ body.pay-full #vc:empty + #vc-load{ top:calc(60px + env(safe-area-inset-top,0px)
    it is drawn before them. The first of them is white (src/embed/embed.js). */
 html.boot-bare #app{ display:none!important; }
 html.boot-emb body{ background:#fff!important; }
+
+/* ========== LAYER A600 (Dec 24): on Crew each job stands in one place ==========
+   Needs you, Running now (with what is coming up and what is done), Always on - and the windows they
+   open. One kind of row in all of them: what it is, one quiet line about it, one thing to press at the
+   end, and the whole row opens it. No tiles, pills or coloured bars: a state is a word and a shape. */
+.crw-sec{ display:flex; flex-direction:column; gap:var(--sp-3); scroll-margin-top:var(--sp-7); }
+.crw-sec[hidden]{ display:none; }
+.crw-head{ display:flex; align-items:center; gap:var(--sp-2); min-height:28px; }
+.crw-h{ margin:0; font-size:var(--t-lg); font-weight:500; line-height:1.35; color:var(--tx); }
+.crw-h:focus,.crw-pt:focus{ outline:none; }
+.crw-n{ font-size:var(--t-md); color:var(--mu); }
+.crw-head>.crw-link{ margin-inline-start:auto; }
+.crw-box{ border:1px solid var(--bd); border-radius:var(--r-lg); background:var(--s1); overflow:hidden; }
+.crw-list{ list-style:none; margin:0; padding:0; }
+.crw-row{ position:relative; display:flex; align-items:center; gap:var(--sp-3); min-height:60px; padding:0 var(--sp-4); }
+.crw-row+.crw-row,.crw-list+.crw-more,.crw-list+.crw-quiet,.crw-list+.crw-note,.crw-box>*+.crw-part{ border-top:1px solid var(--bd); }
+.crw-b{ display:block; flex:1; min-width:0; margin:0; padding:10px 0; border:0; background:none; font:inherit; color:inherit; text-align:start; }
+.crw-open{ cursor:pointer; }
+.crw-open::after{ content:""; position:absolute; inset:0; }
+.crw-open:focus-visible{ outline:none; }
+.crw-open:focus-visible::after{ outline:2px solid var(--accent); outline-offset:-2px; border-radius:var(--r-lg); }
+.crw-t,.crw-s{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crw-t{ font-size:var(--t-md); line-height:1.45; color:var(--tx); }
+.crw-t.fresh{ font-weight:500; }
+.crw-s{ font-size:var(--t-sm); line-height:1.5; color:var(--mu); }
+.crw-wrap .crw-s{ white-space:normal; overflow-wrap:anywhere; }
+/* What was made is a text of its own: cut at its own end, whichever way the page reads. */
+@media (min-width:641px){
+  .crw-s2{ display:flex; }
+  .crw-s2>span{ white-space:pre; }
+  .crw-s2>.crw-said{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+.crw-row.off .crw-t{ color:var(--mu); }
+.crw-ic{ flex:none; color:var(--mu); }
+.crw-row[data-st="run"] .crw-ic{ color:var(--accent-txt); animation:spin 1.1s linear infinite; }
+.crw-row[data-st="done"] .crw-ic{ color:var(--grn-txt); }
+.crw-row[data-st="fail"] .crw-ic{ color:var(--red-txt); }
+.crw-end{ position:relative; z-index:1; flex:none; display:flex; align-items:center; gap:var(--sp-1); }
+.crw-btn,.crw-link,.crw-x{ display:inline-flex; align-items:center; justify-content:center; min-height:32px; margin:0; border:0; background:none; font:inherit; font-size:var(--t-base); white-space:nowrap; cursor:pointer; flex:none; }
+.crw-btn{ padding:0 var(--sp-3); border:1px solid var(--bd); border-radius:var(--r-md); font-weight:500; color:var(--tx); }
+.crw-link{ padding:0 var(--sp-2); border-radius:var(--r-sm); color:var(--mu); }
+.crw-btn.main{ border-color:transparent; background:var(--s3); }
+.crw-x{ width:32px; border-radius:var(--r-md); color:var(--mu); }
+.crw-head>.crw-link,.crw-ph>.crw-link{ margin-inline-end:calc(-1*var(--sp-2)); }
+.crw-part{ padding-top:var(--sp-3); }
+.crw-ph{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:28px; padding:0 var(--sp-4); }
+.crw-pt{ margin:0; font-size:var(--t-md); font-weight:500; line-height:1.45; color:var(--tx); }
+.crw-more{ width:100%; min-height:44px; border-radius:0; }
+.crw-log{ align-self:flex-start; margin-block-start:calc(-1*var(--sp-1)); margin-inline-start:calc(-1*var(--sp-2)); }
+.crw-quiet,.crw-note{ margin:0; font-size:var(--t-base); line-height:1.5; color:var(--mu); }
+.crw-box>.crw-quiet,.crw-box>.crw-note{ padding:var(--sp-4); }
+.crw-note .crw-link{ color:var(--tx); text-decoration:underline; text-underline-offset:3px; }
+.crw-paused{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); margin:0; padding:var(--sp-3) var(--sp-4); border-radius:var(--r-lg); background:var(--s2); font-size:var(--t-base); line-height:1.5; color:var(--mu); }
+.crw-paused b{ font-weight:500; color:var(--tx); }
+.crw-box .skel{ margin:var(--sp-3) var(--sp-4); }
+/* The one that was just made, or that a notice led to. */
+.crw-row.mc-sched-new{ box-shadow:inset 0 0 0 2px var(--accent); border-radius:var(--r-lg); }
+@media (hover:hover){
+  .crw-row:has(.crw-open):hover{ background:var(--s2); }
+  .crw-btn:hover,.crw-x:hover{ background:var(--s3); color:var(--tx); }
+  .crw-link:hover{ color:var(--tx); }
+}
+/* A draft waiting for an answer: what it is, what it says, who gets it, and what can be pressed. */
+.apv-card{ display:flex; flex-direction:column; gap:var(--sp-1); padding:var(--sp-4); border:1px solid var(--bd); border-radius:var(--r-lg); background:var(--s1); }
+.apv-title{ margin:0; font-size:var(--t-md); font-weight:500; line-height:1.45; color:var(--tx); overflow-wrap:anywhere; }
+.apv-req,.apv-meta,.apv-note,.apv-warn{ margin:0; font-size:var(--t-base); line-height:1.5; color:var(--mu); overflow-wrap:anywhere; }
+.apv-says{ margin:var(--sp-2) 0; font-size:var(--t-md); line-height:1.55; color:var(--tx); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.apv-mi+.apv-mi::before{ content:"\00b7"; margin-inline-end:var(--sp-1); }
+.apv-note b{ font-weight:500; color:var(--tx); }
+.apv-warn{ color:var(--tx); }
+.apv-act{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-1); margin-top:var(--sp-2); }
+/* The one place on the page where a press sends something: every one of its buttons is a finger wide,
+   and the one that says no stands apart from the ones that only look. */
+.apv-act .crw-link{ min-height:44px; color:var(--tx); }
+.apv-act .apv-reject{ margin-inline-start:auto; color:var(--mu); }
+:root:not(#_a):not(#_b) .btn.apv-approve{ min-height:44px!important; margin-inline-end:var(--sp-2); padding:0 var(--sp-4)!important; border:0!important; border-radius:var(--r-md)!important; background:var(--s3)!important; color:var(--tx)!important; font-size:var(--t-base)!important; font-weight:500; }
+:root:not(#_a):not(#_b) .btn.apv-approve:hover{ background:var(--s4)!important; }
+/* AMV's own proposal: two answers of the same weight. */
+.mc-offer{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-3) var(--sp-4); padding:var(--sp-4); border:1px solid var(--bd); border-radius:var(--r-lg); background:var(--s1); }
+/* The windows a row opens. */
+.crw-win{ display:flex; flex-direction:column; width:min(600px,100%); max-height:min(760px,calc(100dvh - 2*var(--sp-6))); border:1px solid var(--bd); border-radius:var(--r-xl); background:var(--s1); box-shadow:var(--sh-xl); overflow:hidden; }
+.crw-win-h{ display:flex; align-items:flex-start; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-5) var(--sp-5) var(--sp-3); }
+.crw-win-t{ margin:0; min-width:0; font-size:var(--t-xl); font-weight:500; line-height:1.3; color:var(--tx); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.crw-win-h .crw-x{ flex:none; margin-block-start:-3px; margin-inline-end:-6px; }
+.crw-win-b{ display:flex; flex-direction:column; gap:var(--sp-4); min-height:0; padding:0 var(--sp-5) var(--sp-5); overflow:auto; overscroll-behavior:contain; }
+.crw-win-f{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--sp-2); padding:var(--sp-3) var(--sp-5); border-top:1px solid var(--bd); }
+.crw-win-s,.crew-auto-m,.crew-run-meta,.crew-run-uses{ margin:0; font-size:var(--t-base); line-height:1.5; color:var(--mu); overflow-wrap:anywhere; }
+.crew-auto-d{ margin:0; font-size:var(--t-md); line-height:1.55; white-space:pre-wrap; color:var(--tx); overflow-wrap:anywhere; }
+.crew-run-st.err{ color:var(--red-txt); }
+.crew-run-st.done,.crew-run-st.sent{ color:var(--grn-txt); }
+.crew-run-out{ overflow-wrap:anywhere; }
+.crew-run-out>:first-child{ margin-top:0; }
+.crew-run-out>:last-child{ margin-bottom:0; }
+.crew-run-out :is(ul,ol){ padding-inline-start:22px; }
+.crw-acts{ display:flex; flex-wrap:wrap; gap:var(--sp-2); }
+.crew-runs{ display:flex; flex-direction:column; gap:var(--sp-2); }
+/* The Inbox, behind the bell: the same rows in a panel. A number on the bell waits for an answer; a dot is only new. */
+.ntf-panel{ position:fixed; z-index:900; top:calc(var(--nav-h,56px) + 6px); inset-inline-start:12px; width:min(420px,calc(100vw - 24px)); max-height:min(640px,calc(100vh - var(--nav-h,56px) - 24px)); overflow:auto; overscroll-behavior:contain; padding:var(--sp-2) 0; border:1px solid var(--bd); border-radius:var(--r-xl); background:var(--s1); box-shadow:var(--sh-lg); }
+.ntf-h{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:40px; padding-inline:var(--sp-4) var(--sp-2); }
+.ntf-panel .crw-pt{ padding:var(--sp-3) var(--sp-4) var(--sp-1); }
+.ntf-panel .crw-list+.crw-pt{ margin-top:var(--sp-2); border-top:1px solid var(--bd); padding-top:var(--sp-4); }
+.ntf-panel .crw-row{ min-height:56px; padding-inline-end:var(--sp-2); }
+.ntf-panel .crw-row:not([data-kind="result"]){ padding-inline-end:var(--sp-4); }
+.ntf-panel .crw-row:not([data-kind="result"]) .crw-s{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; }
+.ntf-dot,.notif-btn .notif-n.dot{ flex:none; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+.notif-btn .notif-n.dot{ top:6px; inset-inline-end:5px; min-width:0; padding:0; }
+.ntf-caught{ display:flex; flex-direction:column; align-items:center; gap:var(--sp-1); padding:var(--sp-5); text-align:center; font-size:var(--t-base); line-height:1.5; color:var(--mu); }
+.ntf-caught b{ font-size:var(--t-md); font-weight:500; color:var(--tx); }
+.ntf-warn{ margin:0 var(--sp-4) var(--sp-2); padding:var(--sp-2) var(--sp-3); border-radius:var(--r-md); background:var(--s2); font-size:var(--t-sm); line-height:1.5; color:var(--tx); }
+.ntf-more{ margin:var(--sp-2) var(--sp-4); font-size:var(--t-sm); color:var(--mu); }
+.ntf-target{ outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--r-md); }
+/* What jobs made while nobody was here: one line above the chat, and a press opens it. */
+.away-line{ display:flex; align-items:center; width:fit-content; max-width:100%; margin:0 auto var(--sp-4); border-radius:var(--r-md); background:var(--s2); }
+.away-open{ min-width:0; min-height:36px; margin:0; padding:0; padding-inline-start:var(--sp-3); border:0; background:none; font:inherit; font-size:var(--t-base); color:var(--tx); text-align:start; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+/* Crew's settings are one quiet mark in the corner of its head, not a button in the middle of it. */
+.crew-page .cj-ask-top{ position:relative; }
+.crew-page .cj-ask-tools{ position:absolute; inset-block-start:0; inset-inline-end:0; }
+.crew-page .cj-icon-btn{ min-width:36px; padding:0; border:0; border-radius:var(--r-md); }
+@media (hover:none),(max-width:640px){
+  .crw-btn,.crw-link,.crw-x{ min-height:44px; }
+  .crw-x{ width:44px; }
+  .away-open{ min-height:44px; white-space:normal; }
+  .ntf-panel{ inset-inline:8px; width:auto; }
+}
+@media (max-width:640px){
+  .crw-row,.crw-ph{ padding-inline:var(--sp-3); }
+  .crw-t{ white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  .crw-s{ white-space:normal; overflow-wrap:anywhere; }
+  .crw-paused{ flex-direction:column; align-items:flex-start; gap:var(--sp-2); }
+}
+@media (prefers-reduced-motion:reduce){ .crw-row[data-st="run"] .crw-ic{ animation:none; } }

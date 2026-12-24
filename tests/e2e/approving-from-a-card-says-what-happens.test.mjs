@@ -33,7 +33,9 @@ section('The card says what approving it does');
   const c = await page.evaluate(() => { const c = document.querySelector('.apv-card[data-apv-id="ap1"]'); return { text: c.innerText.replace(/\s+/g, ' '), go: c.querySelector('.apv-approve').textContent.trim() }; });
   ok(c.go === 'Approve & send' && /have AMV email it to you/.test(c.text) && /It goes to: sam@example\.com/.test(c.text), 'it is an email, and to whom', c);
   ok(/An email cannot be called back/.test(c.text) && /Expires in 3 days/.test(c.text) && !/undo this|how old this is/.test(c.text), 'that it cannot be taken back, and until when it waits', c.text);
-  ok(/From your running job/.test(c.text) && /How often: weekly/i.test(c.text), 'and which kind of job made it', c.text);
+  /* Which job made it is behind Preview (Dec 24): the card says what pressing the button does. */
+  const p = await page.evaluate(async () => { document.querySelector('.apv-card[data-apv-id="ap1"] .apv-preview').click(); await new Promise(r => setTimeout(r, 250)); const t = document.getElementById('pvw-bg').innerText.replace(/\s+/g, ' '); document.querySelector('.pvw-back').click(); return t; });
+  ok(/From your running job/.test(p) && /How often: weekly/i.test(p), 'and its preview says which kind of job made it', p.slice(0, 500));
 }
 
 section('A168 - the question names which one and who gets it');

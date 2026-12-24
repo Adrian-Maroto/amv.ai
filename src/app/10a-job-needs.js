@@ -454,17 +454,16 @@ function _cwConnectedMoment(j, cap){
     inner.appendChild(list);
   }
   const done = el('button', 'btn bp cwd-done', T('Done')); done.type = 'button';
-  /* Where it now lives: Running now, whose row opens the job's info - what it
+  /* Where it now lives: its row on Crew, which opens the job's info - what it
      did, when it runs next (owner, Dec 9: "you see it in my running tasks,
      and you can click on info to see what's going on"). */
-  const see = el('button', 'btn bs cwd-see', T('See it in Running now')); see.type = 'button';
+  const see = el('button', 'btn bs cwd-see', T('See it')); see.type = 'button';
   const acts = el('div', 'cwk-acts'); acts.append(see, done); inner.appendChild(acts);
   box.appendChild(inner); ov.appendChild(box);
   r.replaceChildren(ov); r.classList.add('on');
   const close = () => { try{ closeOvr(); }catch(e){} };
   on(done, 'click', close); onBackdrop(ov, close);
-  on(see, 'click', () => { close(); try{ setTab('crew'); }catch(e){}
-    setTimeout(() => { const h = document.getElementById('crew-now-h'); if(h){ h.scrollIntoView({ block: 'start', behavior: 'smooth' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }, 60); });
+  on(see, 'click', () => { close(); setTab('crew'); _loadCrewView().then(ok => { if(ok) window.crewShowJob((_cwFindJob(j.id) || j).autoId, j.id); }); });
   inner.querySelectorAll('[data-cwd-job]').forEach(b => on(b, 'click', () => { const id = b.getAttribute('data-cwd-job'); close(); try{ cwPeek(id); }catch(e){} }));
   try{ done.focus(); }catch(e){}
 }

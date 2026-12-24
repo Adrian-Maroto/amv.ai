@@ -748,9 +748,9 @@ you implement it. Everything has to be precise, should be perfect." So each of t
 at how the leading products do it, written down in `docs/RESEARCH.md`, and may end in something better
 than what was asked, said plainly. All of it holds at every text size, not only at the owner's.
 
-55. **What a background job costs is never shown.** "It should never say how much you're spending on
+55. **(Done Dec 24.) What a background job costs is never shown.** "It should never say how much you're spending on
     these background jobs."
-56. **Running now, always running, finished, and an inbox.** Several versions were given; this is the one
+56. **(Done Dec 24.) Running now, always running, finished, and an inbox.** Several versions were given; this is the one
     the owner agrees with. *Running now* is live work only, for as long as it lasts: its title, the step
     it is on, how far or how long, and Stop. A job that repeats sits under what is always on, with when it
     is due next, and is in Running now only while it runs; one that runs once, tomorrow at 1, is listed as

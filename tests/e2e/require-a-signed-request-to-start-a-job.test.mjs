@@ -53,12 +53,15 @@ const send = async (body, headers = {}) => {
     env, { waitUntil() {}, passThroughOnException() {} });
   return { status: r.status, d: await r.json().catch(() => ({})) };
 };
-const btn = (id) => `[data-dact="mcHookSigning"][data-darg^="${id}|"]`;
+/* What can be done with a job is in its own window (Dec 24), which its row opens. */
+const btn = (id) => `#crew-auto-bg [data-dact="mcHookSigning"][data-darg^="${id}|"]`;
+const openJob = async (id) => { await page.evaluate(() => closeOvr()); await until((id) => !!document.querySelector(`.crw-open[data-darg="${id}"]`), id); await page.evaluate((id) => document.querySelector(`.crw-open[data-darg="${id}"]`).click(), id); };
 
 section('A job another service starts offers signing');
 {
   ok(made.url && made.url.startsWith(L.apiBase + '/v1/hook/'), 'the job has an address', made.url);
-  ok(await until((s) => !!document.querySelector(s), btn(made.id)), 'its row has the button', true);
+  await openJob(made.id);
+  ok(await until((s) => !!document.querySelector(s), btn(made.id)), 'its window has the button', true);
   const label = await page.$eval(btn(made.id), b => b.textContent);
   ok(/Require signing/.test(label), 'which says signing is not on yet', label);
 }
@@ -80,8 +83,8 @@ section('AMV makes a GitHub secret, shows it once, and it is the one in force');
   ok(good.status === 202, 'a request signed with what the screen showed is accepted', good);
   const bare = await send(JSON.stringify({ action: 'opened', number: 8 }));
   ok(bare.status === 401 && bare.d.code === 'signature_required', 'and the address alone is now refused', bare.d);
-  await page.evaluate(() => closeOvr());
-  ok(await until((s) => /Signed · GitHub/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id)), 'the row now says it is signed, and by whom', true);
+  await openJob(made.id);
+  ok(await until((s) => /Signed · GitHub/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id)), 'its window now says it is signed, and by whom', true);
   const html = await page.evaluate(() => JSON.stringify(_AUTOS));
   ok(!html.includes(secret), 'and the page keeps no copy of the secret', true);
 }
@@ -106,7 +109,7 @@ section('Stripe’s secret is pasted; a wrong one is refused where it was typed'
 
 section('Slack: the secret is pasted, and the dialog says what to do in Slack');
 {
-  await until((s) => /Stripe/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id));
+  await openJob(made.id); await until((s) => /Stripe/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id));
   await page.click(btn(made.id));
   await until(() => !!document.querySelector('[data-hs="slack"]'));
   await page.click('[data-hs="slack"]');
@@ -123,7 +126,7 @@ section('Slack: the secret is pasted, and the dialog says what to do in Slack');
 
 section('Turned off, the address alone works again');
 {
-  await until((s) => /Slack/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id));
+  await openJob(made.id); await until((s) => /Slack/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id));
   await page.click(btn(made.id));
   await until(() => !!document.querySelector('[data-hs=""]'));
   await page.click('[data-hs=""]');
@@ -134,7 +137,7 @@ section('Turned off, the address alone works again');
 section('At phone width, the dialog fits');
 {
   await page.setViewportSize({ width: 390, height: 844 });
-  await until((s) => /Require signing/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id));
+  await openJob(made.id); await until((s) => /Require signing/.test((document.querySelector(s) || {}).textContent || ''), btn(made.id));
   await page.evaluate((s) => document.querySelector(s).click(), btn(made.id));
   await until(() => !!document.querySelector('[data-hs="amv"]'));
   await page.click('[data-hs="amv"]');

@@ -17821,3 +17821,16 @@ engine's name in Studio's box measured the English word, which the page then tra
 of. A probe that finds nothing has first to be shown something it must find. What is measured has to be what is shown: the
 word in its language, at its size. And a screen that waits for the server draws its own rows at once, and nothing at all once
 somebody has left it.
+
+## 799 (Dec 24) - press every row, and look where it lands
+
+The Inbox was written, photographed in two themes, and right. Then its suite was written the way a person uses it: press each
+row, look at where it lands, come back, press the next. Three of six were wrong. Work somebody had handed over opened the form
+that sends work, not the work; after five seconds the page said that the item was gone, while it was one press away. A draft
+that a job had made a moment earlier was missing, because the list had been read once too early and nothing had a reason to
+look again. And after an X the keyboard was nowhere: the list was drawn a second time when the server answered. A photo shows
+none of the three. A fourth was in a photo and passed over at first: beside an Arabic line, an English result was cut at its
+beginning, so only its last words could be read.
+**Rule:** a list is finished when every kind of row in it was pressed and the thing it names was in front of the person, with
+the keyboard on it. The stand-in for the server keeps what it is told and can say no, or there is nothing to come back from. A
+text that is cut is looked at in both directions of reading, with a text of the other direction in it.

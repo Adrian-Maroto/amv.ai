@@ -688,10 +688,8 @@ async function _recurMakeApproval(t){
    between "require approval" and "auto-approve" without recreating it.
    All values are real (from the schedule record); nothing is invented.
    ============================================================ */
-/* Refresh whichever surface the job list is showing: the manager modal if it's
-   open, and the Crew page if that's the current tab. Never pops the modal open
-   when it wasn't already. */
-function _schedRefreshViews(){ if($('sm-bg')) openSchedManager(); if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} } }
+/* Crew shows the jobs: painted in place when it is on the screen. */
+function _schedRefreshViews(){ if(S.tab==='crew'){ try{ (window._crewShow || renderCrewView)(); }catch(e){} } }
 /* THE SERVER'S COPY MOVES WITH THIS ONE.
 
    A job made in the browser is registered on the server too (see
@@ -709,30 +707,25 @@ async function _schedServer(t, action, extra){
   catch(e){ return action === 'delete' && /not found/i.test(String((e && e.message) || '')); }
 }
 const _SCHED_OFFLINE = 'AMV\u2019s server could not be reached, so nothing was changed - the job still runs there. Try again in a moment.';
-async function _schedTogglePause(id){
+async function _schedTogglePause(id, quiet){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
   if(t){
     if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
-    t.paused=!t.paused; _saveSched(l); if(typeof toast==='function') toast(T(t.paused?'Job paused':'Job resumed'),'info');
+    t.paused=!t.paused; _saveSched(l); if(!quiet) toast(T(t.paused?'Job paused':'Job resumed'),'info');
   }
   _schedRefreshViews();
 }
-async function _schedToggleApproval(id){
-  const l=_loadSched(); const t=l.find(x=>x.id===id);
-  if(t){
-    const to=(t.approval==='auto')?'require':'auto';
-    if(!await _schedServer(t, 'edit', { approval: to })){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
-    t.approval=to; _saveSched(l); if(typeof toast==='function') toast(T(t.approval==='auto'?'AMV finishes it and gives you the result each time, without asking.':'AMV prepares it and waits for you in Needs your approval, each time.'),'info',4200); }
-  _schedRefreshViews();
-}
+/* Read back before it is said: a write that failed - storage full, storage off, a private window - told
+   somebody a job was cancelled while it stayed on the schedule and kept running. */
 async function _schedCancel(id){
-  const t=_loadSched().find(x=>x.id===id);
-  if(t && !await _schedServer(t, 'delete')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
-  _saveSched(_loadSched().filter(t=>t.id!==id)); if(typeof toast==='function') toast(T('Job cancelled'),'info');
+  const t=_loadSched().find(x=>x.id===id); let gone=false;
+  if(t && !await _schedServer(t, 'delete')){ toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+  try{ _saveSched(_loadSched().filter(t=>t.id!==id)); gone=!_loadSched().some(t=>t.id===id); }catch(e){}
+  toast(T(gone?'Job cancelled':'That could not be cancelled - it is still on the schedule. Try again.'), gone?'info':'error', gone?3000:7000);
   _schedRefreshViews();
 }
 try{ window._schedServer=_schedServer; }catch(e){}
-window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedToggleApproval; window._schedCancel=_schedCancel;
+window._schedTogglePause=_schedTogglePause; window._schedCancel=_schedCancel;
 
 /* Full editor for a scheduled task: change what it does, how often, when, and
    its approval mode. Saving recomputes the next run and persists the record
@@ -852,57 +845,11 @@ function _schedEditSave(id){
     if(res.code==='local_only'){ toast(T('Updated. This job only ever ran while AMV is open, so there is nothing on the server to change.'),'info',6000); return; }
     toast(T('Updated here, but the server was NOT told, so it is still running on the old schedule. Try again.')+_whySaid(res.error),'error',7000);
   })();
-  if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} }
+  _schedRefreshViews();
 }
 async function _schedEditDelete(id){ if(!await showConfirmAsync(T('Delete this scheduled task?')+'\n\n'+T('It stops running from now on. Anything it has already produced is kept.'))) return; apvClose(); _schedCancel(id); }
 window._schedEdit=_schedEdit; window._schedEditSave=_schedEditSave; window._schedEditDelete=_schedEditDelete;
 
-function _smRow(t){
-  const cadence = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
-  let nextTxt='';
-  try{ nextTxt = t.paused ? T('Paused') : new Date(t.next).toLocaleString(_pageLang(), {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?T('Paused'):''; }
-  const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString(_pageLang(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : T('Not run yet');
-  if(t.blocked && !t.paused) nextTxt = T('Waiting - AMV is not connected, so this has not run. It runs once it is.');
-  const auto = t.approval==='auto';
-  const mode = t.paused
-    ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
-    : '<span class="mc-sched-mode '+(auto?'auto':'req')+'">'+escH(T(auto?'Autonomous - results are delivered for you':'Ask first - each result waits for your approval'))+'</span>';
-  return `<div class="smr${t.paused?' paused':''}">
-    <div class="smr-top"><div class="smr-goal">${escH(t.goal||T('Running job'))}</div>${mode}</div>
-    <div class="smr-meta">
-      <span><b>${escH(T('How often'))}</b> ${escH(cadence)}</span>
-      <span><b>${escH(T('Next run'))}</b> ${escH(nextTxt)}</span>
-      <span><b>${escH(T('Last run'))}</b> ${escH(lastTxt)}</span>
-      ${t.localOnly?'<span class="smr-local">'+escH(T('Runs while AMV is open'))+'</span>':''}
-    </div>
-    <div class="smr-act">
-      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
-      <button class="btn mc-mini ghost" data-dact="_schedTogglePause" data-darg="${escH(t.id)}">${escH(T(t.paused?'Resume':'Pause'))}</button>
-      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>
-      <button class="btn mc-mini ghost smr-cancel" data-dact="_schedCancel" data-darg="${escH(t.id)}">${escH(T('Remove'))}</button>
-    </div>
-  </div>`;
-}
-
-/* Scheduled work manager */
-function openSchedManager(){
-  const r=$('ovr'); if(!r) return;
-  const list=_loadSched();
-  const anyPaused = (typeof _autonomyPaused==='function') && _autonomyPaused();
-  const rows = list.length ? list.map(_smRow).join('') : '<div class="lab-placeholder">'+escH(T('No running jobs yet. Tell Crew what to do and how often.'))+'</div>';
-  r.innerHTML=`<div class="ov tp-ov" id="sm-bg"><div class="tp-modal">
-    <div class="tp-head"><div><h2 class="tp-title">${escH(T('Running jobs'))}</h2></div><button class="tp-x" id="sm-close" aria-label="${escH(T('Close'))}">\u2715</button></div>
-    <div class="tp-body">
-      <p class="trip-sub">${escH(T('Work AMV does again and again for you. Each job either gives you the result by itself, or waits in Needs your approval first. You can pause, change or remove one at any time.'))}</p>
-      ${anyPaused?'<div class="mc-paused-banner" style="margin-bottom:14px"><b>'+escH(T('Autonomous work is paused.'))+'</b> '+escH(T('Scheduled and standing jobs won\u2019t run until you resume. Anything already waiting still needs your approval.'))+'</div>':''}
-      <div class="sched-list">${rows}</div>
-    </div>
-  </div></div>`;
-  on($('sm-close'),'click',()=>{ const x=$('ovr'); if(x) x.innerHTML=''; });
-  onBackdrop($('sm-bg'),()=>{ const x=$('ovr'); if(x) x.innerHTML=''; });
-  setTimeout(()=>{ try{ $('sm-close').focus(); }catch(e){} },30);
-}
-window.openSchedManager=openSchedManager;
 window.openCowork=openCowork; window.runAutonomous=runAutonomous;
 
 

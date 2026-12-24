@@ -32,32 +32,24 @@ What the page can ask and what it gets:
 `a-run-says-what-it-is-doing-and-can-be-stopped` and `a-job-runs-when-you-press-and-goes-where-you-say` hold it; each of its 40
 protections was broken on purpose and noticed.
 
-## 3. Next: Crew's page, the inbox and the job window (queue 55, 56, 63) - decided, not built
+## 3. Crew's page and the Inbox (queue 55, 56) - built Dec 24; the job window (63) is next
 
-One page, each thing once, one row style (a rounded list with hairlines; the whole row opens it).
+**How the page works.** `_crewFlow()` (`src/crew/mission-control.js`) reads the server's jobs, their results, this
+tab's work and this browser's own schedule once, and puts every job in one place: *Needs you* (drafts, a job that
+misses an account, a run that failed or ended in a way nobody knows, letters a run wrote), *Running now* (at work, then
+Coming up, then Done, each with an X), *Always on* (what comes back by itself, with a switch). A repeating job stands
+under Running now only while it runs. One row style for all of it (LAYER A600), painted in place, only where it says
+something else. The whole record opens in a window ("What AMV did on its own", `crewHistory`).
 
-1. **Needs you**, only when there is something: drafts to answer (keep `_apvCard`, much calmer: who it goes to, the
-   text, Edit, Decline, Approve and send), jobs that miss an account (Connect), runs that failed (what happened, X).
-2. **Running now**, one block in three parts, in this order: what runs this minute (title, the step in words, how
-   long, Stop; local background tasks too), **Coming up** in the next hours (title, in how long and at what time;
-   jobs that run once are always here), **Done** (opens the run; X on each, Clear all; `/auto/read {ids, clear:true}`).
-   Nothing running is one quiet line with what is next. A repeating job sent by email is not listed under Done:
-   its own row says "Sent to your email 5 minutes ago".
-3. **Always on**, a section of its own: a switch, "Every day at 7:00 AM - next in 2 hours", Pause all, and an honest
-   line when more jobs are on than the plan runs (the server runs the oldest ones only).
-4. Agents, games, saved crews, then the examples. The full history opens in a window ("What it did").
+**The Inbox** is the list behind the bell (`src/notify/notifications.js`). What needs somebody comes from the same
+`_crewFlow()`, so the two never say different things about one job; what there is to read is what a job made to be read
+in AMV - never what went out by email. The number on the bell is what waits for somebody; something new to read is a dot.
+Every row opens the very thing. A press on the bell always asks the server.
 
-"Running jobs", "What AMV did on its own", "6 of 5 jobs on" and `openSchedManager` go (it lists this browser's jobs
-only and says "No running jobs yet" while the server runs some).
+**While you were away** is one line above the chat (`src/app/29-away.js`): one result by its name, several as a count.
 
-**No cost anywhere:** `_mcMoney`, `mc-sched-money`, the history's total, the run window, the budget button and the
-agents' "spent" (`src/crew/mission-control.js`), and the line about money in `account_status`
-(`src/app/11d-crew-from-chat.js`). A budget somebody already set stays enforced; it is said without figures.
-
-**The bell's list becomes the Inbox** (`src/notify/notifications.js`): needs you, then results to read in AMV; what
-went out by email is not there. The number on the bell counts only what needs the person. Pressing an item opens
-that draft or that run. The "While you were away" card (`src/app/29-away.js`, partly English) says the same thing a
-third time: one quiet line that opens the Inbox.
+**No cost anywhere.** A limit somebody set earlier is still held by the server, is said without a figure, and can be
+taken off; it is not offered on new jobs or agents.
 
 **The window** (one frame for `cwPeek`, `crewOpenAuto`, `crewOpenRun`): title 20 at 500, one sentence, then one grouped
 list of 48-pixel rows - When (selects drawn as text), Where it goes (In AMV / My email), each account (Connect or
@@ -67,19 +59,8 @@ run, send it to somebody else, keep as an agent, the hook's address, remove). Ke
 cwp-close cwp-go cwp-save cwp-cancel cwp-need-go cwp-need-go2 cwp-cad cwp-day cwp-dom cwp-time cwp-status cwp-plans`,
 `.cwp-u`, `data-cwp-connect`, `.cwp-more`, `.cwp-sample`, `.cwp-prompt`.
 
-Suites that name today's lists and must say the new page: crew-shows-what-is-running, crew-history-says-only-what-
-it-knows, crew-under-any-name-stays-current, a-draft-for-somebody-else-goes-out-as-you, a-job-connects-runs-and-
-shows-running, a-job-for-later, a-job-is-set-up-in-one-calm-window, a-job-that-needs-an-account-asks-for-it, a-letter-
-you-can-actually-send, a-watch-keeps-its-question, an-agent-you-can-see-working, the-design-audit-rows-hold-2 and -3,
-the-setting-that-holds-it-back, two-clocks-one-quiet-window, the-bell-says-what-happened, a-job-hunt-asks-for-what-it-
-works-from, the-decision-is-on-the-screen, a-jobs-window-reads-like-crew, a-job-and-a-payment-say-how-they-act,
-the-catalogue-sells-it, jobs-and-drafts-are-said-in-every-language.
-
-Sources for `docs/RESEARCH.md` (read through a web search, Dec 23): the scheduled-tasks page of the leading assistant
-("acts like an inbox for upcoming tasks and completed runs"), Linear's priority inbox
-(linear.app/changelog/2026-09-03-priority-inbox), Replit's task board (docs.replit.com/features/agent/task-board), "async
-agents: inbox, not chat" (tianpan.co/blog/2026-04-23-async-agents-inbox-not-chat), and the background task dock (states
-that look alike; a cancel that must reach the server).
+The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-says-what-happened`, of the line `away`;
+`tests/lib/crew-page.mjs` reads the rows for any suite. For the window: every suite that reads `cwp-` or calls `cwPeek`.
 
 ## 4. Then, in this order
 

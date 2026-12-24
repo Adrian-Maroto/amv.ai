@@ -197,15 +197,15 @@ section('A170: a run shows what its job is set up to use, and one way to try aga
   const r = await page.evaluate(async () => {
     saveStr('amv_plan', 'pro');
     /* _AUTO_RESULTS is a script binding, not a window property: fill the real list. */
-    const keepR = _AUTO_RESULTS.slice(); const st = _mcState();
+    const keepR = _AUTO_RESULTS.slice(), keepA = _AUTOS;
     _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, { id: 'r1', autoId: 'a1', detail: 'Summarise my unread mail', at: Date.now() - 3600e3, kind: 'failed', outcome: 'failed', out: 'Gmail refused the request.' });
-    const realState = window._mcState; window._mcState = () => Object.assign({}, st, { server: [{ id: 'a1', needs: 'Email', mailName: 'Gmail' }] });
+    _AUTOS = [{ id: 'a1', detail: 'Summarise my unread mail', active: true, repeat: 'daily', needs: 'Email', mailName: 'Gmail' }];
     let sent = ''; const realSend = window.sendMsg; window.sendMsg = (o) => { sent = (o && o._text) || ''; };
     for (let i = 0; i < 60 && !document.querySelector('.crew-run'); i++) { if (i % 10 === 0) crewOpenRun('r1'); await new Promise(x => setTimeout(x, 100)); }
     const uses = (document.querySelector('.crew-run-uses') || {}).textContent || '';
     const retry = document.querySelector('[data-dact="crewRetryInChat"]');
     if (retry) retry.click(); await new Promise(x => setTimeout(x, 200));
-    window.sendMsg = realSend; window._mcState = realState; _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, ...keepR); saveStr('amv_plan', 'free');
+    window.sendMsg = realSend; _AUTOS = keepA; _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, ...keepR); saveStr('amv_plan', 'free');
     return { uses, retry: !!retry, sent, tab: S.tab };
   });
   ok(r.uses === 'Uses: Gmail', 'the run names the account its job is set up to use', r.uses);

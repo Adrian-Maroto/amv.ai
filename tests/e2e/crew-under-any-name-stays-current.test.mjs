@@ -29,7 +29,7 @@ const r = await page.evaluate(async () => {
   window.__srv.push(late); _AUTOS = _AUTOS.concat(late);
   await new Promise(x => setTimeout(x, 16500));
   window.__dbg = { autos: (_AUTOS||[]).map(a=>a.id), t: _crewNowT, html: _crewNowHTML().includes('Arrived') };
-  return { dbg: window.__dbg, tab, text: (document.getElementById('crew-now') || {}).textContent || ('NONE ' + S.tab + ' ' + !!document.getElementById('mc-activity') + ' ' + (document.getElementById('vc')||{}).textContent.slice(0,120)) };
+  return { dbg: window.__dbg, tab, text: ((document.getElementById('crew-now') || {}).textContent || '') + ((document.getElementById('mc-sched') || {}).textContent || '') || ('NONE ' + S.tab + ' ' + !!document.getElementById('mc-activity') + ' ' + (document.getElementById('vc')||{}).textContent.slice(0,120)) };
 });
 
 section('Opened as "extensions"');
@@ -39,7 +39,7 @@ ok(/Arrived after opening/.test(r.text), 'and its panel keeps refreshing', JSON.
 section('A running job opens from its row (Build 21 audit AMV21-91)');
 {
   const o = await page.evaluate(async () => {
-    const b = [...document.querySelectorAll('.crew-now-open')].find(x => x.getAttribute('data-darg') === 'first1');
+    const b = [...document.querySelectorAll('#mc-sched .crw-open')].find(x => x.getAttribute('data-darg') === 'first1');
     if (!b) return { found: false };
     b.focus(); b.click();
     await new Promise(x => setTimeout(x, 300));
@@ -50,7 +50,7 @@ section('A running job opens from its row (Build 21 audit AMV21-91)');
     const back = document.activeElement && document.activeElement.getAttribute('data-darg');
     return { found: true, isButton: b.tagName === 'BUTTON', text: text.slice(0, 200), back };
   });
-  ok(o.found && o.isButton, 'the job name in Running now is a button', o);
+  ok(o.found && o.isButton, 'its row under Always on is a button', o);
   ok(/Already on/.test(o.text), 'pressing it opens that job', o.text);
   ok(o.back === 'first1', 'and closing returns to the row it came from', o.back);
 }
@@ -65,25 +65,25 @@ section('Each run opens by its own id (Build 21 audit AMV21-91)');
       { id: 'r-new', autoId: 'first1', detail: 'Already on', at: now - 3600e3, kind: 'failed', out: '', costUSD: 0 },
       { id: 'r-other', autoId: 'late1', detail: 'Arrived after opening', at: now - 600e3, kind: 'done', outcome: 'in-app', out: 'Other job report', costUSD: 0.01 });
     /* The job's own panel lists its runs, newest first, and only its own. */
-    const b = [...document.querySelectorAll('.crew-now-open')].find(x => x.getAttribute('data-darg') === 'first1');
+    const b = [...document.querySelectorAll('#mc-sched .crw-open')].find(x => x.getAttribute('data-darg') === 'first1');
     b.click(); await new Promise(x => setTimeout(x, 300));
     const runs = [...document.querySelectorAll('#ovr .crew-run-open')].map(x => x.getAttribute('data-darg'));
     /* Open the older run from the list. */
     const btn = document.querySelector('#ovr .crew-run-open[data-darg="r-old"]');
     btn.focus(); btn.click(); await new Promise(x => setTimeout(x, 300));
-    const dlg = document.querySelector('#ovr .crew-run');
+    const dlg = document.querySelector('#ovr .crw-win[data-run]');
     const one = dlg ? { run: dlg.getAttribute('data-run'), text: dlg.textContent, bold: !!dlg.querySelector('.crew-run-out strong'), job: !!dlg.querySelector('[data-dact="crewOpenAuto"][data-darg="first1"]'), share: !!dlg.querySelector('[data-dact="awayShare"][data-darg="r-old"]') } : null;
     closeOvr(); await new Promise(x => setTimeout(x, 400));
     /* A failed run with nothing written says so. */
     crewOpenRun('r-new'); await new Promise(x => setTimeout(x, 200));
-    const failed = (document.querySelector('#ovr .crew-run') || {}).textContent || '';
+    const failed = (document.querySelector('#ovr .crw-win[data-run]') || {}).textContent || '';
     closeOvr();
     /* A run that is gone says so instead of opening something else. */
     crewOpenRun('r-missing'); await new Promise(x => setTimeout(x, 200));
-    const gone = !document.querySelector('#ovr .crew-run');
+    const gone = !document.querySelector('#ovr .crw-win');
     /* The activity timeline's rows open the same run. */
-    const act = document.createElement('div'); act.innerHTML = _mcActivityHTML();
-    const actIds = [...act.querySelectorAll('.mc-act-open')].map(x => x.getAttribute('data-darg'));
+    crewHistory(); await new Promise(x => setTimeout(x, 100));
+    const actIds = [...document.querySelectorAll('#mc-activity .crew-run-open')].map(x => x.getAttribute('data-darg')); closeOvr();
     return { runs, one, failed, gone, actIds };
   });
   ok(JSON.stringify(o.runs) === JSON.stringify(['r-new', 'r-old']), 'a job lists its own runs, newest first, and no other job\'s', o.runs);

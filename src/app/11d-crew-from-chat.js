@@ -649,11 +649,9 @@ async function _sectionTool(name, input){
     }
     if(auto){
       const items = auto.items || [];
-      const spent = (auto.results||[]).reduce((t,r)=>t + (Number(r.costUSD)||0), 0);
       lines.push('Background jobs: ' + items.length
         + (typeof auto.maxAutomations === 'number' ? ' of ' + auto.maxAutomations + ' allowed' : '')
         + ', ' + items.filter(x=>x.active!==false).length + ' running.');
-      lines.push('Spent on background work in the visible record: $' + spent.toFixed(2) + '.');
       if(auto.ceiling && auto.ceiling !== 'auto')
         lines.push('Their account holds background work at "' + auto.ceiling + '", so jobs set further are held back.');
     } else {

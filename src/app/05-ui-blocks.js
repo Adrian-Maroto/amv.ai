@@ -4060,7 +4060,7 @@ function renderChatMsgs() {
       /* Work finished in the background goes ABOVE the greeting - it is the
          reason they opened the app, and it is the one thing a chat box cannot
          tell them (AMV-083). Usually renders nothing. */
-      (typeof _awayCardHTML==='function' ? _awayCardHTML() : '')+
+      _awayCardHTML()+
       '<div class="chome">'+
         /* The sweep: an accent copy of the greeting, seen through a window
            that crosses it left to right (see LAYER A277). A copy, hidden from
@@ -4093,7 +4093,6 @@ function renderChatMsgs() {
          were removed on Dec 15: nothing called them, and the page paid for
          them on every visit. */
       '';
-    try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
     const chips=$('chome-chips');
     const sugs=_homeSuggestHTML();
     if(chips && sugs){
@@ -4139,7 +4138,7 @@ function renderChatMsgs() {
   cm.innerHTML=
   /* Same card as the home screen, at the top of an open conversation - a
      returning user is just as likely to land in yesterday's chat. */
-  (typeof _awayCardHTML==='function' ? _awayCardHTML() : '')+_tempBannerHTML()+_projectBannerHTML()+_studyBannerHTML()+
+  _awayCardHTML()+_tempBannerHTML()+_projectBannerHTML()+_studyBannerHTML()+
   msgs.map((m,i)=>{
     const isU=m.r==='u';
     /* A form in an answer the person has already replied to is history:
@@ -4359,7 +4358,6 @@ function renderChatMsgs() {
     b.closest('.next-step')?.remove();
     try{ toast('Fine - no more suggestions.','info',2500); }catch(e){}
   }));
-  try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
 
   /* The way back down, once you have scrolled up (Dec 8; the leading
      assistants show an arrow above the box). A zero-height sticky holder at

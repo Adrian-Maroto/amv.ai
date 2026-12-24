@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 232,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 224,
    "overlayOpen": false,
    "menu": ""
   },
@@ -25,7 +25,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Good morning, Dee",
-   "drew": 400,
+   "drew": 388,
    "overlayOpen": false,
    "menu": ""
   },
@@ -95,7 +95,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 584,
+   "drew": 585,
    "overlayOpen": false,
    "menu": ""
   },
@@ -123,7 +123,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1243,
+   "drew": 1259,
    "overlayOpen": false,
    "menu": ""
   },
@@ -137,7 +137,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Spending",
-   "drew": 897,
+   "drew": 292,
    "overlayOpen": false,
    "menu": ""
   },
@@ -179,7 +179,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "How can we help?",
-   "drew": 2012,
+   "drew": 2064,
    "overlayOpen": false,
    "menu": ""
   },
@@ -193,7 +193,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Connections",
-   "drew": 401,
+   "drew": 152,
    "overlayOpen": false,
    "menu": ""
   },
@@ -207,7 +207,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2359,
+   "drew": 2171,
    "overlayOpen": false,
    "menu": ""
   },
@@ -221,7 +221,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Connections",
-   "drew": 401,
+   "drew": 152,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 576,
+   "drew": 572,
    "overlayOpen": false,
    "menu": ""
   },
@@ -319,7 +319,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 495,
+   "drew": 491,
    "overlayOpen": false,
    "menu": ""
   },
@@ -361,7 +361,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2359,
+   "drew": 2171,
    "overlayOpen": false,
    "menu": ""
   },
@@ -389,7 +389,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Page not found",
-   "drew": 159,
+   "drew": 150,
    "overlayOpen": false,
    "menu": ""
   },
@@ -431,7 +431,7 @@
    "pane": "api",
    "dialog": true,
    "heading": "Connections",
-   "drew": 5491,
+   "drew": 5489,
    "overlayOpen": false,
    "menu": ""
   },
@@ -459,7 +459,7 @@
    "pane": "appearance",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1445,
+   "drew": 1444,
    "overlayOpen": false,
    "menu": ""
   },
@@ -543,7 +543,7 @@
    "pane": "integrations",
    "dialog": true,
    "heading": "Connections",
-   "drew": 318,
+   "drew": 316,
    "overlayOpen": false,
    "menu": ""
   },
@@ -585,7 +585,7 @@
    "pane": "language",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1445,
+   "drew": 1444,
    "overlayOpen": false,
    "menu": ""
   },
@@ -655,7 +655,7 @@
    "pane": "skills",
    "dialog": true,
    "heading": "Connections",
-   "drew": 1892,
+   "drew": 1890,
    "overlayOpen": false,
    "menu": ""
   },
@@ -669,7 +669,7 @@
    "pane": "",
    "dialog": false,
    "heading": "Spending",
-   "drew": 897,
+   "drew": 292,
    "overlayOpen": false,
    "menu": ""
   },
@@ -697,7 +697,7 @@
    "pane": "usage",
    "dialog": true,
    "heading": "Usage",
-   "drew": 626,
+   "drew": 627,
    "overlayOpen": false,
    "menu": ""
   },
@@ -724,8 +724,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": ""
   },
@@ -738,8 +738,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -772,16 +772,16 @@
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
-   "key": "overlay/schedules",
+   "key": "overlay/crew-history",
    "viewport": "desktop",
-   "how": "openSchedManager()",
+   "how": "crewHistory()",
    "threw": "",
    "errors": [],
    "tab": "chat",
    "pane": "account",
    "dialog": true,
-   "heading": "Running jobs",
-   "drew": 246,
+   "heading": "What AMV did on its own",
+   "drew": 53,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -823,7 +823,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 360,
+   "drew": 349,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -879,7 +879,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 1911,
+   "drew": 1534,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -893,7 +893,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 108,
+   "drew": 102,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -921,7 +921,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Privacy Policy",
-   "drew": 5384,
+   "drew": 6252,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -949,7 +949,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 487,
+   "drew": 484,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -963,7 +963,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Give AMV an outcome",
-   "drew": 818,
+   "drew": 812,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -991,7 +991,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1337,
+   "drew": 1353,
    "overlayOpen": false,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -1088,8 +1088,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -1117,7 +1117,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Good morning, Dee",
-   "drew": 369,
+   "drew": 357,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1187,7 +1187,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 553,
+   "drew": 554,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1215,7 +1215,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1243,
+   "drew": 1252,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1229,7 +1229,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Spending",
-   "drew": 866,
+   "drew": 261,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1243,7 +1243,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1383,
+   "drew": 1376,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1271,7 +1271,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "How can we help?",
-   "drew": 1981,
+   "drew": 2033,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1285,7 +1285,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Connections",
-   "drew": 370,
+   "drew": 107,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1299,7 +1299,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2328,
+   "drew": 2140,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1313,7 +1313,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Connections",
-   "drew": 370,
+   "drew": 107,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1453,7 +1453,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2328,
+   "drew": 2140,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1481,7 +1481,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Page not found",
-   "drew": 128,
+   "drew": 119,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1523,7 +1523,7 @@
    "pane": "api",
    "dialog": true,
    "heading": "Connections",
-   "drew": 5448,
+   "drew": 5446,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1551,7 +1551,7 @@
    "pane": "appearance",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1390,
+   "drew": 1385,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1635,7 +1635,7 @@
    "pane": "integrations",
    "dialog": true,
    "heading": "Connections",
-   "drew": 264,
+   "drew": 262,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1677,7 +1677,7 @@
    "pane": "language",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1401,
+   "drew": 1396,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1747,7 +1747,7 @@
    "pane": "skills",
    "dialog": true,
    "heading": "Connections",
-   "drew": 1847,
+   "drew": 1845,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1761,7 +1761,7 @@
    "pane": "",
    "dialog": false,
    "heading": "Spending",
-   "drew": 866,
+   "drew": 261,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1789,7 +1789,7 @@
    "pane": "usage",
    "dialog": true,
    "heading": "Usage",
-   "drew": 566,
+   "drew": 567,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1864,16 +1864,16 @@
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
-   "key": "overlay/schedules",
+   "key": "overlay/crew-history",
    "viewport": "phone",
-   "how": "openSchedManager()",
+   "how": "crewHistory()",
    "threw": "",
    "errors": [],
    "tab": "chat",
    "pane": "account",
    "dialog": true,
-   "heading": "Running jobs",
-   "drew": 246,
+   "heading": "What AMV did on its own",
+   "drew": 53,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -1915,7 +1915,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 360,
+   "drew": 349,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -1971,7 +1971,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 1911,
+   "drew": 1534,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -1985,7 +1985,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 108,
+   "drew": 102,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -2013,7 +2013,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Privacy Policy",
-   "drew": 5384,
+   "drew": 6252,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -2041,7 +2041,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "",
-   "drew": 487,
+   "drew": 484,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -2055,7 +2055,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Give AMV an outcome",
-   "drew": 818,
+   "drew": 812,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -2083,7 +2083,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1337,
+   "drew": 1346,
    "overlayOpen": false,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },

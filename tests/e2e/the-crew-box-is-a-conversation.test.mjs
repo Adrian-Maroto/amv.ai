@@ -76,7 +76,7 @@ section('The answer becomes the job, and "every time" watches');
   ok(j.repeat === 'hourly', '"every time" means it watches, hourly - not once a day', j.repeat);
   ok(j.approval === 'auto', 'watching and telling is read-only, so it does not ask each time', j.approval);
   const d = await last();
-  ok(/Done - it is running/.test(d.t) && /by email/.test(d.t) && !/asks you before/.test(d.t), 'AMV says it is running and how it will tell them', d.t);
+  ok(/^Done - it is on\. Every hour/.test(d.t) && /by email/.test(d.t) && !/asks you before/.test(d.t), 'AMV says it is running and how it will tell them', d.t);
   ok(d.chips.join() === 'close', 'and offers to show it running', d.chips);
   await page.click('.cv-chip[data-cv="close"]');
   await page.waitForTimeout(200);

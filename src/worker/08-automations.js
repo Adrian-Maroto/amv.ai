@@ -157,6 +157,8 @@ async function autoList(request, env){
                    under a ceiling of "ask first" would be lying about what
                    happens tonight. */
                 ceiling: _autoApprovalOf(rec.ceiling, 'auto'),
+                /* Everything paused is the account's setting: said on every device, not only the one it was pressed on. */
+                paused: !!rec.paused,
                 emailReady: await _emailReachesNow(env), canSchedule: budget.ceiling > 0, plan: budget.plan,
                 // What this account may have, so the app offers exactly that.
                 free: budget.free, maxAutomations: budget.max,

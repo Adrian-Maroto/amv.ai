@@ -66,7 +66,7 @@ section('Where it cannot, it says the other true thing instead');
   await page.evaluate(() => _nextStepRun('daily', 'brief me on the semiconductor market every morning'));
   const v = await last();
   const msg = v.toasts.map(t => t.m).join(' | ');
-  ok(/waiting in Tasks/i.test(msg), 'it promises what actually happens - the result waits in Tasks', msg.slice(0, 90));
+  ok(/will be waiting in Crew/i.test(msg), 'it promises what actually happens - the result waits in Crew, and in the Inbox', msg.slice(0, 90));
   ok(!/emailed/i.test(msg), 'and does NOT claim an email that will never arrive');
 }
 

@@ -40,7 +40,7 @@ const PANES = ['about', 'account', 'api', 'apikeys', 'appearance', 'backend', 'b
 /* Each dialog by the function its own button calls. */
 const OVERLAYS = {
   'new-chat': 'newChat()', 'model-picker': 'showModelPicker()', 'command-palette': 'openCommandPalette()', 'shortcuts': 'openShortcuts()',
-  'schedules': 'openSchedManager()', 'crew-settings': 'openCrewSettings()', 'crew-directory': "(setTab('crew'), cjDirectory())",
+  'crew-history': 'crewHistory()', 'crew-settings': 'openCrewSettings()', 'crew-directory': "(setTab('crew'), cjDirectory())",
   'handoff-picker': 'openHandoffManager()', 'files': 'openFileLibrary()', 'history': 'openChatShelf()', 'history-import': 'openHistoryImport()',
   'whats-new': 'openWhatsNew()', 'feedback': 'openFeedback()', 'terms': 'openTerms()', 'privacy-notice': "_legalOpen('openPrivacy', 'Privacy')",
   'accessibility': 'openAccessibility()', 'research-watch': "openResearchWatch('Mortgage rates in Spain')", 'cowork': 'openCowork()',

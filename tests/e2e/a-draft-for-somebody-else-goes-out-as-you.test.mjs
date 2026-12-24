@@ -146,7 +146,7 @@ section('A place that is not one is put right where it was typed');
   await page.fill('#sto-ch', '#general');
   await page.click('[data-dact="_apvEditSave"]');
   ok(await until(/The next ones from this job will be ready for the same place\. Nothing goes out until you approve it\./), 'saved, for this one and the next', await seen());
-  ok((await card()).text.includes('It goes to: #general on Slack') && (await auto()).items[0].sendTo.to === '#general', 'on the card and on the job', (await card()).text);
+  ok((await card()).text.includes('Approve this to post it in #general on Slack, from your own account.') && (await auto()).items[0].sendTo.to === '#general', 'on the card and on the job', (await card()).text);
 }
 
 section('Slack says no, and Slack says nothing');
@@ -184,13 +184,15 @@ section('Approved from chat: the question has the place and the words');
   ok(/^Approved and posted in #general on Slack, from their own account\. They can undo it/.test(r) && slack.posts.length === before + 1, 'and it is posted', r);
 }
 
-section('Where a job’s work goes is on its row, and can be changed there');
+section('Where a job’s work goes is in its window, and can be changed there');
 {
   await page.evaluate(async () => { closeOvr(); await _autoRefresh(); setTab('crew'); renderCrewView(); });
-  await page.waitForFunction(() => !!document.querySelector('.mc-sched-to'), null, { timeout: 12000 }).catch(() => {});
-  const row = await page.evaluate(() => { const x = document.querySelector('.mc-sched-to'); const r = x && x.closest('.mc-sched-row'); return r && r.innerText.replace(/\s+/g, ' '); });
-  ok(/When you approve it, it goes to: #general on Slack/.test(row || '') && /Ask first/.test(row || ''), 'the row says where, and that it asks first', row);
-  await page.evaluate(() => mcJobSendTo(document.querySelector('.mc-sched-to').closest('.mc-sched-row').dataset.autoId));
+  await page.waitForSelector('#mc-sched .crw-open', { timeout: 12000 }).catch(() => {});
+  ok(await page.evaluate(() => /Asks you first/.test((document.querySelector('#mc-sched .crw-row') || {}).innerText || '')), 'its row says that it asks first', true);
+  await page.click('#mc-sched .crw-open'); await page.waitForSelector('#crew-auto-bg .mc-sched-to', { timeout: 5000 }).catch(() => {});
+  const row = await page.evaluate(() => { const x = document.querySelector('#crew-auto-bg .crw-win'); return x && x.innerText.replace(/\s+/g, ' '); });
+  ok(/When you approve it, it goes to: #general on Slack/.test(row || '') && /Ask first/.test(row || ''), 'and its window says where the work goes', row);
+  await page.click('#crew-auto-bg [data-dact="mcJobSendTo"]');
   await page.waitForSelector('#sto-by');
   await page.selectOption('#sto-by', 'me'); await page.click('#ag-save');
   ok(await until(/Saved\. Nothing goes out until you approve it\./), 'back to being for them', await seen());
@@ -207,7 +209,7 @@ section('It fits, at every size and in the longest languages');
     await show(); await page.waitForTimeout(250);
     const f = await page.evaluate(() => {
       const c = document.querySelector('.apv-card'), out = [], W = document.documentElement.clientWidth;
-      for (const b of c.querySelectorAll('.btn')) { const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + b.textContent); if (__under(r.height, 44)) out.push(Math.round(r.height) + 'px: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) out.push('cut: ' + b.textContent); }
+      for (const b of c.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + b.textContent); if (__under(r.height, 44)) out.push(Math.round(r.height) + 'px: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) out.push('cut: ' + b.textContent); }
       for (const s of ['.apv-says', '.apv-meta', '.apv-req', '.apv-title']) { const e = c.querySelector(s); /* a title on one line ends in "…" */ if (e && ((e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis') || e.getBoundingClientRect().right > W + 1)) out.push('runs off: ' + s); }
       return out;
     });

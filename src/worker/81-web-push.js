@@ -121,12 +121,13 @@ async function _pushSend(env, email, note){
   return { sent, gone: gone.length };
 }
 /* What one run tells the person: the job's own name when there is one
-   result, a count when there are several - never the result itself. */
+   result, a count when there are several - never the result itself. One
+   result's notice leads to that very run. */
 function _pushNoteFor(list){
   const waiting = list.filter(x => x.waiting), ready = list.filter(x => !x.waiting);
   const name = (d) => { const t = String(d || '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 57) + '…' : t; };
   return { title: 'AMV', kind: 'run', ready: ready.length, waiting: waiting.length, name: list.length === 1 ? name(list[0].detail) : '',
-    url: '/?via=push#/crew', tag: waiting.length ? 'amv-approval' : 'amv-result', urgent: waiting.length > 0 };
+    url: '/?via=push' + (list.length === 1 && list[0].id ? '&run=' + encodeURIComponent(list[0].id) : '') + '#/crew', tag: waiting.length ? 'amv-approval' : 'amv-result', urgent: waiting.length > 0 };
 }
 /* The words of a notification, in the device's language. The job's own
    name is the person's own words and goes in as they wrote it. */

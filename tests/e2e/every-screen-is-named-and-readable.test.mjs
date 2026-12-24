@@ -26,7 +26,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 
 const TABS = ['chat', 'dashboard', 'workspaces', 'memory', 'usage', 'billing', 'plans', 'settings', 'help', 'apps', 'tasks',
   'integrations', 'crew', 'market', 'team', 'lib:script', 'lib:studio', 'build:design', 'build:code', 'build:lab'];
-const MODALS = ['openCommandPalette', 'openSharedChatsManager', 'openHandoffManager', 'openSchedManager', 'openTaskPanel',
+const MODALS = ['openCommandPalette', 'openSharedChatsManager', 'openHandoffManager', 'crewHistory', 'openTaskPanel',
   'openStatusPanel', 'openShortcuts', 'openMySites', 'openFeedback', 'openPlanCompare', 'openWhatsNew', 'openErrors', 'openResearchWatch'];
 /* WHERE EACH NAMED ROW MUST LAND (Build 21 audit AMV21-25). A green run used
    to prove nothing about a row whose navigation threw (swallowed) or whose

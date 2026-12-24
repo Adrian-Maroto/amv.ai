@@ -1,32 +1,28 @@
 /* ============================================================
-   NOTIFICATIONS - the bell in the top bar (owner, Nov 24: "anything that
-   happened ... you're all caught up, unread, mark all as read").
+   THE BELL, AND THE INBOX BEHIND IT (owner, Nov 24: "a bell ... anything that
+   happened"; Dec 23: an inbox for what was made to be read in AMV and for what
+   waits for a yes).
 
    It invents nothing. Every row is something the server or this tab already
-   holds: a Crew job's result, work somebody handed to you, an approval a job
-   is waiting on, a security event on the account. The list lives in
-   notifications.js (src/notify/), fetched ahead at idle and on the first press
-   - what stays in the page is the bell, its number and the way to open it.
+   holds: a run's result, a draft or a job that waits for somebody, work handed
+   over, a security event. The list lives in notifications.js (src/notify/),
+   fetched ahead at idle and on the first press - what stays in the page is the
+   bell, what it shows, and the way to open it.
    ============================================================ */
 function _notifView(){ return _lazyLoad('notifications.js', () => typeof window._notifOpenNow === 'function'); }
-/* How many are unread. Crew results carry the server's own read flag; the
-   rest are counted by the file once it has read them (_NOTIF_OTHER). */
-var _NOTIF_OTHER = 0;
-function _notifCount(){
-  let n = 0;
-  try{ n += (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).filter(r => r && !r.read).length; }catch(e){}
-  return n + (+_NOTIF_OTHER || 0);
-}
+/* A number is what waits for somebody. Something new to read is a dot, without one. */
 function _notifPaint(){
   const b = $('notif-btn'); if(!b) return;
-  const n = _notifCount(), dot = b.querySelector('.notif-n');
+  let v = { n: 0, fresh: false };
+  try{ if(window._notifRead) v = window._notifRead(); }catch(e){ console.error('AMV: the Inbox could not be counted', e); }
+  const dot = b.querySelector('.notif-n');
   b.hidden = !S.user;
-  b.setAttribute('aria-label', n ? T('Notifications ({0} unread)').replace('{0}', n) : T('Notifications'));
-  if(dot){ dot.hidden = !n; dot.textContent = n > 9 ? '9+' : String(n); }
+  b.setAttribute('aria-label', v.n ? _tf('Inbox, {0} waiting for you', v.n) : v.fresh ? T('Inbox, something new to read') : T('Inbox'));
+  if(dot){ dot.hidden = !v.fresh; dot.classList.toggle('dot', !v.n); dot.textContent = v.n > 9 ? '9+' : v.n ? String(v.n) : ''; }
 }
 function notifToggle(){
   _notifView().then(ok => {
     if(ok){ window._notifOpenNow(); return; }
     toast(T('That could not be loaded. Check your connection and try again.'), 'error');
-  }).catch(e => { try{ console.error('AMV: notifications could not be opened', e); }catch(_){} });
+  }).catch(e => { try{ console.error('AMV: the Inbox could not be opened', e); }catch(_){} });
 }

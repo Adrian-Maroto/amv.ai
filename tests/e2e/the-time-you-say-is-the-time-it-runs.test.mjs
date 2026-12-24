@@ -96,10 +96,15 @@ section('Too long for this answer: handed to the servers to start now (Nov 1 aud
 
 section('A running job shows the time it runs, not only how often');
 {
-  const html = await page.evaluate(() => _mcServerSchedRow({ id: 'a3', detail: 'News digest', repeat: 'daily', active: true, approval: 'auto',
-    sched: { cad: 'daily', hour: 8, minute: 0, tz: 'Europe/Madrid' }, next: Date.now() + 3600e3 }));
-  ok(/Every day at 8:00\s?AM/.test(html) && /Runs on AMV’s servers, whether or not this is open/.test(html),
-     'the row says "every day at 8:00 AM" and that it runs with this closed', html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
+  const r = await page.evaluate(() => {
+    const was = [_AUTOS, _loadSched()];
+    _AUTOS = [{ id: 'a3', detail: 'News digest', repeat: 'daily', active: true, approval: 'auto', sched: { cad: 'daily', hour: 8, minute: 0, tz: 'Europe/Madrid' }, next: Date.now() + 3600e3 }];
+    _saveSched([{ id: 'l3', goal: 'Price check', localOnly: true, sched: { cad: 'daily', hour: 9, minute: 0, tz: 'Europe/Madrid' }, next: Date.now() + 7200e3 }]);
+    const rows = _crewFlow().always.map(x => x.t + ': ' + x.line); _AUTOS = was[0]; _saveSched(was[1]); return rows;
+  });
+  ok(/^News digest: Every day at 8:00\s?AM · next in 1 hour$/.test(r[0]), 'the row says "every day at 8:00 AM", and when next', r);
+  /* What runs on AMV's servers needs nothing open, so nothing is said about it. The other kind says it. */
+  ok(/^Price check: Every day at 9:00\s?AM · next in 2 hours · Runs while AMV is open$/.test(r[1]), 'and one that only this browser runs says that it needs AMV open', r);
 }
 
 ok(errors.length === 0, 'and nothing threw on the way', errors);

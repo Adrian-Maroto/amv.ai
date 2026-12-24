@@ -300,7 +300,7 @@ section('And the screen says the job was held, rather than just looking wrong');
       next: held, created: past, lastRun: null, approval: 'auto', heldUntil: held,
     }]);
     renderCrewView();
-    const el = document.querySelector('#mc-sched .mc-sched-row');
+    const el = document.querySelector('#mc-sched .crw-row');
     return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : null;
   }, [Date.now() + 3600_000]);
   ok(row !== null, 'the held job has a row on the screen', row);
@@ -312,7 +312,7 @@ section('And the screen says the job was held, rather than just looking wrong');
     list[0].heldUntil = Date.now() - 60_000;   /* the window has since closed */
     store('amv_autosched', list);
     renderCrewView();
-    const el = document.querySelector('#mc-sched .mc-sched-row');
+    const el = document.querySelector('#mc-sched .crw-row');
     return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : null;
   });
   ok(gone !== null && !/Held until/i.test(gone),
@@ -334,7 +334,7 @@ section('The jobs the CRON holds say it on their rows too');
     }], results: [], quiet: { from: 23, to: 7, tz: 'UTC' } });
     return _autoRefresh().then(() => {
       renderCrewView();
-      const el = document.querySelector('#mc-sched .mc-sched-row');
+      const el = document.querySelector('#mc-sched .crw-row[data-auto-id="srv1"]');
       return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : null;
     });
   }, [Date.now() + 3600_000]);

@@ -155,6 +155,10 @@ const measure = async (page, theme) => {
       });
       await page.waitForTimeout(250);
     }
+    /* The letters are in the window of the run that wrote them (Dec 24), so Crew is two looks: the
+       page with its settings, and that window. */
+    for (const look of tab === 'crew' ? ['', 'run'] : ['']) {
+    if (look) { await page.evaluate(() => { closeOvr(); crewOpenRun('r1'); }); await page.waitForTimeout(250); }
     await atRest(page);
     for (const x of await collect(page, tab)) {
       const bg = flatten(x.stack); if (!bg) continue;
@@ -168,6 +172,8 @@ const measure = async (page, theme) => {
       const label = `${x.tab}/${x.cls || '(none)'} ${c.toFixed(2)}:1 ${x.size}px "${x.text}"`;
       if (c < INVISIBLE - 0.01) invisible.push(label);
       else if (c < need - 0.01) marginal.push(label);
+    }
+    if (look) await page.evaluate(() => closeOvr());
     }
   }
   return { invisible: [...new Set(invisible)], marginal: [...new Set(marginal)], counted, seen };

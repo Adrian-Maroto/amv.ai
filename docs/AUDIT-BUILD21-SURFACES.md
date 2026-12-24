@@ -74,7 +74,7 @@ Redirects recorded as intended: `workspaces` -> Settings/Projects, `apps` -> Int
 | overlay/model-picker | Model selection | chat / chat | - | partly (opens; acceptance script not run) |
 | overlay/command-palette | Command palette | chat dialog / chat dialog | - | partly (opens; acceptance script not run) |
 | overlay/shortcuts | Keyboard shortcuts | chat dialog / chat dialog | - | partly (opens; acceptance script not run) |
-| overlay/schedules | Running jobs and schedule manager | chat dialog / chat dialog | - | partly (opens; acceptance script not run) |
+| overlay/crew-history | What AMV did on its own: every run (Dec 24; the schedule manager is gone, Crew's page holds every job) | chat dialog / chat dialog | - | partly (opens; acceptance script not run) |
 | overlay/crew-settings | Crew settings and autonomy | chat dialog / chat dialog | - | partly (opens; acceptance script not run) |
 | overlay/crew-directory | Crew job directory | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/handoff-picker | Select work for Handoff | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |

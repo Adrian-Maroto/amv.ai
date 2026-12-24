@@ -5,11 +5,12 @@
    way to keep one is "Keep as an agent" on a job that has already worked.
    Through the real page and the real Worker (an-agent-works-within-what-it-
    was-given in tests/worker drives the runner): the job is handed to the new
-   agent on the server; the agent's card appears with its budget; Running jobs
-   says whose job it is; pausing says so; deleting asks first, stops its job
+   agent on the server; the agent's card appears; the job's window says whose
+   job it is, and nothing says what either costs (owner, Dec 23); pausing says so; deleting asks first, stops its job
    and the section goes away again. And it fits a phone. */
 import { bootLive, makeEnv, makeOutbound, liveDB } from '../lib/live-backend.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { crewWindow } from '../lib/crew-page.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
 
 const outbound = makeOutbound();
@@ -55,24 +56,27 @@ section('A job that has worked offers "Keep as an agent"; keeping it hands the j
   const rec = await autoRec(); rec.items.forEach(i => { if (/solar/.test(i.detail)) i.runs = 1; });
   await (await liveDB()).put(env, 'auto', 'rui@example.com', rec);
   await page.evaluate(async () => { try { await _autoRefresh(); } catch (e) {} setTab('crew'); });
-  await page.waitForSelector('#mc-sched [data-dact="mcKeepAsAgent"]', { timeout: 20000 });
-  ok(true, 'the running job offers to be kept as an agent');
-  await page.click('#mc-sched [data-dact="mcKeepAsAgent"]');
+  /* What can be done with a job is in its window, which its row opens (Dec 24). */
+  await page.waitForSelector('#mc-sched .crw-open', { timeout: 20000 });
+  await page.click('#mc-sched .crw-open');
+  await page.waitForSelector('#crew-auto-bg [data-dact="mcKeepAsAgent"]', { timeout: 8000 });
+  ok(true, 'the job\u2019s window offers to keep it as an agent');
+  await page.click('#crew-auto-bg [data-dact="mcKeepAsAgent"]');
   await page.waitForSelector('#ag-name');
   ok(/Brief me/.test(await page.inputValue('#ag-name')), 'the name starts from the job', await page.inputValue('#ag-name'));
   await page.fill('#ag-name', 'Solar scout');
-  await page.fill('#ag-budget', '5');
   await page.click('#ag-save');
   await page.waitForFunction(() => document.querySelectorAll('#mc-agents .mc-agent').length === 1, null, { timeout: 15000 });
   const card = await page.evaluate(() => document.querySelector('#mc-agents .mc-agent').textContent);
   ok(/Solar scout/.test(card) && /Brief me on solar energy news/.test(card), 'the card shows the agent and its job', card.slice(0, 220));
-  ok(/\$0\.00 of its \$5\.00 monthly budget/.test(card), 'and its month\u2019s spend against its own budget', card);
+  ok(!/\$|spent|cost/i.test(card), 'and never what it is costing (owner, Dec 23)', card);
   const stored = await agentsRec();
   const job = (await autoRec()).items.find(i => /solar/.test(i.detail));
   ok(stored.list.length === 1 && job && job.agent === stored.list[0].id, 'on the server, the job is now the agent\u2019s', { agent: stored.list[0] && stored.list[0].id, job: job && job.agent });
-  await page.waitForFunction(() => /Agent: Solar scout/.test(document.getElementById('mc-sched')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
-  ok(await page.evaluate(() => /Agent: Solar scout/.test(document.getElementById('mc-sched').textContent)), 'Running jobs says whose job it is');
-  ok(await page.evaluate(() => !document.querySelector('#mc-sched [data-dact="mcKeepAsAgent"]')), 'and no longer offers to keep it - it is kept');
+  const win = await crewWindow(page, 'crewOpenAuto', job.id);
+  ok(/Agent: Solar scout/.test(win || ''), 'the job\u2019s window says whose job it is', win);
+  ok(await page.evaluate(() => !!document.getElementById('crew-auto-bg') && !document.querySelector('[data-dact="mcKeepAsAgent"]')), 'and no longer offers to keep it - it is kept');
+  await page.evaluate(() => closeOvr());
 }
 
 section('Pausing says so, and the server holds it');
@@ -80,6 +84,8 @@ section('Pausing says so, and the server holds it');
   await page.click('#mc-agents [data-dact="mcAgentPause"]');
   await page.waitForFunction(() => /Paused/.test(document.querySelector('#mc-agents .mc-agent-state')?.textContent || ''), null, { timeout: 15000 });
   ok((await agentsRec()).list[0].paused === true, 'paused on the server');
+  await page.waitForFunction(() => /Its agent is paused/.test((document.getElementById('mc-sched') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => /Its agent is paused/.test(document.getElementById('mc-sched').textContent)), 'and the job\u2019s own row says why it is not running');
   ok(await page.evaluate(() => document.querySelector('#mc-agents [data-dact="mcAgentJob"]').disabled), 'and a paused agent cannot be given new work from its card');
 }
 

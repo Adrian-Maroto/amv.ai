@@ -1498,7 +1498,7 @@ async function _bgRunNext(){
   const task=_bgQueue.tasks.find(t=>t.status==='queued');
   if(!task) return;
   _bgQueue.running=true;
-  task.status='running';
+  task.status='running'; task.started=Date.now();
   task._ctrl=new AbortController();
   /* It used to ask for amv_mk, a key setting nothing has written since the
      engine moved behind the server - so every task failed as "not connected". */
@@ -1539,9 +1539,9 @@ async function _bgRunNext(){
   }catch(e){ if(!task.stopped){ task.status='failed'; task.error=e.message; } }
   /* Stopped while it ran: what it was writing is discarded, not saved as a result. */
   if(task.stopped){ task.status='stopped'; task.result=null; task.error=null; }
-  task._ctrl=null;
+  task._ctrl=null; task.ended=Date.now();
   _bgQueue.running=false;
-  if(S.tab==='automation') renderAutomationView();
+  _schedRefreshViews();
   setTimeout(_bgRunNext,500);
 }
 

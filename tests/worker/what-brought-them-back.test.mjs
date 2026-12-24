@@ -125,7 +125,9 @@ section('Each person is counted once a month, so cost is shared over people, not
 section('The links carry their channel, the page reports it, the owner sees it');
 {
   const back = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
-  ok(/url: '\/\?via=push#\/crew'/.test(back), 'a notification opens AMV with ?via=push');
+  const from = back.indexOf('function _pushNoteFor('), note = new Function(back.slice(from, back.indexOf('\n}\n', from) + 2) + ' return _pushNoteFor;')();
+  const urls = [note([{ id: 'r 1', detail: 'Digest' }]).url, note([{ id: 'a' }, { id: 'b' }]).url];
+  ok(urls[0] === '/?via=push&run=r%201#/crew' && urls[1] === '/?via=push#/crew', 'a notification opens AMV with ?via=push - and one result\u2019s notice opens that very run', urls);
   ok((back.match(/url: appUrl \+ '\/\?via=email'/g) || []).length === 2, 'both result emails’ buttons carry ?via=email');
   ok(/case '\/v1\/arrival':\s*return arrivalRecord\(request, env\)/.test(back), 'the route is served');
   const app = readFileSync(join(ROOT, 'app.js'), 'utf8');

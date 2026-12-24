@@ -324,9 +324,9 @@ section('Already connected: the job says so, Continue turns it on, and it shows 
     lead: (document.querySelector('.cwd .cwc-lead') || {}).textContent || '', see: !!document.querySelector('.cwd .cwd-see') }));
   ok(m.on && m.h === 'It’s on' && /“Daily inbox digest” is on/.test(m.lead) && m.see, 'it turns on and says done - what is on, where it runs, and the way to it', m);
   await page.click('.cwd .cwd-see'); await page.waitForTimeout(400);
-  const w = await page.evaluate(() => ({ tab: S.tab, ovr: (document.getElementById('ovr') || {}).classList.contains('on'), focus: document.activeElement && document.activeElement.id,
+  const w = await page.evaluate(() => ({ tab: S.tab, ovr: (document.getElementById('ovr') || {}).classList.contains('on'), row: ((document.activeElement && document.activeElement.closest('.crew-page .crw-row')) || { innerText: '' }).innerText.replace(/\s+/g, ' '),
     top: Math.round((document.getElementById('crew-now-h') || { getBoundingClientRect: () => ({ top: -1 }) }).getBoundingClientRect().top) }));
-  ok(w.tab === 'crew' && !w.ovr && w.focus === 'crew-now-h' && w.top >= 0 && w.top < 400, 'and See it takes you to Running now, where its row opens what it is doing', w);
+  ok(w.tab === 'crew' && !w.ovr && /^Daily inbox digest/.test(w.row) && w.top >= 0 && w.top < 400, 'and See it takes you to its row, which opens what it is doing', w);
 }
 
 ok(errors.length === 0, 'and none of it raised a page error', errors.slice(0, 3).join(' | '));

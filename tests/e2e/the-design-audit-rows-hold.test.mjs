@@ -576,9 +576,8 @@ section('A162: Crew’s box, its running summary and its jobs share the same edg
   const r = await page.evaluate(async () => { const was = loadStr('amv_plan'); saveStr('amv_plan', 'pro'); S.plan = 'pro'; setTab('crew'); await new Promise(x => setTimeout(x, 2000));
     const framed = (el) => { while (el && el !== document.body && getComputedStyle(el).borderTopWidth === '0px') el = el.parentElement; return el; };
     const e = (el) => { el = framed(el); if (!el || el === document.body) return null; const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
-    const wide = (re) => [...document.querySelectorAll('#vc div')].filter(d => re.test(d.textContent.trim()) && __over(d.getBoundingClientRect().width, 480)).sort((a, b) => a.textContent.length - b.textContent.length)[0];
     const box = e(document.querySelector('#vc textarea, #vc input[type=text]'));
-    const run = e(wide(/^Running now/));
+    const run = e(document.querySelector('#crew-now .crw-box'));
     const jobs = e(document.querySelector('#vc input[type=search], #vc [placeholder="Search jobs"]'));
     saveStr('amv_plan', was || 'free'); S.plan = was || 'free'; setTab('chat'); return { box, run, jobs }; });
   const same = (a, b) => a && b && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;

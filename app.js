@@ -13687,7 +13687,7 @@ function renderChatMsgs() {
       /* Work finished in the background goes ABOVE the greeting - it is the
          reason they opened the app, and it is the one thing a chat box cannot
          tell them (AMV-083). Usually renders nothing. */
-      (typeof _awayCardHTML==='function' ? _awayCardHTML() : '')+
+      _awayCardHTML()+
       '<div class="chome">'+
         /* The sweep: an accent copy of the greeting, seen through a window
            that crosses it left to right (see LAYER A277). A copy, hidden from
@@ -13720,7 +13720,6 @@ function renderChatMsgs() {
          were removed on Dec 15: nothing called them, and the page paid for
          them on every visit. */
       '';
-    try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
     const chips=$('chome-chips');
     const sugs=_homeSuggestHTML();
     if(chips && sugs){
@@ -13766,7 +13765,7 @@ function renderChatMsgs() {
   cm.innerHTML=
   /* Same card as the home screen, at the top of an open conversation - a
      returning user is just as likely to land in yesterday's chat. */
-  (typeof _awayCardHTML==='function' ? _awayCardHTML() : '')+_tempBannerHTML()+_projectBannerHTML()+_studyBannerHTML()+
+  _awayCardHTML()+_tempBannerHTML()+_projectBannerHTML()+_studyBannerHTML()+
   msgs.map((m,i)=>{
     const isU=m.r==='u';
     /* A form in an answer the person has already replied to is history:
@@ -13986,7 +13985,6 @@ function renderChatMsgs() {
     b.closest('.next-step')?.remove();
     try{ toast('Fine - no more suggestions.','info',2500); }catch(e){}
   }));
-  try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
 
   /* The way back down, once you have scrolled up (Dec 8; the leading
      assistants show an arrow above the box). A zero-height sticky holder at
@@ -22794,17 +22792,16 @@ function _cwConnectedMoment(j, cap){
     inner.appendChild(list);
   }
   const done = el('button', 'btn bp cwd-done', T('Done')); done.type = 'button';
-  /* Where it now lives: Running now, whose row opens the job's info - what it
+  /* Where it now lives: its row on Crew, which opens the job's info - what it
      did, when it runs next (owner, Dec 9: "you see it in my running tasks,
      and you can click on info to see what's going on"). */
-  const see = el('button', 'btn bs cwd-see', T('See it in Running now')); see.type = 'button';
+  const see = el('button', 'btn bs cwd-see', T('See it')); see.type = 'button';
   const acts = el('div', 'cwk-acts'); acts.append(see, done); inner.appendChild(acts);
   box.appendChild(inner); ov.appendChild(box);
   r.replaceChildren(ov); r.classList.add('on');
   const close = () => { try{ closeOvr(); }catch(e){} };
   on(done, 'click', close); onBackdrop(ov, close);
-  on(see, 'click', () => { close(); try{ setTab('crew'); }catch(e){}
-    setTimeout(() => { const h = document.getElementById('crew-now-h'); if(h){ h.scrollIntoView({ block: 'start', behavior: 'smooth' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }, 60); });
+  on(see, 'click', () => { close(); setTab('crew'); _loadCrewView().then(ok => { if(ok) window.crewShowJob((_cwFindJob(j.id) || j).autoId, j.id); }); });
   inner.querySelectorAll('[data-cwd-job]').forEach(b => on(b, 'click', () => { const id = b.getAttribute('data-cwd-job'); close(); try{ cwPeek(id); }catch(e){} }));
   try{ done.focus(); }catch(e){}
 }
@@ -26054,7 +26051,7 @@ async function _cwToggleReal(jobs, j){
      by _scheduleTask / _autoAction, and refused to move the switch if that
      failed. This call only mirrors the flag across devices. */
   if(window.AMV_API && AMV_API.live){ AMV_API.toggleJob(j.id,j.on).catch(e=>_jobSyncFailed(j,e)); }
-  if(!(j.on && _cwQuietOn)) toast(j.on?_tf('On: {0}. It runs even with AMV closed, and the results arrive in Tasks.', _cwTitle(j))
+  if(!(j.on && _cwQuietOn)) toast(j.on?_tf('On: {0}. It runs even with AMV closed, and the results arrive in Crew.', _cwTitle(j))
             :_tf('Off: {0}', _cwTitle(j)),'info',j.on?6000:3000);
   try{ if(typeof _autoRefresh==='function') _autoRefresh(); }catch(e){}
   renderCrewView();
@@ -30174,11 +30171,9 @@ async function _sectionTool(name, input){
     }
     if(auto){
       const items = auto.items || [];
-      const spent = (auto.results||[]).reduce((t,r)=>t + (Number(r.costUSD)||0), 0);
       lines.push('Background jobs: ' + items.length
         + (typeof auto.maxAutomations === 'number' ? ' of ' + auto.maxAutomations + ' allowed' : '')
         + ', ' + items.filter(x=>x.active!==false).length + ' running.');
-      lines.push('Spent on background work in the visible record: $' + spent.toFixed(2) + '.');
       if(auto.ceiling && auto.ceiling !== 'auto')
         lines.push('Their account holds background work at "' + auto.ceiling + '", so jobs set further are held back.');
     } else {
@@ -35329,7 +35324,7 @@ async function _bgRunNext(){
   const task=_bgQueue.tasks.find(t=>t.status==='queued');
   if(!task) return;
   _bgQueue.running=true;
-  task.status='running';
+  task.status='running'; task.started=Date.now();
   task._ctrl=new AbortController();
   /* It used to ask for amv_mk, a key setting nothing has written since the
      engine moved behind the server - so every task failed as "not connected". */
@@ -35370,9 +35365,9 @@ async function _bgRunNext(){
   }catch(e){ if(!task.stopped){ task.status='failed'; task.error=e.message; } }
   /* Stopped while it ran: what it was writing is discarded, not saved as a result. */
   if(task.stopped){ task.status='stopped'; task.result=null; task.error=null; }
-  task._ctrl=null;
+  task._ctrl=null; task.ended=Date.now();
   _bgQueue.running=false;
-  if(S.tab==='automation') renderAutomationView();
+  _schedRefreshViews();
   setTimeout(_bgRunNext,500);
 }
 
@@ -39316,7 +39311,7 @@ async function _scheduleTask(t){
       const emailed = d.item && d.item.notify === 'email';
       toast(T(emailed
         ? 'Scheduled. It runs on its own and the result is emailed to you.'
-        : 'Scheduled. It runs on its own, and the result will be waiting in Tasks.'),
+        : 'Scheduled. It runs on its own, and the result will be waiting in Crew.'),
         'success', 4500);
     }
     return d.item;
@@ -39362,9 +39357,12 @@ let _AUTO_RESULTS = [];
    refresh that FAILED is indistinguishable from an account that has never
    scheduled anything - the screen shows the same nothing for both, and somebody
    with jobs running is invited to set them up again. */
-let _AUTO_LOADED = false, _AUTO_LOAD_ERR = '';
+let _AUTO_LOADED = false, _AUTO_LOAD_ERR = '', _AUTO_MAX = null, _AUTO_AGENTS = [];
 /* What Tasks shows of the jobs: it is drawn again when that changed, not every time the server is asked. */
 const _autoSaid = () => JSON.stringify([_AUTOS, _AUTO_RESULTS, _AUTO_LOAD_ERR]);
+function _autoShown(was){
+  try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); if(S.tab==='crew' && window._crewPaint && $('crew-now')) window._crewPaint(); }catch(e){ console.error('AMV: the jobs could not be drawn', e); }
+}
 async function _autoRefresh(){
   const was = _autoSaid();
   try{
@@ -39393,20 +39391,22 @@ async function _autoRefresh(){
     _AUTO_LOADED = true; _AUTO_LOAD_ERR = '';
     if(typeof d.emailReady === 'boolean') _AUTO_EMAIL_READY = d.emailReady;
     if(typeof d.canSchedule === 'boolean') _AUTO_CAN_SCHEDULE = d.canSchedule;
-    /* No toast for results that arrived: the bell counts them and keeps them
-       until they are read, which a six-second toast never could. */
-    const unread = _AUTO_RESULTS.filter(r=>!r.read);
-    _autoBadge(unread.length);
+    _AUTO_MAX = +d.maxAutomations || 0; _AUTO_AGENTS = d.agents || [];
+    /* Paused or not is the account's, except while the server has not been told (_setAutonomyEverywhere). */
+    if(typeof d.paused === 'boolean' && loadStr('amv_autonomy_unsaid') !== '1') saveStr('amv_autonomy_paused', d.paused ? '1' : '0');
+    /* No toast for results that arrived: the bell shows them and the Inbox keeps
+       them until they are read, which a six-second toast never could. */
+    _notifPaint();
     /* The Tasks tab is 'tasks'; there has never been an 'automation' tab, so this
        redraw never once fired and freshly-arrived results sat behind a badge on a
        screen that was not repainted. */
-    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(e){}
+    _autoShown(was);
     return d;
   }catch(e){
     /* Not connected yet is not a failed read - there is genuinely nothing to
        show, and saying "could not check" would invent a problem. */
     if(!(e && e.message === 'not-connected')) _AUTO_LOAD_ERR = (e && e.message) || 'could not be reached';
-    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(_){}
+    _autoShown(was);
     return null;
   }
 }
@@ -39418,19 +39418,6 @@ let _AUTO_ASKING = null;
 function _autoOnce(){
   if(_AUTO_LOADED) return Promise.resolve();
   return _AUTO_ASKING || (_AUTO_ASKING = Promise.resolve(_autoRefresh()).finally(() => { _AUTO_ASKING = null; }));
-}
-function _autoBadge(n){
-  try{
-    const nav=document.querySelector('[data-tab="automation"], [data-tab="tasks"]');
-    let b=nav && nav.querySelector('.auto-badge');
-    if(nav && !n){ if(b) b.remove(); }
-    else if(nav){
-      if(!b){ b=document.createElement('span'); b.className='auto-badge'; nav.appendChild(b); }
-      b.textContent = n>9 ? '9+' : String(n);
-    }
-  }catch(e){}
-  /* The bell counts the same results. */
-  try{ _notifPaint(); }catch(e){ console.error('AMV: the notification count could not be drawn', e); }
 }
 async function _autoAction(id, action){
   try{
@@ -39444,7 +39431,7 @@ async function _autoAction(id, action){
   }catch(e){ if(typeof toast==='function') toast('Failed: '+e.message,'error',4000); return false; }
 }
 async function _autoMarkRead(){
-  try{ await _autoApi('/auto/read',{}); _AUTO_RESULTS.forEach(r=>r.read=true); _autoBadge(0); }catch(e){}
+  try{ await _autoApi('/auto/read',{}); _AUTO_RESULTS.forEach(r=>r.read=true); _notifPaint(); }catch(e){}
 }
 
 /* HOW the background work should be done, as opposed to WHAT it should do.
@@ -39612,7 +39599,7 @@ async function runAutonomous(goal, opts){
   // while it runs and moves to "Recently completed" when done - so a task you
   // start is never invisible.
   let _mcVisTask=null;
-  try{ _mcVisTask={id:'bg'+Date.now(),type:'autonomous',title:(goal||'Autonomous task').replace(/\s+/g,' ').trim().slice(0,90),status:'running',created:Date.now(),progress:0,schedId:(opts&&opts.schedId)||null}; _bgQueue.tasks.push(_mcVisTask); if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} } }catch(e){}
+  try{ _mcVisTask={id:'bg'+Date.now(),type:'autonomous',title:(goal||'Autonomous task').replace(/\s+/g,' ').trim().slice(0,90),status:'running',created:Date.now(),started:Date.now(),progress:0,schedId:(opts&&opts.schedId)||null}; _bgQueue.tasks.push(_mcVisTask); _schedRefreshViews(); }catch(e){}
 
   _autoLog('<div class="auto-ev plan"><b>Goal</b><div>'+escH(goal)+'</div></div>');
   _autoSetStatus('Planning…');
@@ -39777,6 +39764,7 @@ async function runAutonomous(goal, opts){
   _AUTO.running=false;
   try{ if(_mcVisTask){
     if(complete){ _mcVisTask.status='done'; _mcVisTask.progress=100; }
+    else if(_mcVisTask.stopped) _mcVisTask.status='stopped';
     else {
       _mcVisTask.status='failed';
       _mcVisTask.progress=plan.length?Math.round(okSteps/plan.length*100):0;
@@ -39784,8 +39772,8 @@ async function runAutonomous(goal, opts){
         : delivErr?('The result could not be put together: '+delivErr)
         : (okSteps+' of '+plan.length+' steps were done'+(outcome.some(o=>o==='denied')?' (some not approved)':'')+'.');
     }
-    _mcVisTask.result=_AUTO.deliverable||'';
-    if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} } } }catch(e){}
+    _mcVisTask.ended=Date.now(); _mcVisTask.result=_AUTO.deliverable||'';
+    _schedRefreshViews(); } }catch(e){}
 }
 function _autoStepDone(i,title,badge,detail){
   try{ _rrDone(i, badge); }catch(e){}
@@ -40541,10 +40529,8 @@ async function _recurMakeApproval(t){
    between "require approval" and "auto-approve" without recreating it.
    All values are real (from the schedule record); nothing is invented.
    ============================================================ */
-/* Refresh whichever surface the job list is showing: the manager modal if it's
-   open, and the Crew page if that's the current tab. Never pops the modal open
-   when it wasn't already. */
-function _schedRefreshViews(){ if($('sm-bg')) openSchedManager(); if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} } }
+/* Crew shows the jobs: painted in place when it is on the screen. */
+function _schedRefreshViews(){ if(S.tab==='crew'){ try{ (window._crewShow || renderCrewView)(); }catch(e){} } }
 /* THE SERVER'S COPY MOVES WITH THIS ONE.
 
    A job made in the browser is registered on the server too (see
@@ -40562,30 +40548,25 @@ async function _schedServer(t, action, extra){
   catch(e){ return action === 'delete' && /not found/i.test(String((e && e.message) || '')); }
 }
 const _SCHED_OFFLINE = 'AMV\u2019s server could not be reached, so nothing was changed - the job still runs there. Try again in a moment.';
-async function _schedTogglePause(id){
+async function _schedTogglePause(id, quiet){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
   if(t){
     if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
-    t.paused=!t.paused; _saveSched(l); if(typeof toast==='function') toast(T(t.paused?'Job paused':'Job resumed'),'info');
+    t.paused=!t.paused; _saveSched(l); if(!quiet) toast(T(t.paused?'Job paused':'Job resumed'),'info');
   }
   _schedRefreshViews();
 }
-async function _schedToggleApproval(id){
-  const l=_loadSched(); const t=l.find(x=>x.id===id);
-  if(t){
-    const to=(t.approval==='auto')?'require':'auto';
-    if(!await _schedServer(t, 'edit', { approval: to })){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
-    t.approval=to; _saveSched(l); if(typeof toast==='function') toast(T(t.approval==='auto'?'AMV finishes it and gives you the result each time, without asking.':'AMV prepares it and waits for you in Needs your approval, each time.'),'info',4200); }
-  _schedRefreshViews();
-}
+/* Read back before it is said: a write that failed - storage full, storage off, a private window - told
+   somebody a job was cancelled while it stayed on the schedule and kept running. */
 async function _schedCancel(id){
-  const t=_loadSched().find(x=>x.id===id);
-  if(t && !await _schedServer(t, 'delete')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
-  _saveSched(_loadSched().filter(t=>t.id!==id)); if(typeof toast==='function') toast(T('Job cancelled'),'info');
+  const t=_loadSched().find(x=>x.id===id); let gone=false;
+  if(t && !await _schedServer(t, 'delete')){ toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
+  try{ _saveSched(_loadSched().filter(t=>t.id!==id)); gone=!_loadSched().some(t=>t.id===id); }catch(e){}
+  toast(T(gone?'Job cancelled':'That could not be cancelled - it is still on the schedule. Try again.'), gone?'info':'error', gone?3000:7000);
   _schedRefreshViews();
 }
 try{ window._schedServer=_schedServer; }catch(e){}
-window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedToggleApproval; window._schedCancel=_schedCancel;
+window._schedTogglePause=_schedTogglePause; window._schedCancel=_schedCancel;
 
 /* Full editor for a scheduled task: change what it does, how often, when, and
    its approval mode. Saving recomputes the next run and persists the record
@@ -40705,57 +40686,11 @@ function _schedEditSave(id){
     if(res.code==='local_only'){ toast(T('Updated. This job only ever ran while AMV is open, so there is nothing on the server to change.'),'info',6000); return; }
     toast(T('Updated here, but the server was NOT told, so it is still running on the old schedule. Try again.')+_whySaid(res.error),'error',7000);
   })();
-  if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} }
+  _schedRefreshViews();
 }
 async function _schedEditDelete(id){ if(!await showConfirmAsync(T('Delete this scheduled task?')+'\n\n'+T('It stops running from now on. Anything it has already produced is kept.'))) return; apvClose(); _schedCancel(id); }
 window._schedEdit=_schedEdit; window._schedEditSave=_schedEditSave; window._schedEditDelete=_schedEditDelete;
 
-function _smRow(t){
-  const cadence = t.sched ? _schedSaid(t.sched) : _everySaid(t.freq);
-  let nextTxt='';
-  try{ nextTxt = t.paused ? T('Paused') : new Date(t.next).toLocaleString(_pageLang(), {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?T('Paused'):''; }
-  const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString(_pageLang(), {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : T('Not run yet');
-  if(t.blocked && !t.paused) nextTxt = T('Waiting - AMV is not connected, so this has not run. It runs once it is.');
-  const auto = t.approval==='auto';
-  const mode = t.paused
-    ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
-    : '<span class="mc-sched-mode '+(auto?'auto':'req')+'">'+escH(T(auto?'Autonomous - results are delivered for you':'Ask first - each result waits for your approval'))+'</span>';
-  return `<div class="smr${t.paused?' paused':''}">
-    <div class="smr-top"><div class="smr-goal">${escH(t.goal||T('Running job'))}</div>${mode}</div>
-    <div class="smr-meta">
-      <span><b>${escH(T('How often'))}</b> ${escH(cadence)}</span>
-      <span><b>${escH(T('Next run'))}</b> ${escH(nextTxt)}</span>
-      <span><b>${escH(T('Last run'))}</b> ${escH(lastTxt)}</span>
-      ${t.localOnly?'<span class="smr-local">'+escH(T('Runs while AMV is open'))+'</span>':''}
-    </div>
-    <div class="smr-act">
-      <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
-      <button class="btn mc-mini ghost" data-dact="_schedTogglePause" data-darg="${escH(t.id)}">${escH(T(t.paused?'Resume':'Pause'))}</button>
-      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>
-      <button class="btn mc-mini ghost smr-cancel" data-dact="_schedCancel" data-darg="${escH(t.id)}">${escH(T('Remove'))}</button>
-    </div>
-  </div>`;
-}
-
-/* Scheduled work manager */
-function openSchedManager(){
-  const r=$('ovr'); if(!r) return;
-  const list=_loadSched();
-  const anyPaused = (typeof _autonomyPaused==='function') && _autonomyPaused();
-  const rows = list.length ? list.map(_smRow).join('') : '<div class="lab-placeholder">'+escH(T('No running jobs yet. Tell Crew what to do and how often.'))+'</div>';
-  r.innerHTML=`<div class="ov tp-ov" id="sm-bg"><div class="tp-modal">
-    <div class="tp-head"><div><h2 class="tp-title">${escH(T('Running jobs'))}</h2></div><button class="tp-x" id="sm-close" aria-label="${escH(T('Close'))}">\u2715</button></div>
-    <div class="tp-body">
-      <p class="trip-sub">${escH(T('Work AMV does again and again for you. Each job either gives you the result by itself, or waits in Needs your approval first. You can pause, change or remove one at any time.'))}</p>
-      ${anyPaused?'<div class="mc-paused-banner" style="margin-bottom:14px"><b>'+escH(T('Autonomous work is paused.'))+'</b> '+escH(T('Scheduled and standing jobs won\u2019t run until you resume. Anything already waiting still needs your approval.'))+'</div>':''}
-      <div class="sched-list">${rows}</div>
-    </div>
-  </div></div>`;
-  on($('sm-close'),'click',()=>{ const x=$('ovr'); if(x) x.innerHTML=''; });
-  onBackdrop($('sm-bg'),()=>{ const x=$('ovr'); if(x) x.innerHTML=''; });
-  setTimeout(()=>{ try{ $('sm-close').focus(); }catch(e){} },30);
-}
-window.openSchedManager=openSchedManager;
 window.openCowork=openCowork; window.runAutonomous=runAutonomous;
 
 
@@ -44322,55 +44257,27 @@ function _signoutPendingShow(){
 try{ setTimeout(_signoutPendingShow, 0); }catch(e){}
 try{ window._signoutPendingSet = _signoutPendingSet; window._signoutPendingShow = _signoutPendingShow; }catch(e){}
 /* ============================================================
-   AMV-083  WHILE YOU WERE AWAY.
+   WHILE YOU WERE AWAY (AMV-083; one quiet line since Dec 24).
 
-   The background half of AMV already worked. Automations ran on the server on
-   their own schedule, produced real answers, and stored them. What happened
-   next was a toast that vanished in six seconds and a small number on a nav
-   item. So the one thing that makes a product worth returning to - it did
-   something for you while you were gone - was the least visible thing in it.
+   AMV's jobs run on the server while nobody is there, and work that is already
+   done is the best reason to have come back. So somebody who opens AMV on the
+   chat is told, in one line above it, and a press opens what was made. It was a
+   card with five results in it, which is the Inbox a second time.
 
-   That asymmetry is the whole retention problem. A user who opens AMV and sees
-   work already done comes back tomorrow. A user who opens AMV, sees an empty
-   chat box, and has to go looking in a tab called Tasks to discover there was
-   a reason to come back, does not.
-
-   So the results are put where the user already is, with the answer readable
-   in place. No navigation, no hunting.
-
-   What it refuses to do:
-     - It never marks anything read just by rendering. Something that
-       disappears because it scrolled past was never delivered.
-     - It never appears when there is nothing unread, and never fabricates a
-       count. No results, no card.
-     - It never appears when the results could not be loaded - a card that says
-       "nothing new" because the network failed is a lie.
-     - Dismissing says exactly what it does, because it marks every listed
-       result read, not only the one that was opened.
+     - Being shown marks nothing as read. Only opening a result does.
+     - It is not there when nothing is unread, nor when nothing could be read.
+     - What went out by email is not said again (the owner, Dec 23).
+     - The X puts the line away on this device. The Inbox keeps what it is about.
    ============================================================ */
 
-/* Dismissed batches, so a card the user has closed does not come back on the
-   next render. Keyed by the newest result in the batch: a genuinely NEW result
-   makes a new batch, which should appear. */
+/* The line that was put away, by the newest result it stood for: a genuinely new
+   result makes a new one. A result with neither an id nor a time cannot be told from
+   another, so its line always shows. */
 const AWAY_DISMISS_KEY = 'amv_away_seen';
-function _awayDismissed(){ try{ return loadStr(AWAY_DISMISS_KEY) || ''; }catch(e){ return ''; } }
-function _awayBatchId(unread){
-  return unread.length ? String(unread[unread.length - 1].id || unread[unread.length - 1].at || '') : '';
-}
-
+function _awayBatchId(l){ const r = l[l.length - 1]; return r ? String(r.id || r.at || '') : ''; }
 function _awayUnread(){
-  try{
-    if(!Array.isArray(_AUTO_RESULTS)) return [];
-    return _AUTO_RESULTS.filter(r => r && !r.read).sort((a, b) => (a.at || 0) - (b.at || 0));
-  }catch(e){ return []; }
-}
-
-function _awayWhen(ts){
-  const diff = Date.now() - (+ts || 0);
-  if(diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + ' min ago';
-  if(diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
-  try{ return new Date(ts).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }); }
-  catch(e){ return ''; }
+  /* The chat is drawn while the rest of the page is still starting, before the list below exists. */
+  try{ return _AUTO_RESULTS.filter(r => r && !r.read && !r.cleared && r.outcome === 'in-app').sort((a, b) => (a.at || 0) - (b.at || 0)); }catch(e){ return []; }
 }
 
 /* The opening of the answer, enough to know whether it is worth reading now.
@@ -44386,46 +44293,19 @@ function _awaySnippet(text, n){
 }
 
 function _awayCardHTML(){
-  const unread = _awayUnread();
-  if(!unread.length) return '';
-  /* A batch with no id to key on is NOT the same batch as "never dismissed",
-     even though both are the empty string. Comparing them directly hid the card
-     outright for results that arrived without an id or a timestamp - work that
-     really was done, silently never shown. An unkeyable batch shows. */
-  const batch = _awayBatchId(unread);
-  if(batch && _awayDismissed() === batch) return '';
-
-  const items = unread.slice(-5).reverse().map(r => {
-    const title = _awaySnippet(r.detail, 70) || 'Scheduled task';
-    const body = _awaySnippet(r.out, 150);
-    return '<div class="away-item" data-away-id="'+escH(String(r.id||''))+'">'+
-      '<button class="away-head" type="button" data-away-open="'+escH(String(r.id||''))+'" aria-expanded="false">'+
-        '<span class="away-t">'+escH(title)+'</span>'+
-        '<span class="away-w">'+escH(_awayWhen(r.at))+'</span>'+
-      '</button>'+
-      (body ? '<div class="away-snip" data-no-i18n>'+escH(body)+(String(r.out||'').length > 150 ? '…' : '')+'</div>' : '')+
-      '<div class="away-full" data-no-i18n hidden></div>'+
-      (body ? '<button class="away-share" type="button" data-away-share="'+escH(String(r.id||''))+'">Share what it found</button>' : '')+
-    '</div>';
-  }).join('');
-
-  const n = unread.length;
-  /* AMV's own words, so they follow the user's language even though they sit
-     inside the chat area's translation guard (AMV-093). The result bodies below
-     are NOT marked - those are model output and stay exactly as written. */
-  return '<div class="away-card" data-i18n role="region" aria-label="Work completed while you were away">'+
-    '<div class="away-top">'+
-      '<div class="away-h">While you were away</div>'+
-      '<div class="away-sub">AMV finished '+n+' scheduled '+(n === 1 ? 'task' : 'tasks')+' on its own.</div>'+
-    '</div>'+
-    '<div class="away-list">'+items+'</div>'+
-    (unread.length > 5 ? '<div class="away-more">'+(unread.length - 5)+' more in Tasks.</div>' : '')+
-    '<div class="away-acts">'+
-      '<button class="btn bs" type="button" data-away-tasks="1">Open Tasks</button>'+
-      '<button class="btn bs" type="button" data-away-dismiss="1">Mark all as read</button>'+
-    '</div>'+
-  '</div>';
+  const l = _awayUnread(), at = _awayBatchId(l), one = l.length === 1 ? l[0] : null, say = one ? _awaySnippet(one.detail, 200) : '', name = say.length > 60 ? say.slice(0, 60).replace(/\s+\S*$/, '') + '\u2026' : say;
+  if(!l.length || (at && loadStr(AWAY_DISMISS_KEY) === at)) return '';
+  return '<div class="away-line"><button type="button" class="away-open" data-dact="awayOpen" data-darg="'+escH(one ? String(one.id || '') : '')+'">'+
+    escH(name ? _tf('While you were away, AMV finished \u201c{0}\u201d.', _iso(name)) : _tf('While you were away, AMV finished {0} things for you to read.', l.length))+
+    '</button><button type="button" class="crw-x" data-dact="awayPut" aria-label="'+escH(T('Close'))+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>';
 }
+const _awayGone = () => document.querySelectorAll('.away-line').forEach(e => e.remove());
+function awayOpen(id){
+  _awayGone();
+  if(!id){ notifToggle(); return; }
+  _loadCrewView().then(ok => { if(ok) window.crewOpenRun(id); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); });
+}
+function awayPut(){ saveStr(AWAY_DISMISS_KEY, _awayBatchId(_awayUnread())); _awayGone(); }
 
 /* ── SHOWING SOMEBODY WHAT IT DID WHILE YOU SLEPT ───────────────────────────
 
@@ -44524,87 +44404,34 @@ function awayShare(id){
 }
 try{ window.awayShare = awayShare; }catch(e){}
 
-/* Wire a rendered card. Called with the container the card was rendered into,
-   so it works from the empty home screen and from a conversation alike. */
-function _wireAwayCard(root){
-  const el = root || document;
-
-  el.querySelectorAll('[data-away-open]').forEach(btn => btn.addEventListener('click', () => {
-    const id = btn.dataset.awayOpen;
-    const item = btn.closest('.away-item');
-    const full = item && item.querySelector('.away-full');
-    const snip = item && item.querySelector('.away-snip');
-    if(!full) return;
-    const open = !full.hidden;
-    if(open){
-      full.hidden = true; full.innerHTML = '';
-      if(snip) snip.hidden = false;
-      btn.setAttribute('aria-expanded', 'false');
-      return;
-    }
-    const rec = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).find(r => String(r.id) === String(id));
-    /* Render through the same markdown path as a chat answer, so a scheduled
-       result reads exactly like one AMV just wrote. */
-    const out = (rec && rec.out) || '';
-    full.innerHTML = out
-      ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>')
-      : '<p class="away-empty">This run produced no output.</p>';
-    full.hidden = false;
-    if(snip) snip.hidden = true;
-    btn.setAttribute('aria-expanded', 'true');
-  }));
-
-  el.querySelectorAll('[data-away-share]').forEach(b => b.addEventListener('click', () => {
-    awayShare(b.dataset.awayShare);
-  }));
-
-  el.querySelectorAll('[data-away-tasks]').forEach(b => b.addEventListener('click', () => {
-    try{ S.tab = 'tasks'; setTab('tasks'); }catch(e){
-      try{ S.tab = 'automation'; setTab('automation'); }catch(_){}
-    }
-  }));
-
-  el.querySelectorAll('[data-away-dismiss]').forEach(b => b.addEventListener('click', async () => {
-    /* Remember the batch locally FIRST, so the card goes away immediately even
-       if the server call fails - and mark it read on the server, which is what
-       makes it stay gone on the user's other devices. */
-    try{ saveStr(AWAY_DISMISS_KEY, _awayBatchId(_awayUnread())); }catch(e){}
-    const card = b.closest('.away-card'); if(card) card.remove();
-    try{ if(typeof _autoMarkRead === 'function') await _autoMarkRead(); }catch(e){}
-  }));
-}
-try{ window._awayCardHTML=_awayCardHTML; window._wireAwayCard=_wireAwayCard; window._awayUnread=_awayUnread; }catch(e){}
+try{ Object.assign(window, { _awayCardHTML, awayOpen, awayPut }); }catch(e){}
 /* ============================================================
-   NOTIFICATIONS - the bell in the top bar (owner, Nov 24: "anything that
-   happened ... you're all caught up, unread, mark all as read").
+   THE BELL, AND THE INBOX BEHIND IT (owner, Nov 24: "a bell ... anything that
+   happened"; Dec 23: an inbox for what was made to be read in AMV and for what
+   waits for a yes).
 
    It invents nothing. Every row is something the server or this tab already
-   holds: a Crew job's result, work somebody handed to you, an approval a job
-   is waiting on, a security event on the account. The list lives in
-   notifications.js (src/notify/), fetched ahead at idle and on the first press
-   - what stays in the page is the bell, its number and the way to open it.
+   holds: a run's result, a draft or a job that waits for somebody, work handed
+   over, a security event. The list lives in notifications.js (src/notify/),
+   fetched ahead at idle and on the first press - what stays in the page is the
+   bell, what it shows, and the way to open it.
    ============================================================ */
 function _notifView(){ return _lazyLoad('notifications.js', () => typeof window._notifOpenNow === 'function'); }
-/* How many are unread. Crew results carry the server's own read flag; the
-   rest are counted by the file once it has read them (_NOTIF_OTHER). */
-var _NOTIF_OTHER = 0;
-function _notifCount(){
-  let n = 0;
-  try{ n += (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).filter(r => r && !r.read).length; }catch(e){}
-  return n + (+_NOTIF_OTHER || 0);
-}
+/* A number is what waits for somebody. Something new to read is a dot, without one. */
 function _notifPaint(){
   const b = $('notif-btn'); if(!b) return;
-  const n = _notifCount(), dot = b.querySelector('.notif-n');
+  let v = { n: 0, fresh: false };
+  try{ if(window._notifRead) v = window._notifRead(); }catch(e){ console.error('AMV: the Inbox could not be counted', e); }
+  const dot = b.querySelector('.notif-n');
   b.hidden = !S.user;
-  b.setAttribute('aria-label', n ? T('Notifications ({0} unread)').replace('{0}', n) : T('Notifications'));
-  if(dot){ dot.hidden = !n; dot.textContent = n > 9 ? '9+' : String(n); }
+  b.setAttribute('aria-label', v.n ? _tf('Inbox, {0} waiting for you', v.n) : v.fresh ? T('Inbox, something new to read') : T('Inbox'));
+  if(dot){ dot.hidden = !v.fresh; dot.classList.toggle('dot', !v.n); dot.textContent = v.n > 9 ? '9+' : v.n ? String(v.n) : ''; }
 }
 function notifToggle(){
   _notifView().then(ok => {
     if(ok){ window._notifOpenNow(); return; }
     toast(T('That could not be loaded. Check your connection and try again.'), 'error');
-  }).catch(e => { try{ console.error('AMV: notifications could not be opened', e); }catch(_){} });
+  }).catch(e => { try{ console.error('AMV: the Inbox could not be opened', e); }catch(_){} });
 }
 /* ============================================================
    TIERED WORK, AND MAKING THE CHEAP TIER NOT FEEL CHEAP.

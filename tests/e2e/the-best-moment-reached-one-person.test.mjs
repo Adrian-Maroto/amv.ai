@@ -38,22 +38,22 @@ await page.evaluate((out) => {
   _AUTO_RESULTS.length = 0;
   _AUTO_RESULTS.push({ id: 'r1', autoId: 'a1', detail: 'Find money I am losing every month',
                        at: Date.now() - 3600000, read: false, kind: 'task',
-                       approval: 'require', outcome: 'done', costUSD: 0.004, out });
+                       approval: 'auto', outcome: 'in-app', costUSD: 0.004, out });
 }, SECRET);
 
 section('The result offers a way out of the account it is locked in');
 {
-  const r = await page.evaluate(() => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    host.innerHTML = _awayCardHTML();
-    _wireAwayCard(host);
-    const b = host.querySelector('[data-away-share]');
-    return { has: !!b, label: b ? b.textContent.trim() : '', id: b ? b.dataset.awayShare : '' };
+  /* In the window the result is read in, which the line above the chat opens (Dec 24). */
+  const r = await page.evaluate(async () => {
+    await _loadCrewView(); renderChatMsgs();
+    const line = document.querySelector('.away-line .away-open'); if (line) line.click();
+    await new Promise(x => setTimeout(x, 300));
+    const w = document.querySelector('#crew-run-bg .crw-win'), b = w && w.querySelector('[data-dact="awayShare"]');
+    return { line: line ? line.textContent : '', read: /631 a year/.test((w || {}).textContent || ''), has: !!b, label: b ? b.textContent.trim() : '', id: b ? b.dataset.darg : '' };
   });
-  ok(r.has, 'there is a share on the result');
+  ok(/Find money I am losing/.test(r.line) && r.read, 'the line above the chat opens the whole result', r);
+  ok(r.has && r.label === 'Share', 'where there is a Share', r);
   ok(r.id === 'r1', 'pointing at the run it belongs to', r.id);
-  ok(/found/i.test(r.label), 'and it says what it would be sharing', r.label);
 }
 
 section('Nothing is published before it has been read');

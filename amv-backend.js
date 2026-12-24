@@ -5673,6 +5673,8 @@ async function autoList(request, env){
                    under a ceiling of "ask first" would be lying about what
                    happens tonight. */
                 ceiling: _autoApprovalOf(rec.ceiling, 'auto'),
+                /* Everything paused is the account's setting: said on every device, not only the one it was pressed on. */
+                paused: !!rec.paused,
                 emailReady: await _emailReachesNow(env), canSchedule: budget.ceiling > 0, plan: budget.plan,
                 // What this account may have, so the app offers exactly that.
                 free: budget.free, maxAutomations: budget.max,
@@ -16067,7 +16069,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       /* And one that went to their mailbox rings there, not here as well (owner, Dec 23: "if they
          choose email, it shouldn't show up on AMV"). */
-      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
+      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ id: resultId, detail: String(item.detail || ''), waiting: level === 'require' });
       if(stopped){ /* nothing goes anywhere */ }
       else if(level === 'require'){
         try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
@@ -16173,7 +16175,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const m of mails){ m.item.lastError = why;
         /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
         const r = m.id && rec.results.find(x => x && x.id === m.id);
-        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ detail: String(m.item.detail || ''), waiting: false }); } }
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ id: m.id, detail: String(m.item.detail || ''), waiting: false }); } }
     }
     changed = true;
   }
@@ -59183,12 +59185,13 @@ async function _pushSend(env, email, note){
   return { sent, gone: gone.length };
 }
 /* What one run tells the person: the job's own name when there is one
-   result, a count when there are several - never the result itself. */
+   result, a count when there are several - never the result itself. One
+   result's notice leads to that very run. */
 function _pushNoteFor(list){
   const waiting = list.filter(x => x.waiting), ready = list.filter(x => !x.waiting);
   const name = (d) => { const t = String(d || '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 57) + '…' : t; };
   return { title: 'AMV', kind: 'run', ready: ready.length, waiting: waiting.length, name: list.length === 1 ? name(list[0].detail) : '',
-    url: '/?via=push#/crew', tag: waiting.length ? 'amv-approval' : 'amv-result', urgent: waiting.length > 0 };
+    url: '/?via=push' + (list.length === 1 && list[0].id ? '&run=' + encodeURIComponent(list[0].id) : '') + '#/crew', tag: waiting.length ? 'amv-approval' : 'amv-result', urgent: waiting.length > 0 };
 }
 /* The words of a notification, in the device's language. The job's own
    name is the person's own words and goes in as they wrote it. */

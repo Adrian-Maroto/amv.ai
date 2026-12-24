@@ -111,7 +111,7 @@ async function runAutonomous(goal, opts){
   // while it runs and moves to "Recently completed" when done - so a task you
   // start is never invisible.
   let _mcVisTask=null;
-  try{ _mcVisTask={id:'bg'+Date.now(),type:'autonomous',title:(goal||'Autonomous task').replace(/\s+/g,' ').trim().slice(0,90),status:'running',created:Date.now(),progress:0,schedId:(opts&&opts.schedId)||null}; _bgQueue.tasks.push(_mcVisTask); if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} } }catch(e){}
+  try{ _mcVisTask={id:'bg'+Date.now(),type:'autonomous',title:(goal||'Autonomous task').replace(/\s+/g,' ').trim().slice(0,90),status:'running',created:Date.now(),started:Date.now(),progress:0,schedId:(opts&&opts.schedId)||null}; _bgQueue.tasks.push(_mcVisTask); _schedRefreshViews(); }catch(e){}
 
   _autoLog('<div class="auto-ev plan"><b>Goal</b><div>'+escH(goal)+'</div></div>');
   _autoSetStatus('Planning…');
@@ -276,6 +276,7 @@ async function runAutonomous(goal, opts){
   _AUTO.running=false;
   try{ if(_mcVisTask){
     if(complete){ _mcVisTask.status='done'; _mcVisTask.progress=100; }
+    else if(_mcVisTask.stopped) _mcVisTask.status='stopped';
     else {
       _mcVisTask.status='failed';
       _mcVisTask.progress=plan.length?Math.round(okSteps/plan.length*100):0;
@@ -283,8 +284,8 @@ async function runAutonomous(goal, opts){
         : delivErr?('The result could not be put together: '+delivErr)
         : (okSteps+' of '+plan.length+' steps were done'+(outcome.some(o=>o==='denied')?' (some not approved)':'')+'.');
     }
-    _mcVisTask.result=_AUTO.deliverable||'';
-    if(S.tab==='crew'){ try{ renderCrewView(); }catch(e){} } } }catch(e){}
+    _mcVisTask.ended=Date.now(); _mcVisTask.result=_AUTO.deliverable||'';
+    _schedRefreshViews(); } }catch(e){}
 }
 function _autoStepDone(i,title,badge,detail){
   try{ _rrDone(i, badge); }catch(e){}

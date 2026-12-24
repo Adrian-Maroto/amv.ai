@@ -2250,7 +2250,7 @@ async function _scheduleTask(t){
       const emailed = d.item && d.item.notify === 'email';
       toast(T(emailed
         ? 'Scheduled. It runs on its own and the result is emailed to you.'
-        : 'Scheduled. It runs on its own, and the result will be waiting in Tasks.'),
+        : 'Scheduled. It runs on its own, and the result will be waiting in Crew.'),
         'success', 4500);
     }
     return d.item;
@@ -2296,9 +2296,12 @@ let _AUTO_RESULTS = [];
    refresh that FAILED is indistinguishable from an account that has never
    scheduled anything - the screen shows the same nothing for both, and somebody
    with jobs running is invited to set them up again. */
-let _AUTO_LOADED = false, _AUTO_LOAD_ERR = '';
+let _AUTO_LOADED = false, _AUTO_LOAD_ERR = '', _AUTO_MAX = null, _AUTO_AGENTS = [];
 /* What Tasks shows of the jobs: it is drawn again when that changed, not every time the server is asked. */
 const _autoSaid = () => JSON.stringify([_AUTOS, _AUTO_RESULTS, _AUTO_LOAD_ERR]);
+function _autoShown(was){
+  try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); if(S.tab==='crew' && window._crewPaint && $('crew-now')) window._crewPaint(); }catch(e){ console.error('AMV: the jobs could not be drawn', e); }
+}
 async function _autoRefresh(){
   const was = _autoSaid();
   try{
@@ -2327,20 +2330,22 @@ async function _autoRefresh(){
     _AUTO_LOADED = true; _AUTO_LOAD_ERR = '';
     if(typeof d.emailReady === 'boolean') _AUTO_EMAIL_READY = d.emailReady;
     if(typeof d.canSchedule === 'boolean') _AUTO_CAN_SCHEDULE = d.canSchedule;
-    /* No toast for results that arrived: the bell counts them and keeps them
-       until they are read, which a six-second toast never could. */
-    const unread = _AUTO_RESULTS.filter(r=>!r.read);
-    _autoBadge(unread.length);
+    _AUTO_MAX = +d.maxAutomations || 0; _AUTO_AGENTS = d.agents || [];
+    /* Paused or not is the account's, except while the server has not been told (_setAutonomyEverywhere). */
+    if(typeof d.paused === 'boolean' && loadStr('amv_autonomy_unsaid') !== '1') saveStr('amv_autonomy_paused', d.paused ? '1' : '0');
+    /* No toast for results that arrived: the bell shows them and the Inbox keeps
+       them until they are read, which a six-second toast never could. */
+    _notifPaint();
     /* The Tasks tab is 'tasks'; there has never been an 'automation' tab, so this
        redraw never once fired and freshly-arrived results sat behind a badge on a
        screen that was not repainted. */
-    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(e){}
+    _autoShown(was);
     return d;
   }catch(e){
     /* Not connected yet is not a failed read - there is genuinely nothing to
        show, and saying "could not check" would invent a problem. */
     if(!(e && e.message === 'not-connected')) _AUTO_LOAD_ERR = (e && e.message) || 'could not be reached';
-    try{ if(S.tab==='tasks' && was !== _autoSaid()) renderTasksView(); }catch(_){}
+    _autoShown(was);
     return null;
   }
 }
@@ -2352,19 +2357,6 @@ let _AUTO_ASKING = null;
 function _autoOnce(){
   if(_AUTO_LOADED) return Promise.resolve();
   return _AUTO_ASKING || (_AUTO_ASKING = Promise.resolve(_autoRefresh()).finally(() => { _AUTO_ASKING = null; }));
-}
-function _autoBadge(n){
-  try{
-    const nav=document.querySelector('[data-tab="automation"], [data-tab="tasks"]');
-    let b=nav && nav.querySelector('.auto-badge');
-    if(nav && !n){ if(b) b.remove(); }
-    else if(nav){
-      if(!b){ b=document.createElement('span'); b.className='auto-badge'; nav.appendChild(b); }
-      b.textContent = n>9 ? '9+' : String(n);
-    }
-  }catch(e){}
-  /* The bell counts the same results. */
-  try{ _notifPaint(); }catch(e){ console.error('AMV: the notification count could not be drawn', e); }
 }
 async function _autoAction(id, action){
   try{
@@ -2378,7 +2370,7 @@ async function _autoAction(id, action){
   }catch(e){ if(typeof toast==='function') toast('Failed: '+e.message,'error',4000); return false; }
 }
 async function _autoMarkRead(){
-  try{ await _autoApi('/auto/read',{}); _AUTO_RESULTS.forEach(r=>r.read=true); _autoBadge(0); }catch(e){}
+  try{ await _autoApi('/auto/read',{}); _AUTO_RESULTS.forEach(r=>r.read=true); _notifPaint(); }catch(e){}
 }
 
 /* HOW the background work should be done, as opposed to WHAT it should do.

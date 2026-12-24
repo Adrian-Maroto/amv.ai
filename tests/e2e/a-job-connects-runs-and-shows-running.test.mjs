@@ -11,6 +11,7 @@
    connection list reports it on return; everything either side is the app. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { crewRows } from '../lib/crew-page.mjs';
 
 const app = await bootApp({ tab: 'crew' });
 const p = app.page;
@@ -23,7 +24,7 @@ await p.evaluate(() => {
   window._autoApi = async (path, body) => {
     if (path === '/auto/list') return { ok: true, items: window.__made.slice(), results: [], emailReady: true, canSchedule: true, plan: 'pro' };
     if (path === '/auto/create' || /create|schedule|add/.test(path)) {
-      const item = { id: 'a' + (window.__made.length + 1), detail: body.detail, repeat: body.repeat, sched: body.sched, active: true, notify: 'app', srcId: body.srcId, created: Date.now() };
+      const item = { id: 'a' + (window.__made.length + 1), detail: body.detail, repeat: body.repeat, sched: body.sched, active: true, notify: 'app', approval: 'auto', src: body.srcId, next: Date.now() + 9 * 3600e3, created: Date.now() };
       window.__made.push(item);
       return { ok: true, emailReady: true, item };
     }
@@ -84,12 +85,11 @@ section('Run: it is on, on the schedule chosen, and Crew shows it running');
   ok(job && job.when && job.when.cad === 'daily' && job.when.hour === 7 && (job.when.minute || 0) === 0, 'every day at 7:00', job && job.when);
   await p.evaluate(() => { closeOvr(); setTab('crew'); });
   await p.waitForTimeout(1200);
-  const now = await p.evaluate(() => { const s = document.getElementById('crew-now') || document.querySelector('[aria-labelledby="crew-now-h"]'); return s ? s.innerText : ''; });
-  ok(/inbox digest/i.test(now), 'Crew lists it under Running now', now.slice(0, 300));
-  ok(/7:00|07:00/.test(now) && /day/i.test(now), 'with when it runs: every day at 7', now.slice(0, 300));
-  ok(/\b1 switched on\b/.test(now), 'counted once - the job and its schedule are one job', now.slice(0, 120));
-  const listed = await p.evaluate(() => { const s = document.getElementById('mc-sched'); return s ? [...s.querySelectorAll('.mc-sched-goal')].map(e => e.textContent) : []; });
-  ok(listed.filter(x => /inbox digest/i.test(x)).length === 1 && !listed.some(x => /^Each evening/.test(x)), 'listed once under its own name, not twice and not as its instruction', listed);
+  const rows = await crewRows(p), row = rows.find(x => /inbox digest/i.test(x.t)) || {};
+  ok(row.at === 'always' && row.on === true, 'a job that repeats stands under Always on, switched on', rows);
+  ok(/^Every day at 7:00/.test(row.s) && /next in 9 hours/.test(row.s), 'with when it runs: every day at 7, and when next', row.s);
+  ok(rows.length === 1 && !/^Each evening/.test(row.t), 'one row for the whole of it, under its own name: not twice, and not as its instruction', rows.map(x => x.at + ': ' + x.t));
+  ok(await p.evaluate(() => /Nothing is running right now\. The next job runs in 9 hours\./.test(document.getElementById('crew-now').innerText.replace(/\s+/g, ' '))), 'and Running now says nothing is, and when the next one is', true);
 }
 
 await app.close();

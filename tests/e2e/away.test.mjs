@@ -1,177 +1,108 @@
-/* WHILE YOU WERE AWAY - the half of the loop that was missing.
+/* WHILE YOU WERE AWAY - one quiet line, and nothing said twice (Dec 24).
 
-   Automations already ran on the server, produced real answers and stored
-   them. What happened next was a toast that vanished in six seconds and a
-   number on a nav item. So the one thing that makes a product worth returning
-   to - it did something for you while you were gone - was the least visible
-   thing in it.
+   AMV's jobs run while nobody is there, and work that is already done is the best reason to have come
+   back. It was a card with five results in it: the Inbox a second time. The owner, Dec 23: a report
+   that goes out by email "does not show up in AMV too".
 
-   These assertions are mostly about restraint: it must not appear when there
-   is nothing, must not appear when the load failed, and must never mark
-   something read just because it rendered. */
+   Mostly about restraint: it is not there when there is nothing, nor when nothing could be read; being
+   shown marks nothing as read; what was emailed is not in it; and the X puts the line away, not the work. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { overflowingElement } from '../lib/layout.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'Alice', email: 'alice@x.com', ini: 'A' } });
 const { page, errors } = app;
-
-const now = Date.now();
-const RESULTS = [
-  { id: 'r1', autoId: 'a1', detail: 'Brief me on the semiconductor market',
-    out: 'Demand is up **12%** quarter on quarter.\n\nTaiwan capacity is the constraint everyone is watching.', at: now - 3600000, read: false, kind: 'research' },
-  { id: 'r2', autoId: 'a2', detail: 'Summarise my unread email',
-    out: 'Three things need you today: the lease renewal, an invoice past due, and a reschedule request.', at: now - 1800000, read: false, kind: 'task' },
-  { id: 'r0', autoId: 'a1', detail: 'An older one already seen',
-    out: 'old', at: now - 86400000, read: true, kind: 'task' },
+const now = Date.now(), MIN = 60e3;
+const MARKET = { id: 'r1', autoId: 'a1', detail: 'Brief me on the semiconductor market', out: 'Demand is up **12%** quarter on quarter.\n\nTaiwan capacity is the constraint everyone is watching.', at: now - 60 * MIN, read: false, outcome: 'in-app' };
+const LEASE = { id: 'r2', autoId: 'a2', detail: 'Read the lease renewal', out: 'Two clauses changed.', at: now - 30 * MIN, read: false, outcome: 'in-app' };
+const REST = [
+  { id: 'r0', autoId: 'a1', detail: 'An older one already seen', out: 'old', at: now - 1440 * MIN, read: true, outcome: 'in-app' },
+  { id: 'r3', autoId: 'a3', detail: 'Morning digest', out: 'Nine messages.', at: now - 10 * MIN, read: false, outcome: 'emailed' },
+  { id: 'r4', autoId: 'a4', detail: 'One that was put away', out: 'x', at: now - 5 * MIN, read: false, cleared: now, outcome: 'in-app' },
+  { id: 'r5', autoId: 'a5', detail: 'Rent reminder', out: 'x', at: now - 5 * MIN, read: false, outcome: 'waiting' },
 ];
-
-/* `_AUTO_RESULTS` is a top-level `let`, so it is a script binding and not a
-   window property - it is set the way the app sets it, through _autoRefresh. */
-const serve = (results) => page.evaluate(rs => {
-  window.__markedRead = 0;
-  window._autoApi = async (path) => {
-    if (path === '/auto/read') { window.__markedRead++; return { ok: true }; }
-    return { ok: true, items: [], results: rs, emailReady: true, canSchedule: true };
+/* The server's side, answered here: it keeps what it is told, as the real one does. */
+await page.evaluate(() => {
+  for (const k of ['live', 'hasSession']) Object.defineProperty(AMV_API, k, { configurable: true, get: () => true });
+  AMV_API.approvals = async () => []; AMV_API.jobs = async () => []; AMV_API.listHandoff = async () => ({ incoming: [] }); AMV_API.activity = async () => ({ events: [] });
+  window.__read = [];
+  window._autoApi = _autoApi = async (path, body) => {
+    if (window.__down) throw new Error('offline');
+    if (path === '/auto/read') { window.__read.push(body || null); const ids = (body || {}).ids; window.__res.forEach(r => { if (!ids || ids.includes(r.id)) r.read = true; }); return { ok: true }; }
+    return { ok: true, items: [], results: JSON.parse(JSON.stringify(window.__res)), emailReady: true, canSchedule: true, plan: 'pro' };
   };
-  saveStr('amv_away_seen', '');
-  return _autoRefresh();
-}, results);
-
-const openChat = () => page.evaluate(() => { S.tab = 'chat'; setTab('chat'); renderChatMsgs(); });
-const card = () => page.evaluate(() => {
-  const c = document.querySelector('.away-card');
-  return c ? { text: c.textContent, items: c.querySelectorAll('.away-item').length } : null;
 });
+const serve = async (results, down) => { await page.evaluate(async ({ results, down }) => { closeOvr(); window.__res = results; window.__down = !!down; window.__read = []; saveStr('amv_away_seen', ''); if (!down) await _autoRefresh(); else { _AUTO_RESULTS = []; try { await _autoRefresh(); } catch (e) {} } setTab('chat'); renderChatMsgs(); }, { results, down }); };
+const line = () => page.evaluate(() => { const l = document.querySelectorAll('.away-line'); return l.length ? { n: l.length, t: l[0].querySelector('.away-open').textContent } : null; });
+const read = () => page.evaluate(() => window.__read);
 
-section('Work done in the background is the first thing on the screen');
+section('What was finished is one line above the chat');
 {
-  await serve(RESULTS);
-  await openChat();
-  await page.waitForSelector('.away-card', { timeout: 15000 });
-  const c = await card();
-  ok(c.items === 2, 'only the unread results are listed', c.items);
-  ok(/AMV finished 2 scheduled tasks/.test(c.text), 'with a real count, not a vague badge', c.text.slice(0, 60));
-  ok(/semiconductor market/.test(c.text), 'each one named by what was asked');
-  ok(/Demand is up/.test(c.text), 'and previewed, so it is worth opening');
-  ok(!/An older one already seen/.test(c.text), 'anything already read stays out of it');
-
-  const above = await page.evaluate(() => {
-    const a = document.querySelector('.away-card');
-    const g = document.querySelector('.chome') || document.querySelector('.mr');
-    return !!(a && g && (a.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING));
-  });
-  ok(above, 'it sits above the conversation, not buried under it');
+  await serve([MARKET, LEASE, ...REST]);
+  const l = await line();
+  ok(l && l.n === 1 && l.t === 'While you were away, AMV finished 2 things for you to read.', 'with a real count: only what is unread and made to be read here', l);
+  ok(await page.evaluate(() => { const a = document.querySelector('.away-line'), g = document.querySelector('.chome') || document.querySelector('.mr'); return !!(a && g && (a.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING)); }), 'above the conversation, not buried under it');
+  await page.evaluate(() => { renderChatMsgs(); renderChatMsgs(); });
+  ok((await read()).length === 0 && (await line()).n === 1, 'being shown marks nothing as read, however often it is drawn', await read());
+  await page.click('.away-open'); await page.waitForSelector('#ntf-panel .ntf-row', { timeout: 6000 }).catch(() => {});
+  const i = await page.evaluate(() => [...document.querySelectorAll('#ntf-panel .ntf-row.unread .ntf-t')].map(e => e.textContent));
+  ok(i.length === 2 && i.includes('Read the lease renewal'), 'and a press opens the Inbox, where the two are', i);
+  await page.keyboard.press('Escape');
 }
 
-section('Rendering it marks NOTHING read');
+section('One thing is named, and a press opens it');
 {
-  const v = await page.evaluate(() => ({ marked: window.__markedRead, unread: _awayUnread().length }));
-  ok(v.marked === 0, 'no read call was made just by showing the card', v.marked);
-  ok(v.unread === 2, 'and the results are still unread', v.unread);
-  await openChat(); await openChat();
-  ok(await page.evaluate(() => window.__markedRead) === 0, 're-rendering does not change that either');
+  await serve([MARKET, ...REST]);
+  const l = await line();
+  ok(l && l.t.replace(/[\u2066-\u2069]/g, '') === 'While you were away, AMV finished \u201cBrief me on the semiconductor market\u201d.', 'by what was asked for', l);
+  await page.click('.away-open'); await page.waitForSelector('#crew-run-bg .crw-win', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(200);
+  const w = await page.evaluate(() => { const b = document.querySelector('#crew-run-bg .crw-win'); return { run: b && b.getAttribute('data-run'), t: b ? b.innerText : '', bold: !!(b && [...b.querySelectorAll('.crew-run-out b, .crew-run-out strong')].some(e => e.textContent === '12%')) }; });
+  ok(w.run === 'r1' && /Taiwan capacity is the constraint/.test(w.t), 'the whole of it, in place', w);
+  ok(w.bold && !/\*\*/.test(w.t), 'written the way an answer is: bold is bold', w.bold);
+  ok(JSON.stringify(await read()) === '[{"ids":["r1"]}]', 'opening it marks that one as read, and only that one', await read());
+  await page.evaluate(() => { closeOvr(); renderChatMsgs(); });
+  ok((await line()) === null, 'so the line has nothing left to say');
 }
 
-section('The whole answer is readable in place');
+section('A long name is cut between two words');
 {
-  await page.evaluate(() => document.querySelector('[data-away-open]').click());
-  await page.waitForFunction(() => {
-    const f = document.querySelector('.away-full');
-    return f && !f.hidden && f.textContent.length > 0;
-  }, { timeout: 15000 });
-  const v = await page.evaluate(() => {
-    const f = document.querySelector('.away-full');
-    return { html: f.innerHTML, expanded: document.querySelector('[data-away-open]').getAttribute('aria-expanded'),
-             snipHidden: document.querySelector('.away-snip').hidden };
-  });
-  ok(/Three things need you today/.test(v.html), 'the full text is shown without leaving the page', v.html.slice(0, 60));
-  ok(!/\*\*/.test(v.html), 'markdown markers are never shown to the user as literal characters', v.html.slice(0, 60));
-
-  /* And the one that DOES contain formatting is formatted - a scheduled result
-     has to read exactly like an answer AMV just wrote, or it looks second
-     class next to the thing it is meant to replace. */
-  const rich = await page.evaluate(() => {
-    document.querySelector('[data-away-open="r1"]').click();
-    return document.querySelector('[data-away-id="r1"] .away-full').innerHTML;
-  });
-  ok(/<b>|<strong>/.test(rich), 'bold in the result renders as bold', rich.slice(0, 80));
-  ok(/12%/.test(rich), 'with the content intact', rich.slice(0, 80));
-  ok(v.expanded === 'true', 'and the control reports its state to a screen reader');
-  ok(v.snipHidden === true, 'the preview gives way to the full answer rather than repeating it');
-
-  await page.evaluate(() => document.querySelector('[data-away-open]').click());
-  const collapsed = await page.evaluate(() => ({
-    hidden: document.querySelector('.away-full').hidden,
-    expanded: document.querySelector('[data-away-open]').getAttribute('aria-expanded'),
-  }));
-  ok(collapsed.hidden === true && collapsed.expanded === 'false', 'and it closes again');
-  ok(await page.evaluate(() => window.__markedRead) === 0, 'reading one still marks nothing read on its own');
+  await serve([{ ...MARKET, detail: 'Compare every supplier that has quoted for the harbour project and tell me which one is cheapest over five years' }]);
+  const t = (await line()).t;
+  ok(/^While you were away, AMV finished .*(harbour|project|and)\u2026/.test(t) && t.length < 120, 'and says that there is more', t);
 }
 
-section('Dismissing says what it does, and does it');
+section('The X puts the line away, not the work');
 {
-  // Read the label BEFORE clicking - dismissing removes the card.
-  const dismissLabel = await page.evaluate(() => document.querySelector('[data-away-dismiss]').textContent);
-  await page.evaluate(() => document.querySelector('[data-away-dismiss]').click());
-  await page.waitForFunction(() => !document.querySelector('.away-card'), { timeout: 15000 });
-  ok(await page.evaluate(() => window.__markedRead) === 1, 'the results are marked read on the server, once');
-  ok(/Mark all as read/.test(dismissLabel), 'the button said it would mark them ALL, which is what it did', dismissLabel);
-
-  await openChat();
-  ok((await card()) === null, 'and the card stays gone on the next render');
+  await serve([MARKET, LEASE]);
+  await page.click('.away-line .crw-x');
+  ok((await line()) === null, 'it is gone');
+  await page.evaluate(() => renderChatMsgs());
+  ok((await line()) === null && (await read()).length === 0, 'and stays gone, with nothing marked as read', await read());
+  const r = await page.evaluate(async () => { await _notifView(); await window._notifRefresh(); return { fresh: window._notifRead(), dot: !document.querySelector('#notif-btn .notif-n').hidden }; });
+  ok(r.fresh.fresh && r.dot, 'the Inbox still holds them, and the bell says so', r);
+  await page.evaluate(async (x) => { window.__res.push(x); await _autoRefresh(); renderChatMsgs(); }, { id: 'r9', autoId: 'a1', detail: 'A brief for tomorrow', out: 'Something new happened.', at: Date.now(), read: false, outcome: 'in-app' });
+  ok(/3 things/.test((await line() || {}).t || ''), 'a genuinely new result is a new line', await line());
 }
 
-section('A new result brings it back');
+section('Nothing to say, nothing said');
 {
-  await serve(RESULTS.concat([{ id: 'r3', autoId: 'a1', detail: 'A brief for tomorrow', out: 'Something new happened.', at: Date.now(), read: false }]));
-  await openChat();
-  await page.waitForSelector('.away-card', { timeout: 15000 });
-  const c = await card();
-  ok(/Something new happened/.test(c.text), 'a genuinely new result is a new batch, so it shows', c.text.slice(0, 80));
+  await serve(REST);
+  ok((await line()) === null, 'read already, emailed, put away, or waiting for a yes: no line - each of those is said where it belongs');
+  await serve([], true);
+  ok((await line()) === null, 'and none when nothing could be read: "nothing new" would be a claim nobody checked');
 }
 
-section('Nothing unread, nothing shown');
-{
-  await serve(RESULTS.map(r => ({ ...r, read: true })));
-  await openChat();
-  ok((await card()) === null, 'no card at all - not an empty one saying "nothing new"');
-}
-
-section('A failed load shows nothing rather than a false all-clear');
-{
-  await page.evaluate(() => {
-    window._autoApi = async () => { throw new Error('offline'); };
-    saveStr('amv_away_seen', '');
-    return _autoRefresh();
-  });
-  await openChat();
-  ok((await card()) === null, 'a card claiming nothing is new would be a lie when nothing was loaded');
-}
-
-section('It reads on a phone');
+section('It fits a phone');
 {
   await page.setViewportSize({ width: 390, height: 844 });
-  await serve(RESULTS);
-  await openChat();
-  await page.waitForSelector('.away-card', { timeout: 15000 });
-  const m = await page.evaluate(() => {
-    const c = document.querySelector('.away-card');
-    const r = c.getBoundingClientRect();
-    const btn = document.querySelector('[data-away-dismiss]').getBoundingClientRect();
-    return {
-      fits: r.right <= window.innerWidth + 1,
-            tap: btn.height,
-      labelled: c.getAttribute('aria-label'),
-    };
-  });
-  ok(m.fits, 'the card fits the screen');
-  ok((await overflowingElement(page)) === null, 'and nothing overflows the screen', await overflowingElement(page));
-  ok(m.tap >= 22, 'the actions are real tap targets', Math.round(m.tap));
-  ok(/away/i.test(m.labelled || ''), 'the region is named for screen readers', m.labelled);
+  await serve([{ ...MARKET, detail: 'Compare every supplier that has quoted for the harbour project and tell me which one is cheapest' }]);
+  const m = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); const l = b('.away-line'), x = b('.away-line .crw-x'), o = b('.away-open'); return { l: l.left, r: l.right, w: innerWidth, x: [x.width, x.height], o: o.height, label: document.querySelector('.away-line .crw-x').getAttribute('aria-label') }; });
+  ok(m.l >= 0 && m.r <= m.w + 1 && (await overflowingElement(page)) === null, 'inside the screen, with nothing beside it', [m, await overflowingElement(page)]);
+  ok(m.x[0] >= 43.5 && m.x[1] >= 43.5 && m.o >= 43.5 && m.label === 'Close', 'both parts are big enough to press, and the X has a name', m);
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3));
+await app.close();
 report('away');
 done();

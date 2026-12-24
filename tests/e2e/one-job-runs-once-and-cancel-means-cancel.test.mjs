@@ -88,12 +88,33 @@ section('Cancel, pause and approval reach the server first');
   const pause = await run('_schedTogglePause');
   ok(pause.calls[0] && pause.calls[0].action === 'pause' && pause.paused === true, 'pause pauses it on the server', pause);
 
-  const appr = await run('_schedToggleApproval');
+  const appr = await page.evaluate(async () => {
+    window.__server = [];
+    _saveSched([{ id: 'L9', goal: 'weekly plan', autoId: 'srv9', sched: { cad: 'weekly', days: [0], hour: 18, minute: 0 }, next: Date.now() + 3600e3, approval: 'require' }]);
+    /* The form speaks to the server itself, so what it sends is caught there. */
+    const f = AMV_API._fetch, d = Object.getOwnPropertyDescriptor(AMV_API, 'live');
+    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+    AMV_API._fetch = async (path, o) => { window.__server.push({ path, body: JSON.parse((o && o.body) || '{}') }); return new Response('{"ok":true}', { status: 200 }); };
+    _schedEdit('L9'); document.getElementById('sce-appr').value = 'auto'; _schedEditSave('L9'); await new Promise(x => setTimeout(x, 150));
+    AMV_API._fetch = f; if (d) Object.defineProperty(AMV_API, 'live', d); else delete AMV_API.live;
+    const t = _loadSched().find(x => x.id === 'L9'); closeOvr();
+    return { calls: window.__server.map(c => c.body), approval: t && t.approval };
+  });
   ok(appr.calls[0] && appr.calls[0].action === 'edit' && appr.calls[0].approval === 'auto' && appr.approval === 'auto',
      '"make autonomous" changes the server’s job, not only the row', appr);
 
-  const mc = await run('_mcCancelSched');
-  ok(mc.calls[0] && mc.calls[0].action === 'delete' && !mc.kept, 'the Crew row’s Cancel does the same', mc);
+  const del = await page.evaluate(async () => {
+    const ask = window.showConfirmAsync, save = window._saveSched; window.showConfirmAsync = async () => true; window.__server = [];
+    const say = () => { const t = document.getElementById('toast-wrap').innerText; document.getElementById('toast-wrap').innerHTML = ''; return t; };
+    _saveSched([{ id: 'L9', goal: 'weekly plan', autoId: 'srv9', next: Date.now() + 3600e3 }]); say();
+    await _schedEditDelete('L9'); await new Promise(x => setTimeout(x, 100));
+    const a = { calls: window.__server.map(c => c.body), kept: _loadSched().some(x => x.id === 'L9'), said: say() };
+    /* A browser that keeps nothing (storage full, or switched off). */
+    _saveSched([{ id: 'L9', goal: 'weekly plan', next: Date.now() + 3600e3 }]); window._saveSched = () => {};
+    await _schedCancel('L9'); window._saveSched = save; a.full = say(); window.showConfirmAsync = ask; _saveSched([]); return a;
+  });
+  ok(del.calls[0] && del.calls[0].action === 'delete' && !del.kept && /Job cancelled/.test(del.said), 'Delete in its form does the same, and says so', del);
+  ok(/could not be cancelled - it is still on the schedule/.test(del.full) && !/Job cancelled/.test(del.full), 'one that could not be taken off the schedule is never called cancelled', del.full);
 }
 
 section('If the server cannot be reached, nothing changes and they are told');

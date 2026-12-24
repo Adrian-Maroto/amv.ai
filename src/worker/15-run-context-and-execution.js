@@ -2451,7 +2451,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       /* And one that went to their mailbox rings there, not here as well (owner, Dec 23: "if they
          choose email, it shouldn't show up on AMV"). */
-      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
+      if(!stopped && (level === 'require' || (outcome === 'in-app' && !sameAgain))) pushes.push({ id: resultId, detail: String(item.detail || ''), waiting: level === 'require' });
       if(stopped){ /* nothing goes anywhere */ }
       else if(level === 'require'){
         try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy && _formText(item, exec.contractFail)) } : {}) }); }
@@ -2557,7 +2557,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       for(const m of mails){ m.item.lastError = why;
         /* It did not reach their mailbox, so it is here, new, and says so - "sent to your email" was not true of it. */
         const r = m.id && rec.results.find(x => x && x.id === m.id);
-        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ detail: String(m.item.detail || ''), waiting: false }); } }
+        if(r){ r.outcome = 'in-app'; r.read = false; pushes.push({ id: m.id, detail: String(m.item.detail || ''), waiting: false }); } }
     }
     changed = true;
   }

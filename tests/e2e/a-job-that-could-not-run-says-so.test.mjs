@@ -20,7 +20,7 @@ const r = await page.evaluate(async () => {
   window.runAutonomous = async () => { runs++; };
   await _runDueAuto(); await _runDueAuto();
   const held = _loadSched()[0];
-  const row = (() => { const d = document.createElement('div'); d.innerHTML = _smRow(held); return d.textContent.replace(/\s+/g, ' '); })();
+  await _loadCrewView(); const row = _crewFlow().always.map(x => x.line).join(' | ');
   ready = true;
   await _runDueAuto(); await _runDueAuto();
   const after = _loadSched()[0];

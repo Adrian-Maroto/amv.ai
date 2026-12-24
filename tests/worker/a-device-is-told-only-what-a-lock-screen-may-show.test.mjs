@@ -160,6 +160,8 @@ section('A job that finishes tells the device: signed as AMV, encrypted for it, 
   ok(p && await vapidOk(p.headers.Authorization, p.url), 'signed by AMV’s key, for that push service, expiring within a day');
   let note = null; try { note = await decrypt(phone, p.body); } catch (e) { note = { error: e.message }; }
   ok(note && /^Listo: Check my rent statement$/.test(note.body), 'the device can read it, and it names the job - in the language it said yes in', note);
+  const run = (JSON.parse(store.get('auto:' + ME)).results || []).find(x => /rent statement/.test(x.detail || ''));
+  ok(run && note && note.url === '/?via=push&run=' + encodeURIComponent(run.id) + '#/crew', 'and a press on it opens that very run', { url: note && note.url, run: run && run.id });
   const lp = pushes.find(x => x.url === laptop.sub.endpoint);
   let lnote = null; try { lnote = lp && await decrypt(laptop, lp.body); } catch (e) { lnote = { error: e.message }; }
   ok(lnote && /^Ready: Check my rent statement$/.test(lnote.body), 'and the English laptop in English, from the same run', lnote);

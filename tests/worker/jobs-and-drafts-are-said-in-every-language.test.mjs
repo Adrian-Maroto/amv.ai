@@ -68,14 +68,16 @@ section('And what the screens say');
   const NAME = 'a name';
   const SCREENS = [
     ['chat/consent.js', '', {}],
-    ['crew/mission-control.js', '', { Home: 'the key', End: 'the key', Stripe: NAME, Slack: NAME, 'mailto:\u0001?\u0001': 'a link', 'cal_\u0001_\u0001_\u0001': 'an id', 'cal_\u0001_holidays': 'an id',
+    ['crew/mission-control.js', '', { Home: 'the key', End: 'the key', Stripe: NAME, Slack: NAME, Google: NAME, Canvas: NAME, 'mailto:\u0001?\u0001': 'a link', 'cal_\u0001_\u0001_\u0001': 'an id', 'cal_\u0001_holidays': 'an id',
       'Calendar, Web research': 'what a job uses, by the names it is kept under; each is looked up where it is drawn', 'every morning at 8': 'read by the engine', 'opacity .2s': 'a style', 'button, input, select, textarea': 'a selector',
       'Open the sign-in page of this site and hand it to me to sign in myself. Do not type a password, buy, send or change anything. Stop once I am signed in.': 'read by the engine' }],
     ['handoff/handoff-view.js', '', { '[\u0001\u0001 not handed over]': 'in the text handed to an agent', '[Handoff manifest] \u0001\n[Resume point] Continue from message #\u0001: \u0001\n\n\u0001': 'in the text handed to an agent', 'What was asked for:\n\u0001': 'in the text handed to an agent',
       'Files (\u0001):\n\u0001\n\n\u0001': 'in the text handed to an agent', '[Code\u0001]\n\u0001Code:\n\u0001': 'in the text handed to an agent', 'What was discussed:\n\u0001': 'in the text handed to an agent' }],
     ...['_mcWillNeed', '_mcAskRecurring', '_mcNeedsFirst', '_mcSchedule', '_mcAskDetails', '_mcCannot', '_mcWhereItRuns', 'cwToggle', 'cwReject', '_clarifyHeuristic'].map(f => ['app/10b-mission-control-view.js', f, {}]),
     ['app/10b-mission-control-view.js', '_cwToggleReal', { 'What the user has told you, which is the only information you have about them - use it and do not invent anything beyond it:\n\u0001': 'read by the engine' }],
-    ...['openSchedManager', '_smRow', '_schedEdit', '_schedEditSave', '_schedEditDelete', '_schedTogglePause', '_schedToggleApproval', '_schedCancel', '_schedSaid', '_everySaid', '_coworkScheduleLater'].map(f => ['app/16-palette-sched.js', f, {}]),
+    ['notify/notifications.js', '', {}], ['app/29b-notifications.js', '', {}],
+    ['app/29-away.js', '_awayCardHTML', {}],
+    ...['_schedEdit', '_schedEditSave', '_schedEditDelete', '_schedTogglePause', '_schedCancel', '_schedSaid', '_everySaid', '_coworkScheduleLater'].map(f => ['app/16-palette-sched.js', f, {}]),
     ['app/14-engine.js', '_scheduleTask', {}],
     ['app/10a-job-needs.js', '_cwConnectSheet', {}],
   ];
