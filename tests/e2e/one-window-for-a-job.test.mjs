@@ -171,8 +171,14 @@ section('The keyboard goes back to where it was');
   ok(await page.evaluate(() => document.getElementById('cwp-bg').contains(document.activeElement)), 'opened from its row, it has the keyboard');
   await page.evaluate(() => { document.getElementById('mc-sched')._said = ''; _crewShow(); }); await page.keyboard.press('Escape'); await page.waitForTimeout(60);
   ok(await at() === 'crewOpenAuto|' + id && await page.evaluate(() => !document.querySelector('#ovr').children.length), 'closed, it is back on that row, though the list was drawn again meanwhile', await at());
-  await page.keyboard.press('Enter'); await page.waitForSelector('#cwp-bg'); await page.keyboard.press('Escape'); await page.waitForTimeout(40); await page.focus('#mc-cmd-input'); await page.waitForTimeout(450);
+  await page.keyboard.press('Enter'); await page.waitForSelector('#cwp-bg'); await page.keyboard.press('Escape'); await page.waitForTimeout(40); await page.click('#mc-cmd-input'); await page.waitForTimeout(450);
   ok(await at() === 'mc-cmd-input', 'and nothing takes it from the box they have gone on to', await at());
+  /* On a busy machine their press comes before the window has given the keyboard back: provoked, not waited for. */
+  const early = (own) => page.evaluate((own) => { closeOvr(); const box = document.getElementById('mc-cmd-input'); if(own) box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); box.focus(); }, own).then(() => page.waitForTimeout(120));
+  await page.focus(row); await page.keyboard.press('Enter'); await page.waitForSelector('#cwp-bg'); await early(true);
+  ok(await at() === 'mc-cmd-input', 'not even when they press it before the window has let go', await at());
+  await page.focus(row); await page.keyboard.press('Enter'); await page.waitForSelector('#cwp-bg'); await early(false);
+  ok(await at() === 'crewOpenAuto|' + id, 'a box the page went to by itself does not keep it', await at());
   await page.focus(row); await page.keyboard.press('Enter'); await page.waitForSelector('#cwp-bg'); await page.evaluate(() => { closeOvr(); crewHistory(); }); await page.waitForTimeout(80);
   ok(await page.evaluate(() => document.getElementById('mc-activity').contains(document.activeElement)), 'one window in place of another keeps it', await at());
   await page.keyboard.press('Escape'); await page.waitForTimeout(60); ok(await at() === 'crewOpenAuto|' + id, 'and the last of them gives it back', await at());

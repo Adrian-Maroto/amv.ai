@@ -17847,6 +17847,10 @@ in one run of three, which looked like a slow machine and was not.
 And what every window needs - the keyboard, Escape, the press beside it - has one owner: when it misses a case (the list
 behind the window drawn again meanwhile, one window in place of another), that owner learns it. A check that fails one time
 in three is read until the reason has a name.
+**And once more, on GitHub's slower machine:** the keyboard goes back a tick after the window closes, and a press that came
+within that tick lost it again. Whose box it is cannot be read from where the keyboard stands - the page goes to chat's box
+by itself when a window closes, and then it must go back - only from who went there: a press is the person's. The first
+answer, "a text box keeps it", was wrong in nine checks of the payment window. The case is provoked now, not waited for.
 
 ## 802 (Dec 24) - one dead name does not take the list with it
 
