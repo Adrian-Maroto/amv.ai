@@ -17847,3 +17847,14 @@ in one run of three, which looked like a slow machine and was not.
 And what every window needs - the keyboard, Escape, the press beside it - has one owner: when it misses a case (the list
 behind the window drawn again meanwhile, one window in place of another), that owner learns it. A check that fails one time
 in three is read until the reason has a name.
+
+## 802 (Dec 24) - one dead name does not take the list with it
+
+With the old windows of a job went their styles: every selector that named one of their classes. Two of those selectors were
+lists, `:is(.a, .b, .c …)`, with forty living names and two dead ones in them - the rule that keeps a heading over a group from
+being small grey words, on every screen of AMV. The tool cut a selector at its commas and did not look inside the brackets, so
+the whole rule went, and eleven headings on four other screens were small and grey again. Crew itself was perfect; the photos
+were all of Crew. The suite that walks every screen said it, on the last station before the live site.
+**Rule:** after styles are taken out, the old sheet and the new one are compared rule by rule, and every rule that is gone and
+still had a living name in it is read by a person. And the suite that walks every screen is run beside the ones of the screen
+that changed: a style sheet belongs to all of them.
