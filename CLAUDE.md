@@ -342,6 +342,9 @@ Companion docs (do not duplicate them here - read them):
   after ANY change to the country files, or
   `the-most-visited-services-there-come-first` fails), then place. Crew puts
   what people there actually switch on (server counts, `meta.ranked`) ahead.
+  **A job that could only ever be run once is not offered** (owner, Dec 24): one event, one date, a fact
+  looked up once. It is marked `gone` where it stands, never taken out - its place in the file is the id
+  somebody has on - and a new one goes at the end of its kind (`a-job-worth-running-once-is-not-offered`).
 - **Crew's page holds each job once** (owner, Dec 23; built Dec 24): `_crewFlow()` (`src/crew/mission-control.js`)
   puts it under Needs you, Running now (at work, Coming up, Done - each with an X) or Always on, from the server's own
   list; a repeating job is under Running now only while it runs. The Inbox behind the bell reads the same function: what

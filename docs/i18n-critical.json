@@ -1426,6 +1426,25 @@
    "ko": "e99a0e7187a2",
    "ta": "b7bf9329dac0"
   },
+  "Compensation schemes, refunds and group claims people in {C} can join this month, with the deadlines.": {
+   "es": "23e79e3afa91",
+   "zh": "a240e30818f1",
+   "hi": "10f2724c2d79",
+   "ar": "b9ec60b0c3b3",
+   "pt": "084d8610fb81",
+   "fr": "594652dd0a67",
+   "de": "8c007407509e",
+   "ja": "6788ffe2eff1",
+   "ru": "e76f31b16b92",
+   "id": "6ba914f48d49",
+   "bn": "5b0a87c80624",
+   "ur": "89f5569dfecb",
+   "tr": "3ba7bd7ceb25",
+   "vi": "6238c5ec7d9b",
+   "it": "35f677df389f",
+   "ko": "d821dc552bd6",
+   "ta": "d4d8944b8e24"
+  },
   "Confirm password": {
    "es": "9cd535f99c26",
    "zh": "81b17bc0c362",
@@ -3933,6 +3952,25 @@
    "it": "1b90468cf75f",
    "ko": "630be6ac9e5d",
    "ta": "e202d3d11ad7"
+  },
+  "Refunds and payouts open in {C}": {
+   "es": "585b4b574e7c",
+   "zh": "594b948113cb",
+   "hi": "c8ed944b5f2e",
+   "ar": "cbdf64e66f29",
+   "pt": "402acbd06492",
+   "fr": "fc5e2c4de7d2",
+   "de": "6745e268c97d",
+   "ja": "d9d9a70c5033",
+   "ru": "f548660e4044",
+   "id": "583571836045",
+   "bn": "69db52fcc4b7",
+   "ur": "86c1b7f58b26",
+   "tr": "d83b95c43177",
+   "vi": "f61b6990ddaf",
+   "it": "a6bfe44c46b6",
+   "ko": "bc78d2cd48e2",
+   "ta": "bd7c2714e248"
   },
   "Refunds and your consumer rights in {C}": {
    "es": "caff47b370c3",

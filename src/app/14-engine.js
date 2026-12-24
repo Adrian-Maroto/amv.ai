@@ -2200,6 +2200,9 @@ async function _scheduleTask(t){
     const wantEmail = t.notify === 'email' || (t.notify !== 'app' && _AUTO_EMAIL_READY);
     const d = await _autoApi('/auto/create', {
       detail: t.detail,
+      /* What it is called, when it has a name: a ready-made job's instruction is long, and it was
+         what an email's subject, a notice on a phone and a waiting draft began with (Dec 24). */
+      ...(t.title ? { title: t.title } : {}),
       /* The server's rhythms are hourly, daily and weekly; a month is kept by
          the calendar (sched) and the weekly bucket. 'monthly' sent as it was
          was refused as "invalid repeat interval", so every job switched on

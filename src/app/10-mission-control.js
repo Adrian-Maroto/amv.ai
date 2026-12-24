@@ -108,6 +108,13 @@ function _cwDefaultJobs(){
   if(!c) return null;
   return c.jobs.map(j => Object.assign({}, j)).concat(_everydayDefs());
 }
+/* THE BUILT-IN JOBS THAT ARE OFFERED. One marked `gone` could only ever be run once ("Find and book a
+   table") and is not offered any more (Dec 24). It stays defined under its id, so whoever has it on
+   keeps it. Asked of the definition: a list saved earlier holds a copy without the mark. */
+function _cwJobsOffered(){
+  const gone = new Set(((_cwCatalog() || {}).jobs || []).filter(j => j.gone).map(j => j.id));
+  return _cwJobs().filter(j => j && (j.on || !gone.has(j.id)));
+}
 function _cwMadeForList(){ const c = _cwCatalog(); return c ? c.madeFor : []; }
 function _cwMadeMoreList(){ const c = _cwCatalog(); return c ? c.madeMore : []; }
 function _cwPopularList(){ const c = _cwCatalog(); return c && Array.isArray(c.popular) ? c.popular : []; }

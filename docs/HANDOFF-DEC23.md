@@ -72,7 +72,9 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
    wherever something can be typed (`_boxTake`, `_fileWords`, 05-ui-blocks.js). Suites: `you-tell-amv-and-press-run`,
    `a-file-goes-wherever-you-can-type`, `the-crew-box-is-a-conversation` (without the engine),
    `a-job-is-checked-before-it-is-made`; the stand-in for the engine is `tests/lib/engine.mjs`.
-2. **60:** the silly jobs that can only run once go from "Browse more examples" and "Jobs for ..."; keep the good ones.
+2. **60 (built Dec 24):** a job that could only ever be run once is marked `gone` where it stands (crew-data.js, the
+   fifth field in `CC_CREW`) and is in no list; its place in the file is the id somebody has on, so it is never taken
+   out. Suite: `a-job-worth-running-once-is-not-offered`. A ready-made job now sends its name (`title`).
 3. **61:** Connections, See more: one plain list on a page of its own, the country in brackets behind the name, only
    category titles, more as you scroll, sixty to seventy a country, every one really connectable.
 4. **64:** messages sent while AMV is busy or the limit is reached are kept, shown, editable, and answered in order

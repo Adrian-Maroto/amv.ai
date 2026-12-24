@@ -250,7 +250,13 @@ function _cwFindJob(id){
   try{ const sid = String(id), pcc = (sid.slice(0, 3) === 'cc_' && sid.slice(5, 8) === '_p_') ? sid.slice(3, 5).toUpperCase() : ''; const k = (_cwPopularJobs(pcc) || []).find(x => x.id === id); if(k) return k; }catch(e){}
   /* A row the directory of every job has drawn (crew-view.js, _cjdRows). */
   try{ const m = window._cjdMade; if(m && m[id]) return m[id]; }catch(e){}
-  return null;
+  return _cwJobGone(id);
+}
+/* One no longer offered, by its id: whoever has it on keeps it, with its own words and its window. */
+function _cwJobGone(id){
+  const s = String(id || ''), m = /^cc_([a-z]{2})_/.exec(s), cc = m ? m[1].toUpperCase() : '';
+  return (_cwJobs() || []).concat(_cwDefaultJobs() || []).find(j => j.id === s) || (cc ? _cwMadeForJobs(cc, true).concat(_cwMadeMore(cc, true)).find(j => j.id === s) : null)
+    || (window.ccJobOf ? window.ccJobOf(s) : null) || null;
 }
 /* The window of a job is drawn by Crew's own file (crewJob, mission-control.js). */
 function cwPeek(id){
@@ -1106,7 +1112,7 @@ async function _cwToggleReal(jobs, j){
       const detail = (j.prompt||j.desc||j.title)
         + (extra ? _CW_TOLD + j.answer : '');
       const picked = _cwPickedWhen[j.id] || null;
-      item=await _scheduleTask({ detail, repeat:(picked ? picked.cad : (j.every||'daily')), sched: (picked && picked.cad !== 'hourly') ? picked : null,
+      item=await _scheduleTask({ detail, title:_cwTitle(j), repeat:(picked ? picked.cad : (j.every||'daily')), sched: (picked && picked.cad !== 'hourly') ? picked : null,
                                  /* Most jobs end by writing text, and 'research'
                                     is that. A job that declares its own kind
                                     ends by DOING something instead - a game job

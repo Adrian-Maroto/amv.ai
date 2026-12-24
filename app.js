@@ -22073,6 +22073,13 @@ function _cwDefaultJobs(){
   if(!c) return null;
   return c.jobs.map(j => Object.assign({}, j)).concat(_everydayDefs());
 }
+/* THE BUILT-IN JOBS THAT ARE OFFERED. One marked `gone` could only ever be run once ("Find and book a
+   table") and is not offered any more (Dec 24). It stays defined under its id, so whoever has it on
+   keeps it. Asked of the definition: a list saved earlier holds a copy without the mark. */
+function _cwJobsOffered(){
+  const gone = new Set(((_cwCatalog() || {}).jobs || []).filter(j => j.gone).map(j => j.id));
+  return _cwJobs().filter(j => j && (j.on || !gone.has(j.id)));
+}
 function _cwMadeForList(){ const c = _cwCatalog(); return c ? c.madeFor : []; }
 function _cwMadeMoreList(){ const c = _cwCatalog(); return c ? c.madeMore : []; }
 function _cwPopularList(){ const c = _cwCatalog(); return c && Array.isArray(c.popular) ? c.popular : []; }
@@ -22868,7 +22875,7 @@ function _cwConnectedMoment(j, cap){
   const r = $('ovr'); if(!r) return;
   const who = _cwConnName(cap);
   const need = Object.keys(CW_NEEDS_CHECK).find(n => CW_NEEDS_CHECK[n].cap === cap) || '';
-  const also = need ? (_cwJobs()||[]).filter(x => x.id !== j.id && !x.on && _cwNeedsList(x).indexOf(need) >= 0 && !_cwNeedsMissing(x).length).slice(0, 3) : [];
+  const also = need ? _cwJobsOffered().filter(x => x.id !== j.id && !x.on && _cwNeedsList(x).indexOf(need) >= 0 && !_cwNeedsMissing(x).length).slice(0, 3) : [];
   const el = (t, c, txt) => { const e = document.createElement(t); if(c) e.className = c; if(txt != null) e.textContent = txt; return e; };
   const ov = el('div', 'ov cwc-ov'); ov.id = 'cwd-bg';
   const box = el('div', 'cwc cwk cwd'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'cwd-t');
@@ -23264,12 +23271,13 @@ function _cwPlainAll(v){ return _cwSayFact(String(v || '').replace(/\s*\([^)]*\)
 function _cwPlain(v){ return _cwNames(_cwPlainAll(v), 1); }
 /* CW_MADE_FOR moved to crew-data.js with the rest of the catalogue - read it
    through _cwMadeForList(). */
-function _cwMadeForJobs(cc){
+/* `all`: also the ones no longer offered (`_cwJobGone`). */
+function _cwMadeForJobs(cc, all){
   const f = _cwFacts[cc], row = _cwCountryRow(cc);
   if(!f || !row) return [];
   const C = row[1];
   _cwSayCountry(cc, C);
-  return _cwMadeForList().filter(m => f[m.k]).map(m => ({
+  return _cwMadeForList().filter(m => f[m.k] && (all === true || !m.gone)).map(m => ({
     id: 'cc_' + cc.toLowerCase() + '_' + m.id, made: true, country: cc, countryName: C,
     cat: m.cat, icon: m.icon, every: m.every, on: false, needs: 'Web research',
     ...(CW_CONNECTS[m.k] ? { boost: CW_CONNECTS[m.k] } : {}),
@@ -23338,7 +23346,6 @@ const CW_TITLE_LOCAL = {
   housing:['Student housing near your university in {C}','',''],
   weekend:['The weekend forecast in {C}','',''],
   appts:['Government appointment slots on {f:gov}','gov','Government appointment slots in {C}'],
-  benefits:['Benefits and support you may qualify for in {C}','',''],
   roaming:['Roaming costs on {f3:telco}','telco','Roaming costs from {C}'],
   broadband:['Home internet deals from {f3:telco}','telco','Home internet deals in {C}'],
   events:['What is on this weekend near you in {C}','',''],
@@ -23358,7 +23365,7 @@ const CW_TITLE_LOCAL = {
   volunteer:['Volunteering near you in {C}','',''],
   secondhand:['Second-hand deals in {C} on what you want','',''],
   localtax:['Local taxes and municipal charges due in {C}','',''],
-  parking:['Parking rules and zones where you live in {C}','',''],
+  parking:['Parking changes where you live in {C}','',''],
   restaurants:['New restaurants worth trying near you in {C}','',''],
   phoneplan:['Is your contract on {f3:telco} still a good deal?','telco','Is your phone contract in {C} still a good deal?'],
   outages:['Power and water cuts in your area in {C}','',''],
@@ -23378,7 +23385,7 @@ const CW_TITLE_LOCAL = {
   schoolfees:['School fees, grants and supplies this term in {C}','',''],
   pets:['Vets and pet care near you in {C}','',''],
   hobby:['Clubs and classes for your hobby in {C}','',''],
-  transit:['Public transport passes where you live in {C}','',''],
+  transit:['Fare changes on public transport where you live in {C}','',''],
   rivals:['What your competitors in {C} did this week','',''],
   reviews:['New reviews of your business in {C}','',''],
   warnings:['Severe weather warnings for your area in {C}','',''],
@@ -23496,9 +23503,15 @@ const CW_CONNECTS = {
   car:'Email', prop:'Email', gov:'Email, Calendar', health:'Calendar',
   waits:'Calendar', insurance:'Email', clinics:'Calendar', gym:'Calendar', races:'Calendar', mind:'Calendar',
   tenders:'Email', bizlicence:'Email, Calendar', smbtax:'Email, Calendar', bizgrants:'Email', firsthire:'Email',
+  paywatch:'Email', interviewq:'Calendar', skills:'Email', nextsale:'Calendar', fares:'Calendar', taxtip:'Email, Bank connection',
+  examnews:'Classroom, Calendar', tariffs:'Email', rentrules:'Email', owed:'Email', loyalty:'Email', healthdays:'Calendar',
+  workouts:'Calendar', petcare:'Calendar', wellbeing:'Calendar', familymoney:'Email', olderparent:'Calendar',
+  schoolbreaks:'Classroom, Calendar', theory:'Calendar', traveladvice:'Email', uninews:'Classroom, Email',
 };
 try{ window.CW_CONNECTS = CW_CONNECTS; }catch(e){}
-function _cwMadeMore(cc){
+/* A row whose last field says 'gone' could only ever be run once ("Your wedding or big event") and is
+   not offered any more (Dec 24); it keeps its id, and `all` finds it for whoever has it on. */
+function _cwMadeMore(cc, all){
   const f = _cwFacts[cc], row = _cwCountryRow(cc);
   if(!f || !row) return [];
   const C = row[1], low = cc.toLowerCase();
@@ -23507,9 +23520,9 @@ function _cwMadeMore(cc){
   _sayAs(cyc.cycle, () => T(cyc.cycle));
   _cwSayCountry(cc, C);
   const receives = (CW_POP_BOOST.find(b => b[0] === 'REMIT') || ['', ''])[1].split(' ').indexOf(cc) >= 0;
-  return _cwMadeMoreList().filter(m => _cwRowFor(m, f, cc)).map(m => _cwRemitHere(m[1] === 'remit' && receives, C, f, {
+  return _cwMadeMoreList().filter(m => (all === true || !m[10]) && _cwRowFor(m, f, cc)).map(m => _cwRemitHere(m[1] === 'remit' && receives, C, f, {
     id: 'cc_' + low + '_' + m[1], made: true, country: cc, countryName: C,
-    cat: m[2], icon: m[3], every: m[4] === 'monthly' ? 'weekly' : m[4], ...(_cwEveningTpl(m[6]) ? { hour: 18 } : {}), on: false, needs: 'Web research',
+    cat: m[2], icon: m[3], every: m[4], ...(_cwEveningTpl(m[6]) ? { hour: 18 } : {}), on: false, needs: 'Web research',
     ...(CW_CONNECTS[m[1]] ? { boost: CW_CONNECTS[m[1]] } : {}),
     title: _cwFill(_cwLocalTitle(m[1], f, C, m[5]), f, key(m), C, cyc), desc: _cwFill(m[6], f, key(m), C, cyc), where: key(m) ? String(f[key(m)]) : C,
     asks: m[7] ? { q: _cwFill(m[7], f, key(m), C), ph: m[8] } : null,
@@ -23628,13 +23641,13 @@ try{ window._cwPopularJobs = _cwPopularJobs; }catch(e){}
 const CW_GWI = { info:60.1, news:51.4, products:43.2, travel:36.9, education:35.8, finance:34.5, health:34.2 };
 const CW_GWI_FLOOR = 34.2;
 const CW_KIND_REASON = {
-  info:'tax refund deductions selfemployed localtax id travel gov appts benefits workrules newlaws consumer rentrights moving calendar prayer drivingtest pension childcare parental schoolterms bizlicence smbtax tenders recalls breaches localscams scams limits outages loadshedding disruption strikes commute traffic holidays events free',
+  info:'tax refund taxtip selfemployed localtax id gov appts benefits workrules newlaws rentrules owed calendar prayer theory pension childcare familymoney schoolbreaks bizlicence smbtax tenders recalls breaches localscams scams limits outages loadshedding disruption strikes commute traffic holidays events free',
   news:'news localnews evening industry elections team weather dailyweather warnings weekend air healthalerts',
-  products:'groc offers staples rises meals swaps shop realdeal cheaper sales returns secondhand phones food deliveryfees newplaces restaurants telco phoneplan broadband bundles energy fuel fuelweek cookinggas pricerises discounts gold market crypto fx parallel carinsurance homeinsurance insurance concerts gym pets hobby ride bus transit',
-  travel:'rail release pass flights hotels getaway flightshome roaming visa',
-  education:'exams papers results uni studydeadlines grants housing abroad training schoolfees',
+  products:'groc offers staples rises meals swaps shop realdeal cheaper sales returns secondhand phones food deliveryfees newplaces restaurants telco phoneplan broadband bundles energy fuel fuelweek cookinggas pricerises nextsale loyalty petcare tariffs gold market crypto fx parallel carinsurance homeinsurance insurance concerts hobby ride bus transit',
+  travel:'rail release fares flights hotels getaway flightshome traveladvice',
+  education:'exams papers examnews uninews grants housing abroad training',
   finance:'banks save savings fees cards switch mortgage ccrates budget rates remit value homeprices prop rents drops',
-  health:'health clinics pharmacy waits mind races checkups eldercare',
+  health:'health healthdays pharmacy waits wellbeing workouts races checkups olderparent',
 };
 const CW_POP_BASE = (() => {
   const out = {};
@@ -23645,11 +23658,11 @@ const CW_POP_BOOST = [
   ['REMIT', 'IN MX PH PK CN EG BD GT NG LB NP UZ GE SN', { remit:8, fx:3, limits:2 }],
   ['MOMO',  'KE GH ZM UG SN TZ RW', { limits:5, scams:4, remit:2 }],
   ['INFL',  'AR TR VE LB AO EG MM NG', { staples:4, rises:4, pricerises:4, fx:4, gold:2, budget:2 }],
-  ['RAIL',  'CH JP AT FR SE DE DK NL GB CN IN RU', { rail:4, strikes:3, release:3, pass:3, transit:3 }],
-  ['CAR',   'NZ US PL IT AU CA FR CZ PT NO', { car:3, fuel:3, carinsurance:3, traffic:2, drivingtest:2, fines:2 }],
-  ['EXAM',  'CN KR IN JP VN TR EG NG GH KE PK BD ID BR CL CO GR KZ LK RU UA GE AZ JO IQ DZ TN ZA ET', { exams:4, papers:4, results:3, uni:2, studydeadlines:2 }],
+  ['RAIL',  'CH JP AT FR SE DE DK NL GB CN IN RU', { rail:4, strikes:3, release:3, fares:3, transit:3 }],
+  ['CAR',   'NZ US PL IT AU CA FR CZ PT NO', { car:3, fuel:3, carinsurance:3, traffic:2, theory:2, fines:2 }],
+  ['EXAM',  'CN KR IN JP VN TR EG NG GH KE PK BD ID BR CL CO GR KZ LK RU UA GE AZ JO IQ DZ TN ZA ET', { exams:4, papers:4, examnews:3, uninews:2 }],
   ['GOLD',  'IN CN TR AE SA EG PK VN TH ID', { gold:6 }],
-  ['HOUSE', 'PT CA US NL CH CZ AU NZ', { prop:2, rents:3, homeprices:3, rentrights:2, mortgage:2 }],
+  ['HOUSE', 'PT CA US NL CH CZ AU NZ', { prop:2, rents:3, homeprices:3, rentrules:2, mortgage:2 }],
   ['FARM',  'MZ UG TZ ET NP AO ZM RW ZW MM CI IN CM', { farm:7 }],
 ];
 /* HOW STRONGLY, where the source gives a number for every country on the
@@ -23885,7 +23898,7 @@ function _cwTopTen(cc){
   const packIds = new Set();
   const pool = [];
   try{ (_cwLocalJobs(cc) || []).forEach(j => { packIds.add(j.id); pool.push(Object.assign({}, j, { top:true, section: PACK_SEC[j.icon] || C, country:cc, countryName:C })); }); }catch(e){}
-  const KIND_SEC = { staples:'Groceries', rises:'Groceries', pricerises:'Groceries', papers:'School', exams:'School', results:'School', rail:'Travel', fuelweek:'Car', prayer:'Faith', loadshedding:'Power', parallel:'Money', remit:'Money', limits:'Money', gold:'Money', bundles:'Phone' };
+  const KIND_SEC = { staples:'Groceries', rises:'Groceries', pricerises:'Groceries', papers:'School', exams:'School', examnews:'School', rail:'Travel', fuelweek:'Car', prayer:'Faith', loadshedding:'Power', parallel:'Money', remit:'Money', limits:'Money', gold:'Money', bundles:'Phone' };
   try{ (_cwMadeMore(cc) || []).forEach(j => pool.push(Object.assign({}, j, { top:true, section: KIND_SEC[_cwKind(j)] || (j.cat === 'Learning' ? 'School' : j.cat) }))); }catch(e){}
   ['school','travel','groceries','home','government','shopping','phone','news'].forEach(k => { if(by[k]) pool.push(by[k]); });
   /* Only what has evidence for THIS country competes for the five: its own
@@ -24051,7 +24064,7 @@ function _cwLocalRepaint(cc){
      country block and country page this used to redraw are gone, Nov 16). */
   try{
     if(S.tab !== 'crew') return;
-    if(document.getElementById('cj-grid') && window._cjRepaint) window._cjRepaint(); else _cwRepaintSoon();
+    if(document.getElementById('cj-grid') && window._cjRepaint){ window._cjRepaint(); if(window._crewShow) window._crewShow(); } else _cwRepaintSoon();
   }catch(e){ try{ if(S.tab === 'crew') _cwRepaintSoon(); }catch(e2){} }
 }
 try{ window._cwUniversalJobs=_cwUniversalJobs; window._cwLocalJobs=_cwLocalJobs;
@@ -24074,8 +24087,8 @@ try{ window.CW_WORLD_COUNTRIES = CW_WORLD_COUNTRIES; }catch(e){}
    switching one on switches on that job - it is not a card that does nothing. */
 function _cwAllJobs(){
   try{ const cc = _cwCountryGuess();
-       const have = new Set((_cwJobs() || []).map(j => j.id));
-       return (_cwJobs() || []).concat(_cwUniversalJobs() || [])
+       const mine = _cwJobsOffered(), have = new Set(mine.map(j => j.id));
+       return mine.concat(_cwUniversalJobs() || [])
                               .concat(_cwLocalJobs(cc) || [])
                               .concat((_cwTopTen(cc) || []).filter(j => !have.has(j.id)))
                               .concat((_cwMadeForJobs(cc) || []).filter(j => !have.has(j.id)))
@@ -24193,7 +24206,7 @@ function _cwShowcase(){
      country panel, so removing that panel would have removed them from the
      product. They are ordinary catalogue jobs and they belong in the list with
      everything else. */
-  const home = (()=>{ try{ return (_cwJobs() || []).concat(_cwUniversalJobs() || []); }
+  const home = (()=>{ try{ return _cwJobsOffered().concat(_cwUniversalJobs() || []); }
                       catch(e){ return _cwJobs() || []; } })();
   const on   = home.filter(j => j && j.on);
   const rest = home.filter(j => !(j && j.on));
@@ -25001,7 +25014,13 @@ function _cwFindJob(id){
   try{ const sid = String(id), pcc = (sid.slice(0, 3) === 'cc_' && sid.slice(5, 8) === '_p_') ? sid.slice(3, 5).toUpperCase() : ''; const k = (_cwPopularJobs(pcc) || []).find(x => x.id === id); if(k) return k; }catch(e){}
   /* A row the directory of every job has drawn (crew-view.js, _cjdRows). */
   try{ const m = window._cjdMade; if(m && m[id]) return m[id]; }catch(e){}
-  return null;
+  return _cwJobGone(id);
+}
+/* One no longer offered, by its id: whoever has it on keeps it, with its own words and its window. */
+function _cwJobGone(id){
+  const s = String(id || ''), m = /^cc_([a-z]{2})_/.exec(s), cc = m ? m[1].toUpperCase() : '';
+  return (_cwJobs() || []).concat(_cwDefaultJobs() || []).find(j => j.id === s) || (cc ? _cwMadeForJobs(cc, true).concat(_cwMadeMore(cc, true)).find(j => j.id === s) : null)
+    || (window.ccJobOf ? window.ccJobOf(s) : null) || null;
 }
 /* The window of a job is drawn by Crew's own file (crewJob, mission-control.js). */
 function cwPeek(id){
@@ -25857,7 +25876,7 @@ async function _cwToggleReal(jobs, j){
       const detail = (j.prompt||j.desc||j.title)
         + (extra ? _CW_TOLD + j.answer : '');
       const picked = _cwPickedWhen[j.id] || null;
-      item=await _scheduleTask({ detail, repeat:(picked ? picked.cad : (j.every||'daily')), sched: (picked && picked.cad !== 'hourly') ? picked : null,
+      item=await _scheduleTask({ detail, title:_cwTitle(j), repeat:(picked ? picked.cad : (j.every||'daily')), sched: (picked && picked.cad !== 'hourly') ? picked : null,
                                  /* Most jobs end by writing text, and 'research'
                                     is that. A job that declares its own kind
                                     ends by DOING something instead - a game job
@@ -39127,6 +39146,9 @@ async function _scheduleTask(t){
     const wantEmail = t.notify === 'email' || (t.notify !== 'app' && _AUTO_EMAIL_READY);
     const d = await _autoApi('/auto/create', {
       detail: t.detail,
+      /* What it is called, when it has a name: a ready-made job's instruction is long, and it was
+         what an email's subject, a notice on a phone and a waiting draft began with (Dec 24). */
+      ...(t.title ? { title: t.title } : {}),
       /* The server's rhythms are hourly, daily and weekly; a month is kept by
          the calendar (sched) and the weekly bucket. 'monthly' sent as it was
          was refused as "invalid repeat interval", so every job switched on

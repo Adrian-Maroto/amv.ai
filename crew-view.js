@@ -1217,7 +1217,7 @@ function _cjList(noOnFirst){
   const seen = new Set(), out = [];
   const push = (j) => { if(j && j.id && !seen.has(j.id)){ seen.add(j.id); out.push(j); } };
   const safe = (f) => { try{ return f() || []; }catch(e){ return []; } };
-  const home = safe(() => (_cwJobs() || []).concat(_cwUniversalJobs() || []));
+  const home = safe(() => _cwJobsOffered().concat(_cwUniversalJobs() || []));
   if(!_cjRankOnly) home.filter(j => j.on).forEach(push);
   safe(() => _cwTopTen(cc)).forEach(push);
   /* A template the country's own job covers goes last (_cwOwnCovers) - it is
@@ -1352,7 +1352,7 @@ function _cjFiltered(){
    for a narrower audience than everyone in the section - named here by what
    they are for, as the owner's direction, not as a measurement (the register
    says so). Stable: inside each tier nothing moves. */
-const CJ_NARROW = /^(tenders|bizlicence|smbtax|selfemployed|limits|scams|workrules|newlaws|breaches|elections|charity|healthalerts|air|races|govjobs|jobfairs|firsthire|abroad|training|drivingtest|housing|results|eldercare|parental|rentrights|recalls|consumer|localscams|pension|moving)$/;
+const CJ_NARROW = /^(tenders|bizlicence|smbtax|selfemployed|limits|scams|workrules|newlaws|breaches|elections|charity|healthalerts|air|races|govjobs|jobfairs|abroad|training|theory|housing|examnews|uninews|olderparent|familymoney|rentrules|recalls|localscams|pension)$/;
 /* An everyday job and the country's own version of it: where the country's
    is in the section, it leads and the general one goes to the bottom - "The
    news, every morning" beside "Morning brief for Australia" was the same job
@@ -1661,14 +1661,18 @@ const _crewSrvJob = (id) => (Array.isArray(_AUTOS) ? _AUTOS : []).find(x => x &&
 const _crewMine = () => { try{ return _cwJobs() || []; }catch(e){ return []; } };
 const _crewShort = (s) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 140 ? s.slice(0, 139).trim() + '\u2026' : s; };
 /* THE CATALOGUE JOB BEHIND A SERVER JOB: the one that holds its id here, or - made on
-   another device - the one it says it came from. Found once and kept. */
+   another device - the one it says it came from. Found once and kept. "Not known" is kept
+   only while nothing more has arrived: a country's jobs come after the page is drawn, and
+   for half a minute after a refresh a job stood here under the first words of its
+   instruction instead of its name (Dec 24). */
+const _crewHave = () => [_cwCatalog() ? 1 : 0, Object.keys(_cwFacts).length, Object.keys(window._ccCrewJobs || {}).length].join();
 function _crewCatOf(x, mine){
   if(!x) return null;
   const j = (mine || _crewMine()).find(m => m && m.autoId && m.autoId === x.id); if(j) return j;
   if(!x.src) return null;
-  const k = _crewCats.get(x.src); if(k && (k.j || Date.now() - k.at < 30000)) return k.j;
+  const k = _crewCats.get(x.src), have = _crewHave(); if(k && (k.j || (k.have === have && Date.now() - k.at < 30000))) return k.j;
   let w = null; try{ w = _cwFindJob(x.src) || null; }catch(e){}
-  _crewCats.set(x.src, { j: w, at: Date.now() }); return w;
+  _crewCats.set(x.src, { j: w, at: Date.now(), have }); return w;
 }
 /* What a job is called, and whether those are words of the page or somebody's own. */
 function _crewTitle(x, mine){
@@ -2153,7 +2157,7 @@ function _jwFootHTML(w){
 const _jwDidHTML = (w) => w.x || (w.j && w.j.autoId) ? _crewRunsHTML(w.x ? w.x.id : w.j.autoId) : '';
 function crewJob(ref){
   const w = _jwOf(ref); if(!w){ toast(T('That job is no longer here - it may have been removed.'), 'info', 5000); return; }
-  const j = w.j, x = w.x, all = j ? '' : String(x.detail || ''), long = all.length > 90, n = j ? { t: _cwTitle(j), own: !!j.ccKind } : long ? { t: T('What this job does'), own: false } : _crewTitle(x);
+  const j = w.j, x = w.x, all = j ? '' : String(x.detail || ''), long = all.length > 90, n = j ? { t: _cwTitle(j), own: !!j.ccKind } : long && !x.title ? { t: T('What this job does'), own: false } : _crewTitle(x);
   if(j){
     const need = _cwNeedsList(j), hunt = need.indexOf('Job hunt profile') >= 0;
     w.parts = (hunt || need.indexOf('Your CV') >= 0) && typeof AMVJobs !== 'undefined' ? AMVJobs.parts().filter(p => hunt || p.k === 'resume') : null;
@@ -2869,7 +2873,7 @@ function _cjWire(vc){
   const cc0 = _cwCountryGuess();
   const tried = () => { const waited = cc0 && !_cjTried[cc0]; if(cc0) _cjTried[cc0] = true; return waited; };
   _ccReady().then(ok => ok ? ccCrewLoad(cc0) : null)
-    .then(l => { const waited = tried(); if(((l && l !== had) || waited) && document.getElementById('cj-grid')) _cjRepaint(); })
+    .then(l => { const waited = tried(); if(((l && l !== had) || waited) && document.getElementById('cj-grid')){ _cjRepaint(); _crewShow(); } })
     .catch(() => { if(tried() && document.getElementById('cj-grid')) _cjRepaint(); });
 }
 
@@ -2931,7 +2935,7 @@ async function _cjdLoad(){
   /* The jobs that work everywhere first, so the directory is never empty. A
      country's job somebody has switched on is in their saved list too; it is
      counted with its country, not twice. */
-  if(!_cjdAll.length){ try{ const have = new Set(); for(const j of (_cwJobs() || []).concat(_cwUniversalJobs() || [])){ if(j && !have.has(j.id) && !/^ccj-/.test(j.id)){ have.add(j.id); _cjdAll.push(j); } } }catch(e){} }
+  if(!_cjdAll.length){ try{ const have = new Set(); for(const j of _cwJobsOffered().concat(_cwUniversalJobs() || [])){ if(j && !have.has(j.id) && !/^ccj-/.test(j.id)){ have.add(j.id); _cjdAll.push(j); } } }catch(e){} }
   let i = 0, last = 0;
   const codes = _cjdCodes.slice();
   const next = async () => {

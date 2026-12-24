@@ -27,6 +27,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /* The independent count: the data files and the templates, read from source. */
 const src = readFileSync(join(ROOT, 'src/country/country-catalog.js'), 'utf8');
 const CREW = (0, eval)('(' + src.match(/const CC_CREW = (\{[\s\S]*?\n\});/)[1] + ')');
+/* One no longer offered keeps its place in the file and is in no list. */
+for (const k of Object.keys(CREW)) CREW[k] = CREW[k].filter(t => !t[4]);
 /* And the page's nationwide blocks (CC_BLOCKED), read from the same source. */
 const BLOCKED = (0, eval)('(' + src.match(/const CC_BLOCKED = (\{[\s\S]*?\n\});/)[1] + ')');
 /* And the chains it files under the kind they are (CC_REFILE: Pizza Hut is a
@@ -96,6 +98,10 @@ section('The directory counts what there is - over a million, the same number wo
     rows: document.querySelectorAll('#cxd-list .cxd-row').length,
   }));
   ok(r.shown - r.everywhere === expect, 'the country jobs on screen are exactly the ones the data makes - ' + expect.toLocaleString(), { shown: r.shown, everywhere: r.everywhere, expect });
+  /* docs/COUNTRY-DATA.md is what may be said about the numbers, so it says this one. It used to be counted
+     by a second copy of the page's tables, and said ten thousand more (Dec 24). */
+  const doc = +(readFileSync(join(ROOT, 'docs/COUNTRY-DATA.md'), 'utf8').match(/counted once: \*\*(\d+)\*\*/) || [])[1];
+  ok(doc === expect, 'and the document says the same number (node scripts/country-report.mjs)', { doc, expect });
   ok(r.shown >= 1000000, 'over a million jobs - ' + r.shown.toLocaleString(), r.shown);
   ok(r.rows > 0 && r.rows <= 61, 'and only a screenful is drawn', r.rows);
 }

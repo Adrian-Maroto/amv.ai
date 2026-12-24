@@ -17876,3 +17876,24 @@ to the box it began in instead of on to the new job, because whoever closes a wi
 **Rule:** whatever proposes an action gets the answer the action would get, from the same code, with nothing kept - never a
 second copy of the rules on the page. And in a suite, one person asks about twenty times a minute at most: each part of a
 long suite has a person of its own, or the server is right to say no.
+
+## 804 (Dec 24) - a browser suite can read the server too
+
+Crew's conversation passed its own suites, every browser suite of the screens it touched and all 524 of the server's - and
+came back red from the complete run. One browser suite, the one about passwords, also reads the line on the server that
+refuses them, word for word, and that line had been made stronger: it now looks at a job's name as well. Nothing was wrong
+except that nobody had run it. Thirty-nine browser suites read the server's source.
+**Rule:** when the server changed, the browser suites that name `amv-backend.js` are run with the server's own before a push
+(`grep -ln "amv-backend.js" tests/e2e/*.mjs`). And a check that reads a line says what the line is for, and leaves proving it
+to the suite that drives it.
+
+## 805 (Dec 24) - "not found" is only true until something arrives
+
+A job somebody has on is matched with the catalogue to say its name. The match was kept, the miss as well, for half a minute -
+and Crew's page is drawn before the country's jobs have come. So after every refresh a job stood under the first words of its
+instruction, and its window was called "What this job does", until the half minute was over. Every suite passed, because each
+of them waited for the catalogue first. A new one that refreshed and looked at once failed one time in two, on a check that
+had nothing to do with it.
+**Rule:** a miss that is remembered remembers what was there when it was looked for, and is asked again when there is more.
+And what a thing is called belongs with the thing: the server is told a job's name when it is made, so an email and a notice on
+a phone can say it too, with no catalogue at hand.

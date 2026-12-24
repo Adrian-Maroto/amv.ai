@@ -773,6 +773,17 @@ than what was asked, said plainly. All of it holds at every text size, not only 
 60. **The silly jobs go.** Under "Browse more examples" and "Jobs for ...": anything that can only ever be
     run once, "like Boston University deadline - how is that going to be a recurring job?" "Try not to
     remove any of the good ones."
+    **Done Dec 24.** The line drawn: a job stays when there would be something new to say next week or next
+    month; what is tied to one event in somebody's life, one date or a fact looked up once goes, and in
+    doubt it stays. Gone from every list and every search: six built-in jobs (find and book a table, make
+    the plan happen, check my work, make sense of a long reading, be honest before I publish, get more out
+    of what I made), the university applications, 26 of the rows every country has (a wedding, moving,
+    the first employee, interview prep, a visa check ...) and 70 of the things watched about a service
+    (application deadlines, open days, opening hours, rankings, getting there ...). In their place 21 rows
+    and 64 things that do have news each time, in all 17 languages. Whoever has a retired one on keeps it.
+    Still over a million jobs (1,002,731) and 104 to 132 of its own for every country. Two things found on
+    the way: a country's monthly jobs all said "weekly", and a ready-made job never told the server its
+    name, so emails and notices began with its long instruction - both right now.
 61. **Connections: See more is one plain list on a page of its own.** No country as a title. The country is
     in brackets behind the name - "(China)", "(US)" - and scrolling brings more, sixty to seventy a
     country. The only titles are the categories: Bank and money, Developer tools, School and learning and
