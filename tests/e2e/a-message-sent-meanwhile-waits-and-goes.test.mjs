@@ -31,7 +31,7 @@ part('It stands over the box, can be changed and taken out, and goes after the a
       reads: [k(b), k(g)].map(n => +n.toFixed(1)), said: r(s).width, tip: g.title, hint: document.getElementById('mta').placeholder, x: c(of('#chat-q .wq-x')).opacity, pill: !document.getElementById('amv-working') || c(document.getElementById('amv-working')).display }; });
   ok(look.edge <= 1 && look.faded && look.shape && look.reads.every(n => n >= 4.5), 'it is the bubble it will be, in the same place, faded and still easy to read', look);
   ok(look.under && look.h <= 32 && look.said <= 1 && look.x === '0' && /Stop keeps it here/.test(look.tip) && look.pill !== 'flex', 'one small button stands under them, and nothing else is on the screen: when it goes is in its tooltip', look);
-  ok(look.hint === 'Ctrl+Enter to send now', 'the box says which keys send it now', look.hint);
+  ok(look.hint === (await page.evaluate(() => _isMac()) ? '\u2318\u23ce to send now' : 'Ctrl+Enter to send now'), 'the box says which keys send it now, a Mac its own', look.hint);
   ok(E.asked.length === 1 && (await asked()).length === 1, 'nothing of it has been sent, and the chat does not say it was', { engine: E.asked.length, chat: await asked() });
   await row(1, '.wq-t'); ok(await page.evaluate(() => document.activeElement.className === 'wq-e' && document.activeElement.value === 'second question'), 'pressing the words opens them for writing');
   await page.keyboard.type(', and why'); await page.keyboard.press('Escape'); ok((await list()).rows[0] === 'second question' && await page.evaluate(() => document.activeElement.id === 'mta' && _TURNS.size === 1), 'Escape puts them back, and does not stop the answer', await list());

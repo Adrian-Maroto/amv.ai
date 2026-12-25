@@ -45,7 +45,9 @@ export const savedAs = (dl) => ENGINE === 'webkit' ? dl.suggestedFilename().repl
 export const BROWSER = playwright[ENGINE];
 /* What the engine says, printed in the Safari and Firefox lanes (armGeom says why). */
 export const hear = (pageOrContext) => { if (ENGINE !== 'chromium' && typeof pageOrContext.on === 'function') pageOrContext.on('console', (m) => {
-  try { if (m.type() === 'error' || m.type() === 'warning') console.log('  [' + ENGINE + ' console] ' + String(m.text()).slice(0, 300)); } catch (e) {} }); };
+  try { if (m.type() === 'error' || m.type() === 'warning') console.log('  [' + ENGINE + ' console] ' + String(m.text()).slice(0, 300)); } catch (e) {} });
+  /* "Unexpected token '<'", with no place: a script was answered with a page. Which one is said here. */
+  if (ENGINE !== 'chromium' && typeof pageOrContext.on === 'function') pageOrContext.on('response', (r) => { try { const t = r.headers()['content-type'] || ''; if (r.request().resourceType() === 'script' && !/javascript|wasm/.test(t)) console.log('  [' + ENGINE + ' console] thrown: not a script: ' + r.status() + ' ' + t + ' ' + r.url().slice(0, 200)); } catch (e) {} }); };
 /* A paste a suite makes itself. In Firefox an event made by script comes with an empty clipboard: the files put into
    it are gone before anybody can read them, so six suites waited for a file that never came (Dec 25). A real
    paste there has its files; the made one is given back the ones the suite handed it. */
