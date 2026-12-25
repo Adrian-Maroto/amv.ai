@@ -161,7 +161,7 @@ function openFeedback(kind){
   on($('fb-cancel'),'click',fbClose);
   on($('fb-send'),'click',async ()=>{
     const text=($('fb-text')?$('fb-text').value:'').trim();
-    if(!text){ $('fb-text')&&$('fb-text').focus(); return; }
+    if(!text){ _needWords($('fb-text')); return; }
     const btn=$('fb-send');
     if(btn){ btn.disabled=true; btn.textContent='Sending\u2026'; }
     const res=_submitFeedback(curKind, text, ($('fb-email')?$('fb-email').value.trim():''));

@@ -22,7 +22,7 @@ function _jhStandWire(){
   const box=$('jh-standing'); if(!box) return;
   box.innerHTML=_jhStand(AMVJobs.cfg());
   on($('jh-drafts'),'click',()=>{ closeOvr(); setTab('crew'); });
-  const add=()=>{ const v=$('jh-sent-t').value.trim(); if(!v){ $('jh-sent-t').focus(); return; } AMVJobs.record([{ lane:'you', title:v.slice(0,120), at:Date.now() }]); _jhStandWire(); $('jh-sent-t').focus(); };
+  const add=()=>{ const v=$('jh-sent-t').value.trim(); if(!v){ _needWords($('jh-sent-t')); return; } AMVJobs.record([{ lane:'you', title:v.slice(0,120), at:Date.now() }]); _jhStandWire(); $('jh-sent-t').focus(); };
   on($('jh-sent-go'),'click',add); on($('jh-sent-t'),'keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } });
 }
 /* Open the Job Hunt setup - captures the profile the engine needs. */

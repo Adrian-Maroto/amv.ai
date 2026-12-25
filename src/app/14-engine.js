@@ -2118,7 +2118,7 @@ function openResearchWatch(topic){
   on($('rw-cancel'),'click',closeOvr);
   on($('rw-start'),'click',async()=>{
     const subject=($('rw-subject')?$('rw-subject').value:'').trim();
-    if(!subject){ $('rw-subject')&&$('rw-subject').focus(); return; }
+    if(!subject){ _needWords($('rw-subject')); return; }
     const btn=$('rw-start'); if(btn){ btn.disabled=true; btn.textContent='Setting up\u2026'; }
     const item=await _scheduleTask({
       detail: subject,

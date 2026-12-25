@@ -15,6 +15,7 @@ Everything they write goes to `$AMV_SCRATCH` (default `/tmp/amv-dev`).
 | `mail-add.py . file.txt` | the same for the server's emails (`76-email-words.js`): 18 lines, English first |
 | `look.mjs "English"` | what a sentence says today in all seventeen |
 | `gone.mjs [from] [to]` | which names and which wording a change took out that a suite still uses, and which suites cut out a function that changed (run it before the push) |
+| `press.mjs <screens>` | presses every control of the screens named once, as somebody signed in, and lists what errors, does nothing, is covered or does not close |
 | `css-gone.py <commit>` | which style rules of that commit are gone and still had a living name in them (run it after taking styles out) |
 | `have.mjs` | reads sentences from standard input and says which are new |
 | `said.mjs file` | which sentences of a file (one a line) are in all seventeen languages, and which are in none |

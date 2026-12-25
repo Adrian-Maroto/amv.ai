@@ -10,6 +10,7 @@
    - the word Add on Billing made its line twice as high as the others;
    - from the keyboard the account menu opened over the Inbox and both stood there;
    - a change of theme ran across the screen word by word;
+   - a watch or a report with nothing typed in it did nothing at all when its button was pressed;
    - "MoneySavingExper / t": the name of a service was cut inside a word;
    - the plans still said "Mission Control";
    - counts were glued together in English ("3 files changed", "2 views", "Added ..."). */
@@ -111,6 +112,23 @@ for (const theme of ['dark', 'light']) {
   await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(async () => { closeOvr(); await _setLanguage('ru'); setTab('integrations'); }); await until(() => document.querySelectorAll('.cnl-name bdi').length > 20); await v.calm(300);
   const cut = await page.evaluate(() => { const out = []; for (const b of document.querySelectorAll('.cnl-name bdi')) for (const t of b.childNodes) if (t.nodeType === 3) for (const m of t.data.matchAll(/[\p{L}\p{N}]+/gu)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) out.push(m[0]); } return { names: document.querySelectorAll('.cnl-name bdi').length, out }; });
   ok(cut.names > 20 && !cut.out.length, 'the name of a service goes on to the next line where a word begins, never inside one', cut); await page.evaluate(() => _setLanguage('en'));
+}
+{
+  /* Every button of every screen was pressed once: these did nothing at all. */
+  const empty = async (open, box, go) => { await page.evaluate(open); await until((q) => document.querySelector(q), box); await page.evaluate((q) => document.querySelector(q).focus(), box); await page.click(go);
+    const a = await page.evaluate((q) => { const e = document.querySelector(q); return [e.getAttribute('aria-invalid'), document.activeElement === e, document.getElementById('toast-wrap').innerText]; }, box); await page.waitForTimeout(300);
+    const red = await page.evaluate((q) => { const e = document.querySelector(q), t = document.createElement('i'); t.style.color = 'var(--red-txt)'; e.after(t); const c = getComputedStyle(t).color; t.remove(); return getComputedStyle(e).borderTopColor === c; }, box);
+    await page.fill(box, 'Rents in Porto'); const b = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-invalid'), box); await page.evaluate(() => { closeOvr(); document.querySelectorAll('#toast-wrap .toast').forEach(t => t.remove()); }); return [...a, red, b]; };
+  for (const [name, ...w] of [['a research watch', () => { setTab('chat'); openResearchWatch(); }, '#rw-subject', '#rw-start'], ['a report', () => openFeedback('bug'), '#fb-text', '#fb-send']]) {
+    const r = await empty(...w); ok(r[0] === 'true' && r[1] && /This box is empty\. Write something in it first\./.test(r[2]) && r[3] && r[4] === null, name + ' without a word in it says that the box is empty, and marks it until something is typed', r);
+  }
+  await page.evaluate(() => { localStorage.removeItem('amv_dna_intro'); openDNA(); }); await until(() => document.getElementById('dna-intro-go'));
+  const q = () => page.evaluate(() => [document.getElementById('dna-help').checkVisibility(), document.getElementById('dna-intro').checkVisibility()].join()), a = await q();
+  await page.click('#dna-intro-go'); const b = await q(); await page.click('#dna-help'); const c = await q(); await page.evaluate(() => closeOvr());
+  ok(a === 'false,true' && b === 'true,false' && c === 'false,true', 'the question mark of the Design DNA stands there when it has something to show', [a, b, c]);
+  await page.evaluate(() => goSettings('account')); await until(() => document.getElementById('save-profile')); const [asked] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null), page.click('#add-pfp')]), none = await page.evaluate(() => !document.getElementById('rm-pfp'));
+  await page.evaluate(() => { saveStr('amv_pfp_' + S.user.email, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='); renderSetPane(); }); await until(() => document.getElementById('rm-pfp')); await page.click('#rm-pfp'); await until(() => !document.getElementById('rm-pfp'));
+  await until(() => document.getElementById('add-pfp')); ok(asked && none, 'Add a photo opens the files, and Remove photo is there when there is a photo to remove', [!!asked, none]); await page.evaluate(() => document.getElementById('set-close').click());
 }
 ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3));
 await L.close();

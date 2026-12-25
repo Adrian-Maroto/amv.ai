@@ -18805,7 +18805,8 @@ body.light .crw-set-q .crw-f .crw-day{ background:var(--s1); }
    Every small window stands on the same dimmed screen: What's new, sharing and a rewrite brought a
    colour of their own. In What's new a point stands at the first line of what it belongs to, and a line
    that leads somewhere is as high as one that does not; a finger still gets its 44px. The one word beside
-   the extra usage on Billing is as high as its line. */
+   the extra usage on Billing is as high as its line. A box that was empty when its button was pressed is
+   outlined until something is typed in it. */
 #ovr.on:has(> :is(.share-modal,.rw-modal,.wn-modal)){ background:rgba(12,10,8,.55)!important; -webkit-backdrop-filter:blur(8px) saturate(1.05); backdrop-filter:blur(8px) saturate(1.05); }
 #ovr > :is(.upg-ov,.pay-ov){ background:rgba(12,10,8,.55); -webkit-backdrop-filter:blur(8px) saturate(1.05); backdrop-filter:blur(8px) saturate(1.05); }
 html.theme-turn :not(#_#_#_), html.theme-turn :not(#_#_#_)::before, html.theme-turn :not(#_#_#_)::after{ transition:none!important; }
@@ -18819,3 +18820,5 @@ html.theme-turn :not(#_#_#_), html.theme-turn :not(#_#_#_)::before, html.theme-t
 @media (hover:none),(max-width:640px){
   .wn-items li:has(.lnk-inline)::before{ top:calc(.75em + 2px); }
 }
+.dna-x[hidden]:not(#_#_){ display:none!important; }
+.need:not(#_#_){ border-color:var(--red-txt)!important; }

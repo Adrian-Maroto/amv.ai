@@ -2447,6 +2447,14 @@ function _initOverlayFocus(){
    into another field and begun to type, and the rest of their words went into the first one: a
    letter's text ended up in its title. So a field of the same window that already has the cursor
    keeps it. `find` is asked when the moment comes. */
+/* A button pressed while its box is empty. Five of them only put the caret in the box, where it already stood, so
+   nothing happened and nothing was said. The box is marked until something is typed, and the reason is in words. */
+function _needWords(el){
+  if(!el) return;
+  el.setAttribute('aria-invalid','true'); el.classList.add('need'); el.focus();
+  el.addEventListener('input',()=>{ el.removeAttribute('aria-invalid'); el.classList.remove('need'); },{ once:true });
+  toast('This box is empty. Write something in it first.','info',4000);
+}
 function _focusSoon(find, ms){
   setTimeout(()=>{
     const el=find(), cur=document.activeElement; if(!el||el===cur) return;

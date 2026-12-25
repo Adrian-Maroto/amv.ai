@@ -68,7 +68,7 @@
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const prompt = ta.value.trim();
-      if(!prompt){ ta.focus(); return; }
+      if(!prompt){ _needWords(ta); return; }
       go.disabled = true;
       let res;
       const body = { prompt, folder: fo.value.trim() };

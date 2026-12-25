@@ -2943,5 +2943,43 @@
   "it": "<b>Crew</b> svolge i tuoi lavori all’ora prevista, anche con AMV chiuso",
   "ko": "<b>Crew</b>가 예정된 시간에 작업을 처리합니다. AMV를 닫아도 됩니다",
   "ta": "<b>Crew</b> உங்கள் பணிகளைத் திட்டமிட்டபடி செய்யும், AMV மூடியிருந்தாலும்"
+ },
+ "This box is empty. Write something in it first.": {
+  "es": "Este campo está vacío. Escribe algo primero.",
+  "zh": "这里还是空的，请先写点内容。",
+  "hi": "यह बॉक्स खाली है। पहले इसमें कुछ लिखें।",
+  "ar": "هذا الحقل فارغ. اكتب فيه شيئًا أولًا.",
+  "pt": "Este campo está vazio. Escreva algo primeiro.",
+  "fr": "Ce champ est vide. Écrivez-y d’abord quelque chose.",
+  "de": "Dieses Feld ist leer. Schreiben Sie zuerst etwas hinein.",
+  "ja": "この欄は空です。先に入力してください。",
+  "ru": "Это поле пустое. Сначала напишите в нём что-нибудь.",
+  "id": "Kotak ini kosong. Tulis sesuatu dulu di dalamnya.",
+  "bn": "এই ঘরটি খালি। আগে এতে কিছু লিখুন।",
+  "ur": "یہ خانہ خالی ہے۔ پہلے اس میں کچھ لکھیں۔",
+  "tr": "Bu kutu boş. Önce içine bir şey yazın.",
+  "vi": "Ô này đang trống. Hãy viết gì đó vào trước.",
+  "it": "Questo campo è vuoto. Scrivi prima qualcosa.",
+  "ko": "이 칸이 비어 있습니다. 먼저 내용을 적어 주세요.",
+  "ta": "இந்தப் பெட்டி காலியாக உள்ளது. முதலில் இதில் ஏதாவது எழுதுங்கள்."
+ },
+ "Add a photo": {
+  "es": "Añadir foto",
+  "zh": "添加照片",
+  "hi": "फ़ोटो जोड़ें",
+  "ar": "إضافة صورة",
+  "pt": "Adicionar foto",
+  "fr": "Ajouter une photo",
+  "de": "Foto hinzufügen",
+  "ja": "写真を追加",
+  "ru": "Добавить фото",
+  "id": "Tambah foto",
+  "bn": "ছবি যোগ করুন",
+  "ur": "تصویر شامل کریں",
+  "tr": "Fotoğraf ekle",
+  "vi": "Thêm ảnh",
+  "it": "Aggiungi foto",
+  "ko": "사진 추가",
+  "ta": "புகைப்படத்தைச் சேர்"
  }
 }

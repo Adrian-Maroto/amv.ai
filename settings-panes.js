@@ -336,7 +336,7 @@ function _renderSetPaneInner0(only, into){
           '<div id="acct-msg" style="display:none;font-size:var(--t-sm);padding:7px 11px;border-radius:var(--r-sm)"></div>'+
           '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
             '<button class="btn bp" id="save-profile" style="font-size:var(--t-sm)">Save changes</button>'+
-            '<button class="btn bs" id="rm-pfp" style="font-size:var(--t-sm);'+(pfp?'':'opacity:.4;pointer-events:none')+'">Remove photo</button>'+
+            '<button class="btn bs" id="'+(pfp?'rm-pfp':'add-pfp')+'" style="font-size:var(--t-sm)">'+(pfp?'Remove photo':'Add a photo')+'</button>'+
           '</div>'+
         '</div>'+
       '</div>'+
@@ -382,6 +382,7 @@ function _renderSetPaneInner0(only, into){
     });
     on($('pfp-c'),'click',()=>$('pfp-fi')?.click());
     on($('pfp-edit'),'click',()=>$('pfp-fi')?.click());
+    on($('add-pfp'),'click',()=>$('pfp-fi')?.click());
     on($('pfp-fi'),'change',function(){
       const file=this.files[0]; if(!file) return;
       if(file.size>5*1024*1024){toast('Image must be under 5MB','error');return;}

@@ -18238,3 +18238,11 @@ knew functions and ids, not wording.
 **Rule:** wording is an interface to the suites as much as a name is. `gone.mjs` now also lists every phrase a suite looks for
 that stood on a line the change took out and on none it put in. Read that list before the push and correct each suite, or say
 why it stays.
+
+### 837. Photos show what a screen looks like, not what its buttons do (Dec 25)
+Fifty screens had been photographed in four ways and looked at. Then every control on them was pressed once
+(`scripts/dev/press.mjs`): "Start watching" and "Send feedback" with an empty box did nothing and said nothing - the caret
+was put in the box, where it already stood; "Remove photo" was dimmed but could be reached from the keyboard; the question
+mark of the Design DNA opened the page it was on.
+**Rule:** a button that cannot do its work yet says what is missing, in words, where the person is looking (`_needWords`), and a
+control with nothing to do is not drawn, or is replaced by the one that has. A review presses, it does not only look.

@@ -736,7 +736,7 @@ window.renderCodeView=renderCodeView;
     const done = () => { f.remove(); const c = row.querySelector('.dvr-c'); if(c) c.focus(); };
     cancel.addEventListener('click', done);
     const keep = () => {
-      const text = ta.value.trim().slice(0, 2000); if(!text) { ta.focus(); return; }
+      const text = ta.value.trim().slice(0, 2000); if(!text) { _needWords(ta); return; }
       const n = { path, line: op.t === '-' ? op.o : op.n, side: op.t === '-' ? '-' : '+', code: op.s || '', text };
       notes.push(n); f.replaceWith(noteRow(n)); drawBar();
     };
