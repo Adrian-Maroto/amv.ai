@@ -285,6 +285,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       const r = f[h], x = r ? r.x || '' : was[h] && was[h][4] || ''; let row = r ? [r.s, r.u || '', r.n || ''] : was[h] ? was[h].slice(0, 3) : null; if (!row) continue;
       /* What was seen on a better day stays: a site that turned this look away did not lose its sign-in. */
       if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])) && !elsewhere(was[h][1]) && !staff(was[h][1]))) row = was[h].slice(0, 3);
+      /* All it ever had was the staff's door, and today it says nothing: that is no sign-in, not one still to be seen. */
+      if (r && r.s === 'closed' && was[h] && staff(was[h][1])) row = ['none', '', row[2]];
       if (row[1]) row[1] = signInAt(h, row[1]);
       n[row[0]] = (n[row[0]] || 0) + 1; sites[h] = row.concat(b.g[h] || 0, x ? [x] : []);
     }

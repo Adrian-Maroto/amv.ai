@@ -10469,7 +10469,6 @@ news | d10.ultimahora.com | D10
 news | rdn.com.py | RDN
 news | nanduti.com.py | Radio Ñandutí
 news | trece.com.py | Trece
-news | hot.com.py | HOT
 news | gen.com.py | GEN
 news | wochenblatt.cc | Wochenblatt
 news | tigosports.com.py | Tigo Sports
@@ -11430,7 +11429,6 @@ news | bbc.com | BBC
 news | cloudsmediatz.com | Clouds Media
 news | nyimbokali.com | Nyimbo Kali
 biz | creditinfo.co.tz | Creditinfo Tanzania
-biz | gsb.co.tz | GSB
 biz | tanzlii.org | TanzLII
 shop | kupatana.com | Kupatana
 shop | shein.com | SHEIN
@@ -11893,7 +11891,6 @@ school | presbyuniversity.edu.gh | Presbyterian University
 school | stu.edu.gh | Sunyani Technical University
 school | acity.edu.gh | Academic City University
 shop | get4lessghana.com | Get4Less
-shop | 590mobile.com.gh | 590 Mobile
 shop | exenfurniture.com.gh | Exen Furniture
 food | papaspizzaghana.com | Papa's Pizza
 shop | hisense.com.gh | Hisense
@@ -11914,7 +11911,6 @@ shop | shein.com | SHEIN
 shop | temu.com | Temu
 shop | homecorp.co.bw | HomeCorp
 shop | cbstores.co.bw | CB Stores
-shop | lerato.co.bw | Lerato
 shop | incredible.co.za | Incredible
 shop | cellphonewarehousebw.com | Cellphone Warehouse Botswana
 shop | notwanepharmacy.store | Notwane Pharmacy
@@ -12477,7 +12473,6 @@ news | pulse.ug | Pulse Uganda
 news | bbc.com | BBC
 news | radio.co.ug | Radio
 video | movviez.com | Movviez
-biz | gsb.ug | GSB
 biz | ulii.org | ULII
 shop | shein.com | SHEIN
 shop | temu.com | Temu
@@ -12596,7 +12591,6 @@ news | npnewsmm.com | NP News
 
 # ZM
 shop | ubuy.com.zm | Ubuy
-shop | gsb.co.zm | GSB
 shop | tigmooshopnship.com | Tigmoo
 shop | abcauctions.co.zm | ABC Auctions Zambia
 shop | takealot.com | Takealot

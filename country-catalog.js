@@ -581,7 +581,7 @@ const CC_BLOCKED = {
    xHamster was filed as a company in 104 countries, so "Jobs at xHamster" sat
    in the United States' Work & career) and betting (Dec 25). The same as data/not-listed.json, which
    everything that builds a list drops them by (the-catalogue-lists-no-adult-sites). */
-const CC_NOT_LISTED_HOSTS = new Set(('xhamster.com camsoda.com cam4.com private.com balancetanude.fr lovehoney.com lovehoney.com.au lovehoney.co.uk lovehoney.eu lovehoney.co.nz ashleymadison.com '
+const CC_NOT_LISTED_HOSTS = new Set(('xhamster.com camsoda.com cam4.com private.com balancetanude.fr lovehoney.com lovehoney.com.au lovehoney.co.uk lovehoney.eu lovehoney.co.nz ashleymadison.com  hot.com.py gsb.co.tz gsb.co.zm gsb.ug 590mobile.com.gh'
   + 'eroticcity.cz orion.de fleshlight.com aebn.com aylo.com clips4sale.com czechboys.com dmm.co.jp erobella.com erosberry.com fakku.net giga-web.jp manyvids.com '
   + 'mgstage.com mydirtyhobby.com mydirtyhobby.de tokyo-hot.com visit-x.net pinkrabbit.ru peachesandcream.co.nz stagshop.com sexmachinesmuseum.com annsummers.com '
   + 'toomics.com lezhinus.com melonbooks.co.jp blossoms.com exoticnamibia.com exoticmozambique.com exoticsenegal.com elfocorojo.com eyny.com 4chan.org 8kun.top '

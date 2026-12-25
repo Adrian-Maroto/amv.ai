@@ -96,7 +96,9 @@ const viaProxy = (() => {
 export const LAUNCH = (() => {
   if (ENGINE !== 'chromium') return {};
   const exe = providedChromium();
-  return { ...(exe ? { executablePath: exe } : {}), args: NO_GOOGLE, ...(viaProxy ? { proxy: viaProxy } : {}) };
+  /* The scroll bars are drawn, as in anybody's own Chrome: AMV gives them a look, so there they take room. The driver
+     hides them, and with that hid cards standing one per row and a bubble beside its place (LESSONS 828). */
+  return { ...(exe ? { executablePath: exe } : {}), args: NO_GOOGLE, ignoreDefaultArgs: ['--hide-scrollbars'], ...(viaProxy ? { proxy: viaProxy } : {}) };
 })();
 
 /* SERVING THE PAGE AS A DEPLOYMENT THAT HAS NOT BEEN CONFIGURED YET.

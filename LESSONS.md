@@ -18119,7 +18119,7 @@ list names is answered for once: out, or read and kept. Taking them out left 998
 owner asked for a million: the check stayed as it was, and three jobs worth having every month (volunteering at a hospital
 and at a museum, grants from a foundation) went in.
 
-### 828. What one browser forgives, the others show (Dec 25)
+## 828 (Dec 25) - what one browser forgives, the others show
 
 Every suite of the gate runs in Chrome's engine. Read in Safari's and Firefox's, three things were wrong for real
 people: Settings drawn again moved a reader up by whatever had not arrived yet (Chrome puts them back by itself,
