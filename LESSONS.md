@@ -18208,3 +18208,25 @@ to remember to stop, and it goes on costing until they do. The day they fly, or 
 And the arrow in Coding (review 15): the suite gave the browser 150 milliseconds to tell of a scroll and was red once on `main`,
 with nothing wrong, minutes after the same commit was green. While `main` is red the server does not go live. **Rule:** a suite
 waits for the state it is about; a number of milliseconds is a guess about somebody else's machine.
+
+## 834 (Dec 25) - Back did nothing, and only the address knew
+
+Closing Settings left its entry in the browser's history, so the first Back after it changed the address and nothing on the
+screen; after a refresh the entries of the page before it had the same numbers as the new ones, and Back went forward. Every
+suite about Back began from a fresh page and never closed a window first.
+**Rule:** what is closed takes its own entry with it (`_navDrop`), and an entry says which walk it belongs to (`_navMark`: its
+number and the run of the page). One from another walk is followed by its address, never by its number.
+**Rule:** a list that hangs over a screen is closed by a press outside - and somebody who goes on by a key or by Back presses
+nowhere. Whatever opens over a screen is known by name (`_menuNow`), goes when the screen goes (`_menuShut` in `setTab`), and
+is alone: opening a second one closes the first.
+
+## 835 (Dec 25) - three red runs in one evening, none of them about the product
+
+A row was pressed before the list held it; the day and the time were looked for in one line the new window no longer has; a
+colour was read a quarter of a second after the theme changed, while it was still on its way. Each was proved by slowing down
+the thing it did not wait for, and each check now waits for that thing.
+**Rule:** which suites a change touches is asked of the suites (`grep` for the function, the class and the words), never of a
+list of names from memory. The one left out was the one that failed.
+**Rule:** a hundred elements that each fade at their own pace are right under a pointer and a flicker when all of them do it at
+once. A change of theme holds them still until the new colours are set (`theme-turn`), which is better to look at and leaves
+nothing half way for anybody to read.

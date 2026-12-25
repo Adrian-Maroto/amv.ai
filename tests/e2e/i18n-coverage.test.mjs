@@ -41,8 +41,8 @@ const menu = await page.evaluate(() => {
   const m = document.querySelector('.prof-menu');
   return m ? m.textContent : '(no menu)';
 });
-ok(/Cerrar sesión/.test(menu), 'the profile menu translates (Sign Out -> Cerrar sesión)', menu.slice(0, 80));
-ok(!/Sign Out/.test(menu), 'no English "Sign Out" left in the menu');
+ok(/Cerrar sesión/.test(menu), 'the profile menu translates (Sign out -> Cerrar sesión)', menu.slice(0, 80));
+ok(!/Sign out/i.test(menu), 'no English "Sign out" left in the menu');
 
 section('Switching back to English restores the UI');
 const back = await page.evaluate(() => {
@@ -53,7 +53,7 @@ const back = await page.evaluate(() => {
   const m = document.querySelector('.prof-menu');
   return m ? m.textContent : '';
 });
-ok(/Sign Out/.test(back), 'English is restored (Sign Out is back)');
+ok(/Sign out/.test(back), 'English is restored (Sign out is back)');
 
 section('No JavaScript errors');
 section('The sign-in code screen follows the language, and the address does not');

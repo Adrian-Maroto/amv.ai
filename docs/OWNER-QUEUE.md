@@ -881,7 +881,12 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     missing, and do not ask again what was told to another job. **Files:** up to five, by button, dropped or pasted; what AMV
     keeps of them is there to be read, and a password or a card number is never kept.
 
-75. **The full review of everything, green and on `main`** (asked with 74).
+75. **(Done Dec 25.) The full review of everything, green and on `main`** (asked with 74). Fifty screens walked through with
+    the real server: light, dark, Arabic, German, a phone, the free plan. Found and mended, each held by
+    `what-the-full-review-found`: Back after closing Settings and after a refresh; lists that stayed over the next screen, and two
+    open at once; a change of theme that ran across the screen word by word; the plans still said "Mission Control"; counts and
+    amounts glued together in English; Home counting conversations nobody wrote in; windows on a background of their own; What's
+    new said nothing of the last two weeks.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

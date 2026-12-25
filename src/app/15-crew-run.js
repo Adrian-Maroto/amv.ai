@@ -107,8 +107,8 @@ async function runAutonomous(goal, opts){
       _mcVisTask.status='failed';
       _mcVisTask.progress=plan.length?Math.round(okSteps/plan.length*100):0;
       _mcVisTask.error=wasStopped?'Stopped before it finished.'
-        : delivErr?('The result could not be put together: '+delivErr)
-        : (okSteps+' of '+plan.length+' steps were done'+(outcome.some(o=>o==='denied')?' (some not approved)':'')+'.');
+        : delivErr?_tf('The result could not be put together: {0}', delivErr)
+        : _tf(outcome.some(o=>o==='denied')?'{0} of {1} steps were done. Some were not approved.':'{0} of {1} steps were done.', okSteps, plan.length);
     }
     _mcVisTask.ended=Date.now(); _mcVisTask.result=_AUTO.deliverable||'';
     _schedRefreshViews(); } }catch(e){}

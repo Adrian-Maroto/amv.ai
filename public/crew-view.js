@@ -2528,7 +2528,7 @@ function crewRetryInChat(id){
 function crewHistory(){
   const all = (Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).slice().sort((a, b) => (b.at || 0) - (a.at || 0)), st = typeof window._autoLoadState === 'function' ? window._autoLoadState() : {}, mine = _crewMine();
   const bad = st.error ? `<p class="crw-win-s" role="status">${escH(T('This could not be loaded. It does not mean nothing ran.'))}</p>` : '';
-  _crewWin('mc-activity', T('What AMV did on its own'), false, bad + (all.length ? `<p class="crw-win-s">${escH(all.length === 1 ? T('1 run') : _tf('{0} runs', all.length))}</p><div class="crw-box"><ul class="crw-list">${all.map(r => { const x = _crewSrvJob(r.autoId), n = x ? _crewTitle(x, mine) : { t: _crewShort(r.title || r.detail) || T('Background job'), own: !!(r.title || r.detail) }; return _crewRunRow(r, n.t, n.own); }).join('')}</ul></div>` : bad ? '' : `<p class="crw-win-s">${escH(T('Nothing is running right now.'))}</p>`));
+  _crewWin('mc-activity', T('What AMV did on its own'), false, bad + (all.length ? `<p class="crw-win-s">${escH(all.length === 1 ? T('1 run') : _tf('{0} runs', all.length))}</p><div class="crw-box"><ul class="crw-list">${all.map(r => { const x = _crewSrvJob(r.autoId), n = x ? _crewTitle(x, mine) : { t: _crewShort(r.title || r.detail) || T('Background job'), own: !!(r.title || r.detail) }; return _crewRunRow(r, n.t, n.own); }).join('')}</ul></div>` : bad ? '' : `<p class="crw-win-s">${escH(T('Nothing has run yet.'))}</p>`));
 }
 try{ Object.assign(window, { crewOpenAuto, crewFeel, crewOpenRun, crewOpenTask, crewRetryInChat, crewHistory, _crewRunsHTML }); }catch(e){}
 /* Kept current while Crew is on the screen: every 15 seconds while something runs or is due, every

@@ -384,7 +384,7 @@ function openCheckout(plan, customPrice, cycle){
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
-    PLANS.custom.price=price; PLANS.custom.allowance=''; PLANS.custom.blurb='Your custom plan - '+_num(_customPlanSummary(price).monthlyTokens)+' tokens/mo';
+    PLANS.custom.price=price; PLANS.custom.allowance=''; PLANS.custom.blurb=_tf('Your custom plan: {0} tokens a month', _num(_customPlanSummary(price).monthlyTokens));
     openPaymentSheet('custom');
     return;
   }
@@ -540,7 +540,7 @@ function openPaymentSheet(plan, cycle){
        and lets the processor state the amount. */
     '<div class="pay-amount">'+(yearly
       ? '<span class="pay-amt">'+escH(T('Yearly'))+'</span><span class="pay-per">'+escH(T('total shown at checkout'))+'</span>'
-      : '<span class="pay-amt">$'+p.price+'</span><span class="pay-per">/month</span>')+'</div>'+
+      : '<span class="pay-amt">'+escH(_usd(p.price))+'</span><span class="pay-per">'+escH(T('/ month'))+'</span>')+'</div>'+
     _payCurrencyNote()+
     '<div class="pay-methods-tabs" id="pay-tabs">'+
       '<button class="pay-tab on" data-pt="card">💳 Card</button>'+

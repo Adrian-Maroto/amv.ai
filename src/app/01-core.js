@@ -554,7 +554,7 @@ function _planQuote(plan, c){
 /* A quote as money, divided (a year as a month) or multiplied (seats). */
 function _quoteText(q, div, times){
   const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
-  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return _curOut(new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v)); }
   catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
 }
 /* An amount in US dollars the way the person's language writes it: "$20", "20 US$", "20 $". Whole when
@@ -571,7 +571,7 @@ function _usd(n, cents){
    one (Build 24 audit A28), the plan table's only when it did not. */
 function _seatCost(n){
   const q = _planQuote('team', 'month');
-  return q ? _quoteText(q, 0, n) : '$' + _num(n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20)));
+  return q ? _quoteText(q, 0, n) : _usd(n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20)));
 }
 /* A count grouped the way the reader's language groups it - 1,333,000, not
    1333000 (Build 24 audit A33). */
@@ -1495,7 +1495,7 @@ const AMV_API = {
     if(!this.live || !this.hasSession) return { ok:false, error:'Not connected to the AMV server.' };
     const r = await this._fetch('/v1/sessions/end', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id }) });
     const d = await r.json().catch(()=>({}));
-    return r.ok ? { ok:true } : { ok:false, error: d.error || ('The server answered '+r.status+'.') };
+    return r.ok ? { ok:true } : { ok:false, error: d.error || _tf('The server answered {0}.', r.status) };
   },
   /* Sign out. `everywhere` kills every session on the account; without it this
      device's refresh token is retired and the others are left alone. */

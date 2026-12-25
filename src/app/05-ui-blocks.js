@@ -939,7 +939,7 @@ async function _readLongMessage(text, asked){
     ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')').join(', ')
       + ' could not be read; the answer is based on the rest.'
     : '';
-  if(gap) toast(gap, 'error', 10000);
+  if(gap) toast(missed.length === 1 ? _tf('Part {0} of your message could not be read. The answer is based on the rest.', missed[0] + 1) : _tf('Parts {0} of your message could not be read. The answer is based on the rest.', missed.map(k => k + 1).join(', ')), 'error', 10000);
   const content = '[This message was ' + chars + ' characters long - more than fits in one request - so AMV read it in ' + n
     + ' parts. The notes on each part follow, and then the exact end of the message, which is usually where the request is. '
     + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.'
@@ -2918,9 +2918,19 @@ function _homeLegalHTML(){
    opened it. Escape is taken in the CAPTURE phase and stopped there, because
    the page-wide Escape sends focus to the message box, which is where a
    keyboard user ended up after closing any of these. Removed with the menu. */
+/* The menu that is open, so that it goes with the screen it hangs over (setTab): a press outside closes it
+   by itself, and a key or Back is not a press. */
+let _menuNow=null;
+function _menuShut(){
+  const m=_menuNow; _menuNow=null;
+  if(m && m.menu.isConnected){ m.done(); if(m.end) m.end(); else m.menu.remove(); }
+  if(window._notifShut) window._notifShut();
+}
 function _menuKeys(menu, anchor, items, onClose){
+  /* One at a time: from the keyboard the account menu opened over the Inbox and both stood there. */
+  if(!_menuNow || _menuNow.menu !== menu) _menuShut();
   const list = () => [...menu.querySelectorAll(items)].filter(b => !b.disabled && b.offsetParent !== null);
-  const done = () => { document.removeEventListener('keydown', key, true); };
+  const done = () => { document.removeEventListener('keydown', key, true); if(_menuNow && _menuNow.menu === menu) _menuNow = null; };
   const key = (e) => {
     if(!menu.isConnected){ done(); return; }
     if(e.key === 'Escape'){
@@ -2938,6 +2948,7 @@ function _menuKeys(menu, anchor, items, onClose){
     }
   };
   document.addEventListener('keydown', key, true);
+  _menuNow = { menu, done, end: onClose };
   const l = list(); const first = menu.querySelector(items + '.sel') || l[0];
   if(first){ try{ first.focus({ preventScroll:true }); }catch(x){} }
   return done;
@@ -5190,7 +5201,7 @@ function _localizePrices(root){
       const usd=parseFloat(el.getAttribute('data-usd'));
       if(!local || !(usd>0)){ el.textContent=''; el.style.display='none'; return; }
       el.style.display='';
-      el.textContent='≈ '+AMVCurrency.fmt(usd)+(el.dataset.per?(' /'+el.dataset.per):'')+' in your currency';
+      el.textContent=_tf(el.dataset.per?'About {0} a month in your currency':'About {0} in your currency', AMVCurrency.fmt(usd));
     });
   }catch(e){}
 }
@@ -5374,7 +5385,7 @@ function showProfMenu(trigger) {
   menu.setAttribute('role','menu'); menu.setAttribute('aria-label',T('Your account'));
   
   const _pk=loadStr('amv_plan')||'free';
-  const plan=(PLANS[_pk]&&PLANS[_pk].name)||'Free';
+  const plan=_planName(_pk);
   const head=
     '<div class="prof-header">'+
       '<div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">'+
@@ -5386,7 +5397,7 @@ function showProfMenu(trigger) {
           '<div class="prof-email">'+escH(u.email||'')+'</div>'+
         '</div>'+
       '</div>'+
-      '<span class="badge bb prof-plan">'+plan+' Plan</span>'+
+      '<span class="badge bb prof-plan">'+escH(_tf('{0} plan',plan))+'</span>'+
     '</div>';
   /* IN CODING AND STUDIO IT HOLDS WHAT BELONGS THERE (owner, Dec 25: "it shouldn't show all the options
      ... just like settings, etc., things that are coding or studio related"). Everything else of the
@@ -5403,10 +5414,10 @@ function showProfMenu(trigger) {
        answer you. */
     '<button class="prof-item upgrade" id="pm-upgrade">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'+
-      'Upgrade Plan</button>'+
+      'Upgrade plan</button>'+
     '<button class="prof-item" id="pm-billing">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>'+
-      'Manage Subscription</button>'+
+      'Manage subscription</button>'+
     '<button class="prof-item" id="pm-settings">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'+
       'Settings</button>'+
@@ -5430,13 +5441,13 @@ function showProfMenu(trigger) {
        project adds a file from (07b-projects.js, "pj-lib"). */
     '<button class="prof-item" id="pm-learn">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'+
-      'Help &amp; Learn More</button>'+
+      'Help &amp; learn more</button>'+
     /* What's New lived in the sidebar's own profile menu, which is gone; this
        is the one menu now, so it lives here, with the dot that says there is
        something unread. */
     '<button class="prof-item" id="pm-whatsnew">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6l-5 3.6 1.9-5.8L4 8.8h6.1z"/></svg>'+
-      'What\u2019s New'+((typeof _whatsNewUnread==='function'&&_whatsNewUnread())?'<span class="smi-badge" aria-label="unread"></span>':'')+'</button>'+
+      'What\u2019s new'+((typeof _whatsNewUnread==='function'&&_whatsNewUnread())?'<span class="smi-badge" aria-label="unread"></span>':'')+'</button>'+
     '<div class="prof-divider"></div>'+
     /* Two clearly different exits, plus the shared-computer case in between:
        - Sign out: reversible, your work is waiting when you return.
@@ -5444,7 +5455,7 @@ function showProfMenu(trigger) {
        - Delete account: irreversible, removes it from the servers too. */
     '<button class="prof-item" id="pm-signout" title="You can sign back in any time. Your chats and settings will be waiting.">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'+
-      '<span>Sign Out<small class="prof-note">You can sign back in</small></span></button>'+
+      '<span>Sign out<small class="prof-note">You can sign back in</small></span></button>'+
     '<button class="prof-item" id="pm-signout-erase" title="Leave nothing behind on a shared or public computer. Your account stays.">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'+
       '<span>Sign out &amp; erase this device<small class="prof-note">For a shared or school computer</small></span></button>'+
@@ -5484,7 +5495,7 @@ function _profWs(ws){
     (ws==='studio' ? it('ws-dna','Design DNA','<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>')
       : it('ws-vscode','AMV in VS Code','<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')+it('ws-keys','API keys','<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'))+line+
     it('ws-help','Help','<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>')+line+
-    it('signout','Sign Out','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
+    it('signout','Sign out','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
 }
 /* Show Sign up / Log in in the header ONLY when signed out.
    They sit at the right of the top bar and disappear the moment you have an account. */
@@ -5728,7 +5739,7 @@ function _planPitch(key){
       [1,t('<b>Monthly usage</b> that renews on your billing date - Usage shows exactly what is left')],
       [1,t('<b>{n} every {h} hours</b>, not one monthly cliff',{n:_msg5hLabel('pro'),h:H}),1],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('pro')})],
-      [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>'),1],
+      [1,t('<b>Crew</b> does your jobs on schedule, even with AMV closed'),1],
       [1,t('<b>Preview &amp; approve</b> every action before it runs')],
       [1,t('Build &amp; ship real apps in Coding, connect mail, calendar &amp; files')],
     ],

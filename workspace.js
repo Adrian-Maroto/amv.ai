@@ -119,7 +119,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     script: { name: 'Coding', kinds: ['dev', 'lab'], lib: 'Your code', empty: 'No code yet.',
               emptySub: 'Describe an app or a change, or bring the code you already have.',
               nav: [['new', 'New project'], ['library', 'Your code'], ['plugins', 'Plugins'], ['more', 'More']] },
-    studio: { name: 'Studio', kinds: ['studio'], lib: 'Your designs', empty: 'Nothing painted yet.',
+    studio: { name: 'Studio', kinds: ['studio'], lib: 'Your designs', empty: 'No designs yet.',
               emptySub: 'Describe a page, a screen or a poster and AMV designs it.',
               nav: [['new', 'New design'], ['library', 'Your designs'], ['plugins', 'Plugins'], ['more', 'More']] },
   };

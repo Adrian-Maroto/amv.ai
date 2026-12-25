@@ -495,9 +495,7 @@ async function _devSendAgent(msg, stat, files){
   try{
     if(!_AGENT.saidIgnoring && typeof _devProjectFiles === 'function' && _devProjectFiles().length){
       _AGENT.saidIgnoring = true;
-      _DEV.log.push({ role:'ai', text:'Note: you have files loaded here, but a computer is connected, '
-        + 'so I am working in **' + ((BRIDGE && BRIDGE.folder) || 'that folder') + '** on your machine '
-        + 'instead. Disconnect it in Connections if you want me to work on the loaded files again.' });
+      _DEV.log.push({ role:'ai', text:_tf('A computer is connected, so I am working in **{0}** on it and not on the files loaded here. Disconnect it in Connections if you want me to go back to those.', (BRIDGE && BRIDGE.folder) || T('that folder')) });
       _devRenderLog();
     }
   }catch(e){}

@@ -33,9 +33,9 @@ const menu = async (page) => { await page.click('#nav-av'); await page.waitForSe
 const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 20000 }).then(() => true, () => false);
 
 const PLACES = [
-  { p: 'script', name: 'Coding', who: 'kim@example.com', id: 'ws_code', title: 'timer', drawn: '#dev-shell iframe', items: ['Settings', 'Usage', 'AMV in VS Code', 'API keys', 'Help', 'Sign Out'],
+  { p: 'script', name: 'Coding', who: 'kim@example.com', id: 'ws_code', title: 'timer', drawn: '#dev-shell iframe', items: ['Settings', 'Usage', 'AMV in VS Code', 'API keys', 'Help', 'Sign out'],
     own: ['#pm-ws-vscode', '#pm-ws-keys'], cat: 'build' },
-  { p: 'studio', name: 'Studio', who: 'lea@example.com', id: 'ws_design', title: 'A bakery page', drawn: '#studio-frame', items: ['Settings', 'Usage', 'Design DNA', 'Help', 'Sign Out'], own: ['#pm-ws-dna'], cat: 'create' },
+  { p: 'studio', name: 'Studio', who: 'lea@example.com', id: 'ws_design', title: 'A bakery page', drawn: '#studio-frame', items: ['Settings', 'Usage', 'Design DNA', 'Help', 'Sign out'], own: ['#pm-ws-dna'], cat: 'create' },
 ];
 const parts = PLACES.map(({ p, name, who, id, title, drawn, items, own, cat }) => ({ title: name, run: async (ok) => {
   const v = await L.visitor(who, { init: WATCH }), { page } = v, only = 'place ' + name; await v.calm();
@@ -64,7 +64,7 @@ const parts = PLACES.map(({ p, name, who, id, title, drawn, items, own, cat }) =
   await menu(page); await page.click('#pm-ws-settings'); await until(page, () => !!document.getElementById('set-close'));
   await page.evaluate(() => _setLanguage('es')); await until(page, () => T('Help') === 'Ayuda'); await page.click('#set-close'); await v.calm(300);
   ok(await page.evaluate((q) => { const f = document.querySelector(q); return !!f && !f.__same; }, drawn), 'after a new language it is drawn again');
-  const es = await menu(page); ok(es.includes('Ajustes') || es.includes('Configuración'), 'and the menu speaks it', es); ok(!es.some(t => ['Settings', 'Usage', 'API keys', 'Help', 'Sign Out'].includes(t)), 'the whole of it', es); await page.keyboard.press('Escape');
+  const es = await menu(page); ok(es.includes('Ajustes') || es.includes('Configuración'), 'and the menu speaks it', es); ok(!es.some(t => ['Settings', 'Usage', 'API keys', 'Help', 'Sign out'].includes(t)), 'the whole of it', es); await page.keyboard.press('Escape');
   await page.evaluate(() => _setLanguage('en')); await until(page, () => T('Help') === 'Help'); await v.calm(300); await frames(page);
 
   /* Refreshed on Settings: the same picture, from the first paint. */
@@ -90,7 +90,7 @@ const parts = PLACES.map(({ p, name, who, id, title, drawn, items, own, cat }) =
   await page.click('#set-close'); await v.calm(300); ok((await state(page)).tab === p, 'and closes to it');
 
   await page.click('#nav-back'); await v.calm(300); const main = await menu(page);
-  ok((await frames(page)).pop().startsWith('main') && ['Upgrade Plan', 'Team', 'Tasks', 'Connections', 'Memory'].every(x => main.includes(x)) && !main.includes('Design DNA') && !main.includes('AMV in VS Code'), 'in the main AMV the menu is the whole one', main);
+  ok((await frames(page)).pop().startsWith('main') && ['Upgrade plan', 'Team', 'Tasks', 'Connections', 'Memory'].every(x => main.includes(x)) && !main.includes('Design DNA') && !main.includes('AMV in VS Code'), 'in the main AMV the menu is the whole one', main);
   await page.click('#pm-settings'); await until(page, () => !!document.getElementById('set-close')); await v.calm(300); ok((await frames(page)).every(x => x.startsWith('main')), 'and Settings is over the chat');
   ok(!v.errors.length, 'no page errors', v.errors); await v.ctx.close();
 } }));

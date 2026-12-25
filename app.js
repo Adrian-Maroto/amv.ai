@@ -554,7 +554,7 @@ function _planQuote(plan, c){
 /* A quote as money, divided (a year as a month) or multiplied (seats). */
 function _quoteText(q, div, times){
   const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
-  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return _curOut(new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v)); }
   catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
 }
 /* An amount in US dollars the way the person's language writes it: "$20", "20 US$", "20 $". Whole when
@@ -571,7 +571,7 @@ function _usd(n, cents){
    one (Build 24 audit A28), the plan table's only when it did not. */
 function _seatCost(n){
   const q = _planQuote('team', 'month');
-  return q ? _quoteText(q, 0, n) : '$' + _num(n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20)));
+  return q ? _quoteText(q, 0, n) : _usd(n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20)));
 }
 /* A count grouped the way the reader's language groups it - 1,333,000, not
    1333000 (Build 24 audit A33). */
@@ -1495,7 +1495,7 @@ const AMV_API = {
     if(!this.live || !this.hasSession) return { ok:false, error:'Not connected to the AMV server.' };
     const r = await this._fetch('/v1/sessions/end', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id }) });
     const d = await r.json().catch(()=>({}));
-    return r.ok ? { ok:true } : { ok:false, error: d.error || ('The server answered '+r.status+'.') };
+    return r.ok ? { ok:true } : { ok:false, error: d.error || _tf('The server answered {0}.', r.status) };
   },
   /* Sign out. `everywhere` kills every session on the account; without it this
      device's refresh token is retired and the others are left alone. */
@@ -7422,7 +7422,10 @@ try{ window._tabFromURL=_tabFromURL; window._URL_TABS=_URL_TABS;
    change is also a browser history entry, so the phone's Back button walks
    the same path. Both go through `navBack`, which moves without recording -
    otherwise Back would record where you left and Back again would bounce. */
-const _NAV = { stack: [], fwd: [], popping: false, MAX: 40 };
+const _NAV = { stack: [], fwd: [], popping: false, going: false, owed: 0, run: Date.now(), MAX: 40 };
+/* What an entry of AMV's says: its place in the walk, and which walk. A page that starts, starts its walk
+   anew; one from before a refresh had the same numbers, and Back from the next screen did nothing. */
+const _navMark = (n) => ({ amvNav: n, amvRun: _NAV.run });
 /* A pane is the page inside a tab: the Settings section, Crew's country
    pages (S.crewPage), or a category of Connections (S.connPage). */
 function _navPane(t){
@@ -7443,8 +7446,23 @@ function _navRecord(from, to){
   _NAV.fwd.length = 0;
   _NAV.stack.push(from);
   if(_NAV.stack.length > _NAV.MAX) _NAV.stack.shift();
-  try{ history.pushState({ amvNav: _NAV.stack.length }, '', location.href); }catch(e){}
+  if(_NAV.going) _NAV.owed++;   // the browser is still on its way back: this step is written when it is there
+  else try{ history.pushState(_navMark(_NAV.stack.length), '', location.href); }catch(e){}
   _navPaint();
+}
+/* SETTINGS CLOSED IS A STEP BACK, IN THE BROWSER TOO (Dec 25). Closing it took the steps out of this
+   list and left their entries in the browser's: the next press on Back after going on to another
+   screen landed on one of those and did nothing but change the address. `n` steps were taken, from the
+   entry that said `from`. The browser goes back a moment later, and says so with a popstate. */
+function _navDrop(n, from){
+  if(!n || !(history.state && +history.state.amvNav === from)) return;
+  _NAV.going = true; history.go(-n);
+}
+function _navLanded(){
+  const owed = _NAV.owed, n = _NAV.stack.length - owed; _NAV.going = false; _NAV.owed = 0;
+  history.replaceState(_navMark(n), '');
+  for(let i = 1; i <= owed; i++) history.pushState(_navMark(n + i), '', location.href);
+  _addrPaint(S.tab);
 }
 function _navGo(to){
   _NAV.popping = true;
@@ -7481,10 +7499,10 @@ try{
      Crew, Handoff, Back, Forward went to Chat. Each entry AMV writes carries
      its place in the walk (amvNav, kept by setTab's address rewrites), so the
      entry the browser lands on says which way it moved, and how far. */
-  if(!(history.state && 'amvNav' in history.state)) history.replaceState({ ...history.state, amvNav: 0 }, '');
+  history.replaceState({ ...history.state, ..._navMark(0) }, '');
   window.addEventListener('popstate', () => {
-    let at = 0;
-    try{ at = (history.state && +history.state.amvNav) || 0; }catch(e){}
+    if(_NAV.going){ _navLanded(); return; }
+    const at = (history.state && history.state.amvRun === _NAV.run && +history.state.amvNav) || 0;
     /* AN ADDRESS TYPED OR PASTED OVER THIS ONE (Dec 22) has none of AMV's marks. It was
        read as the first entry of all, so a link to Plans pasted into a tab already on
        AMV opened chat, or changed nothing under an address that said Plans. It is one
@@ -7492,7 +7510,7 @@ try{
     if(location.hash && !(history.state && 'amvNav' in history.state)){
       const from = _navHere(), to = _tabFromURL(), go = !!(to && from && to !== from.tab);
       if(go){ _NAV.fwd.length = 0; _NAV.stack.push(from); }
-      history.replaceState({ amvNav: _NAV.stack.length }, '');
+      history.replaceState(_navMark(_NAV.stack.length), '');
       if(go) _navGo({ tab: to, pane: _navPane(to) });
       return;
     }
@@ -7500,7 +7518,10 @@ try{
     let cur = was;
     while(at < _NAV.stack.length){ const t = _NAV.stack.pop(); if(cur) _NAV.fwd.push(cur); cur = t; }
     while(at > _NAV.stack.length && _NAV.fwd.length){ const t = _NAV.fwd.pop(); if(cur) _NAV.stack.push(cur); cur = t; }
-    if(cur && cur !== was) _navGo(cur);
+    if(cur && cur !== was){ _navGo(cur); return; }
+    /* An entry from before a refresh: this walk knows nothing of it, and its address says which screen. */
+    const to = _tabFromURL() || 'chat';
+    if(was && _URL_TABS[was.tab] !== _URL_TABS[to]) _navGo({ tab: to, pane: _navPane(to) });
   });
 }catch(e){}
 try{ window.navBack = navBack; window._NAV = _NAV; window._navRecord = _navRecord; }catch(e){}
@@ -7539,6 +7560,45 @@ function _wsHere(){ return S.tab==='studio' ? 'studio' : _WS_TABS.test(S.tab) ? 
 let _wsKept=null;
 const _wsDrawn=()=>{ const v=$('vc'), ws=_wsHere(); return { ws, el: v && v.firstElementChild, of: [_lang(), loadStr('amv_plan'), JSON.stringify([_activeSession, _WS_HOME]), _SESSIONS.map(s=>s.id+s.title+!!s.pinned+(_WS_HOME[ws]?s.updated:'')).join()].join('|') }; };
 try{ window._wsHere=_wsHere; }catch(e){}
+function _addrPaint(t){
+  /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
+
+     Asked for as "/billing". A bare path cannot be served: what the host
+     publishes is the `public/` folder as static files, with no rewrite rule
+     anywhere in this repository, so a visitor who reloads on /billing or
+     pastes the link gets a 404 from the host before AMV runs at all. A URL
+     that only works until somebody refreshes is worse than no URL.
+
+     `#/billing` is the same address in a form that survives both: the host
+     always serves index.html, and the hash is read back on boot below. If the
+     bare path is wanted, it is one rewrite rule on the host - every request to
+     index.html - and that is the owner's to add, not something this file can
+     assert from here. */
+  try{
+    /* The open project or design (?w=, workspace.js) belongs to Coding and
+       Studio only; anywhere else it is taken out of the address. So is the
+       category of Connections (?in=) that is open. */
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!_wsHere()) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
+    const _slug=_URL_TABS[t];
+    if(_slug){
+      /* Paths only once this host has shown it serves them (see _tabFromURL).
+         Otherwise the hash, which needs nothing from the host and survives a
+         refresh anywhere. */
+      if(_pathRouting){
+        const want='/'+_slug;
+        if(location.pathname!==want) history.replaceState(history.state,'',want+_q);
+      } else {
+        const want='#/'+_slug;
+        if(location.hash!==want) history.replaceState(history.state,'',location.pathname+_q+want);
+      }
+    } else if(_pathRouting && _slugFromPath()){
+      history.replaceState(history.state,'','/'+_q);
+    } else if(/^#\/[a-z]+$/.test(location.hash||'')){
+      history.replaceState(history.state,'',location.pathname+_q);
+    }
+    if(location.search!==_q) history.replaceState(history.state,'',location.pathname+_q+location.hash);
+  }catch(e){}
+}
 function setTab(t){
   try{ _focusLandsOnView(); }catch(e){}
   try{ if(t==='settings' && S.tab && S.tab!=='settings') S._preSettingsTab=S.tab; }catch(e){}
@@ -7616,6 +7676,7 @@ function setTab(t){
     if(t==='settings' && S.tab===_ws) _wsKept=_ws ? _wsDrawn() : null;
     else if(S.tab==='settings' && t===_ws && _wsKept){ const now=_wsDrawn(); _same=!!now.el && now.ws===_wsKept.ws && now.el===_wsKept.el && now.of===_wsKept.of; }
   }catch(e){ _logErr('ws.kept', e); }
+  if(t!==S.tab) try{ _menuShut(); }catch(e){ _logErr('setTab.menus', e); }
   _wsUnder=_OVER_WS.test(t) ? _ws : '';
   S.tab=t; _artStay();
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
@@ -7630,43 +7691,7 @@ function setTab(t){
   if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
   try{ document.body.classList.toggle('ws-on', !!_wsHere()); _navPaint(); }catch(e){}
-  /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
-
-     Asked for as "/billing". A bare path cannot be served: what the host
-     publishes is the `public/` folder as static files, with no rewrite rule
-     anywhere in this repository, so a visitor who reloads on /billing or
-     pastes the link gets a 404 from the host before AMV runs at all. A URL
-     that only works until somebody refreshes is worse than no URL.
-
-     `#/billing` is the same address in a form that survives both: the host
-     always serves index.html, and the hash is read back on boot below. If the
-     bare path is wanted, it is one rewrite rule on the host - every request to
-     index.html - and that is the owner's to add, not something this file can
-     assert from here. */
-  try{
-    /* The open project or design (?w=, workspace.js) belongs to Coding and
-       Studio only; anywhere else it is taken out of the address. So is the
-       category of Connections (?in=) that is open. */
-    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!_wsHere()) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
-    const _slug=_URL_TABS[t];
-    if(_slug){
-      /* Paths only once this host has shown it serves them (see _tabFromURL).
-         Otherwise the hash, which needs nothing from the host and survives a
-         refresh anywhere. */
-      if(_pathRouting){
-        const want='/'+_slug;
-        if(location.pathname!==want) history.replaceState(history.state,'',want+_q);
-      } else {
-        const want='#/'+_slug;
-        if(location.hash!==want) history.replaceState(history.state,'',location.pathname+_q+want);
-      }
-    } else if(_pathRouting && _slugFromPath()){
-      history.replaceState(history.state,'','/'+_q);
-    } else if(/^#\/[a-z]+$/.test(location.hash||'')){
-      history.replaceState(history.state,'',location.pathname+_q);
-    }
-    if(location.search!==_q) history.replaceState(history.state,'',location.pathname+_q+location.hash);
-  }catch(e){}
+  _addrPaint(t);
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
   /* My handoffs lights Handoff (Build 26 A090). */
@@ -10654,7 +10679,7 @@ async function _readLongMessage(text, asked){
     ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')').join(', ')
       + ' could not be read; the answer is based on the rest.'
     : '';
-  if(gap) toast(gap, 'error', 10000);
+  if(gap) toast(missed.length === 1 ? _tf('Part {0} of your message could not be read. The answer is based on the rest.', missed[0] + 1) : _tf('Parts {0} of your message could not be read. The answer is based on the rest.', missed.map(k => k + 1).join(', ')), 'error', 10000);
   const content = '[This message was ' + chars + ' characters long - more than fits in one request - so AMV read it in ' + n
     + ' parts. The notes on each part follow, and then the exact end of the message, which is usually where the request is. '
     + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.'
@@ -12633,9 +12658,19 @@ function _homeLegalHTML(){
    opened it. Escape is taken in the CAPTURE phase and stopped there, because
    the page-wide Escape sends focus to the message box, which is where a
    keyboard user ended up after closing any of these. Removed with the menu. */
+/* The menu that is open, so that it goes with the screen it hangs over (setTab): a press outside closes it
+   by itself, and a key or Back is not a press. */
+let _menuNow=null;
+function _menuShut(){
+  const m=_menuNow; _menuNow=null;
+  if(m && m.menu.isConnected){ m.done(); if(m.end) m.end(); else m.menu.remove(); }
+  if(window._notifShut) window._notifShut();
+}
 function _menuKeys(menu, anchor, items, onClose){
+  /* One at a time: from the keyboard the account menu opened over the Inbox and both stood there. */
+  if(!_menuNow || _menuNow.menu !== menu) _menuShut();
   const list = () => [...menu.querySelectorAll(items)].filter(b => !b.disabled && b.offsetParent !== null);
-  const done = () => { document.removeEventListener('keydown', key, true); };
+  const done = () => { document.removeEventListener('keydown', key, true); if(_menuNow && _menuNow.menu === menu) _menuNow = null; };
   const key = (e) => {
     if(!menu.isConnected){ done(); return; }
     if(e.key === 'Escape'){
@@ -12653,6 +12688,7 @@ function _menuKeys(menu, anchor, items, onClose){
     }
   };
   document.addEventListener('keydown', key, true);
+  _menuNow = { menu, done, end: onClose };
   const l = list(); const first = menu.querySelector(items + '.sel') || l[0];
   if(first){ try{ first.focus({ preventScroll:true }); }catch(x){} }
   return done;
@@ -14905,7 +14941,7 @@ function _localizePrices(root){
       const usd=parseFloat(el.getAttribute('data-usd'));
       if(!local || !(usd>0)){ el.textContent=''; el.style.display='none'; return; }
       el.style.display='';
-      el.textContent='≈ '+AMVCurrency.fmt(usd)+(el.dataset.per?(' /'+el.dataset.per):'')+' in your currency';
+      el.textContent=_tf(el.dataset.per?'About {0} a month in your currency':'About {0} in your currency', AMVCurrency.fmt(usd));
     });
   }catch(e){}
 }
@@ -15089,7 +15125,7 @@ function showProfMenu(trigger) {
   menu.setAttribute('role','menu'); menu.setAttribute('aria-label',T('Your account'));
   
   const _pk=loadStr('amv_plan')||'free';
-  const plan=(PLANS[_pk]&&PLANS[_pk].name)||'Free';
+  const plan=_planName(_pk);
   const head=
     '<div class="prof-header">'+
       '<div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">'+
@@ -15101,7 +15137,7 @@ function showProfMenu(trigger) {
           '<div class="prof-email">'+escH(u.email||'')+'</div>'+
         '</div>'+
       '</div>'+
-      '<span class="badge bb prof-plan">'+plan+' Plan</span>'+
+      '<span class="badge bb prof-plan">'+escH(_tf('{0} plan',plan))+'</span>'+
     '</div>';
   /* IN CODING AND STUDIO IT HOLDS WHAT BELONGS THERE (owner, Dec 25: "it shouldn't show all the options
      ... just like settings, etc., things that are coding or studio related"). Everything else of the
@@ -15118,10 +15154,10 @@ function showProfMenu(trigger) {
        answer you. */
     '<button class="prof-item upgrade" id="pm-upgrade">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'+
-      'Upgrade Plan</button>'+
+      'Upgrade plan</button>'+
     '<button class="prof-item" id="pm-billing">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>'+
-      'Manage Subscription</button>'+
+      'Manage subscription</button>'+
     '<button class="prof-item" id="pm-settings">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'+
       'Settings</button>'+
@@ -15145,13 +15181,13 @@ function showProfMenu(trigger) {
        project adds a file from (07b-projects.js, "pj-lib"). */
     '<button class="prof-item" id="pm-learn">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'+
-      'Help &amp; Learn More</button>'+
+      'Help &amp; learn more</button>'+
     /* What's New lived in the sidebar's own profile menu, which is gone; this
        is the one menu now, so it lives here, with the dot that says there is
        something unread. */
     '<button class="prof-item" id="pm-whatsnew">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6l-5 3.6 1.9-5.8L4 8.8h6.1z"/></svg>'+
-      'What\u2019s New'+((typeof _whatsNewUnread==='function'&&_whatsNewUnread())?'<span class="smi-badge" aria-label="unread"></span>':'')+'</button>'+
+      'What\u2019s new'+((typeof _whatsNewUnread==='function'&&_whatsNewUnread())?'<span class="smi-badge" aria-label="unread"></span>':'')+'</button>'+
     '<div class="prof-divider"></div>'+
     /* Two clearly different exits, plus the shared-computer case in between:
        - Sign out: reversible, your work is waiting when you return.
@@ -15159,7 +15195,7 @@ function showProfMenu(trigger) {
        - Delete account: irreversible, removes it from the servers too. */
     '<button class="prof-item" id="pm-signout" title="You can sign back in any time. Your chats and settings will be waiting.">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'+
-      '<span>Sign Out<small class="prof-note">You can sign back in</small></span></button>'+
+      '<span>Sign out<small class="prof-note">You can sign back in</small></span></button>'+
     '<button class="prof-item" id="pm-signout-erase" title="Leave nothing behind on a shared or public computer. Your account stays.">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'+
       '<span>Sign out &amp; erase this device<small class="prof-note">For a shared or school computer</small></span></button>'+
@@ -15199,7 +15235,7 @@ function _profWs(ws){
     (ws==='studio' ? it('ws-dna','Design DNA','<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>')
       : it('ws-vscode','AMV in VS Code','<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')+it('ws-keys','API keys','<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'))+line+
     it('ws-help','Help','<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>')+line+
-    it('signout','Sign Out','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
+    it('signout','Sign out','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
 }
 /* Show Sign up / Log in in the header ONLY when signed out.
    They sit at the right of the top bar and disappear the moment you have an account. */
@@ -15443,7 +15479,7 @@ function _planPitch(key){
       [1,t('<b>Monthly usage</b> that renews on your billing date - Usage shows exactly what is left')],
       [1,t('<b>{n} every {h} hours</b>, not one monthly cliff',{n:_msg5hLabel('pro'),h:H}),1],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('pro')})],
-      [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>'),1],
+      [1,t('<b>Crew</b> does your jobs on schedule, even with AMV closed'),1],
       [1,t('<b>Preview &amp; approve</b> every action before it runs')],
       [1,t('Build &amp; ship real apps in Coding, connect mail, calendar &amp; files')],
     ],
@@ -17871,7 +17907,7 @@ function _renderTeamCreate(vc){
     '<span class="eyebrow">Collaboration</span><h2>Create your team</h2>'+
     '<p class="vsub">Start a shared workspace and invite your teammates.</p>'+
     '<div class="ss2"><div class="sf" style="max-width:420px">'+
-      '<div><label class="lbl">Team name</label><input type="text" id="team-name" placeholder="Acme Inc." autocomplete="off"></div>'+
+      '<div><label class="lbl">Team name</label><input type="text" id="team-name" placeholder="Acme" autocomplete="off"></div>'+
       '<button class="btn bp" id="team-create-btn" style="align-self:flex-start;font-size:var(--t-sm)">Create team</button>'+
     '</div></div>'+
   '</div></div>';
@@ -18096,7 +18132,7 @@ const AMVMarket = {
          starter questions, its engine and any files that came with it - rather
          than a line of text in the prompt library. */
       const ws=assistantFromListing(item);
-      try{ toast('\u201c'+(ws.name||'Assistant')+'\u201d is in your Projects. Open it to start a chat.','success',6000); }catch(e){}
+      try{ toast(_tf('\u201c{0}\u201d is in your Projects. Open it to start a chat.', ws.name||T('Assistant')),'success',6000); }catch(e){}
     } else if(item.kind==='plugin'){
       /* A plugin asks first, showing everything in it (src/skills/skills.js). */
       _skillsLoad().then(ok=>{
@@ -19048,7 +19084,7 @@ function renderMemoryView(){
   const vc=$('vc'); if(!vc) return;
   vc.innerHTML=
     '<div class="sv fi"><div class="vi">'+
-      '<h2>AI Memory</h2>'+
+      '<h2>AI memory</h2>'+
       '<p class="vsub">AMV remembers facts about you to personalize its answers. Every conversation is given the ones that matter to what you are asking.</p>'+
       '<div style="display:flex;gap:8px">'+
         '<input type="text" id="mem-inp" placeholder="e.g. I prefer concise answers" style="flex:1;font-size:var(--t-base)">'+
@@ -19060,9 +19096,9 @@ function renderMemoryView(){
       '</div>'+
       '<div class="memio" id="mem-imp" hidden></div>'+
       '<div id="mem-list" style="display:flex;flex-direction:column;gap:8px"></div>'+
-      (S.memory.length?'<button class="btn bd2" id="mem-clr" style="align-self:flex-start;font-size:var(--t-sm)">Clear All Memories</button>':'')+
+      (S.memory.length?'<button class="btn bd2" id="mem-clr" style="align-self:flex-start;font-size:var(--t-sm)">Clear all memories</button>':'')+
       '<div class="ss2 ds-note">'+
-        '<h3>How Memory Works</h3>'+
+        '<h3>How memory works</h3>'+
         '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.65">Memories you add here are given to AMV in your conversations - every one of them while there are only a few, and the ones that matter to the question once there are many. Add facts about yourself, your preferences, your work, or anything you want AMV to know.</p>'+
         '<div style="margin-top:9px;font-size:var(--t-sm);color:var(--mu)">Examples:'+
           '<div style="display:flex;flex-direction:column;gap:3px;margin-top:5px">'+
@@ -19167,7 +19203,7 @@ function renderMemList(){
   list.innerHTML=S.memory.slice(0, pg.shown).map(m=>
     '<div class="memc">'+
       '<div class="memic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div>'+
-      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString(_loc())+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
+      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">'+escH(_tf('Added {0}', new Date(m.added).toLocaleDateString(_loc())))+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'
@@ -20946,7 +20982,7 @@ function openCheckout(plan, customPrice, cycle){
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
-    PLANS.custom.price=price; PLANS.custom.allowance=''; PLANS.custom.blurb='Your custom plan - '+_num(_customPlanSummary(price).monthlyTokens)+' tokens/mo';
+    PLANS.custom.price=price; PLANS.custom.allowance=''; PLANS.custom.blurb=_tf('Your custom plan: {0} tokens a month', _num(_customPlanSummary(price).monthlyTokens));
     openPaymentSheet('custom');
     return;
   }
@@ -21102,7 +21138,7 @@ function openPaymentSheet(plan, cycle){
        and lets the processor state the amount. */
     '<div class="pay-amount">'+(yearly
       ? '<span class="pay-amt">'+escH(T('Yearly'))+'</span><span class="pay-per">'+escH(T('total shown at checkout'))+'</span>'
-      : '<span class="pay-amt">$'+p.price+'</span><span class="pay-per">/month</span>')+'</div>'+
+      : '<span class="pay-amt">'+escH(_usd(p.price))+'</span><span class="pay-per">'+escH(T('/ month'))+'</span>')+'</div>'+
     _payCurrencyNote()+
     '<div class="pay-methods-tabs" id="pay-tabs">'+
       '<button class="pay-tab on" data-pt="card">💳 Card</button>'+
@@ -27439,7 +27475,7 @@ async function openMySites(){
     ? sites.map(s=>'<div class="site-row">'+
         '<div class="site-l"><div class="site-t">'+escH(s.title||s.slug)+'</div>'+
           '<a class="site-u" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer">'+escH(String(s.url||'').replace(/^https?:\/\//,''))+'</a>'+
-          '<div class="site-m">'+(s.views==null ? escH(T('Views could not be counted just now')) : (s.views+' view'+(s.views===1?'':'s')))+' \u00b7 '+fmtSize(s.bytes||0)+'</div></div>'+
+          '<div class="site-m">'+(s.views==null ? escH(T('Views could not be counted just now')) : escH(s.views===1?T('1 view'):_tf('{0} views',_num(s.views))))+' \u00b7 '+fmtSize(s.bytes||0)+'</div></div>'+
         '<div class="site-r">'+
           '<button class="btn bs" data-open="'+escH(s.url)+'">Open</button>'+
           '<button class="btn bs site-del" data-del="'+escH(s.slug)+'">Delete</button>'+
@@ -30897,18 +30933,17 @@ const _KNOWN_SET_PANES=['about','account','api','apikeys','appearance','backend'
 // Leave settings and go back where you came from - the last screen that was
 // not Settings, however many Settings sections were opened on the way.
 function closeSettings(){
-  let back=null;
-  try{
-    while(_NAV.stack.length){
-      const e=_NAV.stack.pop();
-      if(e && e.tab && e.tab!=='settings'){ back=e; break; }
-    }
-  }catch(e){}
+  let back=null, cur=_navHere();
+  const from=_NAV.stack.length;
+  /* Kept for Forward, as Back keeps them. */
+  while(_NAV.stack.length){
+    const e=_NAV.stack.pop(); _NAV.fwd.push(cur); cur=e;
+    if(e && e.tab && e.tab!=='settings'){ back=e; break; }
+  }
   S.settingsPane=null;
   const tab=back ? back.tab : ((S._preSettingsTab && S._preSettingsTab!=='settings') ? S._preSettingsTab : 'chat');
-  _NAV.popping=true;
-  try{ setTab(tab); } finally { _NAV.popping=false; }
-  try{ _navPaint(); }catch(e){}
+  _navGo(back || { tab });   // to the page inside it too: one of Crew's, or a category of Connections
+  _navDrop(from-_NAV.stack.length, from);
 }
 try{ window.closeSettings=closeSettings; }catch(e){}
 
@@ -31138,13 +31173,13 @@ function _renderWidgetPane(pane){
   const base=(apiBase()||'').replace(/\/+$/,'');
   if(!live){
     pane.innerHTML=
-      '<h2 class="set-title">Website Widget</h2>'+
+      '<h2 class="set-title">Website widget</h2>'+
       '<div class="set-sub">Add an AMV chat bubble to any website with one line of code.</div>'+
       '<div class="wb">'+escH(T('Sign in to AMV to set up your widget. Its settings are kept in your account.'))+'</div>';
     return;
   }
   pane.innerHTML=
-    '<h2 class="set-title">Website Widget</h2>'+
+    '<h2 class="set-title">Website widget</h2>'+
     '<div class="set-sub">Add an AMV chat bubble to any website with one line of code. Your visitors chat with an AI you control - no account needed on their end.</div>'+
     '<div id="wg-body"><div class="lab-placeholder">Loading your widget\u2026</div></div>';
 
@@ -32149,6 +32184,13 @@ try{ window.openFeedback=openFeedback; }catch(e){}
 /* An item may be [text, tab]: a link to where the change is (Build 24
    audit A57 - only shipped changes, dated, each leading to its screen). */
 const CHANGELOG=[
+  { v:'2.8', date:'2026-12-25', title:'Jobs that are easy to set up', items:[
+    ['A job is set up in one window: its days, what it needs and your files','crew'],
+    'Tell AMV what you want done, and press Run when it sounds right',
+    'What you send while AMV is answering waits in the conversation and goes by itself',
+    'One Inbox behind the bell: first what needs you, then what there is to read',
+    ['Connections lists what people in your country use, on a page of its own','integrations'],
+    'In Coding and Studio, your account menu holds what belongs there and stays there' ] },
   { v:'2.7', date:'2026-12-22', title:'What you make, and where it goes', items:[
     ['A page made in chat is one card: it opens working, with its code beside it','chat'],
     ['A job can send its message from your own Slack or mailbox, once you approve it','crew'],
@@ -32180,11 +32222,11 @@ function openWhatsNew(){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
     '<div class="wn-modal">'+
-      '<div class="wn-head"><div class="wn-title">What\u2019s New</div><button class="wn-close" id="wn-close" aria-label="close">\u00d7</button></div>'+
+      '<div class="wn-head"><div class="wn-title">What\u2019s new</div><button class="wn-close" id="wn-close" aria-label="close">\u00d7</button></div>'+
       '<div class="wn-list">'+CHANGELOG.map(r=>
         '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(_loc(),{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
         '<div class="wn-rel-title">'+escH(r.title)+'</div>'+
-        '<ul class="wn-items">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
+        '<ul class="wn-items" role="list">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
       ).join('')+'</div>'+
     '</div>';
   ovr.classList.add('on');
@@ -32210,7 +32252,7 @@ function renderCk(){
   const div=document.createElement('div');
   div.id='ck';
   div.innerHTML='<p>We use essential cookies to keep you signed in. By continuing you agree to our <button class="ckl" data-dact="openTerms">Terms</button> and <button class="ckl" data-dact="openPrivacy">Privacy Policy</button>.</p>'+
-    '<div style="display:flex;gap:7px;flex-shrink:0"><button class="btn bp" id="ck-acc" style="padding:5px 13px;font-size:var(--t-sm)">Accept</button><button class="btn bs" id="ck-nec" style="padding:5px 11px;font-size:var(--t-sm)">Necessary Only</button></div>';
+    '<div style="display:flex;gap:7px;flex-shrink:0"><button class="btn bp" id="ck-acc" style="padding:5px 13px;font-size:var(--t-sm)">Accept</button><button class="btn bs" id="ck-nec" style="padding:5px 11px;font-size:var(--t-sm)">Necessary only</button></div>';
   document.body.appendChild(div);
   document.getElementById('ck-acc')?.addEventListener('click',accCk);
   document.getElementById('ck-nec')?.addEventListener('click',accCk);
@@ -32295,7 +32337,7 @@ function openAuth(mode, why){
         /* A passkey: offered where the browser can make one sign in. */
         (isL && window.PublicKeyCredential ? '<button class="gbtn" id="pk-btn" type="button">'+escH(T('Sign in with a passkey'))+'</button>' : '')+
         '<div class="ord"><span>or</span></div>'+
-        (!isL?'<div><label class="lbl" for="a-name">Full Name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
+        (!isL?'<div><label class="lbl" for="a-name">Full name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
         '<div><label class="lbl" for="a-email">Email</label><input type="email" id="a-email" placeholder="you@example.com" autocomplete="username"></div>'+
         /* PASSKEY FIRST (owner decision #43): where the browser can make one,
            sign-up's main button makes a passkey; a password is the other way,
@@ -32620,7 +32662,13 @@ function _themeApply(pref){
   if(pref) saveStr('amv_theme', pref);
   const p = _themePref();
   const light = p === 'light' || (p === 'system' && !!(_THEME_MQ && _THEME_MQ.matches));
-  document.body.classList.toggle('light', light);
+  /* The screen turns in one go. Each word and box fades to a new colour at a pace of its own, which is right
+     under a pointer and a flicker when all of them do it: they are held still until the new colours are set. */
+  if(document.body.classList.contains('light') !== light){
+    const h = document.documentElement;
+    h.classList.add('theme-turn'); document.body.classList.toggle('light', light);
+    void document.body.offsetWidth; h.classList.remove('theme-turn');
+  }
   document.querySelectorAll('[data-theme-opt]').forEach(b => {
     const on = b.dataset.themeOpt === p; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   return p;
@@ -38745,8 +38793,8 @@ async function runAutonomous(goal, opts){
       _mcVisTask.status='failed';
       _mcVisTask.progress=plan.length?Math.round(okSteps/plan.length*100):0;
       _mcVisTask.error=wasStopped?'Stopped before it finished.'
-        : delivErr?('The result could not be put together: '+delivErr)
-        : (okSteps+' of '+plan.length+' steps were done'+(outcome.some(o=>o==='denied')?' (some not approved)':'')+'.');
+        : delivErr?_tf('The result could not be put together: {0}', delivErr)
+        : _tf(outcome.some(o=>o==='denied')?'{0} of {1} steps were done. Some were not approved.':'{0} of {1} steps were done.', okSteps, plan.length);
     }
     _mcVisTask.ended=Date.now(); _mcVisTask.result=_AUTO.deliverable||'';
     _schedRefreshViews(); } }catch(e){}
@@ -43211,8 +43259,7 @@ function _devChangeCardHTML(entry){
     /* The wording changes with the state, because "3 files changed" above a
        set of changes that have not happened yet is a lie the whole feature
        rests on not telling. */
-    + '<span class="dvc-n" data-i18n>' + n + ' file' + (n === 1 ? '' : 's') + ' '
-      + (staged ? 'to change' : 'changed') + '</span>'
+    + '<span class="dvc-n">' + escH(staged ? (n === 1 ? T('1 file to change') : _tf('{0} files to change', n)) : (n === 1 ? T('1 file changed') : _tf('{0} files changed', n))) + '</span>'
     + '<span class="dvc-add" aria-label="' + _tf('{0} lines added', add)+'">+' + add + '</span>'
     + '<span class="dvc-del" aria-label="' + _tf('{0} lines removed', del)+'">-' + del + '</span>'
     + (staged
@@ -43504,8 +43551,8 @@ function _devVerify(changed, outcome){
       try{ JSON.parse(f.content); }catch(e){ broken.push(p); }
     }
     checks.push(broken.length
-      ? { ok:false, text:'JSON did not parse: ' + broken.join(', ') }
-      : { ok:true, text:(jsons.length === 1 ? 'The JSON file parses.' : 'All ' + jsons.length + ' JSON files parse.') });
+      ? { ok:false, text:_tf('JSON that could not be read: {0}', broken.join(', ')) }
+      : { ok:true, text:jsons.length === 1 ? 'The JSON file can be read.' : _tf('All {0} JSON files can be read.', jsons.length) });
   }
 
   if(outcome.previewed) checks.push({ ok:true, text:'The project was assembled into one page and rendered in the preview.' });
@@ -44592,7 +44639,7 @@ async function _bridgePair(port, code){
       ? 'That bridge will not accept connections from this address.'
       : 'That code did not match. Check the one in your terminal - it changes each time the bridge starts.');
   }
-  if(!r.ok) throw new Error('Could not pair with the bridge on port ' + port + '.');
+  if(!r.ok) throw new Error(_tf('Could not pair with the bridge on port {0}.', port));
   const d = await r.json();
   BRIDGE.port = Number(port); BRIDGE.token = d.token;
   BRIDGE.folder = d.folder || ''; BRIDGE.root = d.root || '';
@@ -46248,9 +46295,7 @@ async function _devSendAgent(msg, stat, files){
   try{
     if(!_AGENT.saidIgnoring && typeof _devProjectFiles === 'function' && _devProjectFiles().length){
       _AGENT.saidIgnoring = true;
-      _DEV.log.push({ role:'ai', text:'Note: you have files loaded here, but a computer is connected, '
-        + 'so I am working in **' + ((BRIDGE && BRIDGE.folder) || 'that folder') + '** on your machine '
-        + 'instead. Disconnect it in Connections if you want me to work on the loaded files again.' });
+      _DEV.log.push({ role:'ai', text:_tf('A computer is connected, so I am working in **{0}** on it and not on the files loaded here. Disconnect it in Connections if you want me to go back to those.', (BRIDGE && BRIDGE.folder) || T('that folder')) });
       _devRenderLog();
     }
   }catch(e){}

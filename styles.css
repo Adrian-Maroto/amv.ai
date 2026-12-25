@@ -18800,3 +18800,22 @@ body.light .crw-set-q .crw-f .crw-day{ background:var(--s1); }
   .crw-cal-g button{ width:44px; height:44px; border-radius:var(--r-lg); }
   .cwp-add{ flex-wrap:wrap; }
 }
+
+/* ── LAYER A610: WHAT THE FULL REVIEW FOUND (Dec 25) ───────────────────────
+   Every small window stands on the same dimmed screen: What's new, sharing and a rewrite brought a
+   colour of their own. In What's new a point stands at the first line of what it belongs to, and a line
+   that leads somewhere is as high as one that does not; a finger still gets its 44px. The one word beside
+   the extra usage on Billing is as high as its line. */
+#ovr.on:has(> :is(.share-modal,.rw-modal,.wn-modal)){ background:rgba(12,10,8,.55)!important; -webkit-backdrop-filter:blur(8px) saturate(1.05); backdrop-filter:blur(8px) saturate(1.05); }
+#ovr > :is(.upg-ov,.pay-ov){ background:rgba(12,10,8,.55); -webkit-backdrop-filter:blur(8px) saturate(1.05); backdrop-filter:blur(8px) saturate(1.05); }
+html.theme-turn :not(#_#_#_), html.theme-turn :not(#_#_#_)::before, html.theme-turn :not(#_#_#_)::after{ transition:none!important; }
+.wn-items{ list-style:none; padding-inline-start:0; }
+.wn-items li{ position:relative; padding-inline-start:var(--sp-4); }
+.wn-items li::before{ content:""; position:absolute; inset-inline-start:2px; top:calc(.75em - 2px); width:4px; height:4px; border-radius:50%; background:currentColor; }
+@media (hover:hover) and (min-width:641px){
+  .wn-items .lnk-inline{ display:inline; min-height:0; padding:0; }
+  :is(#vc,#set-modal) .vi-bill .bill-credit-add{ min-height:0!important; line-height:inherit; }
+}
+@media (hover:none),(max-width:640px){
+  .wn-items li:has(.lnk-inline)::before{ top:calc(.75em + 2px); }
+}

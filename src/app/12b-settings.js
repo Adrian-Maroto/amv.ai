@@ -132,18 +132,17 @@ const _KNOWN_SET_PANES=['about','account','api','apikeys','appearance','backend'
 // Leave settings and go back where you came from - the last screen that was
 // not Settings, however many Settings sections were opened on the way.
 function closeSettings(){
-  let back=null;
-  try{
-    while(_NAV.stack.length){
-      const e=_NAV.stack.pop();
-      if(e && e.tab && e.tab!=='settings'){ back=e; break; }
-    }
-  }catch(e){}
+  let back=null, cur=_navHere();
+  const from=_NAV.stack.length;
+  /* Kept for Forward, as Back keeps them. */
+  while(_NAV.stack.length){
+    const e=_NAV.stack.pop(); _NAV.fwd.push(cur); cur=e;
+    if(e && e.tab && e.tab!=='settings'){ back=e; break; }
+  }
   S.settingsPane=null;
   const tab=back ? back.tab : ((S._preSettingsTab && S._preSettingsTab!=='settings') ? S._preSettingsTab : 'chat');
-  _NAV.popping=true;
-  try{ setTab(tab); } finally { _NAV.popping=false; }
-  try{ _navPaint(); }catch(e){}
+  _navGo(back || { tab });   // to the page inside it too: one of Crew's, or a category of Connections
+  _navDrop(from-_NAV.stack.length, from);
 }
 try{ window.closeSettings=closeSettings; }catch(e){}
 
@@ -373,13 +372,13 @@ function _renderWidgetPane(pane){
   const base=(apiBase()||'').replace(/\/+$/,'');
   if(!live){
     pane.innerHTML=
-      '<h2 class="set-title">Website Widget</h2>'+
+      '<h2 class="set-title">Website widget</h2>'+
       '<div class="set-sub">Add an AMV chat bubble to any website with one line of code.</div>'+
       '<div class="wb">'+escH(T('Sign in to AMV to set up your widget. Its settings are kept in your account.'))+'</div>';
     return;
   }
   pane.innerHTML=
-    '<h2 class="set-title">Website Widget</h2>'+
+    '<h2 class="set-title">Website widget</h2>'+
     '<div class="set-sub">Add an AMV chat bubble to any website with one line of code. Your visitors chat with an AI you control - no account needed on their end.</div>'+
     '<div id="wg-body"><div class="lab-placeholder">Loading your widget\u2026</div></div>';
 

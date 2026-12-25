@@ -2102,7 +2102,10 @@ try{ window._tabFromURL=_tabFromURL; window._URL_TABS=_URL_TABS;
    change is also a browser history entry, so the phone's Back button walks
    the same path. Both go through `navBack`, which moves without recording -
    otherwise Back would record where you left and Back again would bounce. */
-const _NAV = { stack: [], fwd: [], popping: false, MAX: 40 };
+const _NAV = { stack: [], fwd: [], popping: false, going: false, owed: 0, run: Date.now(), MAX: 40 };
+/* What an entry of AMV's says: its place in the walk, and which walk. A page that starts, starts its walk
+   anew; one from before a refresh had the same numbers, and Back from the next screen did nothing. */
+const _navMark = (n) => ({ amvNav: n, amvRun: _NAV.run });
 /* A pane is the page inside a tab: the Settings section, Crew's country
    pages (S.crewPage), or a category of Connections (S.connPage). */
 function _navPane(t){
@@ -2123,8 +2126,23 @@ function _navRecord(from, to){
   _NAV.fwd.length = 0;
   _NAV.stack.push(from);
   if(_NAV.stack.length > _NAV.MAX) _NAV.stack.shift();
-  try{ history.pushState({ amvNav: _NAV.stack.length }, '', location.href); }catch(e){}
+  if(_NAV.going) _NAV.owed++;   // the browser is still on its way back: this step is written when it is there
+  else try{ history.pushState(_navMark(_NAV.stack.length), '', location.href); }catch(e){}
   _navPaint();
+}
+/* SETTINGS CLOSED IS A STEP BACK, IN THE BROWSER TOO (Dec 25). Closing it took the steps out of this
+   list and left their entries in the browser's: the next press on Back after going on to another
+   screen landed on one of those and did nothing but change the address. `n` steps were taken, from the
+   entry that said `from`. The browser goes back a moment later, and says so with a popstate. */
+function _navDrop(n, from){
+  if(!n || !(history.state && +history.state.amvNav === from)) return;
+  _NAV.going = true; history.go(-n);
+}
+function _navLanded(){
+  const owed = _NAV.owed, n = _NAV.stack.length - owed; _NAV.going = false; _NAV.owed = 0;
+  history.replaceState(_navMark(n), '');
+  for(let i = 1; i <= owed; i++) history.pushState(_navMark(n + i), '', location.href);
+  _addrPaint(S.tab);
 }
 function _navGo(to){
   _NAV.popping = true;
@@ -2161,10 +2179,10 @@ try{
      Crew, Handoff, Back, Forward went to Chat. Each entry AMV writes carries
      its place in the walk (amvNav, kept by setTab's address rewrites), so the
      entry the browser lands on says which way it moved, and how far. */
-  if(!(history.state && 'amvNav' in history.state)) history.replaceState({ ...history.state, amvNav: 0 }, '');
+  history.replaceState({ ...history.state, ..._navMark(0) }, '');
   window.addEventListener('popstate', () => {
-    let at = 0;
-    try{ at = (history.state && +history.state.amvNav) || 0; }catch(e){}
+    if(_NAV.going){ _navLanded(); return; }
+    const at = (history.state && history.state.amvRun === _NAV.run && +history.state.amvNav) || 0;
     /* AN ADDRESS TYPED OR PASTED OVER THIS ONE (Dec 22) has none of AMV's marks. It was
        read as the first entry of all, so a link to Plans pasted into a tab already on
        AMV opened chat, or changed nothing under an address that said Plans. It is one
@@ -2172,7 +2190,7 @@ try{
     if(location.hash && !(history.state && 'amvNav' in history.state)){
       const from = _navHere(), to = _tabFromURL(), go = !!(to && from && to !== from.tab);
       if(go){ _NAV.fwd.length = 0; _NAV.stack.push(from); }
-      history.replaceState({ amvNav: _NAV.stack.length }, '');
+      history.replaceState(_navMark(_NAV.stack.length), '');
       if(go) _navGo({ tab: to, pane: _navPane(to) });
       return;
     }
@@ -2180,7 +2198,10 @@ try{
     let cur = was;
     while(at < _NAV.stack.length){ const t = _NAV.stack.pop(); if(cur) _NAV.fwd.push(cur); cur = t; }
     while(at > _NAV.stack.length && _NAV.fwd.length){ const t = _NAV.fwd.pop(); if(cur) _NAV.stack.push(cur); cur = t; }
-    if(cur && cur !== was) _navGo(cur);
+    if(cur && cur !== was){ _navGo(cur); return; }
+    /* An entry from before a refresh: this walk knows nothing of it, and its address says which screen. */
+    const to = _tabFromURL() || 'chat';
+    if(was && _URL_TABS[was.tab] !== _URL_TABS[to]) _navGo({ tab: to, pane: _navPane(to) });
   });
 }catch(e){}
 try{ window.navBack = navBack; window._NAV = _NAV; window._navRecord = _navRecord; }catch(e){}
@@ -2219,6 +2240,45 @@ function _wsHere(){ return S.tab==='studio' ? 'studio' : _WS_TABS.test(S.tab) ? 
 let _wsKept=null;
 const _wsDrawn=()=>{ const v=$('vc'), ws=_wsHere(); return { ws, el: v && v.firstElementChild, of: [_lang(), loadStr('amv_plan'), JSON.stringify([_activeSession, _WS_HOME]), _SESSIONS.map(s=>s.id+s.title+!!s.pinned+(_WS_HOME[ws]?s.updated:'')).join()].join('|') }; };
 try{ window._wsHere=_wsHere; }catch(e){}
+function _addrPaint(t){
+  /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
+
+     Asked for as "/billing". A bare path cannot be served: what the host
+     publishes is the `public/` folder as static files, with no rewrite rule
+     anywhere in this repository, so a visitor who reloads on /billing or
+     pastes the link gets a 404 from the host before AMV runs at all. A URL
+     that only works until somebody refreshes is worse than no URL.
+
+     `#/billing` is the same address in a form that survives both: the host
+     always serves index.html, and the hash is read back on boot below. If the
+     bare path is wanted, it is one rewrite rule on the host - every request to
+     index.html - and that is the owner's to add, not something this file can
+     assert from here. */
+  try{
+    /* The open project or design (?w=, workspace.js) belongs to Coding and
+       Studio only; anywhere else it is taken out of the address. So is the
+       category of Connections (?in=) that is open. */
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!_wsHere()) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
+    const _slug=_URL_TABS[t];
+    if(_slug){
+      /* Paths only once this host has shown it serves them (see _tabFromURL).
+         Otherwise the hash, which needs nothing from the host and survives a
+         refresh anywhere. */
+      if(_pathRouting){
+        const want='/'+_slug;
+        if(location.pathname!==want) history.replaceState(history.state,'',want+_q);
+      } else {
+        const want='#/'+_slug;
+        if(location.hash!==want) history.replaceState(history.state,'',location.pathname+_q+want);
+      }
+    } else if(_pathRouting && _slugFromPath()){
+      history.replaceState(history.state,'','/'+_q);
+    } else if(/^#\/[a-z]+$/.test(location.hash||'')){
+      history.replaceState(history.state,'',location.pathname+_q);
+    }
+    if(location.search!==_q) history.replaceState(history.state,'',location.pathname+_q+location.hash);
+  }catch(e){}
+}
 function setTab(t){
   try{ _focusLandsOnView(); }catch(e){}
   try{ if(t==='settings' && S.tab && S.tab!=='settings') S._preSettingsTab=S.tab; }catch(e){}
@@ -2296,6 +2356,7 @@ function setTab(t){
     if(t==='settings' && S.tab===_ws) _wsKept=_ws ? _wsDrawn() : null;
     else if(S.tab==='settings' && t===_ws && _wsKept){ const now=_wsDrawn(); _same=!!now.el && now.ws===_wsKept.ws && now.el===_wsKept.el && now.of===_wsKept.of; }
   }catch(e){ _logErr('ws.kept', e); }
+  if(t!==S.tab) try{ _menuShut(); }catch(e){ _logErr('setTab.menus', e); }
   _wsUnder=_OVER_WS.test(t) ? _ws : '';
   S.tab=t; _artStay();
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
@@ -2310,43 +2371,7 @@ function setTab(t){
   if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
   try{ document.body.classList.toggle('ws-on', !!_wsHere()); _navPaint(); }catch(e){}
-  /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
-
-     Asked for as "/billing". A bare path cannot be served: what the host
-     publishes is the `public/` folder as static files, with no rewrite rule
-     anywhere in this repository, so a visitor who reloads on /billing or
-     pastes the link gets a 404 from the host before AMV runs at all. A URL
-     that only works until somebody refreshes is worse than no URL.
-
-     `#/billing` is the same address in a form that survives both: the host
-     always serves index.html, and the hash is read back on boot below. If the
-     bare path is wanted, it is one rewrite rule on the host - every request to
-     index.html - and that is the owner's to add, not something this file can
-     assert from here. */
-  try{
-    /* The open project or design (?w=, workspace.js) belongs to Coding and
-       Studio only; anywhere else it is taken out of the address. So is the
-       category of Connections (?in=) that is open. */
-    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!_wsHere()) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
-    const _slug=_URL_TABS[t];
-    if(_slug){
-      /* Paths only once this host has shown it serves them (see _tabFromURL).
-         Otherwise the hash, which needs nothing from the host and survives a
-         refresh anywhere. */
-      if(_pathRouting){
-        const want='/'+_slug;
-        if(location.pathname!==want) history.replaceState(history.state,'',want+_q);
-      } else {
-        const want='#/'+_slug;
-        if(location.hash!==want) history.replaceState(history.state,'',location.pathname+_q+want);
-      }
-    } else if(_pathRouting && _slugFromPath()){
-      history.replaceState(history.state,'','/'+_q);
-    } else if(/^#\/[a-z]+$/.test(location.hash||'')){
-      history.replaceState(history.state,'',location.pathname+_q);
-    }
-    if(location.search!==_q) history.replaceState(history.state,'',location.pathname+_q+location.hash);
-  }catch(e){}
+  _addrPaint(t);
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
   /* My handoffs lights Handoff (Build 26 A090). */

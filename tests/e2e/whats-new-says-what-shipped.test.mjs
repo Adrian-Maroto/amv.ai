@@ -14,14 +14,14 @@ const r = await page.evaluate(async () => {
   openWhatsNew(); await new Promise(x => setTimeout(x, 80));
   const first = document.querySelector('.wn-rel');
   const out = { before, ver: first.querySelector('.wn-ver').textContent, date: first.querySelector('.wn-date').textContent, links: [...first.querySelectorAll('[data-wn-go]')].map(b => b.dataset.wnGo), after: _whatsNewUnread() };
-  first.querySelector('[data-wn-go="plans"]').click(); await new Promise(x => setTimeout(x, 150));
+  first.querySelector('[data-wn-go="crew"]').click(); await new Promise(x => setTimeout(x, 150));
   out.tab = S.tab; out.closed = !document.querySelector('.wn-modal');
   return out;
 });
 section('This release, first');
-ok(r.ver === 'v2.7' && /2026/.test(r.date) && /December/.test(r.date), 'v2.7, dated December 2026', r);
+ok(r.ver === 'v2.8' && /2026/.test(r.date) && /December/.test(r.date), 'v2.8, dated December 2026', r);
 ok(r.before === true && r.after === false, 'the dot shows until it is opened, then clears', r);
-ok(r.links.includes('plans') && r.links.includes('crew') && r.tab === 'plans' && r.closed, 'a change leads to its screen', r);
+ok(r.links.includes('integrations') && r.links.includes('crew') && r.tab === 'crew' && r.closed, 'a change leads to its screen', r);
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 report();
 await app.close();

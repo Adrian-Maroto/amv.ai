@@ -369,7 +369,7 @@ function _renderTeamCreate(vc){
     '<span class="eyebrow">Collaboration</span><h2>Create your team</h2>'+
     '<p class="vsub">Start a shared workspace and invite your teammates.</p>'+
     '<div class="ss2"><div class="sf" style="max-width:420px">'+
-      '<div><label class="lbl">Team name</label><input type="text" id="team-name" placeholder="Acme Inc." autocomplete="off"></div>'+
+      '<div><label class="lbl">Team name</label><input type="text" id="team-name" placeholder="Acme" autocomplete="off"></div>'+
       '<button class="btn bp" id="team-create-btn" style="align-self:flex-start;font-size:var(--t-sm)">Create team</button>'+
     '</div></div>'+
   '</div></div>';
@@ -594,7 +594,7 @@ const AMVMarket = {
          starter questions, its engine and any files that came with it - rather
          than a line of text in the prompt library. */
       const ws=assistantFromListing(item);
-      try{ toast('\u201c'+(ws.name||'Assistant')+'\u201d is in your Projects. Open it to start a chat.','success',6000); }catch(e){}
+      try{ toast(_tf('\u201c{0}\u201d is in your Projects. Open it to start a chat.', ws.name||T('Assistant')),'success',6000); }catch(e){}
     } else if(item.kind==='plugin'){
       /* A plugin asks first, showing everything in it (src/skills/skills.js). */
       _skillsLoad().then(ok=>{

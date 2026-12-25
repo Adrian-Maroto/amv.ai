@@ -1110,12 +1110,12 @@ function _renderSetPaneInner0(only, into){
       /* The third copy, and the one that was hardest to notice was stale: it
          listed six of the twelve bindings and printed Ctrl on a Mac. Rendered
          from _SHORTCUTS, so it cannot fall behind the keys that actually work. */
-      '<div class="ss2"><h3>Keyboard Shortcuts</h3>'+
+      '<div class="ss2"><h3>Keyboard shortcuts</h3>'+
         '<div style="display:flex;flex-direction:column;gap:0">'+
           _shortcutRowsHTML()+
         '</div>'+
       '</div>'+
-      (S.user?'<div class="ss2" style="border-color:rgba(255,95,87,.2)"><h3 style="color:var(--red-txt)">Sign Out</h3><p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:12px">Your data remains saved and will be restored on next sign in.</p><button class="btn bd2" data-dact="signOut" style="font-size:var(--t-sm)">Sign out</button></div>':'');
+      (S.user?'<div class="ss2" style="border-color:rgba(255,95,87,.2)"><h3 style="color:var(--red-txt)">Sign out</h3><p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:12px">Your data remains saved and will be restored on next sign in.</p><button class="btn bd2" data-dact="signOut" style="font-size:var(--t-sm)">Sign out</button></div>':'');
   } else {
     pane.innerHTML='';
   }
@@ -2052,7 +2052,7 @@ function openCustomPlan(){
     '</div></div>';
     const close=()=>{ r.innerHTML=''; };
     onBackdrop($('cp-bg'),close); on($('cp-x'),'click',close);
-    const _cpLocal=()=>{ const el=$('cp-local'); if(el) el.textContent=(window.AMVCurrency&&AMVCurrency.isLocal())?('≈ '+AMVCurrency.fmt(price)+' /mo in your currency'):''; };
+    const _cpLocal=()=>{ const el=$('cp-local'); if(el) el.textContent=(window.AMVCurrency&&AMVCurrency.isLocal())?_tf('About {0} a month in your currency', AMVCurrency.fmt(price)):''; };
     _cpLocal();
     const sl=$('cp-slider');
     on(sl,'input',()=>{ price=parseInt(sl.value,10); const ps=_customPlanSummary(price);
@@ -2984,7 +2984,7 @@ function renderPromptsView(){
   const cats=PL_CATS.map(c=>'<button class="stb '+(c==='All'?'on':'')+'" data-cat="'+c+'">'+c+'</button>').join('');
   vc.innerHTML=
     '<div class="sv fi"><div class="vi">'+
-      '<h2>Prompt Library</h2>'+
+      '<h2>Prompt library</h2>'+
       '<p class="vsub">Ready-to-use prompts for every task. Click any prompt to load it into chat, or create your own.</p>'+
       '<div style="display:flex;gap:8px;margin-bottom:4px">'+
         '<input type="text" id="pl-search" placeholder="Search prompts…" style="flex:1;font-size:var(--t-base)">'+
@@ -3015,7 +3015,7 @@ function renderPLList(cat){
       '<div class="plt"><span>'+escH(p.title||'')+'</span><span class="plcat">'+escH(p.cat||T('Saved'))+'</span><span class="pl-from">'+escH(T(_promptFrom(p)))+'</span></div>'+
       '<div class="pltx">'+escH(_promptText(p))+'</div>'+
       '<div style="display:flex;gap:5px;margin-top:9px">'+
-        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+escH(String(p.id))+'">Use Prompt</button>'+
+        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+escH(String(p.id))+'">Use prompt</button>'+
         '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="copyPrompt" data-darg="'+escH(String(p.id))+'">Copy</button>'+
         (p.custom?'<button class="btn bd2" style="font-size:var(--t-xs);padding:4px 11px" data-dact="deletePrompt" data-darg="'+escH(String(p.id))+'">Delete</button>':'')+
       '</div>'+
@@ -3030,12 +3030,12 @@ function createPromptModal(){
   r.innerHTML=
     '<div class="ov" id="cp-bg"><div class="ob wide">'+
       '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
-      '<h2 id="cp-h" style="margin-bottom:4px">Create Prompt</h2>'+
+      '<h2 id="cp-h" style="margin-bottom:4px">Create prompt</h2>'+
       '<p class="ob-sub">'+escH(T('Only you see it. Put anything that changes each time in [CAPITALS] and AMV asks you for it.'))+'</p>'+
       '<div class="af">'+
         '<div><label class="lbl" for="cp-title">Title</label><input type="text" id="cp-title" placeholder="e.g. Write a cover letter"></div>'+
         '<div><label class="lbl" for="cp-cat">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option value="'+escH(c)+'">'+escH(T(c))+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl" for="cp-text">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Put what changes each time in [CAPITALS]." rows="5" style="min-height:100px"></textarea></div>'+
+        '<div><label class="lbl" for="cp-text">Prompt text</label><textarea id="cp-text" placeholder="Write your prompt here. Put what changes each time in [CAPITALS]." rows="5" style="min-height:100px"></textarea></div>'+
         '<div class="cp-live" id="cp-live" role="status"></div>'+
         '<button class="btn bp" id="cp-save" style="width:100%;padding:11px">Save to Library</button>'+
       '</div>'+
@@ -3065,11 +3065,10 @@ window.renderPromptsView=renderPromptsView;
 /* === DASHBOARD (moved here from 05-ui-blocks.js, Dec 21) === */
 function renderDashboard(){
   const vc=$('vc'); if(!vc) return;
-  const mc=getMsgs().length,cc=S.convs.length;
   /* THE WORK TO GO BACK TO (Build 26 audit A180): chats with something in
      them, newest first - never an empty one, and the first is Continue. */
   const at=c=>+c.updated||+c.created||0;
-  const recent=S.convs.filter(c=>c&&!c.temp&&!c.deletedAt&&!c.trashed&&(c.msgs||[]).length).sort((a,b)=>at(b)-at(a)).slice(0,5);
+  const kept=S.convs.filter(c=>c&&!c.temp&&!c.deletedAt&&!c.trashed&&(c.msgs||[]).length).sort((a,b)=>at(b)-at(a)), recent=kept.slice(0,5), cc=kept.length;   // one nobody has written in is not a conversation
   const last=recent[0];
   vc.innerHTML=
     '<div class="sv fi"><div class="dash-wrap" style="max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px">'+
@@ -3079,29 +3078,29 @@ function renderDashboard(){
       '</div>'+
       '<div class="dg">'+
         '<div class="dc"><div class="dicon" style="background:rgba(87, 132, 218,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="dn">'+cc+'</div><div class="dl">Conversations</div></div>'+
-        '<div class="dc"><div class="dicon" style="background:rgba(16,185,129,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5bb37f" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div><div class="dn">'+S.memory.length+'</div><div class="dl">Memories Saved</div></div>'+
+        '<div class="dc"><div class="dicon" style="background:rgba(16,185,129,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5bb37f" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div><div class="dn">'+S.memory.length+'</div><div class="dl">Memories saved</div></div>'+
       '</div>'+
-      '<div class="ss2"><h3>Quick Actions</h3>'+
-        (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>last.title||T('New Conversation')))+'</button>':'')+
+      '<div class="ss2"><h3>Quick actions</h3>'+
+        (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>_iso(last.title||T('New Conversation'))))+'</button>':'')+
         '<div class="qa-g">'+
-          '<button class="qab" data-qa="chat"><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
-          '<button class="qab" data-qa="prompts"><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
+          '<button class="qab" data-qa="chat"><div class="qat">New chat</div><div class="qad">Start a conversation</div></button>'+
+          '<button class="qab" data-qa="prompts"><div class="qat">Prompt library</div><div class="qad">Browse saved prompts</div></button>'+
           '<button class="qab" data-qa="workspaces"><div class="qat">Workspaces</div><div class="qad">Organize projects</div></button>'+
-          '<button class="qab" data-qa="memory"><div class="qat">AI Memory</div><div class="qad">View saved facts</div></button>'+
+          '<button class="qab" data-qa="memory"><div class="qat">AI memory</div><div class="qad">View saved facts</div></button>'+
         '</div>'+
       '</div>'+
       (recent.length?
-        '<div class="ss2"><h3>Recent Conversations</h3>'+
+        '<div class="ss2"><h3>Recent conversations</h3>'+
           '<div style="display:flex;flex-direction:column">'+
                         recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
-              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+escH((c.msgs.length===1?T('1 message'):_tf('{0} messages',c.msgs.length))+' \u00b7 '+(c.starred?T('Starred')+' \u00b7 ':'')+_dateIn(c.created))+'</div></div>'+
+              '<div><div class="aiit"'+_ownAttr(c.title)+'>'+escH(c.title||T('New Conversation'))+'</div><div class="aitm">'+escH((c.msgs.length===1?T('1 message'):_tf('{0} messages',c.msgs.length))+' \u00b7 '+(c.starred?T('Starred')+' \u00b7 ':'')+_dateIn(c.created))+'</div></div>'+
             '</button>').join('')+
           '</div>'+
         '</div>'
-        :'<div class="ss2"><h3>'+escH(T('Recent Conversations'))+'</h3>'+(_syncWaiting?_waitRows(2)
+        :'<div class="ss2"><h3>'+escH(T('Recent conversations'))+'</h3>'+(_syncWaiting?_waitRows(2)
           :'<p class="opt-desc">'+escH(T('No conversations yet. Your first one will be here to come back to.'))+'</p>')+'</div>')+ 
-      (isAdmin()?'<div class="ss2"><h3>Platform Status</h3>'+
+      (isAdmin()?'<div class="ss2"><h3>Platform status</h3>'+
         '<div class="br2"><span style="color:var(--mu)">AI Engine</span><span style="color:'+(_aiBackendReady()?'var(--green)':'var(--red)')+';font-size:var(--t-sm);font-weight:500">'+(_aiBackendReady()?'✓ Online':'⚠ Backend required')+'</span></div>'+
         /* THE VIDEO ROW IS GONE, AND IT WAS TWO FAULTS IN ONE LINE.
 

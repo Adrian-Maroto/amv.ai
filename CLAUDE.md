@@ -457,6 +457,9 @@ Companion docs (do not duplicate them here - read them):
   something stands in the middle), and the suites' browser draws them (LESSONS 829).
 - A made page reaches its frame only through `_previewSend` (11b-code-workspace.js): each hand-over has a name, and
   the document that asks is given the newest page. Never post to a frame on its `load`.
+- **Back, and what hangs over a screen** (Dec 25, LESSONS 834): every history entry AMV writes goes through `_navMark` (its
+  number and the run of the page it belongs to), a window that closes takes its entry with it (`_navDrop`), and a list or a panel
+  that opens over a screen registers with `_menuKeys`, so there is one at a time and `setTab` takes it away.
 - Delegated events: `data-dact` / `data-darg` dispatch through a single
   `document` click handler. Buttons inside a modal that calls
   `event.stopPropagation()` are DEAD for this delegation - guard the backdrop
@@ -507,12 +510,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,316
-  suites (529 Worker, 787 browser; Dec 25) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,317
+  suites (529 Worker, 788 browser; Dec 25) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1316]` counter on stderr is for (it counts whatever was
+  is what the `[n/1317]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

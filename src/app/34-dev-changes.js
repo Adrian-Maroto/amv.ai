@@ -160,8 +160,7 @@ function _devChangeCardHTML(entry){
     /* The wording changes with the state, because "3 files changed" above a
        set of changes that have not happened yet is a lie the whole feature
        rests on not telling. */
-    + '<span class="dvc-n" data-i18n>' + n + ' file' + (n === 1 ? '' : 's') + ' '
-      + (staged ? 'to change' : 'changed') + '</span>'
+    + '<span class="dvc-n">' + escH(staged ? (n === 1 ? T('1 file to change') : _tf('{0} files to change', n)) : (n === 1 ? T('1 file changed') : _tf('{0} files changed', n))) + '</span>'
     + '<span class="dvc-add" aria-label="' + _tf('{0} lines added', add)+'">+' + add + '</span>'
     + '<span class="dvc-del" aria-label="' + _tf('{0} lines removed', del)+'">-' + del + '</span>'
     + (staged
@@ -453,8 +452,8 @@ function _devVerify(changed, outcome){
       try{ JSON.parse(f.content); }catch(e){ broken.push(p); }
     }
     checks.push(broken.length
-      ? { ok:false, text:'JSON did not parse: ' + broken.join(', ') }
-      : { ok:true, text:(jsons.length === 1 ? 'The JSON file parses.' : 'All ' + jsons.length + ' JSON files parse.') });
+      ? { ok:false, text:_tf('JSON that could not be read: {0}', broken.join(', ')) }
+      : { ok:true, text:jsons.length === 1 ? 'The JSON file can be read.' : _tf('All {0} JSON files can be read.', jsons.length) });
   }
 
   if(outcome.previewed) checks.push({ ok:true, text:'The project was assembled into one page and rendered in the preview.' });

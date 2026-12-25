@@ -37,7 +37,7 @@ for (const [label, vp] of [['desktop', { width: 1280, height: 860 }], ['phone', 
       box.querySelector('#auth-x').click(); await new Promise(x => setTimeout(x, 100));
       return { clicks, role: box.getAttribute('role'), name: named && named.textContent, bg, lblC, subC, tools, closeName: box.querySelector('#auth-x').getAttribute('aria-label'), back: document.activeElement === opener };
     }, mode);
-    const want = mode === 'signup' ? { 'Full Name': 'a-name', Email: 'a-email', Password: 'a-pass' } : { Email: 'a-email', Password: 'a-pass' };
+    const want = mode === 'signup' ? { 'Full name': 'a-name', Email: 'a-email', Password: 'a-pass' } : { Email: 'a-email', Password: 'a-pass' };
     ok(JSON.stringify(r.clicks) === JSON.stringify(want), mode + ': clicking each label focuses its field', r.clicks);
     ok(r.role === 'dialog' && /Welcome back|Create your account/.test(r.name || '') && r.closeName === 'Close', mode + ': a dialog named by its heading, with a named close button', r);
     ok(r.bg === 'none|rgb(24, 25, 28)', mode + ': in dark mode it sits on AMV’s neutral surface, not a brown gradient', r.bg);

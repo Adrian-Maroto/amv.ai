@@ -597,7 +597,7 @@ function renderMemoryView(){
   const vc=$('vc'); if(!vc) return;
   vc.innerHTML=
     '<div class="sv fi"><div class="vi">'+
-      '<h2>AI Memory</h2>'+
+      '<h2>AI memory</h2>'+
       '<p class="vsub">AMV remembers facts about you to personalize its answers. Every conversation is given the ones that matter to what you are asking.</p>'+
       '<div style="display:flex;gap:8px">'+
         '<input type="text" id="mem-inp" placeholder="e.g. I prefer concise answers" style="flex:1;font-size:var(--t-base)">'+
@@ -609,9 +609,9 @@ function renderMemoryView(){
       '</div>'+
       '<div class="memio" id="mem-imp" hidden></div>'+
       '<div id="mem-list" style="display:flex;flex-direction:column;gap:8px"></div>'+
-      (S.memory.length?'<button class="btn bd2" id="mem-clr" style="align-self:flex-start;font-size:var(--t-sm)">Clear All Memories</button>':'')+
+      (S.memory.length?'<button class="btn bd2" id="mem-clr" style="align-self:flex-start;font-size:var(--t-sm)">Clear all memories</button>':'')+
       '<div class="ss2 ds-note">'+
-        '<h3>How Memory Works</h3>'+
+        '<h3>How memory works</h3>'+
         '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.65">Memories you add here are given to AMV in your conversations - every one of them while there are only a few, and the ones that matter to the question once there are many. Add facts about yourself, your preferences, your work, or anything you want AMV to know.</p>'+
         '<div style="margin-top:9px;font-size:var(--t-sm);color:var(--mu)">Examples:'+
           '<div style="display:flex;flex-direction:column;gap:3px;margin-top:5px">'+
@@ -716,7 +716,7 @@ function renderMemList(){
   list.innerHTML=S.memory.slice(0, pg.shown).map(m=>
     '<div class="memc">'+
       '<div class="memic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div>'+
-      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString(_loc())+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
+      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">'+escH(_tf('Added {0}', new Date(m.added).toLocaleDateString(_loc())))+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'

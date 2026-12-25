@@ -229,6 +229,13 @@ try{ window.openFeedback=openFeedback; }catch(e){}
 /* An item may be [text, tab]: a link to where the change is (Build 24
    audit A57 - only shipped changes, dated, each leading to its screen). */
 const CHANGELOG=[
+  { v:'2.8', date:'2026-12-25', title:'Jobs that are easy to set up', items:[
+    ['A job is set up in one window: its days, what it needs and your files','crew'],
+    'Tell AMV what you want done, and press Run when it sounds right',
+    'What you send while AMV is answering waits in the conversation and goes by itself',
+    'One Inbox behind the bell: first what needs you, then what there is to read',
+    ['Connections lists what people in your country use, on a page of its own','integrations'],
+    'In Coding and Studio, your account menu holds what belongs there and stays there' ] },
   { v:'2.7', date:'2026-12-22', title:'What you make, and where it goes', items:[
     ['A page made in chat is one card: it opens working, with its code beside it','chat'],
     ['A job can send its message from your own Slack or mailbox, once you approve it','crew'],
@@ -260,11 +267,11 @@ function openWhatsNew(){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
     '<div class="wn-modal">'+
-      '<div class="wn-head"><div class="wn-title">What\u2019s New</div><button class="wn-close" id="wn-close" aria-label="close">\u00d7</button></div>'+
+      '<div class="wn-head"><div class="wn-title">What\u2019s new</div><button class="wn-close" id="wn-close" aria-label="close">\u00d7</button></div>'+
       '<div class="wn-list">'+CHANGELOG.map(r=>
         '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(_loc(),{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
         '<div class="wn-rel-title">'+escH(r.title)+'</div>'+
-        '<ul class="wn-items">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
+        '<ul class="wn-items" role="list">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
       ).join('')+'</div>'+
     '</div>';
   ovr.classList.add('on');
@@ -290,7 +297,7 @@ function renderCk(){
   const div=document.createElement('div');
   div.id='ck';
   div.innerHTML='<p>We use essential cookies to keep you signed in. By continuing you agree to our <button class="ckl" data-dact="openTerms">Terms</button> and <button class="ckl" data-dact="openPrivacy">Privacy Policy</button>.</p>'+
-    '<div style="display:flex;gap:7px;flex-shrink:0"><button class="btn bp" id="ck-acc" style="padding:5px 13px;font-size:var(--t-sm)">Accept</button><button class="btn bs" id="ck-nec" style="padding:5px 11px;font-size:var(--t-sm)">Necessary Only</button></div>';
+    '<div style="display:flex;gap:7px;flex-shrink:0"><button class="btn bp" id="ck-acc" style="padding:5px 13px;font-size:var(--t-sm)">Accept</button><button class="btn bs" id="ck-nec" style="padding:5px 11px;font-size:var(--t-sm)">Necessary only</button></div>';
   document.body.appendChild(div);
   document.getElementById('ck-acc')?.addEventListener('click',accCk);
   document.getElementById('ck-nec')?.addEventListener('click',accCk);
@@ -375,7 +382,7 @@ function openAuth(mode, why){
         /* A passkey: offered where the browser can make one sign in. */
         (isL && window.PublicKeyCredential ? '<button class="gbtn" id="pk-btn" type="button">'+escH(T('Sign in with a passkey'))+'</button>' : '')+
         '<div class="ord"><span>or</span></div>'+
-        (!isL?'<div><label class="lbl" for="a-name">Full Name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
+        (!isL?'<div><label class="lbl" for="a-name">Full name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
         '<div><label class="lbl" for="a-email">Email</label><input type="email" id="a-email" placeholder="you@example.com" autocomplete="username"></div>'+
         /* PASSKEY FIRST (owner decision #43): where the browser can make one,
            sign-up's main button makes a passkey; a password is the other way,
@@ -700,7 +707,13 @@ function _themeApply(pref){
   if(pref) saveStr('amv_theme', pref);
   const p = _themePref();
   const light = p === 'light' || (p === 'system' && !!(_THEME_MQ && _THEME_MQ.matches));
-  document.body.classList.toggle('light', light);
+  /* The screen turns in one go. Each word and box fades to a new colour at a pace of its own, which is right
+     under a pointer and a flicker when all of them do it: they are held still until the new colours are set. */
+  if(document.body.classList.contains('light') !== light){
+    const h = document.documentElement;
+    h.classList.add('theme-turn'); document.body.classList.toggle('light', light);
+    void document.body.offsetWidth; h.classList.remove('theme-turn');
+  }
   document.querySelectorAll('[data-theme-opt]').forEach(b => {
     const on = b.dataset.themeOpt === p; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   return p;

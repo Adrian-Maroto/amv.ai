@@ -135,12 +135,14 @@
   }
 
   let open = null;
-  function close(){
+  /* `gone`: somebody went on to another screen by a key or Back, so the keyboard is not pulled back to the bell. */
+  function close(gone){
     if(!open) return;
     open.panel.remove(); document.removeEventListener('pointerdown', open.out, true); document.removeEventListener('keydown', open.key, true);
-    const b = $('notif-btn'); if(b){ b.setAttribute('aria-expanded', 'false'); b.focus(); }
+    const b = $('notif-btn'); if(b){ b.setAttribute('aria-expanded', 'false'); if(gone !== true) b.focus(); }
     open = null;
   }
+  window._notifShut = () => close(true);
   window._notifOpenNow = function(){
     if(open){ close(); return; }
     const btn = $('notif-btn'), panel = document.createElement('div');

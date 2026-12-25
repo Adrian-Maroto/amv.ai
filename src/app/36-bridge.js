@@ -170,7 +170,7 @@ async function _bridgePair(port, code){
       ? 'That bridge will not accept connections from this address.'
       : 'That code did not match. Check the one in your terminal - it changes each time the bridge starts.');
   }
-  if(!r.ok) throw new Error('Could not pair with the bridge on port ' + port + '.');
+  if(!r.ok) throw new Error(_tf('Could not pair with the bridge on port {0}.', port));
   const d = await r.json();
   BRIDGE.port = Number(port); BRIDGE.token = d.token;
   BRIDGE.folder = d.folder || ''; BRIDGE.root = d.root || '';
