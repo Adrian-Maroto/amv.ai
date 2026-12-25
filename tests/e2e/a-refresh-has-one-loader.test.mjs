@@ -154,9 +154,10 @@ part('The server cannot be reached for the renewal', async (ok) => {
 
 part('Signing out while the sign-in is being renewed', async (ok) => {
   const v = await visit('joe@example.com'), { page } = v; await page.evaluate(() => setTab('crew')); await v.calm(); v.all.length = 0;
-  const renewal = v.gate(/^\/auth\/refresh/); await page.reload({ waitUntil: 'load' }); await whole(v);
+  /* What the page before the reload was still finishing was asked by somebody who was there. */
+  const before = await page.evaluate(() => String(performance.timeOrigin)), renewal = v.gate(/^\/auth\/refresh/); await page.reload({ waitUntil: 'load' }); await whole(v);
   await toNewPage(page, () => signOut()); renewal.open(); await v.calm(1200);
-  const sent = (await own(v, v.all)).filter(x => !/^\/auth\/logout /.test(x));
+  const sent = (await own(v, v.all.filter(a => a.page !== before))).filter(x => !/^\/auth\/logout /.test(x));
   ok(!sent.length && await page.evaluate(() => !(S.user && S.user.email)), 'nothing that waited goes out in the name of somebody who left', sent); await v.ctx.close();
 });
 
