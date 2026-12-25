@@ -53,7 +53,7 @@ section('Inviting a teammate with a long address on a 320px screen');
     return { vw: innerWidth, box: rc(e.closest('.tseat-box')), mail: rc(e), role: rc(document.getElementById('team-invite-role')), btn: rc(document.getElementById('team-invite-btn')) };
   });
   ok([r.mail, r.role, r.btn].every(x => x.right <= r.vw + 1 && x.left >= -1), 'the address, the role and Invite are all on screen', r);
-  ok(r.mail.w >= 200, 'and the address keeps room to be read, not squeezed beside the buttons', r.mail);
+  ok(r.mail.w >= r.box.w - 2 && r.mail.w >= 180, 'and the address keeps room to be read - the whole line, not squeezed beside the buttons', { mail: r.mail, box: r.box });
 }
 
 section('A Crew card read right to left');

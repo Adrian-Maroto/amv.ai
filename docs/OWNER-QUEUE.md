@@ -801,9 +801,9 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     different jobs, kind of all together, not, no titles, none of that, and then I go out of that, and then I
     scroll down to, like, for example, money, then I press see more."
     **What was built.** A page of its own per category, sixty boxes and sixty more on the way down, the country in
-    brackets behind the name, and Back at the very button that was pressed. 6,107 services of 105 countries beside
-    the 683 AMV signs in to directly, each looked at in a real browser for its sign-in: 102 countries have sixty or
-    more, Cameroon 58, Cambodia 57, Myanmar 33. Most of them let no app in, so they open their own site in AMV's
+    brackets behind the name, and Back at the very button that was pressed. 6,016 services of 105 countries beside
+    the 683 AMV signs in to directly, each looked at in a real browser for its sign-in: every one of the
+    105 countries has sixty or more. Most of them let no app in, so they open their own site in AMV's
     browser on the person's own computer, where they sign in themselves and AMV works after asking; they carry a
     small screen and never say Connected. Found on the way and closed: that browser could have read a half-typed
     password (LESSONS 807). `docs/CONNECTIONS.md`.

@@ -136,7 +136,7 @@ function studio() {
   const c = ctx({ _rid: () => Math.random().toString(36).slice(2), _sessTouch: () => {}, _persistSessions: () => {}, _studioShowCanvas: () => {}, _studioStatus: () => {},
     _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _DNA: {} /* the page's DNA; a design remembers its token version from it */, _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '', _STUDIO_HONEST: '', _REPLY_RULE: '', _studioMade: () => '', _studioSaveAway: () => {}, DSN_VERSIONS: 30, DSN_CHARS: 400000, DSN_WORDS: 400,
     /* Nothing waits and nobody is out of usage here (waiting.js, 02-state.js). */
-    _STUDIO_RUN: new Map(), quotaLocked: () => false, _outOfUsage: () => false, _isAbort: () => false, _waitEnded: () => {}, _studioSendShow: () => {},
+    _STUDIO_RUN: new Map(), quotaLocked: () => false, _outOfUsage: () => false, _isAbort: () => false, _waitOver: () => {}, _studioSendShow: () => {},
     extractCode: (s) => s, $: () => ({ value: 'refine it' }), _boxFiles: { studio: [] }, _boxGive: () => [], _boxMsg: (t) => t, _boxKept: new WeakMap(), _boxBlocks: async () => [], _errText: (e) => String(e), _STUDIO: { artifacts: [], activeId: '', prompt: '' },
     aiComplete: (prompt) => new Promise(resolve => pending.push(resolve)) });
   run(c, fns('_studioActive', '_studioNewArtifact', '_studioTrim', '_studioSetHTML', '_studioIsShown', '_studioRead', '_studioAsk', '_studioTalk', '_studioTake', '_studioBusy', '_studioSaid', '_studioTurn', '_studioFirst', '_studioCreate', '_studioRefine'));

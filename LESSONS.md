@@ -18132,3 +18132,24 @@ weeks and the list was read as the engines' fault.
 there, or the surroundings are (a Secure cookie on plain http, a policy that upgrades a loopback address), and then the
 surroundings are put right in `tests/lib/harness.mjs`, once, so the suite says something again. And where Chrome helps
 (scroll anchoring, a scroll bar without width), the gate's own suite takes that help away, so the page has to do it.**
+
+## 829 (Dec 25) - the test browser had no scroll bar, and every visitor has one
+
+AMV draws its own scroll bars, and a bar with a look of its own always takes room. The browser the suites run in is
+started with its bars hidden, so for months every measure was taken on a page nobody has. Drawn as people see them, the
+whole set of browser suites was red in some twenty places, and nearly all were one thing: a page that is still short when
+it opens has no bar, its list arrives, the bar appears, and everything beside it moves; and a middle that is measured with
+the bar on one side only is not the middle (the conversation stood seven pixels beside its box, the plan page three).
+**Rule:** what a suite's browser hides, it cannot find. The bars are drawn now (`LAUNCH` in tests/lib/harness.mjs), and what
+scrolls keeps the bar's room from the start, on both sides where something stands in the middle
+(`scrollbar-gutter:stable both-edges`).
+
+In the same review: a request waiting in Coding could go out right after Stop, because "it is over" and "how it ended"
+were said a moment apart, and what waits looked in between. **Rule:** when two facts belong together, whoever listens must
+not be able to hear only the first (`_waitOver`).
+The preview had the same gap: a design was handed to its frame when the frame said "loaded", and a frame says that for the
+page before as well. Two designs within forty milliseconds left the older one standing, and now and then nothing at all; it
+was seen once, as a suite that failed on a busy machine and passed alone. **Rule:** a message to a page that comes and goes
+carries the name of whom it is for, and is sent when that page asks (`_previewSend`).
+And forty boxes of Connections opened the door for sellers, agents or staff, as the usual words "sign in" stand there too.
+**Rule:** "somebody can sign in here" is not enough; ask who that somebody is (`theirs` in scripts/country-signins.mjs).

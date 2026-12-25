@@ -302,6 +302,24 @@ section('If the preview document is not served, it degrades and says so');
      'and the note sits above the preview rather than squeezed beside it', heavy);
 }
 
+section('Drawn twice in quick succession: the newest page stands there, and runs');
+{
+  /* The second may come while the first is being asked for, is arriving, or is being written (Dec 25: up to forty
+     milliseconds apart the older design stayed, and now and then nothing did). Every gap, one frame each. */
+  const r = await page.evaluate(async () => {
+    const last = new Map(), hear = (e) => { if (e.data && e.data.probe) last.set(e.source, e.data.probe); }; addEventListener('message', hear);
+    const doc = (n) => '<!doctype html><h1>' + n + '</h1><script>parent.postMessage({ probe: "' + n + '" }, "*")<\/script>', wait = (ms) => new Promise(res => setTimeout(res, ms)), out = {};
+    for (const gap of [-1, 0, 4, 8, 12, 16, 20, 25, 30, 40, 60, 120]) {
+      const host = document.createElement('div'), f = document.createElement('iframe'); f.sandbox = 'allow-scripts'; host.append(f); document.body.append(host);
+      _previewSend(f, doc('first')); if (gap >= 0) await wait(gap); _previewSend(f, doc('second'));
+      const t = Date.now(); while (last.get(f.contentWindow) !== 'second' && Date.now() - t < 9000) await wait(30);
+      await wait(120); out[gap] = (last.get(f.contentWindow) || 'nothing') + (host.querySelector('.prev-degraded') ? ', without scripts' : ''); host.remove();
+    }
+    removeEventListener('message', hear); return out;
+  });
+  ok(Object.values(r).every(x => x === 'second'), 'whatever lies between the two', r);
+}
+
 section('Opened anywhere but AMV’s sandboxed frame, the preview page writes nothing (Nov 1 audit SEC-004)');
 {
   /* A hostile site opens preview.html in a tab of its own, or frames it

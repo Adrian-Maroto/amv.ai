@@ -1025,6 +1025,7 @@ async function _waitPut(x){
 }
 function _waitDraw(){ if(window._wq) window._wq.draw(); else _waitRead(); }
 function _waitEnded(where, id, how){ if(window._wq) window._wq.ended(where, id, how); }
+function _waitOver(where, id, how){ if(window._wq) window._wq.ending(where, id); setTimeout(()=>_waitEnded(where, id, how), 0); }
 function _waitDrop(id){ if(window._wq) window._wq.drop(id); else if(_waits(id)) _waitFile().then(ok => { if(ok) window._wq.drop(id); }); }
 /* From chat's box into the list: the words, the file, how deep to research and the plan that was approved. What
    is too long to be answered in one go is asked about now, while the person is here to say yes. */

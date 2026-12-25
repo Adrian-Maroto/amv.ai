@@ -251,10 +251,11 @@
       })();
     });
   }
+  var me = (/[?&]r=([^&]*)/.exec(location.search) || [])[1];   // the hand-over this document was opened for
   window.addEventListener('message', function (e) {
     var d = e && e.data;
     if (e.source !== window.parent) return;
-    if (!d || d.__amv !== 'preview' || done) return;
+    if (!d || d.__amv !== 'preview' || done || (d.r && me && d.r !== me)) return;   // meant for the document that stood here before
     done = true;
     var html = d.html == null ? '' : String(d.html);
     /* WHICH VERSION THIS IS (scenario SEC-T033): a fingerprint of exactly the
@@ -455,10 +456,9 @@
       } catch (_) {}
     }
   });
-  /* Announce readiness, so the parent can post as soon as this is listening
-     rather than guessing at a delay. The load event covers it too; this is
-     the belt to that pair of braces. */
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ __amv: 'preview-ready' }, '*'); } catch (_) {}
+  /* Announce readiness, and say which hand-over this document was opened for (the name in its address):
+     the parent posts the page to this greeting, so a page never reaches a document that is on its way out. */
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ __amv: 'preview-ready', r: me }, '*'); } catch (_) {}
 })();
 </script>
 </body>

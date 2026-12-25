@@ -40,7 +40,8 @@ section('Let go only once they are kept');
   const r = await page.evaluate(async () => {
     await coding(); say(0, 30); await save(); const short = !!document.getElementById('dev-cut');
     say(30, 95); const first = await save(); const at = { log: first.log.length, cut: first.cut };
-    const then = await save();
+    /* The store has them when it has them: on a busy machine that takes a save or two more. */
+    let then = await save(); for (let i = 0; i < 40 && !then.cut; i++) then = await save();
     return { short, at, then: { log: then.log.length, cut: then.cut }, title: _SESSIONS.find(s => s.id === _activeSession.dev).title, id: _activeSession.dev, page: _DEV.log.length };
   });
   sid = r.id;

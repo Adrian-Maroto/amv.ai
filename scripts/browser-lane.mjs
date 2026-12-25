@@ -74,7 +74,9 @@ await new Promise((resolve) => {
       const got = at >= 0 && /^\s*got:/.test(lines[at + 1] || '') ? ' - ' + lines[at + 1].trim() : '';
       /* A wait that ran out names no assertion: the suite's own line does. */
       const where = at >= 0 && !got ? (lines.slice(at).find(l => /tests\/e2e\/[\w-]+\.test\.mjs:\d+/.test(l)) || '').replace(/^.*(tests\/e2e\/[\w-]+\.test\.mjs:\d+).*$/, ' - at $1') : '';
-      const first = at < 0 ? '' : (lines[at].trim() + got + where).slice(0, 400);
+      /* Nothing red and still not green: it stopped, or was stopped after four minutes. The last thing it said is where. */
+      const last = lines.filter(l => l.trim() && own(l)).slice(-1)[0] || '';
+      const first = (at < 0 ? (code === 0 ? '' : (code === null ? 'stopped after four minutes' : 'ended with ' + code) + ', last said: ' + last.trim()) : lines[at].trim() + got + where).slice(0, 400);
       /* What the engine said, for a failing suite: the first few console
          errors (harness.mjs prints them in these lanes). */
       const said = [...new Set(lines.filter(l => /\[(webkit|firefox) console\]/.test(l)).map(l => l.replace(/^.*console\]\s*/, '').slice(0, 200)))].slice(0, 4);

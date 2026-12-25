@@ -138,7 +138,7 @@
     for (const x of items.slice()) {
       if (x.hold) continue;
       const k = x.where + ' ' + x.to; if (seen.has(k)) continue; seen.add(k);
-      if (x.going || editing === x.id || !exists(x) || busy(x.where, x.to) || (x.lim && (on || wait))) continue;
+      if (x.going || editing === x.id || !exists(x) || busy(x.where, x.to) || ending.has(k) || (x.lim && (on || wait))) continue;
       if (x.after > Date.now()) { next = next ? Math.min(next, x.after) : x.after; wait = wait || !!x.lim; continue; }
       send(x, true);
     }
@@ -201,8 +201,12 @@
     return !quotaLocked() && busy(w, shown(w)) && mine(w, shown(w)).some(x => !x.going) && matchMedia('(hover:hover) and (pointer:fine)').matches
       ? _isMac() ? '\u2318\u23ce to send now' : 'Ctrl+Enter to send now' : '';
   }
+  /* The work there is over, and how it ended is told in a moment (ended, below). Until then nothing goes: a timer already
+     running sent what waits in that gap, after Stop, before it could be held. */
+  const ending = new Set();
   /* An answer has ended there. Stopped or failed holds what waits - unless it was stopped to send one of them. */
   function ended(w, to, how) {
+    ending.delete(w + ' ' + to);
     const l = mine(w, to), now = l.find(x => x.now); l.forEach(x => { delete x.now; });
     if (!now && how && (how.stopped || how.failed)) l.forEach(x => { if (!x.going) { x.hold = true; x.why = how.stopped ? 'stop' : ''; } });
     if (l.length) { save(); draw(); }
@@ -393,6 +397,7 @@
     first: (id) => { if (who !== acct()) { start(); return ''; } const x = items.find(y => y.to === id); return x ? x.text || x.names.join(', ') : ''; },
     has: (id) => items.some(x => x.to === id),
     goes: () => items.some(x => !x.hold),
+    ending: (w, to) => ending.add(w + ' ' + to),
     drop: (id) => items.filter(x => x.to === id).forEach(out),
     forget: () => { items = []; if (me) sessionStorage.removeItem('amv_wait_me'); me = ''; draw(); },
     all: () => items.slice(),

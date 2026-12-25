@@ -808,7 +808,7 @@ async function _studioTurn(a, raw, ask, status, work){
     else{ failed=true; _studioSaid(here(), ask, ''); say(_errText(err)); }
   }
   _studioRenderArtifacts();
-  setTimeout(()=>_waitEnded('studio', a.id, { stopped:t.stopped, failed }), 0);
+  _waitOver('studio', a.id, { stopped:t.stopped, failed });
 }
 /* Working on this design, the button is Stop. What is typed meanwhile gets one of its own beside it. */
 function _studioSendShow(){

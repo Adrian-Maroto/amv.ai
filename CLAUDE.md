@@ -444,6 +444,10 @@ Companion docs (do not duplicate them here - read them):
   `the-sheet-says-start-and-end` refuses a side, and
   `a-right-to-left-page-is-the-mirror-of-the-other` measures every screen both
   ways. Where script places something, it asks `_rtlPage()` or uses `_menuX`.
+  AMV's scroll bars take room, so what scrolls keeps it from the start (`scrollbar-gutter`, on both sides where
+  something stands in the middle), and the suites' browser draws them (LESSONS 829).
+- A made page reaches its frame only through `_previewSend` (11b-code-workspace.js): each hand-over has a name, and
+  the document that asks is given the newest page. Never post to a frame on its `load`.
 - Delegated events: `data-dact` / `data-darg` dispatch through a single
   `document` click handler. Buttons inside a modal that calls
   `event.stopPropagation()` are DEAD for this delegation - guard the backdrop

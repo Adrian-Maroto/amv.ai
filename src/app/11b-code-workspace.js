@@ -460,10 +460,17 @@ function _devProjectPreviewHTML(proj){ return window._wsPreviewHTML ? window._ws
    to frame-src, which lets AMV frame AMV and nothing else; frame-ancestors
    stays 'none', so nobody can frame AMV. script-src is untouched. */
 const PREVIEW_DOC = 'preview.html';
-/* Handed the html up front and posted on load, so there is no window in which
-   the frame is up and empty. A fresh src per render because the preview
-   document becomes the page it was given - the listener goes with it, and a
-   reload is what "show me this instead" honestly means. */
+/* Handed the html up front, and posted when the document that asked for it says it is listening.
+   A fresh src per render because the preview document becomes the page it was given - the listener
+   goes with it, and a reload is what "show me this instead" honestly means.
+
+   EACH HAND-OVER HAS A NAME (Dec 25). It was posted on the frame's load, and a frame has more than one
+   of those: the page written into it fires its own. Drawn twice in quick succession, the second page was
+   posted to the first one's document, which was on its way out, and the frame stayed blank - or both were
+   posted to one document, which takes the first it gets, and the older design stood there. The address
+   carries the name, the greeting gives it back, and whichever document asks is given the newest page:
+   a frame sent somewhere while it is just arriving elsewhere may never go (measured in Chrome). */
+const _PREV_TURN = new WeakMap(), _PREV_OWN = new WeakSet(); let _prevNo = 0;   // _PREV_OWN: frames whose own page has still to report its load
 function _previewSend(frame, html, extra){
   if(!frame) return frame;
   const body = String(html == null ? '' : html);
@@ -476,7 +483,7 @@ function _previewSend(frame, html, extra){
       h.classList.remove('prev-degraded-host');
     }
   }catch(e){}
-  const send = () => { try{ frame.contentWindow.postMessage(Object.assign({}, extra, { __amv:'preview', html:body }), '*'); }catch(e){} };
+  const send = (r) => { _PREV_OWN.add(frame); frame.addEventListener('load', () => setTimeout(() => _PREV_OWN.delete(frame), 0), { once:true }); try{ frame.contentWindow.postMessage(Object.assign({}, extra, { __amv:'preview', r, html:body }), '*'); }catch(e){} };
   /* IF THE PREVIEW DOCUMENT IS NOT THERE, SAY SO.
 
      preview.html is a second file, and a host that answers an unknown path
@@ -485,16 +492,21 @@ function _previewSend(frame, html, extra){
      to diagnose from a screenshot. The document announces itself on load, so
      its silence is the signal: no greeting, no preview, and a sentence naming
      the file instead of a picture of the app looking at itself. */
-  let settled = false;
+  const turn = Date.now().toString(36) + '-' + (++_prevNo).toString(36), before = _PREV_TURN.get(frame); if(before) before();
+  let settled = false, given = false, grace = 0, most = 0;
   const hear = (e) => {
     if(!frame.contentWindow || e.source !== frame.contentWindow) return;
-    if(e.data && e.data.__amv === 'preview-ready'){ settled = true; try{ window.removeEventListener('message', hear); }catch(_e){} }
+    if(e.data && e.data.__amv === 'preview-ready'){ given = true; clearTimeout(grace); if(e.data.r == null || e.data.r === turn) over(); send(e.data.r); }
   };
-  try{ window.addEventListener('message', hear); }catch(e){}
+  /* The load of the page that stood there before: writing it stops whatever the frame was on its way to,
+     this hand-over too, so the frame is sent on its way again. */
+  const landed = () => { if(given) return; if(_PREV_OWN.delete(frame)){ frame.src = PREVIEW_DOC + '?r=' + turn; return; } clearTimeout(grace); grace = setTimeout(degrade, 1500); };
+  const over = () => { settled = true; clearTimeout(grace); clearTimeout(most); window.removeEventListener('message', hear); frame.removeEventListener('load', landed); if(_PREV_TURN.get(frame) === over) _PREV_TURN.delete(frame); };
+  _PREV_TURN.set(frame, over);
+  window.addEventListener('message', hear);
   const degrade = () => {
     if(settled) return;
-    settled = true;
-    try{ window.removeEventListener('message', hear); }catch(e){}
+    over(); if(given) return;
     /* FALL BACK TO WHAT WORKED YESTERDAY, AND SAY WHAT IS MISSING.
 
        An error message and nothing else would make a hosting mistake worse
@@ -547,10 +559,10 @@ function _previewSend(frame, html, extra){
      where whatever came back instead is small and lands immediately, and a
      ceiling covers the case where the wrong document is heavy or the response
      never completes at all. Whichever comes first. */
-  frame.addEventListener('load', () => { send(); setTimeout(degrade, 1500); }, { once:true });
-  setTimeout(degrade, 8000);
+  frame.addEventListener('load', landed);
+  most = setTimeout(degrade, 8000);
   frame.removeAttribute('srcdoc');
-  frame.src = PREVIEW_DOC + '?r=' + Date.now().toString(36);
+  frame.src = PREVIEW_DOC + '?r=' + turn;
   return frame;
 }
 /* Fills a host element with a preview frame. Replaces innerHTML the way the
@@ -902,7 +914,7 @@ function _devIdle(){
      it is going, and taking it down under a live agent turn would leave Stop
      unavailable for the one turn that most needs it. */
   try{ if(!(typeof _AGENT!=='undefined' && _AGENT && _AGENT.running)) _devShowStop(false); }catch(e){}
-  setTimeout(()=>_waitEnded('dev', id, how), 0);
+  _waitOver('dev', id, how);
 }
 try{ window._devIdle=_devIdle; }catch(e){}
 

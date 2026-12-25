@@ -98,8 +98,9 @@ section('A refresh, with the real server and the real list');
 {
   const { APP_URL: _, ...keys } = await deploymentEnv(), L = await wholeSite({ env: keys }), v = await L.visitor('kim@example.com', { viewport: { width: 1280, height: 900 } }), p = v.page, page = () => p.waitForFunction(() => { const x = document.querySelector('.vi-conn[data-page]'); return x && x.dataset.page + '|' + x.querySelector('.int2-h').textContent + '|' + document.querySelectorAll('.cnl-row').length + '|' + location.search; }, null, { timeout: 20000 }).then(h => h.jsonValue());
   /* A category by its address, and what AMV signs in to itself is late: it waits for that, and does not become another page. */
-  let open; const free = new Promise(r => { open = r; }); await p.route(/public-config/, async r => { await free; await r.continue(); }); await p.goto(L.url + '/?in=calendar#/integrations'); await p.waitForTimeout(2500);
-  const w = await p.evaluate(() => [location.search, (document.querySelector('.int2-h') || {}).textContent, document.querySelectorAll('.cnl-row').length]); open(); const then = await page();
+  /* Held on the server, and asked for afresh: a page that looks at its requests keeps none of the answers it had. */
+  const late = v.gate(/public-config/); await p.route(/public-config/, r => r.continue()); await p.goto(L.url + '/?in=calendar#/integrations'); await p.waitForTimeout(2500);
+  const w = await p.evaluate(() => [location.search, (document.querySelector('.int2-h') || {}).textContent, document.querySelectorAll('.cnl-row').length]); late.open(); const then = await page();
   ok(/in=calendar/.test(w[0]) && w[1] === 'Calendar & scheduling' && !w[2] && /^calendar\|Calendar & scheduling\|[1-9]/.test(then), 'while the server has not answered the page keeps its name and its address, and then has its boxes', [w, then]);
   await p.goto(L.url + '/?in=money#/integrations'); const one = await page(); await p.reload(); const two = await page();
   ok(/^money\|Bank & money\|60\|\?in=money$/.test(one) && two === one, 'its address opens it, and a refresh stays on it', [one, two]);

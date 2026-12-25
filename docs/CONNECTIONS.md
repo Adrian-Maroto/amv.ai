@@ -21,7 +21,7 @@ search looks in that category, and when nothing there matches it says so and sho
 
 - **AMV signs in directly** (683 boxes). The service lets an app in: its own page asks for the yes, and AMV
   then works with it from the server, day and night.
-- **It opens on the person's own computer** (6,107 boxes, the small screen before the address). Most banks,
+- **It opens on the person's own computer** (6,016 boxes, the small screen before the address). Most banks,
   shops, railways, schools and newspapers let no app in. Their own site opens in AMV's browser on the
   person's computer, they sign in there themselves, and AMV works in that window, asking before each step.
   It is never called Connected: whether somebody signed in, only they can see. It says "Opened on your
@@ -39,7 +39,7 @@ window is back. Without it a phone or a tablet cannot use that kind, and is told
 | Services with a connector of their own that AMV has read by hand (`REMOTE_APPS`: Notion, Canva, Stripe, PayPal ...) | 35 | The same, at the service | `CONNECT_KEY` and `APP_URL`; AMV registers itself |
 | Companies from the official public register that somebody here has read (`data/connectors/listed.txt`) | 571, in 63 countries | The same, after one short window that says whose it is and where the sign-in is | The same two |
 | Mailboxes (Yahoo, iCloud, QQ, Naver, WEB.DE, Orange ...) | 51, one of them for any other provider | An app password, made at the mail provider; the window opens the provider's page and says what to press there | `MAIL_CRED_KEY` |
-| What people in each country use (`data/connectors/countries.txt`) | 6,107, in 105 countries | Its own site in AMV's browser on the person's computer | Nothing: AMV's program on that computer |
+| What people in each country use (`data/connectors/countries.txt`) | 6,016, in 105 countries | Its own site in AMV's browser on the person's computer | Nothing: AMV's program on that computer |
 | A bank | 1 box; the provider covers 20 countries | The bank's own page, through a licensed bank-data provider | `FINANCE_CLIENT_ID`, `FINANCE_SECRET` |
 
 A connection is offered when it can really be started on this deployment, and not before
@@ -68,20 +68,22 @@ of one country before meeting the next.
 
 The owner asked for sixty to seventy per country, "all really connectable". Two steps, and both are kept:
 
-1. **Who is on the list** is written by hand: `data/connectors/countries.txt`, about 13,000 lines, a
+1. **Who is on the list** is written by hand: `data/connectors/countries.txt`, about 14,000 lines, a
    country's most visited services by the Chrome UX Report first. A brand with an address in each country
    (decathlon.es, decathlon.fr) is one box that opens the address of the person's country.
 2. **Whether somebody can sign in there was looked at**, in a real browser, address by address
    (`scripts/country-signins.mjs`, the `country-signins` workflow; what it saw stands in
-   `data/connectors/signins.json`). Of 12,155 addresses 5,126 showed a sign-in form and 2,268 a sign-in link;
-   2,240 answer only people and have a sign-in we know of; 2,450 showed none and 71 are gone. The last two are
-   not listed, nor is a sign-in that would send a password without encryption.
+   `data/connectors/signins.json`). Of 12,139 addresses 5,352 showed a sign-in form and 1,897 a sign-in link;
+   2,069 answer only people and have a sign-in we know of; 2,747 showed none and 74 are gone. The last two are
+   not listed, nor is a sign-in that would send a password without encryption, nor one that is for somebody
+   else: the door of the people who write the website (`staff`), or of those who sell, work or deal there (`theirs`).
 
 Of what is left a country gets its most visited seventy, with no category taking more than its share (twelve,
 shops eighteen) unless it would then have fewer than sixty.
 
-**102 of the 105 countries have sixty or more. Three have fewer, and the page says nothing else: Cameroon 58,
-Cambodia 57, Myanmar 33** - there are not more services there that people visit and can sign in to.
+**All 105 countries have sixty or more.** Where too few of a country's own let somebody sign in (Myanmar, Cambodia,
+Cameroon, Mozambique, Tanzania, Rwanda, Senegal) the list goes on with services of other countries that people there
+visit most, by the same count, each named with the country it is from.
 `node scripts/connections.mjs --countries` prints the number for every country.
 
 To look again: change `data/connectors/signins-request.txt` on a `claude/**` branch (`again: none gone` looks at

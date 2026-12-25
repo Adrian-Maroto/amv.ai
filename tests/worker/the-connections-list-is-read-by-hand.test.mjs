@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { buildConnections, buildCountryList, listedByHand, connectorSlug } from '../../scripts/connections.mjs';
-import { elsewhere, signInAt, staff, doubt } from '../../scripts/country-signins.mjs';
+import { elsewhere, signInAt, staff, theirs, doubt } from '../../scripts/country-signins.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), TMP = join(dirname(fileURLToPath(import.meta.url)), '.build', 'connections-list');
 const NEED = ['src/worker/12-app-connectors.js', 'src/worker/09c-connection-registry.js', 'src/worker/62-global-mail.js', 'src/app/13c-app-catalog.js', 'data/app-reach.json'];
@@ -112,6 +112,13 @@ section('Nor the door for the people who write the website');
   ok(!people.some(staff) && people.every(u => signInAt(new URL(u).hostname, u) !== ''), 'while a reader’s own sign-in is kept', people.filter(staff));
   const seen = JSON.parse(readFileSync(join(ROOT, 'data/connectors/signins.json'), 'utf8')).sites, on = JSON.parse(readFileSync(join(ROOT, 'connections-more.json'), 'utf8')).list.map(x => (seen[x[3]] || [])[1]).filter(u => u && staff(u));
   ok(!on.length, 'none is on the list', on.slice(0, 6));
+  /* And forty more opened the door of those who sell, work or deal there, beside the one for whoever buys. */
+  const theirDoor = [['shop.example', 'https://partner.shop.example/sign_in'], ['shop.example', 'https://seller.shop.example/login'], ['jobs.example', 'https://jobs.example/vi/employers/login'], ['fly.example', 'https://www.fly.example/agent/login/en'], ['shop.example', 'https://admin.shop.example/'], ['uni.example', 'https://staff.uni.example/Account/Login']];
+  const mine = [['shop.example', 'https://www.shop.example/login'], ['shop.example', 'https://account.shop.example/login'], ['business-paper.example', 'https://www.business-paper.example/login'], ['agent.example', 'https://agent.example/login'], ['jobs.example', 'https://jobs.example/jobseekers/login'], ['uni.example', 'https://students.uni.example/login']];
+  ok(theirDoor.every(([h, u]) => theirs(h, u) && signInAt(h, u) === ''), 'nor the one for sellers, agents, employers or staff', theirDoor.filter(([h, u]) => !theirs(h, u)));
+  ok(!mine.some(([h, u]) => theirs(h, u)) && mine.every(([h, u]) => signInAt(h, u) !== ''), 'while the one beside it for everybody is kept, also where a company is called so', mine.filter(([h, u]) => theirs(h, u)));
+  const listed = JSON.parse(readFileSync(join(ROOT, 'connections-more.json'), 'utf8')).list.map(x => [x[3], (seen[x[3]] || [])[1]]).filter(([h, u]) => u && theirs(h, u));
+  ok(!listed.length, 'and none of those is on the list', listed.slice(0, 6));
   ok(['Namibia Escorts | Hookups', 'Agen Judi Online', 'Vavada казино', 'xxx videos'].every(doubt) && !['Middlesex University', 'Alphabet Shop', 'Better Homes', 'Essex Property', 'Autobus betaling'].some(doubt), 'and a title that says escorts or betting is seen, one that only holds the letters is not');
 }
 
@@ -130,7 +137,7 @@ section('What is on the list today');
   /* And every country's own (connections-more.json). */
   const more = JSON.parse(r.more.page), left = Object.entries(r.more.count).filter(([, n]) => n < 60).map(x => x.join(' '));
   ok(readFileSync(join(ROOT, 'connections-more.json'), 'utf8') === r.more.page, 'the countries’ file is what its sources make - else run node build.mjs');
-  ok(more.list.length > 6000 && Object.keys(r.more.count).length === 105 && left.length <= 3, more.list.length + ' services in 105 countries, sixty or more in each but ' + left.join(', '), left);
+  ok(more.list.length > 6000 && Object.keys(r.more.count).length === 105 && !left.length, more.list.length + ' services in 105 countries, sixty or more in each', left);
   const odd = more.list.filter(x => !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(x[3]) || !x[0] || /[<>"\\]/.test(x[0] + (x[4] || '')) || !/^([A-Z]{2})?$/.test(x[2])); ok(!odd.length, 'each a name, a country and an address, and nothing else', odd.slice(0, 4));
   const sites = more.list.map(x => x[3]); ok(new Set(sites).size === sites.length, 'none of them twice'); ok(!sites.some(s => page.list.some(x => x[2] === s)), 'and none that signs in directly');
 }
