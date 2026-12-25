@@ -327,6 +327,7 @@
 = zooplus DE
 = zurich CH
 @ 12go.asia TH
+@ 1688.com CN
 @ 99.co SG
 @ abcauctions.co.zm ZM
 @ abwaab.com JO
@@ -337,6 +338,7 @@
 @ airasia.com MY
 @ airbaltic.com LV
 @ airbnb.com -
+@ aircotedivoire.com CI
 @ alegra.com CO
 @ alibaba.com -
 @ aliexpress.com -
@@ -352,10 +354,12 @@
 @ autotrader.co.za GB
 @ avianca.com CO
 @ balearia.com ES
+@ bangkokpost.com TH
 @ bayt.com AE
 @ bbc.com -
 @ beforward.jp JP
 @ beinsports.com QA
+@ bilibili.tv CN
 @ bol.com NL
 @ bolt.eu EE
 @ booking.com -
@@ -364,24 +368,30 @@
 @ boutiqaat.com KW
 @ brusselsairlines.com BE
 @ busonlineticket.com MY
+@ campusfrance.org FR
 @ canalbox.africa CI
 @ canalplus-afrique.com FR
 @ canalplus.com FR
 @ cars.co.za ZA
 @ carswitch.com AE
 @ catchplay.com TW
+@ cathaypacific.com HK
 @ centrepointstores.com AE
+@ channelnewsasia.com SG
 @ cinemarkca.com CR
 @ civitatis.com ES
 @ clasohlson.com SE
 @ classera.com SA
 @ clearscore.com GB
 @ coinafrique.com SN
+@ collegeboard.org US
+@ commonapp.org US
 @ compass.education AU
 @ computrabajo.com CO
 @ cookpad.com JP
 @ copaair.com PA
 @ danubehome.com AE
+@ deezer.com FR
 @ dhl.com -
 @ didi-food.com MX
 @ directvgo.com EC
@@ -396,6 +406,7 @@
 @ encuentra24.com PA
 @ eslite.com TW
 @ ethiopianairlines.com ET
+@ etihad.com AE
 @ extra.com SA
 @ fedex.com -
 @ flyairlink.com ZA
@@ -405,6 +416,7 @@
 @ foodics.com SA
 @ fortum.com FI
 @ fuzu.com KE
+@ geeksforgeeks.org IN
 @ glassdoor.com -
 @ glovoapp.com ES
 @ gls-group.com NL
@@ -416,6 +428,7 @@
 @ gulftalent.com AE
 @ hm.com -
 @ homecentre.com AE
+@ hotmart.com BR
 @ ikea.com -
 @ incredible.co.za ZA
 @ indeed.com -
@@ -429,21 +442,27 @@
 @ jetblue.com US
 @ jetsmart.com CL
 @ jetstar.com AU
+@ jeuneafrique.com FR
 @ jobsdb.com HK
 @ jooble.org -
 @ jubileeinsurance.com KE
 @ justclean.com KW
 @ kavak.com MX
 @ kenya-airways.com KE
+@ khanacademy.org US
 @ kinopoisk.ru RU
+@ kiwi.com CZ
 @ kkbox.com TW
 @ klook.com HK
 @ kooora.com EG
 @ ktmb.com.my MY
 @ lacuracaonline.com SV
 @ latamairlines.com CL
+@ lazada.co.th TH
 @ leadway.com NG
+@ lefigaro.fr FR
 @ lekkeslaap.co.za ZA
+@ lemonde.fr FR
 @ leoexpress.com CZ
 @ luluhypermarket.com AE
 @ luxexpress.eu EE
@@ -456,13 +475,16 @@
 @ mourjan.com LB
 @ mumzworld.com AE
 @ namshi.com AE
+@ nation.africa KE
 @ naukrigulf.com IN
+@ ndtv.com IN
 @ net-empregos.com PT
 @ netflix.com -
 @ ninjavan.co SG
 @ noon.com AE
 @ norwegian.com NO
 @ novocinemas.com QA
+@ nytimes.com US
 @ opensooq.com JO
 @ osnplus.com AE
 @ ouigo.com FR
@@ -471,11 +493,14 @@
 @ panhomestores.com AE
 @ passline.com CL
 @ pathao.com BD
+@ pixiv.net JP
 @ platinumlist.net AE
 @ pnet.co.za ZA
 @ pricesmart.com US
 @ primor.eu ES
 @ q-tickets.com QA
+@ qatarairways.com QA
+@ rakuten.co.jp JP
 @ reserved.com PL
 @ royalairmaroc.com MA
 @ rtp.pt PT
@@ -488,16 +513,21 @@
 @ sf-express.com CN
 @ sharafdg.com AE
 @ shein.com -
+@ shopee.co.th TH
 @ siigo.com CO
 @ siman.com SV
+@ singaporeair.com SG
 @ sinsay.com PL
 @ sky.com GB
 @ skyairline.com CL
+@ skyscanner.net GB
 @ spotlightstores.com AU
 @ sssports.com AE
+@ starlink.com US
 @ startimestv.com CN
 @ starzplay.com AE
 @ sterkinekor.com ZA
+@ straitstimes.com SG
 @ superbalist.com ZA
 @ takealot.com ZA
 @ talabat.com KW
@@ -505,6 +535,8 @@
 @ tanqeeb.com EG
 @ taobao.com CN
 @ temu.com -
+@ thaiairways.com TH
+@ theguardian.com GB
 @ thesouthafrican.com ZA
 @ tibber.com NO
 @ tod.tv QA
@@ -522,8 +554,12 @@
 @ uniqlo.com -
 @ unisa.ac.za ZA
 @ vietjetair.com VN
+@ vietnamairlines.com VN
 @ volaris.com MX
 @ voxcinemas.com AE
+@ washingtonpost.com US
+@ wattpad.com CA
+@ webtoons.com KR
 @ wego.com SG
 @ wetv.vip CN
 @ wingo.com CO
@@ -11460,6 +11496,18 @@ school | darasahuru.ac.tz | Darasa Huru
 home | expresstz.co.tz | Express TZ
 news | swahilitimes.co.tz | Swahili Times
 cars | auto-xpress.co.tz | AutoXpress
+travel | skyscanner.net | Skyscanner
+travel | qatarairways.com | Qatar Airways
+travel | kenya-airways.com | Kenya Airways
+travel | ethiopianairlines.com | Ethiopian Airlines
+travel | flysaa.com | South African Airways
+news | nation.africa | Nation
+news | theguardian.com | The Guardian
+school | khanacademy.org | Khan Academy
+music | deezer.com | Deezer
+social | wattpad.com | Wattpad
+home | startimestv.com | StarTimes
+home | aramex.com | Aramex
 
 # PA
 shop | encuentra24.com | Encuentra24
@@ -12588,6 +12636,35 @@ school | ucmt.edu.mm | UCMT
 school | yuoe.edu.mm | Yangon University of Education
 school | mtu.edu.mm | Mandalay Technological University
 news | npnewsmm.com | NP News
+shop | lazada.co.th | Lazada Thailand
+shop | shopee.co.th | Shopee Thailand
+shop | taobao.com | Taobao
+shop | 1688.com | 1688
+shop | rakuten.co.jp | Rakuten
+shop | mercari.com | Mercari
+video | bilibili.tv | Bilibili
+video | wetv.vip | WeTV
+social | wattpad.com | Wattpad
+social | pixiv.net | pixiv
+music | webtoons.com | Webtoons
+music | deezer.com | Deezer
+news | channelnewsasia.com | CNA
+news | theguardian.com | The Guardian
+news | nytimes.com | The New York Times
+news | washingtonpost.com | The Washington Post
+news | bangkokpost.com | Bangkok Post
+news | straitstimes.com | The Straits Times
+news | ndtv.com | NDTV
+school | khanacademy.org | Khan Academy
+school | geeksforgeeks.org | GeeksforGeeks
+school | collegeboard.org | College Board
+school | commonapp.org | Common App
+travel | skyscanner.net | Skyscanner
+travel | singaporeair.com | Singapore Airlines
+travel | thaiairways.com | Thai Airways
+travel | wego.com | Wego
+food | cookpad.com | Cookpad
+cars | sbtjapan.com | SBT Japan
 
 # ZM
 shop | ubuy.com.zm | Ubuy
@@ -12894,6 +12971,15 @@ news | pulse.sn | Pulse
 home | bringme.sn | BringMe
 cars | autoline.sn | Autoline
 video | seanema.sn | Seanema
+news | jeuneafrique.com | Jeune Afrique
+news | lemonde.fr | Le Monde
+travel | skyscanner.net | Skyscanner
+travel | ethiopianairlines.com | Ethiopian Airlines
+school | khanacademy.org | Khan Academy
+social | wattpad.com | Wattpad
+music | webtoons.com | Webtoons
+music | deezer.com | Deezer
+travel | brusselsairlines.com | Brussels Airlines
 
 # RW
 shop | murukali.com | Murukali
@@ -12995,9 +13081,18 @@ school | cur.ac.rw | Catholic University of Rwanda
 school | shuleplus.rw | Shule Plus
 school | oslearn.rw | OS Learn
 school | piass.ac.rw | PIASS
-video | monaflix.rw | Monaflix
 home | bevents.rw | B Events
 news | rwandatribune.rw | Rwanda Tribune
+travel | skyscanner.net | Skyscanner
+travel | qatarairways.com | Qatar Airways
+travel | kenya-airways.com | Kenya Airways
+travel | brusselsairlines.com | Brussels Airlines
+school | khanacademy.org | Khan Academy
+home | starlink.com | Starlink
+news | nation.africa | Nation
+social | wattpad.com | Wattpad
+music | deezer.com | Deezer
+music | webtoons.com | Webtoons
 
 # ET
 shop | jiji.com.et | Jiji Ethiopia
@@ -13327,6 +13422,18 @@ school | unitiva.ac.mz | Unitiva
 school | unisced.edu.mz | UnISCED
 school | eduskills.co.mz | EduSkills
 news | diarioeconomico.co.mz | Diário Económico
+travel | skyscanner.net | Skyscanner
+travel | qatarairways.com | Qatar Airways
+travel | flysaa.com | South African Airways
+travel | kenya-airways.com | Kenya Airways
+travel | ethiopianairlines.com | Ethiopian Airlines
+school | hotmart.com | Hotmart
+school | khanacademy.org | Khan Academy
+home | starlink.com | Starlink
+social | wattpad.com | Wattpad
+music | deezer.com | Deezer
+news | theguardian.com | The Guardian
+food | cookpad.com | Cookpad
 
 # ZW
 shop | classifieds.co.zw | Classifieds
@@ -13647,6 +13754,19 @@ cars | carcameroun.com | Car Cameroun
 cars | autoline-cm.com | Autoline
 home | fujisat.cm | Fujisat
 home | jfiexpress.cm | JFI Express
+social | wattpad.com | Wattpad
+music | webtoons.com | Webtoons
+music | deezer.com | Deezer
+news | jeuneafrique.com | Jeune Afrique
+news | lemonde.fr | Le Monde
+news | lefigaro.fr | Le Figaro
+news | theguardian.com | The Guardian
+school | khanacademy.org | Khan Academy
+travel | campusfrance.org | Campus France
+travel | skyscanner.net | Skyscanner
+travel | kiwi.com | Kiwi
+travel | royalairmaroc.com | Royal Air Maroc
+travel | aircotedivoire.com | Air Côte d'Ivoire
 
 # KH
 shop | khmer24.com | Khmer24
@@ -13735,3 +13855,19 @@ school | mjqeducation.edu.kh | MJQE
 jobs | dodojob.com | DodoJob
 travel | cflbbus.com | CFLB Bus
 home | cats.com.kh | CATS
+social | wattpad.com | Wattpad
+video | bilibili.tv | Bilibili
+music | webtoons.com | Webtoons
+music | deezer.com | Deezer
+news | channelnewsasia.com | CNA
+news | theguardian.com | The Guardian
+news | nytimes.com | The New York Times
+school | khanacademy.org | Khan Academy
+school | geeksforgeeks.org | GeeksforGeeks
+travel | skyscanner.net | Skyscanner
+travel | singaporeair.com | Singapore Airlines
+travel | cathaypacific.com | Cathay Pacific
+travel | etihad.com | Etihad
+travel | vietnamairlines.com | Vietnam Airlines
+shop | 1688.com | 1688
+food | cookpad.com | Cookpad

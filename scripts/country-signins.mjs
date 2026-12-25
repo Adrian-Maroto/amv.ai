@@ -12,7 +12,7 @@
               People were on it this month (Chrome UX Report) and it was read by hand, so it stays, after
               the ones that were seen
      none     it opened and offers no sign-in: not listed. The door the people who write a website go in by
-              (staff, below) is no sign-in for anybody else
+              (staff, below), or those who sell through it (theirs), is no sign-in for anybody else
      gone     there is no such address, or its certificate is not in order: not listed
 
    It signs in to nothing, types nothing and presses nothing but a sign-in. Where the front page shows none -
@@ -152,6 +152,15 @@ export function elsewhere(href) {
    the page also lets somebody new in (visit, below). */
 const STAFF = /\/wp-login\.php|\/wp-admin(\/|$)|\/(admin|administrator|cms|backend|umbraco|typo3)(\/|$)/i, EITHER = /^https?:\/\/[^/]+(\/[a-z]{2}(-[a-z]{2})?)?\/user\/login\/?([?#]|$)/i;
 export const staff = (href) => STAFF.test(String(href || ''));
+/* THE DOOR FOR SOMEBODY ELSE (Dec 25): "partner.", "seller.", "agent.", "/employers/login". A shop's own "Sign in" may stand
+   beside "Sell with us", and forty boxes opened the second: whoever buys there has no account behind it. */
+const THEIRS = /^(www\.)?(partners?|business|biz|b2b[\w-]*|sellers?|vendors?|merchants?|suppliers?|agent\w*|dealers?|corporate|employers?|recruiters?|admin\w*|staff\w*|teacher[\w-]*)\./i,
+  THEIR_PATH = /\/(business|partners?|sellers?|vendors?|merchants?|suppliers?|employers?|recruiters?|agents?|dealers?|b2b|staff)(\/|$)/i;
+export function theirs(host, href) {
+  let u; try { u = new URL(String(href || '')); } catch { return false; }
+  const at = u.hostname.toLowerCase(), sub = at !== host && at.endsWith('.' + host) ? at.slice(0, -host.length) : at.replace(/^www\./, '').split('.').length > 2 && !host.startsWith(at.replace(/^www\./, '')) ? at : '';
+  return THEIRS.test(sub) || THEIR_PATH.test(u.pathname);
+}
 /* WHAT A PAGE SAYS ABOUT ITSELF, WHEN THAT IS NOTHING AMV LISTS (Dec 25). "Exoticnamibia", under travel, was escorts. */
 const DOUBT = new RegExp([
   'escorts?\\b|\\bporn|\\bxxx\\b|\\bsex\\b|sex-?shop|call ?girl|hook-?ups?\\b|\\bnudes?\\b|erotic|er[oó]tic|acompanhante|acompa[ñn]ante|de compa[ñn][ií]a\\b|\\bputas?\\b|garotas? de programa|эроти|порно|интим|проститут|эскорт|секс|سكس|アダルト|風俗|デリヘル|성인용품|成人|色情|\\bbokep|phim sex|hentai',
@@ -162,7 +171,7 @@ const DOUBT = new RegExp([
 export const doubt = (t) => DOUBT.test(String(t || ''));
 export function signInAt(host, href) {
   let u; try { u = new URL(plain(href)); } catch { return ''; }
-  const at = u.hostname.toLowerCase(); if (!own(host, at) || elsewhere(href) || staff(href)) return '';
+  const at = u.hostname.toLowerCase(); if (!own(host, at) || elsewhere(href) || staff(href) || theirs(host, href)) return '';
   if (u.pathname === '/' && !u.search && !u.hash) return at === host ? '' : u.origin + '/';
   if (/(^|[?&])(client_?id|response_type|redirect_uri|samlrequest|code_challenge|app_id|scope)=/i.test(new URL(href).search) || /\/(oauth2?|authorize|saml\w*|openid\w*|protocol)(\/|$)/i.test(u.pathname)) return '';
   const q = [...u.searchParams]; u.search = '';
@@ -200,20 +209,22 @@ export async function visit(ctx, host, slow = 25000) {
     if (l.pass) { out.s = 'form'; out.u = front; return out; }
     /* What leads off the service's own site counts only when its words say sign in, and never on a network. */
     const mine = (c, at = hostOf(c.href)) => !at || own(host, at) || c.s && !STRANGER.test(at), kept = (href) => signInAt(host, href) || front;
-    for (const c of l.list.filter(c => mine(c) && !elsewhere(c.href)).slice(0, 4)) {
+    for (const c of l.list.filter(c => mine(c) && !elsewhere(c.href) && !theirs(host, c.href)).slice(0, 4)) {
       try {
         const before = page.url();
         if (c.href && plain(c.href) && plain(c.href) !== plain(before)) {
           const st = await open(c.href), e = await enough(), at = kept(c.href);
-          if (e.in && mine(c, hostOf(page.url()))) return Object.assign(out, { s: 'form', u: at });
-          if (c.s && st < 500 && st !== 404 && out.s !== 'link') Object.assign(out, { s: 'link', u: at, why: 'answered ' + st });
+          const off = theirs(host, page.url());
+          if (e.in && !off && mine(c, hostOf(page.url()))) return Object.assign(out, { s: 'form', u: at });
+          if (c.s && !off && st < 500 && st !== 404 && out.s !== 'link') Object.assign(out, { s: 'link', u: at, why: 'answered ' + st });
         } else {
           await press(c); let e = await enough(), now = page.url();
           /* What opened may be a small menu with the sign-in in it. */
-          if (!e.in) { const m = await eye(false), k = m && m.list.find(x => x.s && x.t !== c.t && mine(x) && !elsewhere(x.href));
+          if (!e.in) { const m = await eye(false), k = m && m.list.find(x => x.s && x.t !== c.t && mine(x) && !elsewhere(x.href) && !theirs(host, x.href));
             if (k) { if (k.href && plain(k.href)) { await open(k.href); e = await enough(); if (e.in) return Object.assign(out, { s: 'form', u: kept(k.href) }); if (out.s !== 'link') Object.assign(out, { s: 'link', u: kept(k.href), why: 'in a menu' }); } else { await press(k); e = await enough(); now = page.url(); } } }
-          if (e.in && mine(c, hostOf(now))) return Object.assign(out, { s: 'form', u: plain(now) !== plain(before) ? kept(now) : front });
-          if (c.s && out.s !== 'link') Object.assign(out, { s: 'link', u: front, why: 'a button' });
+          const off = theirs(host, now);
+          if (e.in && !off && mine(c, hostOf(now))) return Object.assign(out, { s: 'form', u: plain(now) !== plain(before) ? kept(now) : front });
+          if (c.s && !off && out.s !== 'link') Object.assign(out, { s: 'link', u: front, why: 'a button' });
         }
       } catch (e) { if (c.s && out.s !== 'link') Object.assign(out, { s: 'link', u: kept(c.href || home), why: String(e && e.message || e).split('\n')[0].slice(0, 60) }); }
       if (page.url() !== home) { await tab(); try { await open(home); await eye(false); } catch { break; } }
@@ -223,7 +234,7 @@ export async function visit(ctx, host, slow = 25000) {
     if (page.url() !== home) { await tab(); await open(home).catch(() => {}); }
     const got = await page.evaluate(ask, [...new Set(USUAL.concat(LOCAL[lang] || []))]).catch(() => []), good = got.filter(g => g.ok && g.at && own(host, hostOf(g.at)) && plain(g.at) !== plain(home));
     const best = good.filter(g => g.pass).concat(good.filter(g => !g.pass && !g.shell && /log-?in|sign-?in|auth|sso|konto|cuenta|compte|account|mypage/i.test(g.at)), good.filter(g => !g.pass && g.shell)).slice(0, 3);
-    for (const g of best) { await tab(); try { await open(plain(g.at)); const e = await enough(); if (e.in && own(host, hostOf(page.url())) && !staff(page.url()) && (!EITHER.test(page.url()) || e.l.joins)) return Object.assign(out, { s: 'form', u: kept(page.url()), why: 'at a usual address' }); } catch { /* the next one */ } }
+    for (const g of best) { await tab(); try { await open(plain(g.at)); const e = await enough(); if (e.in && own(host, hostOf(page.url())) && !staff(page.url()) && !theirs(host, page.url()) && (!EITHER.test(page.url()) || e.l.joins)) return Object.assign(out, { s: 'form', u: kept(page.url()), why: 'at a usual address' }); } catch { /* the next one */ } }
     /* A page that drew nothing, or said it does not serve a machine, says nothing about what it offers. */
     if (l.robot || l.len < 200 || code >= 400 && code !== 404 && code !== 410) { out.s = 'closed'; out.u = front; out.why = 'answered ' + code + ', ' + l.len + ' letters'; return out; }
     out.s = 'none'; return out;
@@ -276,7 +287,7 @@ async function bands(sites) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const all = sitesOf(readFileSync(join(ROOT, 'data', 'connectors', 'countries.txt'), 'utf8')), was = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).sites || {} : {};
-  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || again[1].split(' ').includes(h) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1]) || staff(was[h][1])));
+  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || again[1].split(' ').includes(h) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1]) || staff(was[h][1]) || theirs(h, was[h][1])));
   if (arg('only')) { const f = await run(arg('only').split(','), 4); for (const [h, r] of Object.entries(f)) console.log(h.padEnd(28), r.s.padEnd(7), r.u, '|', r.n, '|', r.t || '', '|', r.why || ''); }
   else if (arg('join')) {
     const f = {}; for (const n of readdirSync(arg('join'), { recursive: true })) if (/\.json$/.test(String(n))) Object.assign(f, JSON.parse(readFileSync(join(arg('join'), String(n)), 'utf8')));
@@ -284,7 +295,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const h of all.slice().sort()) {
       const r = f[h], x = r ? r.x || '' : was[h] && was[h][4] || ''; let row = r ? [r.s, r.u || '', r.n || ''] : was[h] ? was[h].slice(0, 3) : null; if (!row) continue;
       /* What was seen on a better day stays: a site that turned this look away did not lose its sign-in. */
-      if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])) && !elsewhere(was[h][1]) && !staff(was[h][1]))) row = was[h].slice(0, 3);
+      if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])) && !elsewhere(was[h][1]) && !staff(was[h][1]) && !theirs(h, was[h][1]))) row = was[h].slice(0, 3);
       /* All it ever had was the staff's door, and today it says nothing: that is no sign-in, not one still to be seen. */
       if (r && r.s === 'closed' && was[h] && staff(was[h][1])) row = ['none', '', row[2]];
       if (row[1]) row[1] = signInAt(h, row[1]);
