@@ -579,6 +579,8 @@ function _num(v){
   try { return new Intl.NumberFormat(_loc()).format(v); }
   catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 }
+/* A size or a measure with its one decimal: "2.3" in English, "2,3" in German. */
+function _dec(v){ try{ return new Intl.NumberFormat(_loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v); }catch(e){ return (+v).toFixed(1); } }
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */
 let _SPEECH = { listen: false, speak: false };
@@ -14887,7 +14889,7 @@ try{
     if(img && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); _imgvOpen(img); }
   });
 }catch(e){ console.warn('[AMV] the picture viewer is unavailable', e); }
-function fmtSize(b){ if(b<1024) return b+'B'; if(b<1024*1024) return (b/1024).toFixed(1)+'KB'; return (b/(1024*1024)).toFixed(1)+'MB'; }
+function fmtSize(b){ if(b<1024) return b+'B'; if(b<1024*1024) return _dec(b/1024)+'KB'; return _dec(b/(1024*1024))+'MB'; }
 
 
 /* ── IMAGE AND VIDEO GENERATION LIVED HERE ──────────────────────────────────
@@ -18992,7 +18994,7 @@ function _apiKeysLoad(){
   return _apiKeysP;
 }
 // file helpers
-function _fmtBytes(n){ if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(0)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
+function _fmtBytes(n){ if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(0)+' KB'; return _dec(n/1048576)+' MB'; }
 function _fileIcon(type,name){
   const t=(type||'')+' '+(name||'').toLowerCase();
   const svg=(p)=>'<svg class="file-ic-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -20690,10 +20692,12 @@ const PLAN_RPM={free:8,pro:20,elite:40,ultra:80};
    before. */
 const PLAN_MONTH_TOKENS={free:650000,pro:2340000,elite:9100000,ultra:23400000};
 /* Short enough to sit on a card, and never rounded UP - an advertised
-   allowance is a promise, so 2,470,000 shows as 2.4M rather than 2.5M. */
+   allowance is a promise, so 2,470,000 shows as 2.4M rather than 2.5M. Each language has its own short
+   form - "2,3 Mio.", "230万" - and a German reader saw "2.3 Mio.". */
 function _allowanceLabel(p){
   const n=PLAN_MONTH_TOKENS[p];
   if(!n) return '';
+  try{ return new Intl.NumberFormat(_loc(), { notation:'compact', maximumFractionDigits:2 }).format(n>=1e6 ? Math.floor(n/1e5)*1e5 : Math.floor(n/1000)*1000); }catch(e){}
   if(n>=1e6){ const m=Math.floor(n/1e5)/10; return (m%1===0?m.toFixed(0):m.toFixed(1))+'M'; }
   return Math.floor(n/1000)+'K';
 }
@@ -37874,7 +37878,7 @@ function renderLabView(){
        and 0KB for a file that was not empty). */
     const lines=v.split('\n').length, b=new Blob([v]).size, kb=b/1024;
     const chunks=(typeof _labChunks==='function')?_labChunks(v).length:1;
-    el.textContent = (lines===1?T('1 line'):T('{0} lines').replace('{0}',_num(lines)))+' \u00b7 '+(b<1024?T('{0} bytes').replace('{0}',_num(b)):kb<1000?_num(Math.round(kb))+' KB':(kb/1024).toFixed(1)+' MB')+(chunks>1?' \u00b7 '+T('{0} passes').replace('{0}',chunks):'');
+    el.textContent = (lines===1?T('1 line'):T('{0} lines').replace('{0}',_num(lines)))+' \u00b7 '+(b<1024?T('{0} bytes').replace('{0}',_num(b)):kb<1000?_num(Math.round(kb))+' KB':_dec(kb/1024)+' MB')+(chunks>1?' \u00b7 '+T('{0} passes').replace('{0}',chunks):'');
     el.classList.toggle('lab-count-big', lines>2000);
   };
   labCount();

@@ -52,11 +52,11 @@ section('The documented list is the only list');
   ok(shortAt > 0 && /openShortcutSheet\(\)/.test(shortBody),
      'the old sidebar sheet opens the real one', shortBody.slice(0, 100));
 
-  /* Anchored on the MARKUP. `indexOf('Keyboard Shortcuts')` finds the i18n
+  /* Anchored on the MARKUP. `indexOf('Keyboard shortcuts')` finds the i18n
      dictionary entry first - a translation key, thousands of lines before the
      About screen - so an unanchored search reads a block of JSON and concludes
      the fix is missing. */
-  const aboutAt = src.indexOf('<h3>Keyboard Shortcuts</h3>');
+  const aboutAt = src.indexOf('<h3>Keyboard shortcuts</h3>');
   ok(aboutAt > 0, 'the About block was located', aboutAt);
   ok(/_shortcutRowsHTML\(\)/.test(src.slice(aboutAt, aboutAt + 300)),
      'and the About screen renders from the same list', src.slice(aboutAt, aboutAt + 120));

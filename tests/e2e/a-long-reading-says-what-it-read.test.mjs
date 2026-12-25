@@ -62,7 +62,7 @@ section('AMV21-44: a part that comes back empty is read again, then named - neve
   ok(Array.isArray(r.missed) && r.missed.length === 1 && r.missed[0].part === 2 && r.missed[0].from > 1, 'part 2 is reported as not read, with its character range', r.missed);
   ok(/Part 2 of 3 \(characters [\d,]+-[\d,]+\)\n\[NOT READ/.test(r.content), 'the engine is told part 2 was not read', r.content.slice(0, 400));
   ok(/do not claim anything about them/.test(r.content), 'and told not to claim anything about it', '');
-  ok(/could not be read; the answer is based on the rest/.test(r.toasts), 'the person is told which part, before the answer', r.toasts.slice(-200));
+  ok(/Part 2 of your message could not be read\. The answer is based on the rest\./.test(r.toasts), 'the person is told which part, before the answer', r.toasts.slice(-200));
 }
 
 section('A part that is read on the second try counts as read');

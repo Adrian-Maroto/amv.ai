@@ -92,10 +92,12 @@ const PLAN_RPM={free:8,pro:20,elite:40,ultra:80};
    before. */
 const PLAN_MONTH_TOKENS={free:650000,pro:2340000,elite:9100000,ultra:23400000};
 /* Short enough to sit on a card, and never rounded UP - an advertised
-   allowance is a promise, so 2,470,000 shows as 2.4M rather than 2.5M. */
+   allowance is a promise, so 2,470,000 shows as 2.4M rather than 2.5M. Each language has its own short
+   form - "2,3 Mio.", "230万" - and a German reader saw "2.3 Mio.". */
 function _allowanceLabel(p){
   const n=PLAN_MONTH_TOKENS[p];
   if(!n) return '';
+  try{ return new Intl.NumberFormat(_loc(), { notation:'compact', maximumFractionDigits:2 }).format(n>=1e6 ? Math.floor(n/1e5)*1e5 : Math.floor(n/1000)*1000); }catch(e){}
   if(n>=1e6){ const m=Math.floor(n/1e5)/10; return (m%1===0?m.toFixed(0):m.toFixed(1))+'M'; }
   return Math.floor(n/1000)+'K';
 }

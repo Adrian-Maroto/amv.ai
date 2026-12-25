@@ -18230,3 +18230,11 @@ list of names from memory. The one left out was the one that failed.
 **Rule:** a hundred elements that each fade at their own pace are right under a pointer and a flicker when all of them do it at
 once. A change of theme holds them still until the new colours are set (`theme-turn`), which is better to look at and leaves
 nothing half way for anybody to read.
+
+### 836. The helper that finds what a change took out looked only for names (Dec 25)
+The review reworded some sentences on purpose ("JSON file parses" became "The JSON file can be read."), and GitHub was red on
+four suites that still looked for the old words. `scripts/dev/gone.mjs` had said "0 places in the suites still use one": it
+knew functions and ids, not wording.
+**Rule:** wording is an interface to the suites as much as a name is. `gone.mjs` now also lists every phrase a suite looks for
+that stood on a line the change took out and on none it put in. Read that list before the push and correct each suite, or say
+why it stays.

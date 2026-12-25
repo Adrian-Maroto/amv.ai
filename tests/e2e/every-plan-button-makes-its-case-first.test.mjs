@@ -79,7 +79,7 @@ section('The page it opens argues the whole case');
      'with the tier below it expanded, not just referred to', r.groups);
   ok(r.inherited.length >= 6,
      'and that expansion is the real list, not a heading over nothing', r.inherited.length);
-  ok(/Mission Control/.test(r.inherited.join(' ')),
+  ok(/Crew does your jobs on schedule, even with AMV closed/.test(r.inherited.join(' ')),
      'carrying what Pro actually gives you', r.inherited.slice(0, 3));
   /* A `[0, ...]` row is something a tier does NOT include. Printing one under a
      heading saying what comes included with Elite would be nonsense: Elite has

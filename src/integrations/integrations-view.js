@@ -637,7 +637,7 @@ function _clNamed(r){
 function _clRowHTML(r){
   const st = _clState(r), going = _clGoing === r.id, name = _clNamed(r), from = r.g && r.g !== '-' ? _clCountry(r.g) : '', on = T('Opens on your computer');
   return '<div class="cnl-row" data-conn="' + escH(r.id) + '">' + _appMarkHTML(r.name) +
-    '<div class="cnl-txt"><div class="cnl-name" data-no-i18n><bdi>' + escH(name) + '</bdi>' + (from ? ' <span class="cnl-cc">(<bdi>' + escH(from) + '</bdi>)</span>' : '') + '</div>' +
+    '<div class="cnl-txt"><div class="cnl-name" data-no-i18n><bdi>' + escH(name).replace(/([a-z])(?=[A-Z])/g, '$1<wbr>') + '</bdi>' + (from ? ' <span class="cnl-cc">(<bdi>' + escH(from).replace(/\.-/g, '.-\u2060') + '</bdi>)</span>' : '') + '</div>' +
       (st === 'open' ? '<div class="cnl-sub">' + escH(T('Opened on your computer')) + '</div>'
         : r.sub ? '<div class="cnl-sub">' + escH(T(r.sub).replace(/[\s.。।۔]+$/, '')) + '</div>'
         : '<div class="cnl-sub cnl-site" data-no-i18n>' + (r.web ? '<span class="cnl-pc" role="img" aria-label="' + escH(on) + '" title="' + escH(on) + '">' + _clScreen + '</span>' : '') + '<bdi>' + escH(r.site || r.at) + '</bdi></div>') + '</div>' +

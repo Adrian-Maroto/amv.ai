@@ -505,7 +505,7 @@ function _apiKeysLoad(){
   return _apiKeysP;
 }
 // file helpers
-function _fmtBytes(n){ if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(0)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
+function _fmtBytes(n){ if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(0)+' KB'; return _dec(n/1048576)+' MB'; }
 function _fileIcon(type,name){
   const t=(type||'')+' '+(name||'').toLowerCase();
   const svg=(p)=>'<svg class="file-ic-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';

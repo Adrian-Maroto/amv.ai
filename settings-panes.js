@@ -1941,7 +1941,7 @@ function openPlanCompare(highlight){
     /* The month is the token allowance; the monthly MESSAGE ceiling is an
        anti-abuse number that allowance runs out long before, so it is not a
        row anybody should compare plans on. */
-    ['Monthly allowance (tokens)', p=>isC(p)?'You choose':((PLANS[p].allowance||'')+' a month')],
+    ['Monthly allowance (tokens)', p=>isC(p)?'You choose':escH(_tf('{0} a month', PLANS[p].allowance))],
     ['AMV Pulse (fast)', p=>'\u2713'],
     ['AMV Core (balanced)', p=>'\u2713'],
     ['AMV Forge (coding)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=1?'\u2713':'-')],

@@ -579,6 +579,8 @@ function _num(v){
   try { return new Intl.NumberFormat(_loc()).format(v); }
   catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 }
+/* A size or a measure with its one decimal: "2.3" in English, "2,3" in German. */
+function _dec(v){ try{ return new Intl.NumberFormat(_loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v); }catch(e){ return (+v).toFixed(1); } }
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */
 let _SPEECH = { listen: false, speak: false };

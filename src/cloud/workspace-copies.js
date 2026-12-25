@@ -11,7 +11,7 @@ async function _wsCopiesLoad(box){
     box.innerHTML = '<p class="brg-p brg-warn">' + escH((d && d.error) || T('The saved copies could not be loaded. Check your connection and try again.')) + '</p>';
     return;
   }
-  const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const size = (n) => n >= 1048576 ? _dec(n / 1048576) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   const when = (iso) => { try{ const c = _lang(); return new Date(iso).toLocaleString(c && c !== 'en' && c !== 'auto' ? c : undefined, { dateStyle: 'medium', timeStyle: 'short' }); }catch(e){ return String(iso || ''); } };
   const rows = (d.versions || []).map(v => '<li class="brg-ws-row"><span>' + escH(when(v.at)) + ' \u00b7 ' + escH(size(v.bytes)) + '</span>'
     + '<button class="btn bs" type="button" data-ws-back="' + escH(v.id) + '">' + escH(T('Put back')) + '</button></li>').join('');

@@ -54,9 +54,9 @@ section('The JSON check is real, because JSON is the one parser that needs no ev
     return { okOnly: okOnly.checks.map(c => (c.ok ? 'OK ' : 'NO ') + c.text),
              withBad: withBad.checks.map(c => (c.ok ? 'OK ' : 'NO ') + c.text) };
   });
-  ok(r.okOnly.some(t => /^OK .*JSON file parses/.test(t)),
+  ok(r.okOnly.some(t => /^OK The JSON file can be read\.$/.test(t)),
      'valid JSON passes', r.okOnly);
-  ok(r.withBad.some(t => /^NO .*did not parse: bad\.json/.test(t)),
+  ok(r.withBad.some(t => /^NO JSON that could not be read: bad\.json$/.test(t)),
      'and a file that does not parse is named', r.withBad);
 }
 

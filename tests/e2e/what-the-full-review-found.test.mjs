@@ -10,6 +10,7 @@
    - the word Add on Billing made its line twice as high as the others;
    - from the keyboard the account menu opened over the Inbox and both stood there;
    - a change of theme ran across the screen word by word;
+   - "MoneySavingExper / t": the name of a service was cut inside a word;
    - the plans still said "Mission Control";
    - counts were glued together in English ("3 files changed", "2 views", "Added ..."). */
 import { wholeSite } from '../lib/whole-site.mjs';
@@ -72,7 +73,12 @@ section('What it says is so');
   t = await page.evaluate(() => { const head = (n, staged) => { const d = document.createElement('div'); _DEVCHG.turns.t = { staged }; d.innerHTML = _devChangeCardHTML({ chgId: 't', changes: Array.from({ length: n }, (_, i) => ({ path: 'f' + i + '.js', kind: 'edit', add: 1, del: 0 })) }); return d.querySelector('.dvc-n').textContent; }; return { one: head(1), more: head(3), to: head(3, true), first: head(1, true) }; });
   ok(t.one === '1 archivo modificado' && t.more === '3 archivos modificados' && t.to === '3 archivos por modificar' && t.first === '1 archivo por modificar', 'what Coding changed is counted in the reader’s language', t);
   await page.evaluate(() => { S.memory = [{ id: 'm1', text: 'x', added: Date.UTC(2026, 11, 25, 12) }]; setTab('memory'); }); t = await page.evaluate(() => (document.querySelector('.memtm') || {}).textContent); ok(/^Añadido el 25\/12\/2026/.test(t), 'and when something was remembered', t);
+  await page.evaluate(() => _setLanguage('de')); await until(() => T('Help') === 'Hilfe');
+  await page.evaluate(() => openPlanCompare()); await until(() => /Monatskontingent/.test((document.querySelector('.pc-modal') || {}).innerText || ''));
+  t = await page.evaluate(() => { const x = document.querySelector('.pc-modal').innerText.replace(/\s+/g, ' '); closeOvr(); return { month: (x.match(/Monatskontingent.{0,120}/) || [''])[0], size: fmtSize(2.5 * 1024 * 1024) + ' ' + _fmtBytes(2.5 * 1048576) }; });
+  ok(/2,3 Mio\. im Monat/.test(t.month) && !/2\.3/.test(t.month) && t.size === '2,5MB 2,5 MB', 'a big number and a size are written the way the language writes them', t);
   await page.evaluate(() => _setLanguage('en')); await until(() => T('Help') === 'Help');
+  t = await page.evaluate(() => [PLANS.free.allowance, PLANS.pro.allowance, PLANS.ultra.allowance, fmtSize(2.5 * 1024 * 1024)].join()); ok(t === '650K,2.3M,23.4M,2.5MB', 'and in English as before', t);
 }
 
 section('One look for every window');
@@ -99,6 +105,12 @@ for (const theme of ['dark', 'light']) {
   await page.evaluate(async () => { _themeApply('dark'); await syncEntitlement(); closeOvr(); S.settingsPane = 'billing'; setTab('settings'); }); await until(() => !!document.querySelector('.vi-bill .bill-credit-add')); await v.calm(300);
   const h = await page.evaluate(() => { const b = document.querySelector('.vi-bill .bill-credit-add'); return { add: Math.round(b.getBoundingClientRect().height), text: Math.round(parseFloat(getComputedStyle(b.parentElement).lineHeight) || 24) }; });
   ok(h.add <= h.text + 2, 'on Billing, Add is as high as its line', h);
+}
+{
+  /* The word on the button is longest in Russian and the name of a service has the least room there. */
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(async () => { closeOvr(); await _setLanguage('ru'); setTab('integrations'); }); await until(() => document.querySelectorAll('.cnl-name bdi').length > 20); await v.calm(300);
+  const cut = await page.evaluate(() => { const out = []; for (const b of document.querySelectorAll('.cnl-name bdi')) for (const t of b.childNodes) if (t.nodeType === 3) for (const m of t.data.matchAll(/[\p{L}\p{N}]+/gu)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) out.push(m[0]); } return { names: document.querySelectorAll('.cnl-name bdi').length, out }; });
+  ok(cut.names > 20 && !cut.out.length, 'the name of a service goes on to the next line where a word begins, never inside one', cut); await page.evaluate(() => _setLanguage('en'));
 }
 ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3));
 await L.close();

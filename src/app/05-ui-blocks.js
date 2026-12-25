@@ -5147,7 +5147,7 @@ try{
     if(img && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); _imgvOpen(img); }
   });
 }catch(e){ console.warn('[AMV] the picture viewer is unavailable', e); }
-function fmtSize(b){ if(b<1024) return b+'B'; if(b<1024*1024) return (b/1024).toFixed(1)+'KB'; return (b/(1024*1024)).toFixed(1)+'MB'; }
+function fmtSize(b){ if(b<1024) return b+'B'; if(b<1024*1024) return _dec(b/1024)+'KB'; return _dec(b/(1024*1024))+'MB'; }
 
 
 /* ── IMAGE AND VIDEO GENERATION LIVED HERE ──────────────────────────────────

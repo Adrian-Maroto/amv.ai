@@ -645,25 +645,6 @@
   "ko": "작업 {0}개",
   "ta": "{0} பணிகள்"
  },
- "{0}M a month": {
-  "es": "{0} M al mes",
-  "zh": "每月 {0}M",
-  "hi": "हर महीने {0}M",
-  "ar": "{0} مليون شهريًا",
-  "pt": "{0} mi por mês",
-  "fr": "{0} M par mois",
-  "de": "{0} Mio. im Monat",
-  "ja": "月{0}M",
-  "ru": "{0} млн в месяц",
-  "id": "{0} jt per bulan",
-  "bn": "মাসে {0}M",
-  "ur": "ماہانہ {0}M",
-  "tr": "Ayda {0} M",
-  "vi": "{0} triệu mỗi tháng",
-  "it": "{0} M al mese",
-  "ko": "월 {0}M",
-  "ta": "மாதம் {0}M"
- },
  "{0} ideas, from what is actually landing in your corner this week - not what landed last year.": {
   "es": "{0} ideas, a partir de lo que de verdad está funcionando en tu nicho esta semana, no lo que funcionó el año pasado.",
   "zh": "{0} 个点子,来自本周您所在领域真正受欢迎的内容,而不是去年的。",
@@ -758,25 +739,6 @@
   "it": "{0} messaggi al mese · {1} ogni {2} ore",
   "ko": "월 {0}개 메시지 · {2}시간마다 {1}개",
   "ta": "மாதம் {0} செய்திகள் · ஒவ்வொரு {2} மணி நேரத்திற்கும் {1}"
- },
- "{0}K a month": {
-  "es": "{0} mil al mes",
-  "zh": "每月 {0}K",
-  "hi": "हर महीने {0}K",
-  "ar": "{0} ألف شهريًا",
-  "pt": "{0} mil por mês",
-  "fr": "{0} k par mois",
-  "de": "{0} Tsd. im Monat",
-  "ja": "月{0}K",
-  "ru": "{0} тыс. в месяц",
-  "id": "{0} rb per bulan",
-  "bn": "মাসে {0}K",
-  "ur": "ماہانہ {0}K",
-  "tr": "Ayda {0} B",
-  "vi": "{0} nghìn mỗi tháng",
-  "it": "{0}K al mese",
-  "ko": "월 {0}K",
-  "ta": "மாதம் {0}K"
  },
  "{0} hours {1} minutes": {
   "es": "{0} horas {1} minutos",

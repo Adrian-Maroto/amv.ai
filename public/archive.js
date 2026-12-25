@@ -34,7 +34,7 @@
   const LATER = /(^|\/)(node_modules|vendor|bower_components|\.venv|venv|__pycache__|dist|build|out|\.next|target|Pods)\/|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|poetry\.lock|composer\.lock|Gemfile\.lock|go\.sum)$|\.(min\.js|min\.css|map)$/i;
   const SKIP = /(^|\/)(\.git|__MACOSX|\.svn|\.hg)\//;
   const held = new Map();       /* revision -> the archive, for this tab only */
-  const kb = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const kb = (n) => n >= 1048576 ? _dec(n / 1048576) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   const cmp = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) || (a < b ? -1 : a > b ? 1 : 0);
 
   async function revision(buf){
