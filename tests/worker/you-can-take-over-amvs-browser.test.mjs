@@ -77,8 +77,9 @@ function fakeService() {
     keyboard: { async type(t){ s.typed.push(t); }, async press(k){ s.keys.push(k); if (k === 'Enter') s.captcha = false; } },
     async screenshot(){ return Buffer.from('jpeg').toString('base64'); } };
   const all = tabs(page, () => !!s.second);
-  const browser = { ...all, async pages(){ return [...(s.second ? [s.second] : []), ...await all.pages()]; }, sessionId(){ return 'sess-1'; },
-    async newPage(){ return page; },
+  const browser = { ...all, get connected(){ return s.connected; }, target(){ if (s.fails !== 'half') return all.target(); setTimeout(() => { s.connected = s.alive = false; }, 120); return { createCDPSession: async () => { throw new Error('Target closed'); } }; },
+    async pages(){ if (s.fails && s.fails !== 'half') { if (s.fails === 'closing') setTimeout(() => { s.connected = s.alive = false; }, 120); throw new Error('Protocol error (Target.getTargets): Target closed'); } return [...(s.second ? [s.second] : []), ...await all.pages()]; }, sessionId(){ return 'sess-1'; },
+    async newPage(){ if (s.fails) throw new Error('Protocol error (Target.createTarget): Failed to open a new tab'); return page; },
     async close(){ s.closed++; s.alive = false; s.connected = false; },
     async disconnect(){ s.disconnects++; s.connected = false; } };
   S = s;
@@ -195,6 +196,28 @@ section('Carry on: the same browser, not the page again');
   const resumeGone = await req('/v1/browser/run?live=1', Object.assign({ resume: handle }, GOAL));
   const r2 = await endOf(resumeGone);
   ok(r2.code === 'takeover_gone', 'and carrying on again says the browser has closed', r2.code);
+}
+
+section('A browser that is closing is said to have closed');
+{
+  /* A real one takes a connection for a moment longer and drops it in use: 28 of 196 answers asked for in that
+     moment were "Try again" or "cannot be used safely on this deployment" (Dec 25). */
+  const held = async () => { env.BROWSER = fakeService(); return (await endOf(await req('/v1/browser/run?live=1', GOAL))).takeover; };
+  let h = await held(); S.fails = 'closing';
+  let r = await take(h, { kind: 'look' });
+  ok(r.status === 410 && r.d.code === 'takeover_gone', 'asked in the moment it closes, it has closed - not "try again"', [r.status, r.d.code]);
+  h = await held(); S.fails = 'half';
+  r = await take(h, { kind: 'look' });
+  ok(r.status === 410 && r.d.code === 'takeover_gone', 'and not that it cannot be used safely here', [r.status, r.d.code]);
+  h = await held(); S.fails = 'half';
+  let e = await endOf(await req('/v1/browser/run?live=1', Object.assign({ resume: h }, GOAL)));
+  ok(e.code === 'takeover_gone', 'nor to a run that was to carry on in it', [e.code, e.error]);
+  h = await held(); S.fails = 'closing';
+  e = await endOf(await req('/v1/browser/run?live=1', Object.assign({ resume: h }, GOAL)));
+  ok(e.code === 'takeover_gone', 'and so it is when it goes a moment earlier', [e.code, e.error]);
+  h = await held(); S.fails = 'busy'; const t0 = Date.now();
+  r = await take(h, { kind: 'look' });
+  ok(r.status === 502 && r.d.code === 'takeover_failed' && S.alive && Date.now() - t0 < 3000, 'one that is still there and failed says to try again', [r.status, r.d.code, S.alive]);
 }
 
 section('A page that lands somewhere it must not ends the browser');

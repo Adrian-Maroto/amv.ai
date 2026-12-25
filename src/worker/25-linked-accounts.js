@@ -474,7 +474,7 @@ async function browserRun(request, env, ctx, emit, out){
      left it. */
   const resumeH = body.resume ? await _webTakeOpen(env, body.resume, user.email) : null;
   if(body.resume && !resumeH)
-    return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410);
+    return _webClosed();
 
   /* AMV-001: where the user's own values may be filled, decided from the
      REQUEST before a browser exists, and never changed by anything the run
@@ -558,7 +558,7 @@ async function browserRun(request, env, ctx, emit, out){
     try{
       browser = resumeH ? await _webConnect(env, resumeH.s).catch(() => null)
                         : await _webLaunch(env, emit ? { keep_alive: WEB_HOLD_MS } : undefined);
-      if(!browser) return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410);
+      if(!browser) return _webClosed();
     }
     catch(impErr){
       if(!impErr || impErr.code !== 'driver_missing') throw impErr;
@@ -617,6 +617,7 @@ async function browserRun(request, env, ctx, emit, out){
          only isolation available is the after-the-fact kind this finding is
          about, and a run that reports success either way cannot tell anybody
          which one they got. */
+      if(resumeH && await _webGone(browser)) return _webClosed();
       await browser.close();
       audit(env, 'web_agent_no_isolation', { by:user.email });
       try{ await alertOnce(env, 'web_isolation',
@@ -890,6 +891,7 @@ async function browserRun(request, env, ctx, emit, out){
     audit(env, 'web_agent_capped', { by:user.email, steps:WEB_MAX_STEPS });
     return json({ ok:false, code:'step_cap', need:'the task needed more steps than the safety cap allows', trace });
   }catch(e){
+    if(resumeH && await _webGone(browser)) return _webClosed();
     try{ if(browser) await browser.close(); }catch(_){}
     if(ctx && ctx.waitUntil) ctx.waitUntil(_workerError(env, 'browserRun', e));
     return json({ error:_webRedact(String((e && e.message) || e), secrets).slice(0, 300), trace }, 502);

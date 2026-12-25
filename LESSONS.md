@@ -18246,3 +18246,18 @@ was put in the box, where it already stood; "Remove photo" was dimmed but could 
 mark of the Design DNA opened the page it was on.
 **Rule:** a button that cannot do its work yet says what is missing, in words, where the person is looking (`_needWords`), and a
 control with nothing to do is not drawn, or is replaced by the one that has. A review presses, it does not only look.
+
+### 838. A connection that was taken is not a browser that is there (Dec 25)
+The check with a real browser was red once: right after a run had ended, "look" was answered "That did not reach AMV's
+browser. Try again." A browser that is closing still takes a connection and drops it while it is used. Provoked on purpose
+with a real one, 28 of 196 answers in that moment were wrong - some said AMV could not be used safely on this deployment.
+The stand-in had always closed at once.
+**Rule:** when something fails on a connection, ask the connection whether it is still there (`_webGone`) before saying what
+the person should do. And a check that fails once is provoked until its cause is seen: it was a wrong sentence somebody could
+have read, not a slow machine.
+
+### 839. What is typed is not a finished value (Dec 25)
+The number of people on a team was put right at every keystroke: "12" became 3 at its first digit and 32 at its second, and
+32 people is what would have been bought. Its suite set the value whole and sent one event, which nobody at a keyboard does.
+**Rule:** a box is put right when it is left, never while it is typed in; what depends on it may follow each key. And a suite
+types into a box with the keyboard (`TYPE=1 node scripts/dev/press.mjs` does so in every box there is).

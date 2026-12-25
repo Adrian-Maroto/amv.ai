@@ -17804,9 +17804,12 @@ function _wireSeatBuy(){
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const max=(typeof TEAM_SEAT_MAX!=='undefined')?TEAM_SEAT_MAX:500;
   const clamp=v=>Math.max(min,Math.min(max,Math.floor(+v||0)||min));
-  const paint=()=>{
+  /* The number is put right when the person has finished typing it, never while they type: "12" became 3 at
+     its first digit and 32 at its second, and 32 people is what would have been bought. */
+  const paint=(typing)=>{
     const n=clamp(el.value);
-    el.value=String(n);
+    if(!typing) el.value=String(n);
+    document.querySelectorAll('[data-seat]').forEach(b=>b.setAttribute('aria-disabled',String(+b.dataset.seat<0?n<=min:n>=max)));
     try{ saveStr('amv_seat_pick',String(n)); }catch(e){}
     const t=$('seat-total');
     /* No yearly figure is made up here: that price lives in the processor. */
@@ -17814,7 +17817,7 @@ function _wireSeatBuy(){
       ? n+' people, billed yearly'
       : T('{0} a month for {1} people, before tax').replace('{0}',_seatCost(n)).replace('{1}',String(n));
   };
-  on(el,'input',paint); on(el,'change',paint); paint();
+  on(el,'input',()=>paint(true)); on(el,'change',()=>paint()); paint();
   document.querySelectorAll('.seat-step').forEach(b=>on(b,'click',()=>{
     el.value=String(clamp(+el.value + (+b.dataset.seat||0))); paint();
   }));

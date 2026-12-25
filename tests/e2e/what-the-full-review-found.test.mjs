@@ -10,6 +10,7 @@
    - the word Add on Billing made its line twice as high as the others;
    - from the keyboard the account menu opened over the Inbox and both stood there;
    - a change of theme ran across the screen word by word;
+   - the number of people on a team could not be typed: 12 became 32;
    - a watch or a report with nothing typed in it did nothing at all when its button was pressed;
    - "MoneySavingExper / t": the name of a service was cut inside a word;
    - the plans still said "Mission Control";
@@ -129,6 +130,16 @@ for (const theme of ['dark', 'light']) {
   await page.evaluate(() => goSettings('account')); await until(() => document.getElementById('save-profile')); const [asked] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null), page.click('#add-pfp')]), none = await page.evaluate(() => !document.getElementById('rm-pfp'));
   await page.evaluate(() => { saveStr('amv_pfp_' + S.user.email, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='); renderSetPane(); }); await until(() => document.getElementById('rm-pfp')); await page.click('#rm-pfp'); await until(() => !document.getElementById('rm-pfp'));
   await until(() => document.getElementById('add-pfp')); ok(asked && none, 'Add a photo opens the files, and Remove photo is there when there is a photo to remove', [!!asked, none]); await page.evaluate(() => document.getElementById('set-close').click());
+}
+{
+  /* "12" typed into the number of people became 3 at its first digit and 32 at its second. */
+  await L.env.AMV_KV.put('ent:' + v.email, JSON.stringify({ plan: 'free', updatedAt: Date.now() })); await page.evaluate(async () => { closeOvr(); await syncEntitlement(); localStorage.removeItem('amv_seat_pick'); setTab('team'); }); await until(() => document.getElementById('seat-n'));
+  const at = () => page.evaluate(() => [document.getElementById('seat-n').value, document.getElementById('seat-total').textContent, ...[...document.querySelectorAll('[data-seat]')].map(b => b.getAttribute('aria-disabled'))].join('|')), first = await at();
+  await page.click('#seat-n', { clickCount: 3 }); await page.keyboard.type('12', { delay: 40 }); const typed = await at(); await page.keyboard.press('Tab'); const left = await at();
+  await page.click('#seat-n', { clickCount: 3 }); await page.keyboard.type('1'); const one = await at(); await page.keyboard.press('Tab'); const low = await at();
+  ok(/^12\|\$240 a month for 12 people/.test(typed) && left === typed, 'a number of people is what was typed, and so is its price', [typed, left]);
+  ok(/^1\|\$60 a month for 3 people/.test(one) && /^3\|/.test(low), 'fewer than a team can have becomes the fewest once the box is left', [one, low]);
+  ok(/\|true\|false$/.test(first) && /\|false\|false$/.test(typed), 'one fewer is not offered where there cannot be fewer', [first, typed]);
 }
 ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3));
 await L.close();

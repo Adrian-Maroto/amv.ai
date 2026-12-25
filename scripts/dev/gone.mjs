@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { functionSource } from '../../tests/lib/source.mjs';
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 29 });
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'ignore'] });
 const [from = 'origin/main', to = ''] = process.argv.slice(2);
 const isSrc = (f) => /^(src|bridge|cli|sdk|scripts)\/.*\.(m?js|html)$|^(index\.html|styles\.css|build\.mjs)$/.test(f) && !/^scripts\/dev\/gone/.test(f);
 const all = (ref) => (ref ? git('ls-tree', '-r', '--name-only', ref) : git('ls-files')).split('\n').filter(isSrc);

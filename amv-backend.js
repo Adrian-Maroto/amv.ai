@@ -19746,7 +19746,7 @@ async function browserRun(request, env, ctx, emit, out){
      left it. */
   const resumeH = body.resume ? await _webTakeOpen(env, body.resume, user.email) : null;
   if(body.resume && !resumeH)
-    return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410);
+    return _webClosed();
 
   /* AMV-001: where the user's own values may be filled, decided from the
      REQUEST before a browser exists, and never changed by anything the run
@@ -19830,7 +19830,7 @@ async function browserRun(request, env, ctx, emit, out){
     try{
       browser = resumeH ? await _webConnect(env, resumeH.s).catch(() => null)
                         : await _webLaunch(env, emit ? { keep_alive: WEB_HOLD_MS } : undefined);
-      if(!browser) return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410);
+      if(!browser) return _webClosed();
     }
     catch(impErr){
       if(!impErr || impErr.code !== 'driver_missing') throw impErr;
@@ -19889,6 +19889,7 @@ async function browserRun(request, env, ctx, emit, out){
          only isolation available is the after-the-fact kind this finding is
          about, and a run that reports success either way cannot tell anybody
          which one they got. */
+      if(resumeH && await _webGone(browser)) return _webClosed();
       await browser.close();
       audit(env, 'web_agent_no_isolation', { by:user.email });
       try{ await alertOnce(env, 'web_isolation',
@@ -20162,6 +20163,7 @@ async function browserRun(request, env, ctx, emit, out){
     audit(env, 'web_agent_capped', { by:user.email, steps:WEB_MAX_STEPS });
     return json({ ok:false, code:'step_cap', need:'the task needed more steps than the safety cap allows', trace });
   }catch(e){
+    if(resumeH && await _webGone(browser)) return _webClosed();
     try{ if(browser) await browser.close(); }catch(_){}
     if(ctx && ctx.waitUntil) ctx.waitUntil(_workerError(env, 'browserRun', e));
     return json({ error:_webRedact(String((e && e.message) || e), secrets).slice(0, 300), trace }, 502);
@@ -53638,6 +53640,16 @@ async function _webPress(browser, page, onAsked, press){
   if(front !== page) await quiet(front);
   return front;
 }
+/* A browser that is closing still takes a connection, and drops it while it is being used (measured with a real one,
+   Dec 25). Asked right after a run had ended, AMV then said "Try again" about a browser that was no longer there. So
+   when something fails, the connection itself is asked: it knows within a moment. A driver that cannot say is
+   answered as before. */
+function _webClosed(){ return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410); }
+async function _webGone(browser){
+  if(!browser || typeof browser.connected !== 'boolean') return false;
+  for(const until = Date.now() + 1000; browser.connected; ){ if(Date.now() > until) return false; await new Promise(r => setTimeout(r, 50)); }
+  return true;
+}
 async function _webConnect(env, sessionId){
   if(_webOwn(env.BROWSER, 'connect')) return env.BROWSER.connect(sessionId);
   const mod = await import('@cloudflare/puppeteer'); const puppeteer = mod.default || mod;
@@ -53665,13 +53677,13 @@ async function browserTakeover(request, env, ctx){
   if(limited) return limited;
   const body = await request.json().catch(() => ({}));
   const h = await _webTakeOpen(env, body.handle, user.email);
-  if(!h) return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410);
+  if(!h) return _webClosed();
   const act = _webTakeAct(body.act);
   if(!act) return json({ error:'That is not something AMV’s browser can do.', code:'bad_action' }, 400);
   if(!env.BROWSER) return json({ error:'Web automation is not enabled on this deployment.', code:'needs_service' }, 503);
   let browser;
   try{ browser = await _webConnect(env, h.s); }
-  catch(e){ return json({ error:'That browser has closed - it is kept for ten minutes. Start the task again.', code:'takeover_gone' }, 410); }
+  catch(e){ return _webClosed(); }
   try{
     if(act.kind === 'close'){
       await browser.close().catch(() => {});
@@ -53684,6 +53696,7 @@ async function browserTakeover(request, env, ctx){
     const onAsked = (q) => { asked = asked || q; };
     const isolated = await _webIsolate(tabs, (url, why, kind) => { if(denied.length < 5) denied.push({ url: String(url).slice(0, 200), why, kind }); }, browser, onAsked);
     if(!isolated){
+      if(await _webGone(browser)) return _webClosed();
       await browser.close().catch(() => {});
       return json({ error:'AMV’s browser cannot be used safely on this deployment right now, so it was closed.', code:'needs_service' }, 503);
     }
@@ -53716,6 +53729,7 @@ async function browserTakeover(request, env, ctx){
     const here = await _webAt(page);
     const g = _webHostAllowed(here);
     if(!g.ok){
+      if(!here && await _webGone(browser)) return _webClosed();
       await browser.close().catch(() => {});
       audit(env, 'web_agent_blocked', { by: user.email, reason: 'takeover', to: here.slice(0, 200) });
       return json({ ok:false, code:'blocked_url', error:'The page went somewhere AMV is not allowed to go, so the browser was closed. ' + g.why }, 400);
@@ -53728,6 +53742,7 @@ async function browserTakeover(request, env, ctx){
     if(step) step.at = _webTeachWhere(here);
     return json({ ok:true, url: here.slice(0, 500), shot: shot.length <= WEB_SHOT_MAX ? shot : '', blockedRequests: denied.length, ...(asked ? { asked } : {}), ...(step ? { step } : {}) });
   }catch(e){
+    if(await _webGone(browser)) return _webClosed();
     try{ await browser.disconnect(); }catch(_){}
     if(ctx && ctx.waitUntil) ctx.waitUntil(_workerError(env, 'browserTakeover', e));
     return json({ error:'That did not reach AMV’s browser. Try again.', code:'takeover_failed' }, 502);

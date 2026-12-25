@@ -2168,6 +2168,7 @@ function _teamSetupPage(vc){
   const paint = () => {
     const inp = $i('tsu-n'); if(!inp) return;
     inp.value = String(n);
+    document.querySelectorAll('[data-tsu-step]').forEach(b => b.setAttribute('aria-disabled', String(+b.dataset.tsuStep < 0 ? n <= min : n >= max)));
     try{ saveStr('amv_seat_pick', String(n)); saveStr('amv_team_cycle', yearly ? 'year' : 'month'); }catch(e){}
     document.querySelectorAll('[data-tsu-cycle]').forEach(b => { const on = (b.dataset.tsuCycle === 'year') === yearly; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const shown = Math.min(n - 1, 5);
