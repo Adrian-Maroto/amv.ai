@@ -13,7 +13,7 @@ import { createServer } from 'http';
 import { readFileSync, existsSync } from 'fs';
 import { join, extname, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { BROWSER, LAUNCH } from '../lib/harness.mjs';
+import { BROWSER, LAUNCH, forEngine } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public');
@@ -28,14 +28,14 @@ const srv = createServer((q, r) => {
   const f = join(ROOT, p);
   if (p === '/' + codeName && mode === 'missing') {
     /* What the host does for a file it does not have: the page itself. */
-    r.writeHead(200, { 'Content-Type': 'text/html' }); return r.end(page0);
+    r.writeHead(200, { 'Content-Type': 'text/html' }); return r.end(forEngine(page0));
   }
   if (p === '/' + codeName && mode === 'altered') {
     const b = Buffer.from(readFileSync(f)); b[b.length - 2] = b[b.length - 2] === 0x3b ? 0x20 : 0x3b;
     r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(b);
   }
   if (!f.startsWith(ROOT) || !existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f));
+  r.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' }); r.end(extname(f) === '.html' ? forEngine(readFileSync(f)) : readFileSync(f));
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const url = 'http://127.0.0.1:' + srv.address().port + '/';

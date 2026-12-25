@@ -14,7 +14,9 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 860 } });
 const { page, errors } = app;
 const light = () => page.evaluate(() => document.body.classList.contains('light'));
-const scheme = async (s) => { await page.emulateMedia({ colorScheme: s }); await page.waitForTimeout(150); };
+/* The other engines tell the page a moment later: it is waited for until the page itself has heard. */
+const scheme = async (s) => { await page.emulateMedia({ colorScheme: s }); await page.waitForFunction((s) => matchMedia('(prefers-color-scheme: ' + s + ')').matches, s, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForTimeout(150); };
 
 section('Nothing chosen: dark');
 await scheme('light');

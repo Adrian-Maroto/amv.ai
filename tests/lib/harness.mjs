@@ -62,6 +62,11 @@ export function forEngine(html){
   if (ENGINE !== 'webkit') return html;
   return Buffer.from(String(html).replace(/upgrade-insecure-requests;?/, ''), 'utf8');
 }
+/* The sign-in cookie is Secure, and Chromium and Firefox take one from a loopback address as if it were https.
+   Safari's engine refuses it there, so nobody stayed signed in over a refresh or in a second tab and seven suites
+   failed on that alone (Dec 25). Only here, only for it, the cookie arrives as it would over https. */
+export const cookiesForEngine = (list) => ENGINE !== 'webkit' ? list
+  : list.map(c => c.replace(/;\s*Secure/i, '').replace(/SameSite=None/i, 'SameSite=Lax'));
 /* GOOGLE'S SIGN-IN SCRIPT IS UNREACHABLE IN EVERY SUITE, ON PURPOSE.
 
    Until LESSONS 604 every suite ran with that script refused - a crossorigin

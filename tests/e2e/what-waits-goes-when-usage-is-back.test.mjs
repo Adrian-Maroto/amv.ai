@@ -74,7 +74,7 @@ part('Closed for two hours it goes when AMV is opened, closed for more than a da
   /* Written at the limit, then every tab is closed, and the allowance came back so many hours ago. */
   const away = async (text, hours) => {
     await full(v.email, 3600); const h = hands(p); await p.evaluate(() => newChat()); await h.say(text); await h.stands(1); await until(async () => (await kept(p)).includes(text)); await p.waitForTimeout(300); await p.close();
-    const q = await v.ctx.newPage(); await q.goto(L.url + '/manifest.webmanifest');
+    const q = await v.ctx.newPage(); await q.goto(L.url + '/privacy.html');
     await q.evaluate((h) => { const k = Object.keys(localStorage).find(k => /\|amv_wait_/.test(k)), d = JSON.parse(localStorage.getItem(k)); d.lim.at = Date.now() - h * 3600000; localStorage.setItem(k, JSON.stringify(d)); }, hours);
     await full(v.email, -60); await q.close(); p = await v.ctx.newPage(); await p.goto(L.url + '/', { waitUntil: 'load' }); await p.waitForFunction(() => !!window._wq, null, { timeout: 20000 });
   };

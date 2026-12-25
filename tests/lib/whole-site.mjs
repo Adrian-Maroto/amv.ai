@@ -18,7 +18,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { dirname, join } from 'node:path';
-import { BROWSER, LAUNCH, hear, pasteLikeAPerson } from './harness.mjs';
+import { BROWSER, LAUNCH, cookiesForEngine, hear, pasteLikeAPerson } from './harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from './live-backend.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -55,7 +55,7 @@ export async function wholeSite({ env: more = {}, country = 'US', counting = fal
     catch (e) { r = new Response(String(e && e.message), { status: 500 }); }
     one.status = r.status; noted();
     const out = {}; r.headers.forEach((v, k) => { if (k !== 'set-cookie') out[k] = v; });
-    const cookies = r.headers.getSetCookie(); if (cookies.length) out['set-cookie'] = cookies;
+    const cookies = r.headers.getSetCookie(); if (cookies.length) out['set-cookie'] = cookiesForEngine(cookies);
     res.writeHead(r.status, out);
     /* An answer of the engine's arrives as it is written; a page that stopped listening ends it. */
     if (!/event-stream/.test(out['content-type'] || '') || !r.body) { res.end(Buffer.from(await r.arrayBuffer())); return; }

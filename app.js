@@ -31440,6 +31440,18 @@ let _setPaneShown = null;
    downloads 15KB of panes before their first message. Until it arrives the
    pane says it is loading; a failed fetch says so with a way to try again. */
 function _setPanesHere(){ return typeof window._renderSetPaneInner === 'function'; }
+/* THE PLACE, IN EVERY BROWSER (Dec 25). Parts of a section come a moment after the rest (Security's passkeys), so
+   drawn again it is short for a blink, and somebody reading further down was moved up by all that was missing.
+   Chrome puts them back by itself; Safari and Firefox do not. So it keeps its height until those parts are there. */
+let _setKeepT = 0;
+function _setKeepPlace(draw){
+  const pane = $('set-pane'), box = pane && pane.closest('.settings-content'), at = box ? box.scrollTop : 0;
+  const free = () => { if(pane) pane.style.minHeight = ''; if(box) box.style.overflowAnchor = ''; };
+  clearTimeout(_setKeepT);
+  if(!at || (S.settingsPane || 'account') !== _setPaneShown){ free(); draw(); return; }
+  pane.style.minHeight = pane.offsetHeight + 'px'; box.style.overflowAnchor = 'none';
+  try{ draw(); }finally{ box.scrollTop = at; _setKeepT = setTimeout(free, 1500); }
+}
 function renderSetPane(){
   if(!_setPanesHere()){
     const pane = $('set-pane');
@@ -31452,7 +31464,7 @@ function renderSetPane(){
     });
     return;
   }
-  _renderSetPaneInner(); _dirFields($('set-pane'));
+  _setKeepPlace(_renderSetPaneInner); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
        if(sp !== _setPaneShown){ const g = $('set-gh'); if(g && g._seen) _ghostRun(g, $('set-pane'), 160, 500); if(g) g._seen = true; _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }

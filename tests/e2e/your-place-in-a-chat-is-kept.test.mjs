@@ -48,7 +48,7 @@ section('Scrolled up: an arrow, and a redraw keeps your place');
     const atBottom = () => cm.scrollHeight - cm.scrollTop - cm.clientHeight < 5;
     const opened = atBottom();
     const hiddenAtBottom = !document.getElementById('cm-jump').classList.contains('on');
-    cm.scrollTop = 400; await new Promise(x => setTimeout(x, 200));
+    cm.scrollTop = 400; for (let i = 0; i < 40 && !document.getElementById('cm-jump').classList.contains('on'); i++) await new Promise(x => setTimeout(x, 50));
     const shown = document.getElementById('cm-jump').classList.contains('on');
     renderChatMsgs();
     const kept = Math.abs(cm.scrollTop - 400) < 2;

@@ -18118,3 +18118,17 @@ scripts/country-signins.mjs). One file says what is never listed, every builder 
 list names is answered for once: out, or read and kept. Taking them out left 998,220 jobs where the
 owner asked for a million: the check stayed as it was, and three jobs worth having every month (volunteering at a hospital
 and at a museum, grants from a foundation) went in.
+
+### 828. What one browser forgives, the others show (Dec 25)
+
+Every suite of the gate runs in Chrome's engine. Read in Safari's and Firefox's, three things were wrong for real
+people: Settings drawn again moved a reader up by whatever had not arrived yet (Chrome puts them back by itself,
+"scroll anchoring", so nobody saw it); at 1280 wide two of Crew's cards fitted to the pixel, and a scroll bar that takes
+six of them made it one card per row; and the job hunt window was wider inside than its frame in Firefox, which lays a
+wrapping column out differently. Nothing of it was new: the nightly run had listed the suites as "failing there" for
+weeks and the list was read as the engines' fault.
+
+**Rule: a suite that fails in another engine is a finding until its cause is named, one by one. Either the page is wrong
+there, or the surroundings are (a Secure cookie on plain http, a policy that upgrades a loopback address), and then the
+surroundings are put right in `tests/lib/harness.mjs`, once, so the suite says something again. And where Chrome helps
+(scroll anchoring, a scroll bar without width), the gate's own suite takes that help away, so the page has to do it.**

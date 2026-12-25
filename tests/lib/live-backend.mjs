@@ -23,7 +23,7 @@
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LAUNCH, BROWSER, ENGINE, armGeom, fetchedAhead, forEngine, noWorker, threw } from './harness.mjs';
+import { LAUNCH, BROWSER, ENGINE, armGeom, cookiesForEngine, fetchedAhead, forEngine, noWorker, threw } from './harness.mjs';
 import { createServer } from 'http';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -273,7 +273,7 @@ export async function bootLive(opts = {}) {
     }
     const text = Buffer.from(await res.arrayBuffer());
     const headers = {};
-    res.headers.forEach((v, k) => { headers[k] = v; });
+    res.headers.forEach((v, k) => { headers[k] = k === 'set-cookie' ? cookiesForEngine([v])[0] : v; });
     /* The path the Worker serves, without the /api mount, so a suite reads
        the same route names whichever address the page used. */
     const u0 = new URL(url);
@@ -333,7 +333,7 @@ export async function bootLive(opts = {}) {
         const rs = await worker.fetch(wr, env, { waitUntil: (p) => { pending.push(Promise.resolve(p).catch(() => {})); },
                                                  passThroughOnException() {} });
         const t = Buffer.from(await rs.arrayBuffer());
-        const h = {}; rs.headers.forEach((v, k) => { h[k] = v; });
+        const h = {}; rs.headers.forEach((v, k) => { h[k] = k === 'set-cookie' ? cookiesForEngine([v])[0] : v; });
         await route.fulfill({ status: rs.status, headers: h, body: t });
       };
       await c2.route(BACKEND + '/**', toWorker2);

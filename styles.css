@@ -18709,8 +18709,13 @@ body:has(#snd.stop) #amv-working{ display:none; }
    entries slid back from under the pointer, so a press on Studio landed on nothing. */
 .sb-sub-in{overflow:clip}
 
-/* LAYER A607 (Dec 25) - the job hunt profile fits its window in every browser.
-   Two fields stand beside each other, and in Firefox a field, a list and a fieldset will not go under the width of
-   what is in them unless told that they may: the window could be scrolled sideways there. */
+/* LAYER A607 (Dec 25) - what the other browsers showed.
+   Crew's jobs stand two beside each other from 1280 wide, whatever the scroll bar takes: at that width, a very common
+   one, two cards of 420 fitted to the pixel, and a bar that takes room (Windows, Safari with a mouse) made it one. */
+#app .cj .cj-grid{grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr))}
+/* The job hunt profile fits its window: the sites to search stand in lines that wrap, with the field for others under
+   them. They were a column that wraps, and Firefox put the field beside it, outside the window. */
 .jh-l,.jh-l .inp,.jh-l .sel{min-width:0;max-width:100%}
-.jh-sites{min-inline-size:0}
+.jh-sites{flex-direction:row;min-inline-size:0}
+.jh-sites legend{font-size:var(--t-base);font-weight:400;color:var(--tx)}
+.jh-site{font-weight:400}
