@@ -139,7 +139,7 @@ section('Your designs: each design is shown as itself, named by its kind');
   await page.waitForTimeout(1000);
   const es = await cards();
   ok(es.every(x => /Página web/.test(x.s) && !/ now /.test(x.s)), 'in Spanish, "Página web", edited "ahora"', es.map(x => x.s));
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/library-designs-es.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/library-designs-es.png' });
   await page.evaluate(() => { saveStr('amv_lang', 'en'); _applyDir(); });
 }
 

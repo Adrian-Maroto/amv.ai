@@ -1,7 +1,7 @@
 /* A CODE IS THE OTHER HALF OF THE KEY.
 
    Asked for: "make sure no one can log into anyone else's account even though
-   they have a verification code... make it like ChatGPT and Claude... make
+   they have a verification code... make it like the leading assistants... make
    sure they can't auto sign in because I didn't put the code but it still
    signed me in".
 

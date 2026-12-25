@@ -41,7 +41,7 @@ section('On a computer');
   const col = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--tx)'; document.body.appendChild(p); const tx = getComputedStyle(p).color; p.remove();
     return { tx, row: getComputedStyle(document.querySelector('#hist .hi .hit')).color }; });
   ok(col.row !== col.tx && /^rgb\(2[23]\d, 2[23]\d, 2[23]\d\)$/.test(col.row), 'its white is a touch softer than the page\'s', col);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/sidebar-scrolled.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/sidebar-scrolled.png' });
 
   section('In the narrow rail, Build sits like the other icons');
   await page.click('#tsb'); await page.waitForTimeout(400);
@@ -53,7 +53,7 @@ section('On a computer');
   ok(rail.chevron === 0, 'no arrow sticks out beside Build', rail);
   ok(Math.abs(rail.build - rail.crew) <= 2, 'Build\'s icon is centred like Crew\'s', rail);
   ok(Math.abs(rail.coding - rail.crew) <= 2, 'and Coding under it too', rail);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/sidebar-rail.png', clip: { x: 0, y: 0, width: 220, height: 800 } });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/sidebar-rail.png', clip: { x: 0, y: 0, width: 220, height: 800 } });
   await page.click('#tsb'); await page.waitForTimeout(300);
 
   section('Coding\'s own sidebar is as wide as the main one');

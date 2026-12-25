@@ -54,7 +54,7 @@ for (const theme of ['dark', 'light']) {
   }
   ok(r.heading === r.TX, 'the heading over the chats is in the text colour too (owner, Dec 22)', [r.heading, r.TX]);
   if (theme === 'dark') ok(r.TX === 'rgb(255, 255, 255)', 'in dark mode that colour is white', r.TX);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/white-' + theme + '.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/white-' + theme + '.png' });
 }
 await page.evaluate(() => _themeApply('dark'));
 

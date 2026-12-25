@@ -42,7 +42,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
     await page.waitForTimeout(300);
     const shown = await page.evaluate(() => (document.querySelector('.bill-sum-p') || {}).textContent || '');
     ok(shown.trim().startsWith(want + ' '), what + ': the summary says ' + want, shown);
-    if (what.startsWith('kept')) await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/bill-kept-' + vp.width + '.png' });
+    if (what.startsWith('kept')) if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/bill-kept-' + vp.width + '.png' });
     ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
     await app.close();
   }

@@ -131,7 +131,7 @@ section('Light mode: a solid light surface');
   ok(s.lum - s.text > 0.5, 'dark words on it', s);
   const red = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--red-txt)'; document.body.appendChild(p); const want = getComputedStyle(p).color; p.remove(); return { want, del: getComputedStyle(document.getElementById('cm-del')).color, icon: getComputedStyle(document.querySelector('#cm-del svg')).color }; });
   ok(red.del === red.want && red.icon === red.want, 'Delete keeps its warning colour in light mode too', red);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/chat-menu-light.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/chat-menu-light.png' });
   await page.keyboard.press('Escape');
   await page.evaluate(() => _themeApply('dark'));
 }
@@ -151,7 +151,7 @@ section('On a phone every entry is big enough to press');
   }, id);
   ok(r.h.length === 5 && r.h.every(h => h >= 44), 'each entry is at least 44 pixels tall', r.h);
   ok(r.inside, 'the whole menu stays on the screen', r);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/chat-menu-phone.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/chat-menu-phone.png' });
   ok(errors.length === 0, 'no page errors on a phone', errors.slice(0, 3));
   await app.close();
 }

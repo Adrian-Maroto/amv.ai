@@ -1,6 +1,5 @@
-/* OTHER COMPANIES' MODELS IN THE PICKER (Nov 18, the owner: "we are gonna be
-   like Perplexity where we include models like GPT, Gemini, Claude...";
-   docs/PLAN-MODEL-PICKER.md).
+/* OTHER COMPANIES' MODELS IN THE PICKER (Nov 18, the owner: other makers'
+   models stand in the picker too; docs/PLAN-MODEL-PICKER.md).
 
    The server lists an engine only once its supplier's own model list confirms
    it (tests/worker/partner-engines-are-sold-as-amv). This drives the page:

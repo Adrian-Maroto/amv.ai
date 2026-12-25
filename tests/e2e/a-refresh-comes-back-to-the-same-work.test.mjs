@@ -100,7 +100,7 @@ section('A082 - a link to work this account does not have');
   await page.evaluate(() => history.replaceState(null, '', location.pathname + '?w=sess_dsnA#/coding'));
   await reload();
   ok(await page.evaluate(() => !!document.querySelector('.ws-missing') && !_activeSession.dev), 'a design’s id in Coding’s address is not opened as a project');
-  await page.screenshot({ path: '/tmp/claude-0/s/349009806163/scratchpad/ws-missing.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/ws-missing.png' });
 }
 
 section('A081 - a link wins over whatever was open last');

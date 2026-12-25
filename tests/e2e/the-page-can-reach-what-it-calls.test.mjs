@@ -198,7 +198,7 @@ section('The policy has not been widened to nothing to make this pass');
 
 section('AMV is the only product named in AMV');
 {
-  /* A settings screen shipped a line reading "Set your Anthropic key" and a
+  /* A settings screen shipped a line telling people to set another company's key and a
      visible link out to that company's console, in the bundle every visitor
      downloads. Off-brand, and the wrong instruction as well: the key is a
      Worker secret, and which provider sits behind it is a deployment decision

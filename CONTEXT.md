@@ -1,6 +1,6 @@
 # AMV / AMV.AI - Complete Project Context
 
-> Paste this to Claude Code (or any assistant) to give full context on AMV.
+> Paste this to any assistant to give full context on AMV. Newer than this file: CLAUDE.md, docs/HANDOFF-DEC23.md.
 > All facts below were verified against the live codebase. Line numbers are
 > starting hints only - they drift as files are edited, so confirm with grep.
 
@@ -9,7 +9,7 @@
 ## 1. WHAT AMV IS
 
 AMV (branded **AMV.AI**) is a **single-file-deployable AI-workforce web app** - a
-ChatGPT/Claude-style product. It bundles: AI chat, image & video generation,
+product like the leading assistants. It bundles: AI chat (it reads pictures, it does not make them),
 autonomous agents ("Crew" / "Handoff"), a build suite ("Studio" / "Dev" / "Lab"),
 a creator marketplace, projects, memory, scheduled tasks, and a full plans/billing
 system. It is sold as a product.
@@ -27,8 +27,8 @@ decision is weighed against profitability and scale, not just features.
   Everything must work or degrade truthfully *now*, before keys exist. (This is
   why, e.g., UI translation ships a built-in dictionary rather than relying on an
   AI call that needs a key.)
-- **Never mention Claude / Anthropic in user-facing output.** Brand everything as
-  AMV. (Internally the backend calls Anthropic models; users never see that.)
+- **Never mention another AI company in user-facing output, code comments, docs or commits.** Brand
+  everything as AMV. (Which models the backend calls stands in `src/worker/01-config.js`.)
 - **Verify every change.** Reproduce the actual bug before claiming a fix, and
   confirm the fix live (via Playwright DOM checks / tests) - not "it should work."
 - **Go in order, one item at a time.** Each fix tested + shipped; nothing
@@ -49,7 +49,7 @@ week, then Forge; people who subscribed at $15 / $75 keep that price
 (`STRIPE_PRICE_LEGACY`).
 
 ### Usage = own model tiers, NOT dollar passthrough
-Users see **named model tiers** and a **Claude-style "% remaining on your plan"**
+Users see **named model tiers** and a **"% remaining on your plan"**
 rolling window (5-hour window; `AMVUsage` in app.js ~1059) - **never a dollar
 balance**. The plan *price* is fully decoupled from raw token cost.
 
@@ -59,22 +59,22 @@ published per-million-token prices, held to an independent copy in
 | key | label | backend model | in / out per MTok | min plan |
 |-----|-------|---------------|-------------------|----------|
 | auto | AMV Auto | routes to Core | - | free |
-| fast | AMV Pulse | claude-haiku-5-5 (low effort) | 0.5 / 2.5 (long-prompt band) | free |
-| core | AMV Core | claude-sonnet-5-5 (medium effort) | 2 / 10 | free |
-| coding | AMV Forge | claude-fable-5 (high effort) | 10 / 50 | pro |
-| smart | AMV Apex | claude-fable-5-1 (high effort) | 10 / 50 | elite |
+| fast | AMV Pulse | see `ENGINES` (low effort) | 0.5 / 2.5 (long-prompt band) | free |
+| core | AMV Core | see `ENGINES` (medium effort) | 2 / 10 | free |
+| coding | AMV Forge | see `ENGINES` (high effort) | 10 / 50 | pro |
+| smart | AMV Apex | see `ENGINES` (high effort) | 10 / 50 | pro |
 
 (When the owner swaps in their own models, map them into this `MODELS` object.)
 
 ### Margin-safe token allowances (verified, in sync client+backend)
 Backend `LIMITS` (amv-backend.js ~148) and client `PLAN_TIERS` (app.js ~8704) -
 **must stay in sync**:
-| plan | day tokens | month tokens | rpm | images/day | videos/mo |
-|------|-----------|--------------|-----|-----------|-----------|
-| free | 40,000 | 250,000 | 8 | 8 | 0 |
-| pro | 250,000 | 1,800,000 | 20 | 100 | 20 |
-| elite | 900,000 | 7,000,000 | 40 | 500 | 120 |
-| ultra | 2,200,000 | 18,000,000 | 80 | 2,000 | 600 |
+| plan | day tokens | month tokens | rpm |
+|------|-----------|--------------|-----|
+| free | 40,000 | 250,000 | 8 |
+| pro | 250,000 | 1,800,000 | 20 |
+| elite | 900,000 | 7,000,000 | 40 |
+| ultra | 2,200,000 | 18,000,000 | 80 |
 
 Worst-case margins (blended ~$6/Mtok): **pro ~28% / elite ~44% / ultra ~46%**,
 typically 80%+ since cheap models handle most calls. A hidden
@@ -255,7 +255,7 @@ Cleanup lines that call app functions must run inside `page.evaluate()`, not Nod
 
 ## 8. PRODUCT SURFACE (tabs / features)
 
-Chat · Images · Video · Crew (agents) · Handoff · Studio · Dev · Lab · Projects ·
+Chat · Crew (agents) · Handoff · Studio · Dev · Lab · Projects ·
 Memory · Tasks · Marketplace · Plans · Help · Usage · Settings.
 Settings panes: Account, Privacy, Security, Billing, Usage, Capabilities, Appearance,
 Language, Skills, Connectors (id=`integrations`), Projects, About.

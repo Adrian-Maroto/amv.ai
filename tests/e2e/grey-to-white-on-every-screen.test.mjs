@@ -50,7 +50,7 @@ for (const theme of ['dark', 'light']) {
     if (theme === 'dark' && t === 'settings') {
       const v = r.MU.match(/\d+/g).slice(0, 3).map(Number);
       ok(Math.min(...v) >= 185, 'quieter text in dark mode is a light grey, close to white', r.MU);
-      await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/g2w-settings.png' });
+      if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/g2w-settings.png' });
     }
   }
   section(theme + ' - every kind was actually on a screen');

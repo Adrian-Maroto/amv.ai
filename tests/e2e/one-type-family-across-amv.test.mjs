@@ -52,7 +52,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
   const got = await page.evaluate(() => ['Inter', 'Source Serif 4', 'JetBrains Mono'].filter(f => [...document.fonts].some(x => x.family === f && x.status === 'loaded')));
   ok(got.length === 3, 'and all three faces really arrive', got);
   ok(/JetBrains Mono|monospace/.test(a.code), 'code is in the monospace', a.code);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/type-' + vp.width + '-' + theme + '.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/type-' + vp.width + '-' + theme + '.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

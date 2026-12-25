@@ -80,7 +80,7 @@ section('Coding and Studio have it too, beside Send');
   await page.waitForTimeout(300);
   const s = await marks(page);
   ok(s.some(x => /st-send|studio-refine-go/.test(x.next) && /84%/.test(x.label)), 'Studio, in a design: beside Send', s);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/usage-mark-studio.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/usage-mark-studio.png' });
 }
 
 /* THE RING PUSHED SEND OUT OF THE BOX (Dec 24). Beside an open preview the row
@@ -159,7 +159,7 @@ section('Light mode, and Spanish');
   const t = await page.evaluate(() => ({ h: document.querySelector('.usage-pop-h span').textContent, all: document.querySelector('.usage-pop-all').textContent, row: document.querySelector('.usage-pop-top span').textContent, reset: document.querySelector('.usage-pop-reset').textContent }));
   ok(t.h === 'Uso del plan' && t.all === 'Ver todo el uso' && t.row === 'Ventana de 5 horas', 'in Spanish', t);
   ok(t.reset === 'Vuelve a empezar dentro de 2 horas', 'when it resets too, in Spanish', t.reset);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/usage-mark-light-es.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/usage-mark-light-es.png' });
   await page.keyboard.press('Escape');
   await page.evaluate(() => { _themeApply('dark'); saveStr('amv_lang', 'en'); _applyDir(); });
 }
@@ -167,7 +167,8 @@ section('Light mode, and Spanish');
 section('With no account, no mark');
 {
   await page.evaluate(() => { try { Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => false }); } catch (e) {} renderChatMsgs(); document.body.appendChild(document.createElement('i')); });
-  await page.waitForTimeout(300);
+  /* Taken away at the next look around, which an engine without an idle callback has later. */
+  await page.waitForFunction(() => !document.querySelector('.usage-mark'), null, { timeout: 10000 }).catch(() => {}); await page.waitForTimeout(300);
   ok((await marks(page)).length === 0, 'nothing to read is shown as nothing');
 }
 

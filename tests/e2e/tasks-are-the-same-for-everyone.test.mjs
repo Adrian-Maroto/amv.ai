@@ -37,7 +37,7 @@ ok(es.every(s => s.rows.every(r => /^cw-/.test(r.id))), 'each section opens on t
 const money = es.find(s => s.cat === 'Money');
 ok(money && money.rows.some(r => /Compare savings rates/.test(r.t)), 'Money opens on "Compare savings rates"', money && money.rows.map(r => r.t));
 ok(money && parseInt(money.n.replace(/\D/g, ''), 10) >= 200, 'and holds 200 and more examples', money && money.n);
-await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/tasks-world.png' });
+if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/tasks-world.png' });
 
 section('See all: the general tasks first, then country after country');
 await page.click('#tk2-body .tk2-all[data-tkcat="Money"]');
@@ -52,7 +52,7 @@ const order = [...new Set(all.slice(firstLocal).map(r => r.id.split('-')[1]))];
 ok(order.slice(0, 4).join() === 'GB,DE,CA,US', 'countries in the order of how much AMV holds for them (docs/COUNTRY-DATA.md)', order.slice(0, 6));
 const de = all.find(r => r.id.startsWith('cl-DE-') && /savings rates/i.test(r.t));
 ok(de && /Compare savings rates in Germany/.test(de.t), '"Compare savings rates in Germany", in Germany\'s run', de);
-await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/tasks-world-all.png' });
+if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/tasks-world-all.png' });
 
 section('A general task asks about where you live; a country\'s names it');
 const g = await page.evaluate(async () => { launchTask('cw-0'); await new Promise(x => setTimeout(x, 400)); return document.getElementById('mta').value; });

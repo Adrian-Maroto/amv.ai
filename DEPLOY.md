@@ -1,7 +1,7 @@
 ## Usage model - plan tiers, not dollar passthrough
 
 Users get named model tiers (AMV Pulse/Core/Forge/Apex → real backend models) and a
-Claude-style rolling usage window shown as "% remaining on your plan" - never a dollar
+rolling usage window shown as "% remaining on your plan" - never a dollar
 balance. The plan PRICE is decoupled from raw token cost: monthly token allowances are
 sized to stay ~28-46%+ margin even if fully maxed (blended ~\$6/Mtok), and are typically
 80%+ in practice since cheaper models handle most calls. A 45% cost backstop remains as an
@@ -604,7 +604,7 @@ fake success.
 ## Research
 
 The composer has a Research button with three depth tiers: Quick (~10-20 sources),
-Deep (50+ sources), and Exhaustive (hundreds). It uses Anthropic's native
+Deep (50+ sources), and Exhaustive (hundreds). It uses the engine's own
 web_search tool, raising max_uses so the model genuinely searches many sources.
 As it works, a live panel shows the REAL search count and the REAL sources found
 (clickable chips), then freezes into a "Researched N sources across M searches"

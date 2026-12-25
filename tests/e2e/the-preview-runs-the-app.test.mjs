@@ -1,5 +1,5 @@
-/* "I NEED IT TO BE LIKE CLAUDE - YOU LITERALLY SEE THE PREVIEW. NOT JUST
-   WHITE BACKGROUND AND BLACK TEXT."
+/* YOU LITERALLY SEE THE PREVIEW (the owner), NOT JUST A WHITE BACKGROUND
+   AND BLACK TEXT.
 
    It was not a styling bug, which is why it was hard to describe. Every
    preview in the product was an <iframe srcdoc>, and an iframe whose document

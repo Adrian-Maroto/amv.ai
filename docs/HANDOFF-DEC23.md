@@ -1,6 +1,6 @@
 # Handover, Dec 23 - where the work stands, and what is left
 
-Read `CLAUDE.md`, `LESSONS.md` (last entry 827), `docs/OWNER-QUEUE.md` (items 55-68 are the newest) and
+Read `CLAUDE.md`, `LESSONS.md` (last entry 831), `docs/OWNER-QUEUE.md` (items 55-68 are the newest) and
 `docs/OWNER-DECISIONS.md` first. This file is what those do not say.
 
 ## 1. Where things are

@@ -72,7 +72,7 @@ section('On a phone it fits');
   await page.waitForSelector('#ho-new');
   const r = await page.evaluate(() => { const b = document.querySelector('.ho-see').getBoundingClientRect(); return { right: Math.round(b.right), bottom: Math.round(b.bottom), vh: innerHeight, w: innerWidth, scroll: document.documentElement.scrollWidth > innerWidth }; });
   ok(r.right <= r.w && r.bottom <= r.vh && !r.scroll, 'See my handoffs is on the screen, nothing scrolls sideways', r);
-  await page.screenshot({ path: '/tmp/claude-0/s/349009806163/scratchpad/ho-form-390.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/ho-form-390.png' });
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

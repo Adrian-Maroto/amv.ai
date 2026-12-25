@@ -199,10 +199,10 @@ section('Light mode, and Spanish');
 {
   await page.evaluate(() => { _themeApply('light'); S._hoInbox = 'todo'; renderHandoffInbox(); });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: '/tmp/claude-0/s/349009806163/scratchpad/ho-inbox-light.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/ho-inbox-light.png' });
   await page.evaluate(() => { _themeApply('dark'); renderHandoffInbox(); });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: '/tmp/claude-0/s/349009806163/scratchpad/ho-inbox-dark.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/ho-inbox-dark.png' });
   await page.evaluate(async () => { saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); _applyDir(); renderHandoffInbox(); });
   await page.waitForTimeout(300);
   const t = await tabs(page);
@@ -225,7 +225,7 @@ for (const [w, h] of [[1024, 630], [390, 844], [320, 568]]) {
   await ph.page.waitForSelector('.ho-tab');
   const t = await ph.page.evaluate(() => [...document.querySelectorAll('.ho-tab')].map(x => { const q = x.getBoundingClientRect(); return { h: Math.round(q.height), right: Math.round(q.right), left: Math.round(q.left) }; }));
   ok(t.length === 4 && t.every(x => x.h >= 44 && x.right <= w && x.left >= 0), `${w}x${h}: all four tabs fit, each big enough`, t);
-  if (w === 390) await ph.page.screenshot({ path: '/tmp/claude-0/s/349009806163/scratchpad/ho-inbox-phone.png' });
+  if (w === 390) if (process.env.AMV_SHOTS) await ph.page.screenshot({ path: process.env.AMV_SHOTS + '/ho-inbox-phone.png' });
   ok(ph.errors.length === 0, 'no page errors', ph.errors.slice(0, 3));
   await ph.close();
 }

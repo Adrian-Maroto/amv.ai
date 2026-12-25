@@ -82,7 +82,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
       ok(back === 40, 'Escape clears it, and Recents are back', back);
       const h = await page.evaluate((sel) => Math.round(document.querySelector(sel).closest('.ws-rec-q').getBoundingClientRect().height), inp);
       if (vp.width === 390) ok(h >= 44, 'big enough to press on a phone', h);
-      await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/recq-' + p + '-' + vp.width + '.png' });
+      if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/recq-' + p + '-' + vp.width + '.png' });
     }
     ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
     await app.close();

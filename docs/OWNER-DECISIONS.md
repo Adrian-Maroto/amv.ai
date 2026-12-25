@@ -277,7 +277,7 @@ chat cannot reach. The edited file is downloaded; to edit it again, attach it.
 The file library stays where a project adds a file from.
 
 **Decided 24 October, on the owner's standing instruction to answer each of
-these the way a company out to beat ChatGPT and Claude at a billion users
+these the way a company out to beat the leading assistants at a billion users
 would.** Each is built one at a time, tested and gated; where one needs an
 account only the owner holds, everything up to that step is built and the step
 is named below.
@@ -293,7 +293,7 @@ The window opens when somebody starts and reopens five hours later, at a time
 the screen states exactly.
 
 **14. Lifetime usage - YES, as totals only.** Day, month and all-time totals by
-engine and by feature, never what was asked. Neither ChatGPT nor Claude shows
+engine and by feature, never what was asked. No leading assistant shows
 a person their lifetime usage; storing totals only adds no privacy surface.
 
 **15. Team limits are written down, not left to omission - YES.** Per person:

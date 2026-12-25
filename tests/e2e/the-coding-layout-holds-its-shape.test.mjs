@@ -29,7 +29,7 @@ with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:
 `, zipPath], { encoding: 'utf8' });
 if (py.status !== 0) throw new Error('could not build the archive: ' + py.stderr);
 
-const SHOTS = '/tmp/claude-0/s/637679912587/scratchpad/';
+const SHOTS = process.env.AMV_SHOTS ? process.env.AMV_SHOTS + '/' : '';
 const open = async (page) => {
   await page.evaluate(async () => {
     document.getElementById('cookie-consent-banner')?.remove();
@@ -112,7 +112,7 @@ section('Preview can be pressed while Code is open');
   });
   ok(shown === 'Hello from the site' || shown === null, 'and the site is what it shows', shown);
   ok(await pressable(page, '.dev-tx-b[data-tx="code"]'), 'and Code can be pressed back from Preview');
-  await page.screenshot({ path: SHOTS + 'shape-1024-dark.png' });
+  if (SHOTS) await page.screenshot({ path: SHOTS + 'shape-1024-dark.png' });
 }
 
 section('With the panel closed the choices read in full');
@@ -130,7 +130,7 @@ section('Light mode, the same shape');
   await page.waitForTimeout(400);
   const m = await measure(page);
   ok(m.chat >= 379 && m.oneLine && m.whole && m.boxH === closed.boxH, 'the chat width, the one-line header and the whole choices hold', m);
-  await page.screenshot({ path: SHOTS + 'shape-1024-light.png' });
+  if (SHOTS) await page.screenshot({ path: SHOTS + 'shape-1024-light.png' });
   await page.evaluate(() => _themeApply('dark'));
 }
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
@@ -148,7 +148,7 @@ section('1024 wide, in Tamil (long words): the header still holds one line, and 
   ok(m.oneLine && m.barH <= 49, 'one 48-pixel line, even this narrow', m);
   ok(await pressable(page, '.dev-tx-b[data-tx="preview"]'), 'nothing lies over Preview');
   ok(await page.evaluate(() => { const b = document.querySelector('.dev-bar .bld-home'); return !b || b.getBoundingClientRect().width === 0; }), 'and no Library button here either');
-  await page.screenshot({ path: SHOTS + 'shape-1024-ta.png' });
+  if (SHOTS) await page.screenshot({ path: SHOTS + 'shape-1024-ta.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }
@@ -210,7 +210,7 @@ section('In Spanish: in full with room, folded behind one button beside the pane
   await page.keyboard.press('Escape');
   ok(await page.evaluate(() => !document.querySelector('.dvi-bar').classList.contains('dev-tx-shown') && document.activeElement.classList.contains('dev-tx-more')), 'Escape closes them and returns to the button');
   await page.click('.dev-tx-more');
-  await page.screenshot({ path: SHOTS + 'shape-1024-es.png' });
+  if (SHOTS) await page.screenshot({ path: SHOTS + 'shape-1024-es.png' });
   await page.mouse.click(700, 300);
   ok(await page.evaluate(() => !document.querySelector('.dvi-bar').classList.contains('dev-tx-shown')), 'a press elsewhere closes them');
   await page.evaluate(() => _devSetEffort(''));
@@ -226,7 +226,7 @@ section('On a phone the box and its choices fit too');
   const m = await measure(page);
   ok(m.whole, 'every choice is whole and inside the box', m.labels);
   ok(m.ph, 'the hint fits on one line');
-  await page.screenshot({ path: SHOTS + 'shape-phone.png' });
+  if (SHOTS) await page.screenshot({ path: SHOTS + 'shape-phone.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }
@@ -243,7 +243,7 @@ section('Studio, 1024 wide in Tamil: its box stays inside the window, and its en
     return { right: Math.round(innerWidth - b.right), sendIn: send.right <= b.right - 4, label: m ? m.title : null }; });
   ok(r.right >= 15 && r.sendIn, 'the box and its send button are inside the window, with a gutter', r);
   ok(r.label === 'தானி · உங்களுக்காகத் தேர்வு செய்யும்', 'the engine’s words are in Tamil', r.label);
-  await page.screenshot({ path: SHOTS + 'shape-studio-ta.png' });
+  if (SHOTS) await page.screenshot({ path: SHOTS + 'shape-studio-ta.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

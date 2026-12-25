@@ -86,7 +86,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
     });
     ok(!admin, 'Admin is not offered to somebody who is not the owner');
   }
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/quiet-' + vp.width + '-' + theme + '.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/quiet-' + vp.width + '-' + theme + '.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

@@ -63,7 +63,7 @@ for (const [w, theme] of [[1440, 'dark'], [1100, 'light'], [820, 'dark']]) {
   ok(await quiet(page) === true, 'Coding: the top bar says only "Coding" - no AMV name, no Library button, no badge', await quiet(page));
   await page.click('.dev-tx-b[data-tx="preview"]'); await page.waitForTimeout(700);
   ok(await page.evaluate(() => document.getElementById('dev-shell').classList.contains('dev-tx-open')), 'Preview, pressed in the top bar, opens the project beside the conversation');
-  if (w === 1440) await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/one-bar-coding.png' });
+  if (w === 1440) if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/one-bar-coding.png' });
 
   section('Studio at ' + w + 'px, ' + theme);
   await openStudio(page); await page.waitForTimeout(900);
@@ -72,7 +72,7 @@ for (const [w, theme] of [[1440, 'dark'], [1100, 'light'], [820, 'dark']]) {
   ok(await quiet(page) === true, 'Studio: the top bar says only "Studio" - no AMV name, no Library button, no badge', await quiet(page));
   ok(m.extra === 0, 'Studio: no second, empty bar above the design');
   ok(m.side.w <= 361, 'Studio: the conversation is a slim panel and the design takes the rest', m.side);
-  if (w === 1440) await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/one-bar-studio.png' });
+  if (w === 1440) if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/one-bar-studio.png' });
   await page.click('#ws-side .ws-nav-i[data-ws="library"]'); await page.waitForTimeout(900);
   ok(await page.evaluate(() => !document.querySelector('.studio-bar') || document.querySelector('.studio-bar').getBoundingClientRect().height === 0), 'Your designs, in the sidebar, leaves the design for the library');
   await page.click('#nav-back'); await page.waitForTimeout(500);
@@ -95,7 +95,7 @@ section('On a phone, Studio shows one pane at a time');
   await page.click('.mv-toggle [data-mv="out"]'); await page.waitForTimeout(500);
   r = await st();
   ok(r.stage > 400, 'Preview shows the design, large', r);
-  await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/one-bar-phone.png' });
+  if (process.env.AMV_SHOTS) await page.screenshot({ path: process.env.AMV_SHOTS + '/one-bar-phone.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

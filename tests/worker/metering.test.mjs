@@ -1,7 +1,7 @@
 /* METERING - the profit guarantee.
    This suite ATTACKS the server the way a user with devtools would. Every test
    here is an attempted bypass. If any of them passes, someone can run up your
-   Anthropic bill on a free account. */
+   engine bill on a free account. */
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';

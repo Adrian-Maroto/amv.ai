@@ -1,4 +1,4 @@
-/* RESEARCH - the Claude-style deep-research experience.
+/* RESEARCH - the deep-research experience.
    AMV searches many sources and shows the work: a live panel with the real
    search count and the real sources found. These tests assert the panel is
    built from REAL data (not faked), the depth selector wires through, and the
