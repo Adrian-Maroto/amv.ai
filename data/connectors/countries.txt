@@ -3085,7 +3085,6 @@ social | dcard.tw | Dcard | Dcard
 social | ptt.cc | PTT | 批踢踢
 social | plurk.com | Plurk | 噗浪
 social | vocus.cc | vocus | 方格子
-social | eyny.com | EYNY | 伊莉
 biz | waca.net | WACA | WACA
 biz | amego.tw | Amego | 光貿
 biz | zeczec.com | zeczec | 嘖嘖
@@ -9882,7 +9881,6 @@ shop | sbsinformatique.com | SBS Informatique
 shop | graiet.tn | Graiet
 shop | electrochaabani.com | Electro Chaabani
 shop | batam.com.tn | Batam
-shop | pharma-shop.tn | Pharma-Shop
 shop | parashop.tn | Parashop
 shop | tunisiepara.com | Tunisie Para
 shop | parafendri.tn | Parafendri
@@ -11325,7 +11323,6 @@ news | eju.tv | eju!
 news | vision360.bo | Visión 360
 news | panamericana.bo | Radio Panamericana
 news | diez.bo | DIEZ
-news | elfocorojo.com | Elfocorojo
 biz | univida.bo | UNIVida
 biz | nacionalseguros.com.bo | Nacional Seguros
 biz | qservus.com | QServus
@@ -11726,7 +11723,6 @@ travel | flyairlink.com | Airlink
 travel | intercape.co.za | Intercape
 travel | gondwana-collection.com | Gondwana Collection
 travel | nightsbridge.com | NightsBridge
-travel | exoticnamibia.com | Exoticnamibia
 travel | yango.com | Yango
 travel | flysaa.com | Flysaa
 cars | namcars.net | NamCars
@@ -12661,7 +12657,6 @@ biz | zambialii.org | ZambiaLII
 biz | workers.com.zm | Workers' Compensation Fund
 biz | hpcz.org.zm | HPCZ
 biz | eiz.org.zm | EIZ
-biz | zihrm.org.zm | ZIHRM
 biz | zips.org.zm | ZIPS
 shop | temu.com | Temu
 shop | game.co.zm | Game Zambia
@@ -12816,7 +12811,6 @@ shop | hometech.sn | Hometech
 shop | fabellashop.com | Fabellashop
 shop | universcosmetix.com | Universcosmetix
 shop | auchan.sn | Auchan Sénégal
-shop | exoticsenegal.com | Exoticsenegal
 shop | diaytar.com | Diaytar
 food | yango.com | Yango
 home | orange.sn | Orange Sénégal
@@ -13221,7 +13215,6 @@ news | alkalimaonline.com | Alkalima Online
 news | lebtalks.com | LebTalks
 news | today.lorientlejour.com | L'Orient Today
 news | lebeconomy.com | LebEconomy
-news | lldj.com | La Libanaise des Jeux
 news | jadidouna.com | Jadidouna
 news | almayadeen.net | Al Mayadeen
 news | vdlnews.com | VDL News
@@ -13270,7 +13263,6 @@ home | sendy.co.mz | Sendy
 money | asigufe.co.mz | Asigufe
 travel | lam.co.mz | LAM
 travel | booking.com | Booking
-travel | exoticmozambique.com | Exoticmozambique
 cars | mozcarro.com | MozCarro
 cars | revimo.co.mz | REVIMO
 cars | beforward.jp | BE FORWARD
@@ -13469,7 +13461,6 @@ shop | blesson.mn | Blesson
 shop | upoint.mn | U-Point
 shop | emonos.mn | eMonos
 shop | amway.mn | Amway Mongolia
-shop | tomah.xyz | Tomah
 shop | biirbeh.mn | Biirbeh
 shop | zuragt.mn | Zuragt
 shop | bestcomputers.mn | Best Computers

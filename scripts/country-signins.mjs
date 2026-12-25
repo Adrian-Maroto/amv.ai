@@ -11,7 +11,8 @@
      closed   the site does not answer machines (a robot check, "access denied", no answer from abroad).
               People were on it this month (Chrome UX Report) and it was read by hand, so it stays, after
               the ones that were seen
-     none     it opened and offers no sign-in: not listed
+     none     it opened and offers no sign-in: not listed. The door the people who write a website go in by
+              (staff, below) is no sign-in for anybody else
      gone     there is no such address, or its certificate is not in order: not listed
 
    It signs in to nothing, types nothing and presses nothing but a sign-in. Where the front page shows none -
@@ -20,9 +21,12 @@
    own link, without what belongs to one visit (a session, a "back to"). The worldwide band of each site
    (Chrome UX Report, 1 = the top thousand ... 7 = the top million) is written beside it.
 
+   A page whose own title speaks of escorts, betting, dating or films for nothing has that title written down
+   beside it (doubt, below): a harmless name can be anything, and somebody reads it (data/not-listed.json).
+
    Which ones it looks at: all of them, or, when data/connectors/signins-request.txt has a line
    "again: none gone", only those that ended so the last time. An address that turned out to be something else
-   (elsewhere, below) is always looked at again. What was seen before is never lost to a
+   (elsewhere, staff, below) is always looked at again. What was seen before is never lost to a
    worse day.
 
      node scripts/country-signins.mjs --part=3/16 --out=parts/3.json   one part of the list
@@ -88,8 +92,8 @@ export function look(deep) {
     if (n >= 1.5) { e.setAttribute('data-amv-in', String(list.length)); list.push({ i: list.length, n, t: t || a, href, s: t.length < 40 && said(t) || !!a && said(a) }); }
   }
   list.sort((x, y) => y.n - x.n);
-  const meta = (q) => { const m = document.querySelector(q); return m ? String(m.content || '').trim().slice(0, 60) : ''; };
-  return { pass, hidden, who, others, robot, title: title.slice(0, 80), name: meta('meta[property="og:site_name"]') || meta('meta[name="application-name"]') || meta('meta[name="apple-mobile-web-app-title"]'),
+  const meta = (q, n = 60) => { const m = document.querySelector(q); return m ? String(m.content || '').trim().slice(0, n) : ''; };
+  return { pass, hidden, who, others, robot, title: title.slice(0, 110), about: meta('meta[name="description"]', 220), name: meta('meta[property="og:site_name"]') || meta('meta[name="application-name"]') || meta('meta[name="apple-mobile-web-app-title"]'),
     says: said(title) || HREF.test(location.pathname + location.search) || HREF.test(location.hostname), here: location.href, len: text.length, list: list.slice(0, 8) };
 }
 
@@ -132,7 +136,7 @@ const AT_IN = /(^|[\/._?=&#-])(log[-_]?in|sign[-_]?in|log[-_]?on|signon|sso|auth
    ("prijava" is all of these), a page of help, or an address with a blank in it. What an address says counts
    only when it is the address of a sign-in. */
 const PLAIN = /^(log[-_]?in|sign[-_]?in|log[-_]?on|signon|sso|auth|connexion|iniciar-?sesion|ingresar|anmelden|einloggen|inloggen|entrar|account|profile)(\.\w{2,5})?$/i;
-const OTHER = /newsletter|nieuwsbrief|nyhedsbrev|nyhetsbrev|hirlevel|e-?novice|boletin|nepraviln|krsit(v|ev)|whistle|zaposlj|empleo|karrier|careers?(\/|$)|vacanc|prihlask|admisi[oó]n|admission|vozidla|create-?account|puk$|quick-login|observatorio|personali[sz]e|frequent_user|detaljnije|\/como-|\/docs\/|[[\]{}<>]|%5b|%7b/i;
+const OTHER = /newsletter|nieuwsbrief|nyhedsbrev|nyhetsbrev|hirlevel|e-?novice|boletin|nepraviln|krsit(v|ev)|whistle|zaposlj|empleo|karrier|careers?(\/|$)|vacanc|prihlask|admisi[oó]n|admission|vozidla|create-?account|puk$|quick-login|observatorio|personali[sz]e|frequent_user|detaljnije|na-seznam|terminy|\/como-|\/docs\/|[[\]{}<>]|%5b|%7b/i;
 const HELP = /(^|[\/_-])(help|hjaelp|hjelp|hilfe|ayuda|soporte|support|pomoc\w*|faqs?|guide|oplossingen)([\/_-]|$)/i, STORY = /(^|\/)(19|20)\d\d\/(\d{1,2}|[a-z]{3})\/|(^|\/)(news|vesti|berita|noticias?|nachrichten|articles?|story|stories|watch|read)\/[^/]/i;
 export function elsewhere(href) {
   let u; try { u = new URL(href); } catch { return false; }
@@ -141,9 +145,21 @@ export function elsewhere(href) {
   if ((HELP.test(u.pathname) || STORY.test(u.pathname)) && !PLAIN.test(last)) return true;
   return !PLAIN.test(last) && parts.some(p => { const w = p.split(/[-_]+/).filter(Boolean); return w.length > 6 || w.length > 4 && !AT_IN.test('/' + w[0] + '/') && !AT_IN.test('/' + w[0] + '-' + w[1] + '/'); });
 }
+/* THE DOOR FOR THE PEOPLE WHO WRITE THE WEBSITE (Dec 25). The usual address "/login" of many sites leads there, and
+   three hundred of the six thousand on the list had nothing else: nobody who reads them can go in. */
+const STAFF = /\/wp-login\.php|\/wp-admin(\/|$)|\/(admin|administrator|cms|backend|umbraco|typo3)(\/|$)|^https?:\/\/[^/]+(\/[a-z]{2}(-[a-z]{2})?)?\/user\/login\/?([?#]|$)/i;
+export const staff = (href) => STAFF.test(String(href || ''));
+/* WHAT A PAGE SAYS ABOUT ITSELF, WHEN THAT IS NOTHING AMV LISTS (Dec 25). "Exoticnamibia", under travel, was escorts. */
+const DOUBT = new RegExp([
+  'escorts?\\b|\\bporn|\\bxxx\\b|\\bsex\\b|sex-?shop|call ?girl|hook-?ups?\\b|\\bnudes?\\b|erotic|er[oó]tic|acompanhante|acompa[ñn]ante|de compa[ñn][ií]a\\b|\\bputas?\\b|garotas? de programa|эроти|порно|интим|проститут|эскорт|секс|سكس|アダルト|風俗|デリヘル|성인용품|成人|色情|\\bbokep|phim sex|hentai',
+  'casino|kasino|kasyno|\\bbet(s|ting)?\\b|sportsbook|bookmaker|poker|apuestas|apostas|paris sportifs|sportwetten|\\bodds\\b|\\bslots?\\b|jackpot|lott(ery|o)|loter[ií]a|loteria|казино|ставки|букмекер|лотере|bahis|iddaa|\\bjudi\\b|togel|cá cược|nhà cái|คาสิโน|แทงบอล|หวย|博彩|娱乐城|彩票|カジノ|宝くじ|카지노|토토|قمار|كازينو|στοίχημα|καζίνο',
+  '\\bdating\\b|singles\\b|знакомств|rencontres? (coquine|s[ée]rieuse|entre)|\\bcitas (con|online)|namoro|matrimon',
+  'torrent|(movies?|series|films?|anime).{0,20}(free|gratis|gratuit|бесплатно)|(free|gratis).{0,12}(movies?|films?|series)|\\bcracked?\\b|mod apk|warez|\\bforex\\b|crypto.{0,12}(exchange|trading)|payday loan'
+].join('|'), 'i');
+export const doubt = (t) => DOUBT.test(String(t || ''));
 export function signInAt(host, href) {
   let u; try { u = new URL(plain(href)); } catch { return ''; }
-  const at = u.hostname.toLowerCase(); if (!own(host, at) || elsewhere(href)) return '';
+  const at = u.hostname.toLowerCase(); if (!own(host, at) || elsewhere(href) || staff(href)) return '';
   if (u.pathname === '/' && !u.search && !u.hash) return at === host ? '' : u.origin + '/';
   if (/(^|[?&])(client_?id|response_type|redirect_uri|samlrequest|code_challenge|app_id|scope)=/i.test(new URL(href).search) || /\/(oauth2?|authorize|saml\w*|openid\w*|protocol)(\/|$)/i.test(u.pathname)) return '';
   const q = [...u.searchParams]; u.search = '';
@@ -177,7 +193,7 @@ export async function visit(ctx, host, slow = 25000) {
     }
     let l = await drawn();
     if (!l) { out.s = 'closed'; out.why = 'did not hold still'; return out; }
-    out.n = l.name; out.t = l.title; const home = page.url(), front = 'https://' + host + '/' === tries.good ? '' : tries.good, lang = await page.evaluate(() => (document.documentElement.lang || '').slice(0, 2).toLowerCase()).catch(() => '');
+    out.n = l.name; out.t = l.title; if (doubt(l.title + ' ' + l.about)) out.x = (l.title + ' - ' + l.about).replace(/\s+/g, ' ').slice(0, 160); const home = page.url(), front = 'https://' + host + '/' === tries.good ? '' : tries.good, lang = await page.evaluate(() => (document.documentElement.lang || '').slice(0, 2).toLowerCase()).catch(() => '');
     if (l.pass) { out.s = 'form'; out.u = front; return out; }
     /* What leads off the service's own site counts only when its words say sign in, and never on a network. */
     const mine = (c, at = hostOf(c.href)) => !at || own(host, at) || c.s && !STRANGER.test(at), kept = (href) => signInAt(host, href) || front;
@@ -204,7 +220,7 @@ export async function visit(ctx, host, slow = 25000) {
     if (page.url() !== home) { await tab(); await open(home).catch(() => {}); }
     const got = await page.evaluate(ask, [...new Set(USUAL.concat(LOCAL[lang] || []))]).catch(() => []), good = got.filter(g => g.ok && g.at && own(host, hostOf(g.at)) && plain(g.at) !== plain(home));
     const best = good.filter(g => g.pass).concat(good.filter(g => !g.pass && !g.shell && /log-?in|sign-?in|auth|sso|konto|cuenta|compte|account|mypage/i.test(g.at)), good.filter(g => !g.pass && g.shell)).slice(0, 3);
-    for (const g of best) { await tab(); try { await open(plain(g.at)); const e = await enough(); if (e.in && own(host, hostOf(page.url()))) return Object.assign(out, { s: 'form', u: kept(page.url()), why: 'at a usual address' }); } catch { /* the next one */ } }
+    for (const g of best) { await tab(); try { await open(plain(g.at)); const e = await enough(); if (e.in && own(host, hostOf(page.url())) && !staff(page.url())) return Object.assign(out, { s: 'form', u: kept(page.url()), why: 'at a usual address' }); } catch { /* the next one */ } }
     /* A page that drew nothing, or said it does not serve a machine, says nothing about what it offers. */
     if (l.robot || l.len < 200 || code >= 400 && code !== 404 && code !== 410) { out.s = 'closed'; out.u = front; out.why = 'answered ' + code + ', ' + l.len + ' letters'; return out; }
     out.s = 'none'; return out;
@@ -257,17 +273,17 @@ async function bands(sites) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const all = sitesOf(readFileSync(join(ROOT, 'data', 'connectors', 'countries.txt'), 'utf8')), was = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).sites || {} : {};
-  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1])));
+  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1]) || staff(was[h][1])));
   if (arg('only')) { const f = await run(arg('only').split(','), 4); for (const [h, r] of Object.entries(f)) console.log(h.padEnd(28), r.s.padEnd(7), r.u, '|', r.n, '|', r.t || '', '|', r.why || ''); }
   else if (arg('join')) {
     const f = {}; for (const n of readdirSync(arg('join'), { recursive: true })) if (/\.json$/.test(String(n))) Object.assign(f, JSON.parse(readFileSync(join(arg('join'), String(n)), 'utf8')));
     const b = await bands(all), n = {}, sites = {}, order = ['form', 'link', 'closed', 'none', 'gone'];
     for (const h of all.slice().sort()) {
-      const r = f[h]; let row = r ? [r.s, r.u || '', r.n || ''] : was[h] ? was[h].slice(0, 3) : null; if (!row) continue;
+      const r = f[h], x = r ? r.x || '' : was[h] && was[h][4] || ''; let row = r ? [r.s, r.u || '', r.n || ''] : was[h] ? was[h].slice(0, 3) : null; if (!row) continue;
       /* What was seen on a better day stays: a site that turned this look away did not lose its sign-in. */
-      if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])) && !elsewhere(was[h][1]))) row = was[h].slice(0, 3);
+      if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])) && !elsewhere(was[h][1]) && !staff(was[h][1]))) row = was[h].slice(0, 3);
       if (row[1]) row[1] = signInAt(h, row[1]);
-      n[row[0]] = (n[row[0]] || 0) + 1; sites[h] = row.concat(b.g[h] || 0);
+      n[row[0]] = (n[row[0]] || 0) + 1; sites[h] = row.concat(b.g[h] || 0, x ? [x] : []);
     }
     writeFileSync(OUT, '{"read":' + JSON.stringify(today()) + ',"month":' + JSON.stringify(b.month) + ',"sites":{\n' + Object.entries(sites).map(([h, r]) => JSON.stringify(h) + ':' + JSON.stringify(r)).join(',\n') + '\n}}\n');
     console.log(Object.keys(sites).length + ' of ' + all.length + ' sites: ' + JSON.stringify(n));

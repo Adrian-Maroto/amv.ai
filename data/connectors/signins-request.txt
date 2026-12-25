@@ -3,6 +3,6 @@
 # that ended so the last time, and at those whose sign-in was found on somebody else's site.
 # Runs: 1 (Dec 24, all 11,814), 2 (Dec 24, the ones the first look missed), 3 (Dec 24, 341 more for the eighteen
 # countries with fewer than sixty), 4 (Dec 25, addresses that said "sign in" and were a story, a letter to
-# subscribe to or a form: "again: elsewhere" is only those)
-2026-12-25 the fourth look: only where the address was something else
-again: elsewhere
+# subscribe to or a form: "again: elsewhere" is only those), 5 (Dec 25, all of them: a website's staff entrance is no
+# sign-in, and a page whose own title speaks of escorts or betting is written down as that)
+2026-12-25 the fifth look: every one
