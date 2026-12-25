@@ -18261,3 +18261,15 @@ The number of people on a team was put right at every keystroke: "12" became 3 a
 32 people is what would have been bought. Its suite set the value whole and sent one event, which nobody at a keyboard does.
 **Rule:** a box is put right when it is left, never while it is typed in; what depends on it may follow each key. And a suite
 types into a box with the keyboard (`TYPE=1 node scripts/dev/press.mjs` does so in every box there is).
+
+### 840. An event does not say whose it is (Dec 25)
+Two pages drawn into one preview frame in the same instant: now and then the older one stood there, or the newer one without
+its scripts (once in Firefox's nightly run, one time in seventy here). The frame's load was read as "the page that stood
+there before", once; there can be two of them, and one that came too late sent the frame away after it had been answered.
+**Rule:** where an event cannot say whose it is, do not count on which one comes: ask again a few times, and answer whoever
+asks for as long as the answer is the newest. And make the bad order certain in the suite, do not hope to meet it.
+
+### 841. A suite that waits for a word waits for a language (Dec 25)
+`open()` waited until "Loading" was gone; on the Spanish page the word is "Cargando", so it waited for nothing and read the
+list before it was there - green for weeks, red on a busy machine.
+**Rule:** a suite waits for the thing (`.dlg-wait`, `.wait-spin`), never for a word somebody reads.

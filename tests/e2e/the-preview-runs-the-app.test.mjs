@@ -318,6 +318,26 @@ section('Drawn twice in quick succession: the newest page stands there, and runs
     removeEventListener('message', hear); return out;
   });
   ok(Object.values(r).every(x => x === 'second'), 'whatever lies between the two', r);
+
+  /* The two things that go wrong in the instant between (nightly, Dec 25, in another engine; one in a hundred here),
+     made certain: the frame lands somewhere twice with nobody asking, because the first page was written while it was
+     on its way; and a document asks after this hand-over was answered, because the frame was sent once too often. */
+  const between = await page.evaluate(async () => {
+    const wait = (ms) => new Promise(res => setTimeout(res, ms)), doc = (n) => '<!doctype html><h1>' + n + '</h1><script>parent.postMessage({ probe: "' + n + '" }, "*")<\/script>', out = {};
+    for (const how of ['stopped twice', 'asked again']) {
+      const f = document.createElement('iframe'), host = document.createElement('div'); f.sandbox = 'allow-scripts'; host.append(f); document.body.append(host);
+      let last = 'nothing', asks = 0; const hear = (e) => { if (e.source !== f.contentWindow || !e.data) return; if (e.data.probe) last = e.data.probe; if (e.data.__amv === 'preview-ready') { asks++; last = 'nothing'; } }; addEventListener('message', hear);
+      const until = async (w) => { for (const t = Date.now(); !w() && Date.now() - t < 9000;) await wait(20); };
+      _previewSend(f, doc('first')); await until(() => last === 'first'); await wait(100); last = 'nothing'; asks = 0;
+      _previewSend(f, doc('second'));
+      if (how === 'stopped twice') { let n = 0; f.src = 'about:blank'; f.addEventListener('load', () => { if (++n === 1) f.src = 'about:blank'; }); }
+      else { await until(() => asks === 1); f.src = f.src; await until(() => asks === 2); }
+      await until(() => last === 'second' || host.querySelector('.prev-degraded')); await wait(120);
+      out[how] = last + (host.querySelector('.prev-degraded') ? ', without scripts' : ''); removeEventListener('message', hear); host.remove();
+    } return out;
+  });
+  ok(between['stopped twice'] === 'second', 'and when the frame lands elsewhere twice on its way', between);
+  ok(between['asked again'] === 'second', 'and whichever document asks last', between);
 }
 
 section('Opened anywhere but AMV’s sandboxed frame, the preview page writes nothing (Nov 1 audit SEC-004)');

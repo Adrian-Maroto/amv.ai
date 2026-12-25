@@ -27662,7 +27662,7 @@ const PREVIEW_DOC = 'preview.html';
    posted to one document, which takes the first it gets, and the older design stood there. The address
    carries the name, the greeting gives it back, and whichever document asks is given the newest page:
    a frame sent somewhere while it is just arriving elsewhere may never go (measured in Chrome). */
-const _PREV_TURN = new WeakMap(), _PREV_OWN = new WeakSet(); let _prevNo = 0;   // _PREV_OWN: frames whose own page has still to report its load
+const _PREV_TURN = new WeakMap(), _PREV_HAD = new WeakSet(); let _prevNo = 0;   // _PREV_HAD: frames a page was handed to before
 function _previewSend(frame, html, extra){
   if(!frame) return frame;
   const body = String(html == null ? '' : html);
@@ -27675,7 +27675,7 @@ function _previewSend(frame, html, extra){
       h.classList.remove('prev-degraded-host');
     }
   }catch(e){}
-  const send = (r) => { _PREV_OWN.add(frame); frame.addEventListener('load', () => setTimeout(() => _PREV_OWN.delete(frame), 0), { once:true }); try{ frame.contentWindow.postMessage(Object.assign({}, extra, { __amv:'preview', r, html:body }), '*'); }catch(e){} };
+  const send = (r) => { _PREV_HAD.add(frame); try{ frame.contentWindow.postMessage(Object.assign({}, extra, { __amv:'preview', r, html:body }), '*'); }catch(e){} };
   /* IF THE PREVIEW DOCUMENT IS NOT THERE, SAY SO.
 
      preview.html is a second file, and a host that answers an unknown path
@@ -27685,14 +27685,16 @@ function _previewSend(frame, html, extra){
      its silence is the signal: no greeting, no preview, and a sentence naming
      the file instead of a picture of the app looking at itself. */
   const turn = Date.now().toString(36) + '-' + (++_prevNo).toString(36), before = _PREV_TURN.get(frame); if(before) before();
-  let settled = false, given = false, grace = 0, most = 0;
+  let settled = false, given = false, grace = 0, most = 0, again = _PREV_HAD.has(frame) ? 3 : 0;
   const hear = (e) => {
     if(!frame.contentWindow || e.source !== frame.contentWindow) return;
-    if(e.data && e.data.__amv === 'preview-ready'){ given = true; clearTimeout(grace); if(e.data.r == null || e.data.r === turn) over(); send(e.data.r); }
+    if(e.data && e.data.__amv === 'preview-ready'){ if(!given){ given = true; clearTimeout(grace); clearTimeout(most); most = setTimeout(over, 8000); } send(e.data.r); }
   };
-  /* The load of the page that stood there before: writing it stops whatever the frame was on its way to,
-     this hand-over too, so the frame is sent on its way again. */
-  const landed = () => { if(given) return; if(_PREV_OWN.delete(frame)){ frame.src = PREVIEW_DOC + '?r=' + turn; return; } clearTimeout(grace); grace = setTimeout(degrade, 1500); };
+  /* A load with nobody asking, in a frame that held a page: what stood there before, arriving - and writing it
+     stops whatever the frame was on its way to, this hand-over too. Whose load it is cannot be told (the empty
+     document has one, the page written into it another), so the frame is sent on its way again, three times at
+     most. One that asks after all is answered as long as this hand-over is the newest. */
+  const landed = () => { if(given) return; clearTimeout(grace); if(again-- > 0){ frame.src = PREVIEW_DOC + '?r=' + turn; return; } grace = setTimeout(degrade, 1500); };
   const over = () => { settled = true; clearTimeout(grace); clearTimeout(most); window.removeEventListener('message', hear); frame.removeEventListener('load', landed); if(_PREV_TURN.get(frame) === over) _PREV_TURN.delete(frame); };
   _PREV_TURN.set(frame, over);
   window.addEventListener('message', hear);

@@ -30,7 +30,7 @@ await page.evaluate((sess) => {
 const openSecurity = async () => {
   await page.evaluate(() => goSettings('account'));
   await page.waitForSelector('#sess-list');
-  await page.waitForFunction(() => !/Loading/.test(document.getElementById('sess-list').textContent));
+  await page.waitForFunction(() => !document.getElementById('sess-list').querySelector('.dlg-wait,.wait-spin'));
 };
 
 section('Every sign-in is listed; this one is marked and has no Sign out');

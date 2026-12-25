@@ -70,7 +70,7 @@ async function openPane(pane) {
   /* Several panes are fetched the first time they open (spending.js,
      api-keys.js, skills.js). Measuring before they land would measure a
      loading line and pass on nothing, so the sweep waits them out. */
-  await page.waitForFunction(() => { const el = document.querySelector('.set-pane'); return !el || !/^\s*Loading/i.test(el.textContent || ''); },
+  await page.waitForFunction(() => { const el = document.querySelector('.set-pane'); return !el || !(el.querySelector('.dlg-wait,.wait-spin') || /^\s*Loading/i.test(el.textContent || '')); },
     null, { timeout: 8000 }).catch(() => {});
 }
 

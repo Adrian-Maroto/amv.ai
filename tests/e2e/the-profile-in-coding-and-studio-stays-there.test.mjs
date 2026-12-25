@@ -56,7 +56,7 @@ const parts = PLACES.map(({ p, name, who, id, title, drawn, items, own, cat }) =
   await page.click('#set-close'); await v.calm(300); s = await state(page);
   const same = await page.evaluate((q) => !!(document.querySelector(q) || {}).__same, drawn);
   ok(s.tab === p && !s.win && s.w === id && same, 'closing it takes the window away, no more: the preview was not drawn again', { ...s, same });
-  ok(JSON.stringify(await frames(page)) === JSON.stringify([only]), 'and the main AMV was not there for a single frame');
+  const shown = await frames(page); ok(JSON.stringify(shown) === JSON.stringify([only]), 'and the main AMV was not there for a single frame', shown);
   for (const q of own) { await menu(page); await page.click(q); const there = await until(page, () => !!document.querySelector('#ovr > *, #set-modal .set-title')); ok(there, q.slice(7) + ' opens'); await page.evaluate(() => { closeOvr(); document.getElementById('set-close')?.click(); }); await v.calm(200); }
   ok((await state(page)).tab === p && JSON.stringify(await frames(page)) === JSON.stringify([only]), 'each over the same frame, and back in the same place');
 

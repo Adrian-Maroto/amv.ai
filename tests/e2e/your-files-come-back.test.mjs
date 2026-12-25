@@ -39,7 +39,7 @@ const send = (t) => page.evaluate(async (text) => { window.__sent = null; docume
 const openLibrary = async () => {
   await page.evaluate(() => openFileLibrary());
   await page.waitForSelector('#lib-body .shelf-row, #lib-body .shelf-empty:not(:empty)', { timeout: 5000 });
-  await page.waitForFunction(() => !/Loading/.test(document.getElementById('lib-body').textContent));
+  await page.waitForFunction(() => !document.getElementById('lib-body').querySelector('.dlg-wait,.wait-spin'));
 };
 
 section('Before anything is sent, the library says so');
@@ -141,7 +141,7 @@ section('A project can take a document from here; pictures are not offered');
   await page.evaluate(() => _libKeep({ kind: 'img', name: 'photo.png', size: 10, b64: 'iVBORw0KGgo=', mime: 'image/png' }));
   await page.fill('#lib-q', ' ');
   await page.fill('#lib-q', '');
-  await page.waitForFunction(() => !/Loading/.test(document.getElementById('lib-body').textContent));
+  await page.waitForFunction(() => !document.getElementById('lib-body').querySelector('.dlg-wait,.wait-spin'));
   const names = await page.evaluate(() => [...document.querySelectorAll('#lib-body .shelf-name')].map(n => n.textContent));
   ok(names.includes('plan.docx') && !names.includes('photo.png'), 'only documents are listed for a project', names);
   await page.evaluate(() => [...document.querySelectorAll('#lib-body .shelf-row')].find(r => /plan\.docx/.test(r.textContent)).querySelector('[data-lib-use]').click());
