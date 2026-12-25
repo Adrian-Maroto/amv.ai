@@ -300,7 +300,7 @@ function _notifyStorageFull(){
   if(_quotaNotified) return; _quotaNotified=true;
   try{
     if(typeof toast==='function'){
-      toast('This device\u2019s storage is full - new changes may not be saved. Connect your backend in Settings to sync, or remove some old chats.','error',7000);
+      toast('This device\u2019s storage is full, so new work may not be kept here. Remove some old chats or files to make room.','error',7000);
     }
   }catch(e){}
 }
@@ -560,9 +560,11 @@ function _quoteText(q, div, times){
 /* An amount in US dollars the way the person's language writes it: "$20", "20 US$", "20 $". Whole when
    it is whole, or with its cents where cents are being counted. One function for every price AMV
    writes: the team card said "20 US$" in Spanish while the plan page beside it said "$20" (Dec 22). */
+/* In a line that runs from the right the sign of "US$" came loose from its letters - "$US 20" (Dec 25). */
+function _curOut(s){ return s.replace(/^(\u200f.*)US\$$/, '$1\u200eUS$$\u200e'); }
 function _usd(n, cents){
   const v = +n || 0, d = cents || v % 1 ? 2 : 0;
-  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return _curOut(new Intl.NumberFormat(_loc(), { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }).format(v)); }
   catch (e) { return '$' + v.toFixed(d); }
 }
 /* What n Team seats cost a month: the processor's seat price when it gave
@@ -1575,7 +1577,7 @@ const AMV_API = {
          and stops the newer ones speaking in codes. */
       /* One with a name in it comes with its pattern, or no other language could
          say it (_refusalText). */
-      const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That could not be completed.'));
+      const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That did not go through. Try again.'));
       e.code = d.code || (r.status===429 ? 'rate_limited' : 'failed');
       e.status = r.status; e.is = typeof d.error === 'string' ? d.error : '';
       throw e;
@@ -1618,7 +1620,7 @@ const AMV_API = {
     catch(e){
       const m=String((e&&e.message)||'');
       if(/session expired|sign in again/i.test(m)) throw Object.assign(new Error('your sign-in on this device has ended - sign in to continue'), { code:'unauthorized' });
-      throw new Error('AMV\u2019s server could not be reached'+(m?' ('+m.slice(0,80)+')':''));
+      throw new Error('AMV could not reach its server just now. Check your connection and try again.');
     }
     const d=await r.json().catch(()=>null);
     if(r.status===401) throw Object.assign(new Error('your sign-in on this device has ended - sign in to continue'), { code:'unauthorized' });
@@ -1697,12 +1699,12 @@ const AMV_API = {
     const r = await this._fetch('/v1/audio/transcribe' + q, { method:'POST', body: blob, noRetry: true,
       headers: { 'Content-Type': String(blob.type || 'audio/webm').split(';')[0] }, timeout: 180000, bodyTimeout: 60000 });
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || d.error){ const e = new Error(_refusalText(d, 'AMV could not hear that recording.')); e.status = r.status; e.code = d.code || ''; throw e; }
+    if(!r.ok || d.error){ const e = new Error(_refusalText(d, 'That did not go through. Try again.')); e.status = r.status; e.code = d.code || ''; throw e; }
     return d;
   },
   async speakText(text, signal){
     const r = await this._fetch('/v1/audio/speak', { method:'POST', body: JSON.stringify({ text }), noRetry: true, stream: true, signal, timeout: 30000 });
-    if(!r.ok){ const d = await r.json().catch(()=>({})); const e = new Error(_refusalText(d, 'AMV could not speak that.')); e.status = r.status; e.code = d.code || ''; throw e; }
+    if(!r.ok){ const d = await r.json().catch(()=>({})); const e = new Error(_refusalText(d, 'That did not go through. Try again.')); e.status = r.status; e.code = d.code || ''; throw e; }
     return r;
   },
   async createHandoff(h){ return this._wrote('/api/handoff',h,'That handoff was not accepted.'); },
@@ -1768,7 +1770,7 @@ const AMV_API = {
     const r = await this._fetch('/v1/support', {method:'POST',
       body: JSON.stringify(Object.assign({ kind, text }, ctx||{}))});
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || !d.ok) throw new Error(_refusalText(d, 'That could not be sent.'));
+    if(!r.ok || !d.ok) throw new Error(_refusalText(d, 'That did not go through. Try again.'));
     return d;
   },
   async entitlement(email){ const r=await this._fetch('/v1/entitlement?email='+encodeURIComponent(email||'')); return await r.json(); },
@@ -1802,8 +1804,8 @@ const AMV_API = {
      rather than five calls. */
   /* The country this visitor is in, as the network edge reports it - country
      level only, no prompt. Empty when the edge does not know. */
-  async where(){ const r=await this._fetch('/v1/where'); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not tell where you are.')); return { country:String(d.country||''), name:String(d.name||'') }; },
-  async everyday(country){ const r=await this._fetch('/v1/everyday?country='+encodeURIComponent(country||'')); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load these.')); return d; },
+  async where(){ const r=await this._fetch('/v1/where'); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return { country:String(d.country||''), name:String(d.name||'') }; },
+  async everyday(country){ const r=await this._fetch('/v1/everyday?country='+encodeURIComponent(country||'')); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
   /* The public connector directory. The whole query is in the URL because the
      answer is a catalogue rather than anything of this account's - which is
      what lets the edge cache it and what makes it readable without an account
@@ -1819,52 +1821,52 @@ const AMV_API = {
        is not this server falling over, so the route answers 200 and says what
        happened. Both shapes are still refused here, because a caller that only
        checked the status would render "nothing matches" over an outage. */
-    if(!r.ok || (d && d.ok === false)) throw new Error(_refusalText(d, 'The connector directory could not be reached.'));
+    if(!r.ok || (d && d.ok === false)) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.'));
     return d;
   },
   /* WHAT AMV DOES, PER COUNTRY. Computed on the server from the same
      registries the features use, so this can never claim more than exists. */
-  async coverage(){ const r=await this._fetch('/v1/coverage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load coverage.')); return d; },
+  async coverage(){ const r=await this._fetch('/v1/coverage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
   async telegramStatus(){ const r=await this._fetch('/v1/telegram/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
-  async telegramConnect(b){ const r=await this._fetch('/v1/telegram/connect',{method:'POST',body:JSON.stringify(b)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
+  async telegramConnect(b){ const r=await this._fetch('/v1/telegram/connect',{method:'POST',body:JSON.stringify(b)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   async telegramDisconnect(){ return this._wrote('/v1/telegram/disconnect', {}, 'Telegram could not be disconnected.'); },
-  async telegramSend(text){ const r=await this._fetch('/v1/telegram/send',{method:'POST',body:JSON.stringify({text})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
+  async telegramSend(text){ const r=await this._fetch('/v1/telegram/send',{method:'POST',body:JSON.stringify({text})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* GLOBAL JOB BOARDS. The apply call is the one that was missing entirely:
      the job hunt has always described an email application as something AMV
      submits end to end, and there was no route behind it. */
-  async jobBoards(){ const r=await this._fetch('/v1/jobs/boards',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load job boards.')); return d; },
-  async jobApply(body){ const r=await this._fetch('/v1/jobs/apply',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send the application.')),{code:d.code}); return d; },
+  async jobBoards(){ const r=await this._fetch('/v1/jobs/boards',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
+  async jobApply(body){ const r=await this._fetch('/v1/jobs/apply',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* GLOBAL MAIL - the same shape as every other call here.
 
      `password` goes up and never comes back: the server encrypts it, stores
      the ciphertext and returns only what a person needs to see. Nothing in
      this file keeps a copy, so a person's mailbox password never sits in
      localStorage the way an integration token does. */
-  async mailProviders(){ const r=await this._fetch('/v1/mail/providers',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load providers.')); return d; },
+  async mailProviders(){ const r=await this._fetch('/v1/mail/providers',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
   async mailStatus(){ const r=await this._fetch('/v1/mail/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
-  async mailConnect(body){ const r=await this._fetch('/v1/mail/connect',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
+  async mailConnect(body){ const r=await this._fetch('/v1/mail/connect',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   async mailDisconnect(){ return this._wrote('/v1/mail/disconnect', {}, 'The mailbox could not be disconnected.'); },
-  async mailInbox(limit){ const r=await this._fetch('/v1/mail/inbox',{method:'POST',body:JSON.stringify({limit:limit||20})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read the mailbox.')),{code:d.code}); return d; },
-  async mailMessage(uid){ const r=await this._fetch('/v1/mail/message',{method:'POST',body:JSON.stringify({uid})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read that message.')),{code:d.code}); return d; },
-  async mailSend(body){ const r=await this._fetch('/v1/mail/send',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
+  async mailInbox(limit){ const r=await this._fetch('/v1/mail/inbox',{method:'POST',body:JSON.stringify({limit:limit||20})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
+  async mailMessage(uid){ const r=await this._fetch('/v1/mail/message',{method:'POST',body:JSON.stringify({uid})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
+  async mailSend(body){ const r=await this._fetch('/v1/mail/send',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* Turn auto-renew off, or back on. One boolean, and the server answers with
      what the subscription IS afterwards - not with what was asked - so the
      screen can only ever show a state that was read back. */
   /* Refunds (68-refunds.js). The state is the server's decision - whether
      this charge can be refunded in one press, and why not - never the page's. */
-  async refundState(){ const r=await this._fetch('/v1/billing/refund',{method:'GET'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not check for a refund.')),{code:d.code}); return d; },
+  async refundState(){ const r=await this._fetch('/v1/billing/refund',{method:'GET'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
   async refund(body){ const r=await this._fetch('/v1/billing/refund',{method:'POST',body:JSON.stringify(body||{})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'The refund did not go through.')),{code:d.code,why:d.why}); return d; },
-  async autoRenew(on){ const r=await this._fetch('/v1/stripe/auto-renew',{method:'POST',body:JSON.stringify({on:!!on})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not change auto-renew.')),{code:d.code}); return d; },
+  async autoRenew(on){ const r=await this._fetch('/v1/stripe/auto-renew',{method:'POST',body:JSON.stringify({on:!!on})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* Calendars that are not Google or Outlook - a subscription, not a login.
      The link is never returned by the server after it is stored, so nothing
      here ever holds one. */
-  async calFeeds(){ const r=await this._fetch('/v1/cal/feeds',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your calendars.')),{code:d.code}); return d; },
+  async calFeeds(){ const r=await this._fetch('/v1/cal/feeds',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
   async calFeedAdd(url,label){ const r=await this._fetch('/v1/cal/feeds/add',{method:'POST',body:JSON.stringify({url,label})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not add that calendar.')),{code:d.code}); return d; },
   async calFeedRemove(id){ const r=await this._fetch('/v1/cal/feeds/remove',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not remove that calendar.')),{code:d.code}); return d; },
-  async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your week.')),{code:d.code}); return d; },
+  async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
   /* Ends what this account pays for, whoever takes the payment (50c-cancelling.js). */
   async cancelPlan(){ const r=await this._fetch('/v1/billing/cancel',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw Object.assign(new Error(_refusalText(d)),{code:d.code}); return d; },
-  async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'Could not open billing.')); return d.url; },
+  async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d.url; },
 };
 window.AMV_API = AMV_API;
 
@@ -3428,8 +3430,7 @@ function findSecrets(text){
 function refuseSecrets(text, whereFor){
   const found = findSecrets(text);
   if(!found.length) return true;
-  const what = found.length === 1 ? found[0]
-    : found.slice(0, -1).join(', ') + ' and ' + found[found.length - 1];
+  let what = found.map(k => T(k)); try{ what = new Intl.ListFormat(_loc()).format(what); }catch(e){ what = what.join(', '); }
   try{
     /* Recorded as a COUNT and a KIND. Never the text, never a fragment of it. */
     if(typeof AEGIS !== 'undefined' && AEGIS.log)
@@ -3458,19 +3459,11 @@ function refuseSecrets(text, whereFor){
          who came here to get a job done leaves with it moving instead of with
          a paragraph telling them where to look. */
       _showModalAsync({ title:'AMV will not store that',
-        okText: service ? ('Connect ' + service) : 'Connect an account',
+        okText: service ? _tf('Connect {0}', service) : 'Connect an account',
         cancelText:'Not now', body:
-        'That looks like it contains ' + what + '. AMV does not keep passwords, card numbers or '+
-        'security codes - not encrypted, not briefly, not at all. A standing job keeps its '+
-        'instructions on the server and reads them on every run, so anything in this box would be '+
-        'stored and read for as long as the job is on.\n\n'+
-        'Nothing was saved and nothing was sent.\n\n'+
-        'What works instead: connect the account, which is a real sign-in you control and can '+
-        'revoke at any time. AMV gets a token scoped to what you allow, the password never '+
-        'reaches AMV, and you can take the access back without changing it. Where there is no '+
-        'way to connect one, describe the task without the credential - AMV will do everything '+
-        'up to the sign-in and hand that one step back to you.\n\n'+
-        'Remove that part and try again.' })
+        _tf('That looks like it contains {0}. AMV does not keep passwords, card numbers or security codes. A job\u2019s instructions stay on the server and are read on every run, so anything written here would be stored with them.', what)+'\n\n'+
+        T('Nothing was saved and nothing was sent.')+'\n\n'+
+        T('Connect the account instead: a real sign-in that you control and can take back at any time, and the password never reaches AMV. Where there is nothing to connect, describe the task without it - AMV does everything up to the sign-in and hands that one step to you.') })
         .then(go => { if(go && typeof _mcGoConnect === 'function') _mcGoConnect(); })
         .catch(() => {});
     } else if(typeof toast === 'function'){
@@ -4804,13 +4797,13 @@ function _sectionModelSelect(section, id){
   const canRun=k=> k==='auto' || plan==='custom' || !tier || !Array.isArray(tier.models)
     || tier.models.indexOf(k)>=0;
   const PLAN_LABEL={free:'Free',pro:'Pro',elite:'Elite',ultra:'Ultra'};
-  return '<select id="'+id+'" class="sel secmodel-sel" aria-label="Engine for '+escH(section)+'">'+MODEL_ORDER.map(k=>{
+  return '<select id="'+id+'" class="sel secmodel-sel" aria-label="'+escH(T('Engine'))+'">'+MODEL_ORDER.map(k=>{
     const m=MODELS[k];
     const teamOn=_teamAllowsModel(k);
     const okk=canRun(k) && teamOn;
-    const tail=okk ? _modelOutcomeLabel(k)
-      : !teamOn ? 'off for your team'
-      : 'on '+(PLAN_LABEL[m.rec]||'a paid plan');
+    const tail=okk ? T(_modelOutcomeLabel(k))
+      : !teamOn ? T('off for your team')
+      : PLAN_LABEL[m.rec] ? _tf('on {0}', PLAN_LABEL[m.rec]) : T('on a paid plan');
     return '<option value="'+k+'"'+(k===cur?' selected':'')+(okk?'':' disabled')+'>'+
       m.label.replace('AMV ','')+' \u00b7 '+tail+'</option>';
   }).join('')+'</select>';
@@ -5009,15 +5002,13 @@ function aegisErrorMessage(status, raw){
      facts and only one of them is true at a time. */
   if(r.includes('at capacity')) return raw || 'AMV is at capacity right now. Please try again shortly.';
   if(status===401||r.includes('authentication')||r.includes('invalid x-api-key')||r.includes('sign in again'))
-    return 'Your sign-in on this device has ended - sign in again to continue. (If self-hosting, re-check your API key in Settings.)';
-  if(status===403) return 'Access forbidden (403). This key lacks permission for this model or endpoint.';
-  if(status===429||r.includes('rate')) return 'Too many requests right now (429). Give it a few seconds and try again.';
-  if(status===400||r.includes('invalid_request')) return 'The request was malformed (400). '+(raw||'').slice(0,140);
-  if(status===413||r.includes('too large')) return 'The conversation is too long for one request (413). Start a new chat or trim earlier messages.';
-  if(status===500||status===529||status===503) return 'The AI service had a temporary error ('+status+'). Please retry in a moment.';
+    return 'Your sign-in on this device has ended - sign in again to continue.';
+  if(status===429||r.includes('rate')) return 'Too many requests right now. Give it a few seconds and try again.';
+  if(status===413||r.includes('too large')) return 'This conversation is too long for one request. Start a new chat, or take out some earlier messages.';
+  if(status===500||status===529||status===503) return T('That is temporarily unavailable. Please try again in a moment.')+' ('+status+')';   // the status, so it can be reported
   if(status===0||r.includes('failed to fetch')||r.includes('networkerror'))
-    return 'Network error - could not reach the API. Check your connection, ad-blockers, or CORS/extension interference.';
-  if(status) return 'API error '+status+(raw?': '+raw.slice(0,160):'');
+    return 'AMV could not reach its server just now. Check your connection and try again.';
+  if(status) return _tf('The engine did not accept this request ({0}).', status+(raw?': '+raw.slice(0,160):''));
   return raw||'Unknown error.';
 }
 
@@ -8894,7 +8885,7 @@ function _studyBannerHTML(){
    box with the brackets still in it. Now each [BLANK] becomes a field - in any script:
    only A to Z counted, so [DIRECCIÓN], [АДРЕС] and [الاسم] were left in the text (found Dec 22). A name is
    whatever has no small letter in it; many scripts have none. "[text](link)" is a link. */
-function _promptText(p){ return String((p && (p.text != null ? p.text : p.body)) || ''); }
+function _promptText(p){ const s = String((p && (p.text != null ? p.text : p.body)) || ''); return p && /^p\d{1,2}$/.test(p.id) ? T(s) : s; }   // AMV's own, in the reader's language
 function _templateBlanks(text){
   const seen = new Set(), out = [];
   String(text || '').replace(/\[(\p{L}[\p{L}\p{M}\p{N} \/&'\u2019-]{0,40})\](?!\()/gu, (m, name) => { if(name === name.toUpperCase() && !seen.has(name)){ seen.add(name); out.push(name); } return m; });
@@ -9345,7 +9336,7 @@ function _i18nRoots(){
   /* The cookie notice is appended to the body as well, and it is the first
      thing a visitor reads - it stayed English in every language until the
      Build 17 audit's right-to-left screenshots showed it (B17-029). */
-  document.querySelectorAll('.prof-menu,.ctxm,#cookie-consent-banner,.skip-link,.shared-view').forEach(el=>{ if(out.indexOf(el)<0) out.push(el); });
+  document.querySelectorAll('.prof-menu,.ctxm,.research-menu,#cookie-consent-banner,.skip-link,.shared-view').forEach(el=>{ if(out.indexOf(el)<0) out.push(el); });
   return out;
 }
 function _i18nCache(){ try{ return load('amv_i18n_cache')||{}; }catch(e){ return {}; } }
@@ -10577,9 +10568,7 @@ async function _longAsk(text){
     toast(_tf('That message is {0} characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', chars), 'error', 9000);
     return false;
   }
-  return !!(await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
-    + 'AMV will read it in ' + n + ' parts, take faithful notes on each, and answer from those notes and the exact end of your message. '
-    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?'));
+  return !!(await showConfirmAsync(_tf('This message is {0} characters - more than an engine reads at once. AMV will read it in {1} parts, take faithful notes on each, and answer from those notes and the exact end of your message. It uses {2} messages of your allowance (one more for any part that has to be read again). Read it?', chars, n, n + 1)));
 }
 /* `asked`: the person said yes when it was put into what waits. */
 async function _readLongMessage(text, asked){
@@ -10611,14 +10600,14 @@ async function _readLongMessage(text, asked){
   _userStopped = false;
   for(let k = 0; k < n; k++){
     if(_userStopped){ toast('Stopped. Nothing was sent.', 'info', 4000); return null; }
-    toast('Reading your message: part ' + (k + 1) + ' of ' + n + '…', 'info', 4000);
+    toast(_tf('Reading your message: part {0} of {1}…', k + 1, n), 'info', 4000);
     try{
       let out = await ask(k);
-      if(!usable(out) && !_userStopped){ toast('Part ' + (k + 1) + ' came back empty - reading it again…', 'info', 4000); out = await ask(k); }
+      if(!usable(out) && !_userStopped){ toast(_tf('Part {0} came back empty - reading it again…', k + 1), 'info', 4000); out = await ask(k); }
       if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n' + String(out).trim());
       else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
     }catch(e){
-      toast('Part ' + (k + 1) + ' could not be read (' + String((e && e.message) || 'error').slice(0, 120) + '). Nothing was sent.', 'error', 9000);
+      toast(_tf('Part {0} could not be read. Nothing was sent.', k + 1) + ' ' + T(String((e && e.message) || '').slice(0, 160)), 'error', 9000);
       return null;
     }
   }
@@ -13214,7 +13203,7 @@ function _chip(kind, label, prompt){
     advice:'<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
     automate:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
   }[kind]||'<circle cx="12" cy="12" r="9"/>';
-  return '<button class="chome-chip" data-q="'+escH(prompt)+'" data-kind="'+escH(kind)+'">'+
+  return '<button class="chome-chip" data-q="'+escH(T(prompt))+'" data-kind="'+escH(kind)+'">'+
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ic+'</svg>'+
     escH(label)+'</button>';
 }
@@ -15247,7 +15236,7 @@ function _renderSbUsage(){
     '<div class="sb-usage-top"><span>'+(full?'Usage full':near?'Usage running low':'Usage')+'</span><span class="sb-usage-pct">'+pct+'%</span></div>'+
     '<div class="sb-usage-bar"><div class="sb-usage-fill" style="width:'+pct+'%;background:'+(full?'var(--red)':'var(--accent)')+'"></div></div>'+
     (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">Upgrade for more</button>'
-      : '<div class="sb-usage-reset">Resets in '+escH(AMVUsage.resetLabel())+'</div>');
+      : '<div class="sb-usage-reset">'+escH(_tf('Resets in {0}', AMVUsage.resetLabel()))+'</div>');
   const up=el.querySelector('[data-sb-upgrade]');
   if(up) up.addEventListener('click',()=>{ setTab('plans'); });
 }
@@ -18667,7 +18656,7 @@ function _mktUsePurchase(it){
   /* Studio and Script are fetched on first use, so the box is waited for
      rather than a delay guessed at. */
   const fill = (id, n) => { const ta=$(id); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } else if(n < 40) setTimeout(()=>fill(id, n+1), 100); };
-  if(home==='studio'){ setBuildMode('design'); fill('dsn-prompt', 0); toast('Loaded into Studio - tweak it and generate.','success',3800); return; }
+  if(home==='studio'){ setBuildMode('design'); fill('dsn-prompt', 0); toast('Loaded into Studio - tweak it and send.','success',3800); return; }
   if(home==='dev'){ setBuildMode('code'); fill('dev-msg', 0); toast('Loaded into Script - tweak it and build.','success',3800); return; }
   // prompt / guide / anything text-based → chat + auto-paste (personalized)
   setTab('chat');
@@ -20282,6 +20271,19 @@ async function syncEntitlement(){
 /* Persistent, dismissible banner for a payment that did not go through. Not a
    toast: a toast disappears and this needs to still be there next time they
    open the app, until they actually fix the card. */
+/* The server's sentence in English, with a UTC date in it. For anybody else the
+   state says which one it is, and the day is written the way they write it. */
+const _BILL_SAID = {
+  past_due:'Your last payment did not go through. Update your card to keep your plan - it stays active until {0}.',
+  paused:'Your plan is paused because the payment did not go through. We are still trying your card - update it and your plan comes back immediately, with nothing lost.',
+  lapsed:'Your last payment could not be collected, so your plan has ended and your account is on Free. Your data is untouched - subscribe again any time to pick up where you left off.',
+  unconfirmed:'We have not been able to confirm your latest renewal. Your plan stays active until {0}. If your payments are going through normally, contact support rather than changing anything.',
+  unconfirmed_lapsed:'We could not confirm your subscription renewed, so your account is on Free for now. If you are still being charged, nothing is wrong on your side and we want to fix it - contact support and we will restore your plan.' };
+function _billingSaid(b){
+  const own = _BILL_SAID[b.state], day = Number(b.graceEndsAt);
+  if(_lang() === 'en' || !own || (own.includes('{0}') && !day)) return b.message || T('There is a problem with your payment method.');
+  return T(own).replace('{0}', () => new Date(day).toLocaleDateString(_loc(), { year:'numeric', month:'long', day:'numeric' }));
+}
 function _showBillingNotice(billing){
   const existing = document.getElementById('bill-notice');
   if(!billing){ if(existing) existing.remove(); return; }
@@ -20304,9 +20306,9 @@ function _showBillingNotice(billing){
   const unconfirmed = billing.state === 'unconfirmed' || billing.state === 'unconfirmed_lapsed';
   const action = unconfirmed ? 'Contact support' : 'Update card';
   bar.innerHTML =
-    '<span class="bill-notice-t">'+escH(billing.message||'There is a problem with your payment method.')+'</span>'+
-    '<button class="btn bp bill-fix" type="button" id="bill-fix">'+escH(action)+'</button>'+
-    '<button class="bill-x" type="button" id="bill-x" aria-label="Dismiss this notice">&#215;</button>';
+    '<span class="bill-notice-t">'+escH(_billingSaid(billing))+'</span>'+
+    '<button class="btn bp bill-fix" type="button" id="bill-fix">'+escH(T(action))+'</button>'+
+    '<button class="bill-x" type="button" id="bill-x" aria-label="'+escH(T('Dismiss this notice'))+'">&#215;</button>';
   document.body.appendChild(bar);
   if(unconfirmed){
     document.getElementById('bill-fix')?.addEventListener('click',()=>{
@@ -21562,7 +21564,7 @@ function _checkPayReturn(){
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
       _creditBack=Date.now(); if(window._wq) window._wq.look();   // what waits is offered it as soon as it is there
-      toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
+      toast(T('Thank you. Your extra usage is on your balance as soon as the payment is confirmed, usually within a minute.'),'success',7000);
       return;
     }
     /* BACK FROM PAYPAL (Dec 22). Nothing here listened, so somebody who had just
@@ -21727,7 +21729,7 @@ function _mountStripe(pk,plan){
             sb.textContent='Starting your plan…';
             for(let i=0;i<15;i++){
               try{ await syncEntitlement(); }catch(e){}
-              if(loadStr('amv_plan')===plan){ closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success'); return; }
+              if(loadStr('amv_plan')===plan){ closePaySheet(); renderBillingView(); toast(_tf('You are now on {0}.', PLANS[plan].name),'success'); return; }
               await new Promise(x=>setTimeout(x,2000));
             }
             closePaySheet(); renderBillingView();
@@ -21735,7 +21737,7 @@ function _mountStripe(pk,plan){
             return;
           }
           if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
-          _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
+          _setPlan(plan); closePaySheet(); renderBillingView(); toast(_tf('You are now on {0}.', PLANS[plan].name),'success');
         }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }
@@ -23173,8 +23175,9 @@ function _cwEverydayJob(raw, countryName, local){
        the direction people notice and distrust. */
     needs: String(raw.needs || ''),
     /* The instruction lives on the server with the job. Switching one on sends
-       the id, and the runner uses the real prompt - which is why this does not
-       invent one here and does not need to carry 525 of them in the page. */
+       the id (`srcId`), and the runner reads the real instruction by it
+       (`_jobRule`, 67-weekly-habits.js) - which is why this does not invent one
+       here and does not need to carry 525 of them in the page. */
     everydayId: String(raw.id || ''),
   };
 }
@@ -24828,10 +24831,22 @@ function _autonomyPaused(){ try{ return loadStr('amv_autonomy_paused')==='1'; }c
    The first line only, and never more: it is a hook, and a card that unfolds
    into five lines of output is a card nobody can scan past. The rest is still
    one press away, where somebody who is now interested will actually read it. */
+/* Written in English, about an English reader's week (a school's kit days, a shop's sale), so it is
+   shown to somebody reading English; for the rest the job's own description says what it does. */
+function _cwSampleOf(j){ return j && Array.isArray(j.sample) && /^(en|auto)$/.test(_lang()) ? j.sample : []; }
+/* What to type, under a job's question. The example after it ("e.g. ...") names an English
+   reader's shops and towns, so another language gets the instruction, in its own words, and
+   no example at all where there was only one - never a line of English. */
+function _cwHint(ph){
+  ph = String(ph || '');
+  if(/^(en|auto)$/.test(_lang())) return ph;
+  const does = ph.split(/\s*(?:-\s*)?e\.g\.\s/)[0], said = does ? T(does) : '';
+  return said === does ? '' : said;
+}
 function _cwSampleLine(j){
   try{
-    const s = j && j.sample;
-    if(!Array.isArray(s) || !s.length) return '';
+    const s = _cwSampleOf(j);
+    if(!s.length) return '';
     const first = String(s[0] || '').trim();
     if(!first) return '';
     return '<span class="cw-job-out"><span class="cw-job-out-k">It sends you</span>'
@@ -24875,7 +24890,7 @@ function _cwJobCard(j){
       <span class="cw-job-need">${escH(_cwUsesLine(j))}
         <span class="cw-job-where ${_cwWhereState(j)}">${escH(_cwWhereLabel(j))}</span>
       </span>
-      <span class="cw-job-see">${Array.isArray(j.sample)&&j.sample.length?'See the whole thing \u2192':'See what it does \u2192'}</span>
+      <span class="cw-job-see">${_cwSampleOf(j).length?'See the whole thing \u2192':'See what it does \u2192'}</span>
     </button>
     ${note}
     <button class="cw-toggle ${j.on?'on':''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="${(j.on ? _tf('Turn {0} off', escH(j.title)) : _tf('Turn {0} on', escH(j.title)))}"><span class="cw-knob"></span></button>
@@ -24893,7 +24908,7 @@ function _cwLockedCard(j){
       <span class="cw-job-need">${escH(_cwUsesLine(j))}
         <span class="cw-job-where ${_cwWhereState(j)}">${escH(_cwWhereLabel(j))}</span>
       </span>
-      <span class="cw-job-see">${Array.isArray(j.sample)&&j.sample.length?'See the whole thing →':'See what it does →'}</span>
+      <span class="cw-job-see">${_cwSampleOf(j).length?'See the whole thing →':'See what it does →'}</span>
     </button>
   </div>`;
 }
@@ -25600,7 +25615,7 @@ async function _cwToggleReal(jobs, j){
       /* Said BEFORE they type it, not after. Refusing a pasted password is
          correct and is still a worse moment than never inviting one. */
       const said = _cwTold[j.id] != null ? _cwTold[j.id] : await showTextPromptAsync(
-        T(j.asks.q) + '\n\n' + T(j.asks.ph||'') +
+        [T(j.asks.q), _cwHint(j.asks.ph)].filter(Boolean).join('\n\n') +
         '\n\n' + T('Do not put passwords, card numbers or security codes here. AMV does not store them, and what you write is kept on the server and read on every run. Connect an account in Connections instead.'),
         j.answer || '');
       if(said === null) return;                 // they backed out; nothing is created
@@ -27548,8 +27563,7 @@ function _previewSend(frame, html, extra){
       const host = frame.parentNode; if(!host) return;
       const note = document.createElement('div');
       note.className = 'prev-degraded';
-      note.textContent = 'Showing this without scripts: ' + PREVIEW_DOC + ' is not being served, '
-        + 'so anything the page builds or does in JavaScript will not run here.';
+      note.textContent = T('This preview runs without scripts, so anything the page builds or does in JavaScript will not run here.');
       /* Both hosts are flex ROWS, so a plain sibling lands beside the frame
          rather than above it. The class lets them wrap for as long as they
          are degraded; the note claims a whole line. */
@@ -28790,7 +28804,7 @@ async function _delegateRun(input, onStatus, ctx){
       res.forEach((r, i) => {
         if(r.state !== 'wait') return;
         const dead = plan.needs[i].find(j => res[j].state === 'bad' || res[j].state === 'skip');
-        if(dead !== undefined){ r.state = 'skip'; r.out = 'Did not run: it needed "' + tasks[dead].title + '", which did not finish.'; done++; changed = true; }
+        if(dead !== undefined){ r.state = 'skip'; r.out = _tf('Did not run: it needed "{0}", which did not finish.', tasks[dead].title); done++; changed = true; }
       });
     }
   };
@@ -28805,13 +28819,13 @@ async function _delegateRun(input, onStatus, ctx){
         const t = tasks[i], r = res[i];
         r.state = 'run'; running++;
         (async () => {
-          if(signal && signal.aborted){ r.state = 'bad'; r.out = 'Stopped before it started.'; return; }
+          if(signal && signal.aborted){ r.state = 'bad'; r.out = T('Stopped before it started.'); return; }
           const fed = plan.needs[i].map(j => '### ' + tasks[j].title + '\n' + res[j].out.slice(0, DELEGATE_FED_MAX)).join('\n\n');
           const brief = t.brief + (fed ? '\n\n--- Results from the parts this one builds on ---\n\n' + fed : '');
           try{
             const out = await aiComplete(brief, sysFor(t), { max_tokens: 1500, signal, webSearch: t.search ? DELEGATE_SEARCHES : 0 });
             r.state = String(out || '').trim() ? 'ok' : 'bad';
-            r.out = r.state === 'ok' ? String(out) : 'The worker returned nothing.';
+            r.out = r.state === 'ok' ? String(out) : T('The worker returned nothing.');
           }catch(e){
             r.state = 'bad';
             r.out = (signal && signal.aborted) ? 'Stopped.' : _tf('Failed: {0}', String((e && e.message) || 'no answer'));
@@ -28821,7 +28835,7 @@ async function _delegateRun(input, onStatus, ctx){
       /* Nothing running and nothing can start: only possible if a loop slipped
          past the plan. Ended rather than left waiting for ever. */
       if(!running && ready() < 0 && !res.every((r, k) => ended(k))){
-        res.forEach(r => { if(r.state === 'wait'){ r.state = 'skip'; r.out = 'Did not run: what it waited for never finished.'; } });
+        res.forEach(r => { if(r.state === 'wait'){ r.state = 'skip'; r.out = T('Did not run: what it waited for never finished.'); } });
         resolveAll();
       }
     };
@@ -30003,8 +30017,7 @@ function _ctxRenderMeter(hostId, kind){
   if(degraded){
     host.innerHTML =
       '<div class="ctx-note-line ctx-degraded">'+
-        'Older messages in this chat are not being sent - AMV needs its engine connected '+
-        'to summarize them. Everything you can see is still here.'+
+        escH(T('Older messages in this chat are not being sent - AMV needs its engine connected to summarize them. Everything you can see is still here.'))+
       '</div>';
     return;
   }
@@ -33235,6 +33248,10 @@ function _actOfferUndo(action, undo, words){
    Asked first, in a dialog, because a browser opens a window only from a
    click - and because choosing a file for AMV is a decision, not a step. */
 const _gFileNames = {};   /* a chosen file's name, for the question asked before it is changed */
+/* What the picker's own window says, in this order (src/picker/picker.js). It has
+   no dictionary, so the words travel with its settings. */
+const _PICK_SAYS = ['Choose the file in Google\u2019s window.', 'Google has not answered yet.', 'Google\u2019s sign-in was closed, so no file was chosen.',
+  'Google did not sign you in, so no file was chosen.', 'Google\u2019s file picker could not load. Check the connection and try again.', 'Choose one file for AMV', 'Try again', 'Close', 'Opening\u2026'];
 async function _gPickFile(){
   if(!(window.AMV_API && AMV_API.live)) throw new Error('AMV is not connected to its engine, so it cannot open Google\u2019s file picker.');
   let cfg = null;
@@ -33248,7 +33265,7 @@ async function _gPickFile(){
   });
   if(go !== true) throw new Error('No file was chosen.');
   const frag = btoa(encodeURIComponent(JSON.stringify({ clientId: cfg.clientId, apiKey: cfg.apiKey, appId: cfg.appId,
-                                                       hint: (S.user && S.user.email) || '' })));
+                                                       hint: (S.user && S.user.email) || '', lang: _lang(), words: _PICK_SAYS.map(w => T(w)) })));
   const open = () => window.open('/picker.html#' + frag, 'amv-picker', 'popup,width=780,height=640');
   let w = open();
   if(!w) throw new Error('Your browser blocked Google\u2019s file picker window. Allow pop-ups for AMV and try again.');
@@ -34120,7 +34137,7 @@ async function _disconnectSaying(pending, said){
     if(said) toast(said, 'success', 6000);
     else toast((r && r.message) || 'Disconnected.', (r && r.revoked) ? 'success' : 'info', (r && r.revoked) ? 4000 : 9000);
   }catch(e){
-    toast(String((e&&e.message)||'That could not be disconnected.'),'error',7000);
+    toast(String((e&&e.message)||'That did not go through. Try again.'),'error',7000);
   }
 }
 try{ window._connGoBack=_connGoBack; window._disconnectSaying=_disconnectSaying; }catch(e){}
@@ -34636,7 +34653,7 @@ async function openMailConnect(preset, back){
 }
 
 async function disconnectMail(){
-  if(!await showConfirmAsync('Disconnect this mailbox?\n\nAMV stops reading it and forgets the password. Any job that needs it will say so instead of running.')) return;
+  if(!await showConfirmAsync(T('Disconnect this mailbox?')+'\n\n'+T('AMV stops reading it and forgets the password. Any job that needs it will say so instead of running.'))) return;
   /* It said "disconnected" whatever the server answered, with the password still held there. */
   await _disconnectSaying(AMV_API.mailDisconnect(), T('The mailbox is disconnected and its password is deleted here. You can delete the app password at your mail provider too.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
@@ -34785,7 +34802,7 @@ async function openTelegramConnect(){
 }
 window.openTelegramConnect = openTelegramConnect;
 async function disconnectTelegram(){
-  if(!await showConfirmAsync('Disconnect Telegram?\n\nAMV forgets the bot token. Messages will stop arriving until you connect it again.')) return;
+  if(!await showConfirmAsync(_tf('Disconnect {0}?', 'Telegram')+'\n\n'+T('AMV forgets the bot token. Messages will stop arriving until you connect it again.'))) return;
   await _disconnectSaying(AMV_API.telegramDisconnect(), T('Telegram is disconnected and the bot token is deleted here.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
 }
@@ -36371,7 +36388,7 @@ async function _aiReadStream(res, onText){
      empty answer. Saying so beats returning '' and letting a surface render
      a blank result as a successful one. */
   if(!content.length && stopReason === null){
-    const e = new Error('The connection stalled before AMV could answer. Please try again.');
+    const e = new Error('The connection stalled before AMV could answer. Please retry.');
     try{ e._saidPlainly = true; e.code = 'provider_error'; }catch(x){}
     throw e;
   }
@@ -37061,7 +37078,7 @@ async function autoDebug(code, lang, maxIters, onStep, modelStr){
     history.push({iter:i+1, code:cur, run});
     onStep&&onStep({phase:'run', iter:i+1, run, code:cur});
     if(run.ok){ onStep&&onStep({phase:'done', iter:i+1, success:true, code:cur}); return {success:true, code:cur, iters:i+1, history}; }
-    onStep&&onStep({phase:'status', msg:'Analyzing the root cause (iteration '+(i+1)+' of '+maxIters+')…'});
+    onStep&&onStep({phase:'status', msg:_tf('Analyzing the root cause (iteration {0} of {1})…', i+1, maxIters)});
 
     const err=run.stderr||'';
     const firstLine=err.split('\n')[0]||'';
@@ -38180,7 +38197,7 @@ function openResearchWatch(topic){
       '</div>'+
       '<label class="rw-lbl">Where should findings go?</label>'+
       '<div class="rw-opts" id="rw-notify">'+
-        '<button class="rw-opt on" data-notify="app">In-app<span class="rw-opt-s">See it in Tasks</span></button>'+
+        '<button class="rw-opt on" data-notify="app">In-app<span class="rw-opt-s">See it in Crew</span></button>'+
         '<button class="rw-opt" data-notify="email">Email me<span class="rw-opt-s">Sent each run</span></button>'+
       '</div>'+
       '<div class="rw-note">This is information, not financial advice. AMV reports what\u2019s happening; it won\u2019t place trades or tell you what to buy.</div>'+
@@ -40409,15 +40426,15 @@ const AMVFinance = {
      browser - so the provider secret and the access token stay server-side. */
   async _call(path, body){
     const base = this._base();
-    if(!base){ const e=new Error('Connect the AMV backend first - bank data is read server-side so your tokens never touch the browser.'); e.code='needs_service'; throw e; }
+    if(!base){ const e=new Error('This needs AMV\u2019s server, and this copy is not connected to one.'); e.code='needs_service'; throw e; }
     if(!this.linked()){ const e=new Error('No bank account is linked yet. Link one in Settings and these run automatically.'); e.code='needs_auth'; throw e; }
     const r = await fetchDeadline(base + '/v1/finance/' + path, {
       method:'POST', headers: await this._auth(),
       body: JSON.stringify(body||{})
     });
     const d = await r.json().catch(()=>({}));
-    if(d && d.code){ const e=new Error(d.error||d.need||'Bank data unavailable.'); e.code=d.code; throw e; }
-    if(!r.ok) throw new Error(_refusalText(d, 'Could not reach your bank data.'));
+    if(d && d.code){ const e=new Error(d.error||d.need||'That is temporarily unavailable. Please try again in a moment.'); e.code=d.code; throw e; }
+    if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.'));
     return d;
   },
 
@@ -41103,7 +41120,7 @@ const AMVCompliance = {
       // Do NOT store data for a child. Record only the refusal.
       const r = this._rec(); r.blockedUnderAge = true; r.blockedAt = Date.now(); delete r.birthYear;
       this._save(r);
-      const e = new Error('AMV is not available under ' + this.MIN_AGE + '. We are not able to create an account.');
+      const e = new Error(_tf('AMV is not available under {0}. We are not able to create an account.', this.MIN_AGE));
       e.code = 'under_age'; throw e;
     }
     const r = this._rec(); r.birthYear = y; r.ageSetAt = Date.now(); delete r.blockedUnderAge;
@@ -41260,7 +41277,7 @@ try{
 /* In the currency the limits are counted in (Spending; never converted). */
 function _mfMoney(n){
   let cur = 'USD'; try{ cur = (AMVSpend.cfg().currency) || 'USD'; }catch(e){ cur = 'USD'; }
-  try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:cur }).format(+n || 0); }
+  try{ return _curOut(new Intl.NumberFormat(_loc(), { style:'currency', currency:cur }).format(+n || 0)); }
   catch(e){ return cur + ' ' + (+n || 0).toFixed(2); }
 }
 function _mfWhen(ts){
@@ -41816,7 +41833,7 @@ function _actLabel(ev){
   if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
   return { text, tone: m ? m[1] : '' };
 }
-function _actMoney(n, c){ try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n); }catch(e){ return n + ' ' + (c || ''); } }
+function _actMoney(n, c){ try{ return _curOut(new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n)); }catch(e){ return n + ' ' + (c || ''); } }
 /* "Chrome on Mac", as the server keeps it. */
 function _devSay(d){ const m = /^(.+?) on (.+)$/.exec(String(d || '')); return m ? _tf('{0} on {1}', m[1], m[2]) : String(d || ''); }
 function _actWhen(ts){
@@ -41930,8 +41947,7 @@ function _actSignOutEverywhere(sayId){
      somebody reaches for while panicking, on a phone, with a thumb. */
   try{
     confirmDestructive('Sign out of all devices?',
-      'Every device signed in to this account is signed out immediately, including this one and your phone. '+
-      'Your data is untouched. Do this if you think someone else has access.',
+      'Every device signed in to this account is signed out immediately, including this one and your phone. Your data is untouched. Do this if you think someone else has access.',
       go, { confirm:'Sign out everywhere' });
     return;
   }catch(e){}
@@ -45153,8 +45169,7 @@ async function _bridgeCloudWire(root){
   const minLine = root.querySelector('#brg-cloud-min');
   if(!slot && !minLine) return;
   const info = await bridgeCloudInfo();
-  if(minLine && info && info.cap) minLine.textContent = info.used + ' of ' + info.cap + ' minutes used this month. '
-    + 'Minutes count while it is on, including the 5 minutes it waits after you last use it.';
+  if(minLine && info && info.cap) minLine.textContent = _tf('{0} of {1} minutes used this month. Minutes count while it is on, including the 5 minutes it waits after you last use it.', info.used, info.cap);
   if(!slot || !info || !info.available || !slot.isConnected) return;
   slot.innerHTML = _bridgeCloudRowHTML(info);
   slot.hidden = false;
@@ -45211,8 +45226,7 @@ function _bridgeWireCard(root){
         const s = r.stopped || {};
         toast(r.revoked
           ? T('Disconnected from the cloud workspace.') + (s.jobs ? ' ' + _tf('Commands stopped: {0}.', s.jobs) : '')
-          : 'Disconnected here. AMV could not confirm the cloud workspace stopped what it was running'
-            + (r.why ? ' (' + r.why + ')' : '') + '; it stops on its own after 5 minutes.', r.revoked ? 'info' : 'warn', 7000);
+          : T('Disconnected here. AMV could not confirm the cloud workspace stopped what it was running; it stops on its own after 5 minutes.'), r.revoked ? 'info' : 'warn', 7000);
       } else if(r.revoked){
         const s = r.stopped || {};
         toast([T('Disconnected. The bridge ended the session on your computer.'), s.jobs ? _tf('Commands stopped: {0}.', s.jobs) : '', s.servers ? _tf('Connectors stopped: {0}.', s.servers) : ''].filter(Boolean).join(' '), 'info', 5000);
@@ -45395,8 +45409,7 @@ async function computerConsent(name, input){
     if(_CU.seeFor === _cuTurn()) return true;
     const ok = await _showModalAsync({
       title: T('Let AMV see your screen?'),
-      body: T('AMV will take pictures of your whole screen while it works on this request, and send them to its engine to read. '
-            + 'Close or hide anything private first. It asks again when you send something new.'),
+      body: T('AMV will take pictures of your whole screen while it works on this request, and send them to its engine to read. Close or hide anything private first. It asks again when you send something new.'),
       okText: T('Let it see'), cancelText: T('Not now'),
     });
     if(ok === true) _CU.seeFor = _cuTurn();
@@ -45408,11 +45421,10 @@ async function computerConsent(name, input){
     if(p.error) return true;                      // nothing will happen; the run says why
     figure = { src: _CU.src, x: p.x / _CU.w, y: p.y / _CU.h };
     if(name === 'computer_click'){
-      const how = (input.double ? 'double-' : '') + (input.button === 'right' ? 'right-' : input.button === 'middle' ? 'middle-' : '') + 'click';
-      title = T('Let AMV ' + how + ' here?');
+      title = T(input.button === 'right' ? 'Let AMV right-click here?' : input.button === 'middle' ? 'Let AMV middle-click here?' : input.double ? 'Let AMV double-click here?' : 'Let AMV click here?');
       body = T('The mark shows where, on the latest picture of your screen.');
     } else {
-      title = T('Let AMV scroll ' + String(input.direction || 'down') + ' here?');
+      title = T({ up:'Let AMV scroll up here?', left:'Let AMV scroll left here?', right:'Let AMV scroll right here?' }[input.direction] || 'Let AMV scroll down here?');
       body = T('The mark shows where, on the latest picture of your screen.');
     }
   } else if(name === 'computer_type'){
@@ -45675,9 +45687,7 @@ async function _agentConsent(msg){
   const folder = (BRIDGE && BRIDGE.folder) || 'your project folder';
   const ok = await _showModalAsync({
     title: _tf('Let AMV work in {0}?', folder),
-    body: 'AMV will work on this by itself until it is done: reading your files, '
-        + 'writing changes, and running commands like builds, tests and git inside '
-        + folder + ' on this computer.\n\n'
+    body: _tf('AMV will work on this by itself until it is done: reading your files, writing changes, and running commands like builds, tests and git inside {0} on this computer.', folder) + '\n\n'
         /* SAID SMALLER THAN IT WAS, BECAUSE THE BIG VERSION WAS FALSE.
 
            This read "It cannot touch anything outside that folder, and your
@@ -45694,13 +45704,8 @@ async function _agentConsent(msg){
            dialog where somebody hands an autonomous multi-round agent their
            machine for a whole turn with no further prompts. It has to be the
            weaker true one. */
-        + 'Files it writes stay inside that folder. Commands run there as you, so - '
-        + 'like anything you would type yourself - a command can reach the rest of '
-        + 'your computer. Your bridge refuses the obvious catastrophes on its own '
-        + '(recursive deletes, sudo, force pushes) and prints every command it runs '
-        + 'in its own window.\n\n'
-        + 'You can stop it at any moment, and every file it changes is listed at the '
-        + 'end with an Undo.\n\n'
+        + T('Files it writes stay inside that folder. Commands run there as you, so - like anything you would type yourself - a command can reach the rest of your computer. Your bridge refuses the obvious catastrophes on its own (recursive deletes, sudo, force pushes) and prints every command it runs in its own window.') + '\n\n'
+        + T('You can stop it at any moment, and every file it changes is listed at the end with an Undo.') + '\n\n'
         /* If connectors are running, this turn can reach out of the folder and
            into real accounts. Consent that does not say so is consent to the
            wrong thing. */
@@ -45708,8 +45713,7 @@ async function _agentConsent(msg){
             ? mcpConsentLine() + '\n\n' : '')
         + (function(){ const r = _agentRules(), n = neverRunRules().length + r.teamBlock.length + r.ask.length + r.protect.length + r.afterWrite.length + r.onFinish.length;
             return n ? _tf('Your rules for this computer apply ({0}) - see Settings, Skills.', n)+'\n\n' : ''; })()
-        + 'This is for this one request: '
-        + String(msg || '').slice(0, 140),
+        + _tf('This is for this one request: {0}', String(msg || '').slice(0, 140)),
     okText: 'Let it work', cancelText: 'Not now',
   });
   return ok === true;
@@ -45732,7 +45736,7 @@ async function _agentRunTool(name, input, step){
     const hit = _nrMatch(input.command, rules.ask);
     if(hit && !neverRunHit(input.command)){
       const yes = await _showModalAsync({ title: 'Run this command?', okText: 'Run it', cancelText: 'Don\u2019t run it',
-        body: 'Your rule "' + hit + '" says to ask before AMV runs:\n\n' + String(input.command || '').slice(0, 600) });
+        body: _tf('Your rule "{0}" says to ask before AMV runs:', hit) + '\n\n' + String(input.command || '').slice(0, 600) });
       if(yes !== true) return { ok:false, text:'The person chose not to run that command (their rule "' + hit + '" asks first). Do not run it; carry on without it or say what you need.' };
     }
   }
@@ -46347,7 +46351,7 @@ function _mcpAdd(id, command, args, env){
   /* Reserved for apps connected by signing in, so a connector on the computer
      can never be mistaken for one - or take one's tool names. */
   if(/^(app|api|amv)-/.test(id)) throw new Error('Names starting with "app-", "api-" or "amv-" are reserved for connectors AMV provides itself. Pick another.');
-  if(MCP.servers.some(s => s.id === id)) throw new Error('There is already a server called "' + id + '".');
+  if(MCP.servers.some(s => s.id === id)) throw new Error(_tf('There is already a server called "{0}".', id));
   if(MCP.servers.length >= MCP_MAX_SERVERS) throw new Error('That is as many servers as AMV will run at once.');
   command = String(command || '').trim();
   if(!command) throw new Error('Give the command that starts the server.');
@@ -46805,8 +46809,7 @@ function mcpConsentLine(){
   const ids = Object.keys(MCP.live).filter(id => (MCP.live[id].tools || []).length);
   if(!ids.length) return '';
   const n = mcpTools().length;
-  return 'Connected services: ' + ids.join(', ') + ' (' + n + ' tool' + (n === 1 ? '' : 's') + '). '
-       + 'AMV can use these to act on those accounts.';
+  return _tf('Connected services: {0} (tools: {1}). AMV can use these to act on those accounts.', ids.join(', '), n);
 }
 try{ window.mcpConsentLine=mcpConsentLine; }catch(e){}
 

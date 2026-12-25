@@ -1060,7 +1060,7 @@ function _checkPayReturn(){
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
       _creditBack=Date.now(); if(window._wq) window._wq.look();   // what waits is offered it as soon as it is there
-      toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
+      toast(T('Thank you. Your extra usage is on your balance as soon as the payment is confirmed, usually within a minute.'),'success',7000);
       return;
     }
     /* BACK FROM PAYPAL (Dec 22). Nothing here listened, so somebody who had just
@@ -1225,7 +1225,7 @@ function _mountStripe(pk,plan){
             sb.textContent='Starting your plan…';
             for(let i=0;i<15;i++){
               try{ await syncEntitlement(); }catch(e){}
-              if(loadStr('amv_plan')===plan){ closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success'); return; }
+              if(loadStr('amv_plan')===plan){ closePaySheet(); renderBillingView(); toast(_tf('You are now on {0}.', PLANS[plan].name),'success'); return; }
               await new Promise(x=>setTimeout(x,2000));
             }
             closePaySheet(); renderBillingView();
@@ -1233,7 +1233,7 @@ function _mountStripe(pk,plan){
             return;
           }
           if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
-          _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
+          _setPlan(plan); closePaySheet(); renderBillingView(); toast(_tf('You are now on {0}.', PLANS[plan].name),'success');
         }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent=_tf('Pay {0} / month', _usd(PLANS[plan].price)); }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }

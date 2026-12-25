@@ -148,7 +148,7 @@ section('Before the first pack, the person says what happens when the plan runs 
 section('Back from paying: it says the credit is arriving');
 {
   await page.goto(appUrl + '?credit=1');
-  await page.waitForFunction(() => /extra usage will be on your balance/.test(document.body.innerText), null, { timeout: 15000 });
+  await page.waitForFunction(() => /on your balance as soon as the payment is confirmed/.test(document.body.innerText), null, { timeout: 15000 });
   ok(await page.evaluate(() => location.search === ''), 'and the address bar is clean');
 }
 

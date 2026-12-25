@@ -62,10 +62,22 @@ function _autonomyPaused(){ try{ return loadStr('amv_autonomy_paused')==='1'; }c
    The first line only, and never more: it is a hook, and a card that unfolds
    into five lines of output is a card nobody can scan past. The rest is still
    one press away, where somebody who is now interested will actually read it. */
+/* Written in English, about an English reader's week (a school's kit days, a shop's sale), so it is
+   shown to somebody reading English; for the rest the job's own description says what it does. */
+function _cwSampleOf(j){ return j && Array.isArray(j.sample) && /^(en|auto)$/.test(_lang()) ? j.sample : []; }
+/* What to type, under a job's question. The example after it ("e.g. ...") names an English
+   reader's shops and towns, so another language gets the instruction, in its own words, and
+   no example at all where there was only one - never a line of English. */
+function _cwHint(ph){
+  ph = String(ph || '');
+  if(/^(en|auto)$/.test(_lang())) return ph;
+  const does = ph.split(/\s*(?:-\s*)?e\.g\.\s/)[0], said = does ? T(does) : '';
+  return said === does ? '' : said;
+}
 function _cwSampleLine(j){
   try{
-    const s = j && j.sample;
-    if(!Array.isArray(s) || !s.length) return '';
+    const s = _cwSampleOf(j);
+    if(!s.length) return '';
     const first = String(s[0] || '').trim();
     if(!first) return '';
     return '<span class="cw-job-out"><span class="cw-job-out-k">It sends you</span>'
@@ -109,7 +121,7 @@ function _cwJobCard(j){
       <span class="cw-job-need">${escH(_cwUsesLine(j))}
         <span class="cw-job-where ${_cwWhereState(j)}">${escH(_cwWhereLabel(j))}</span>
       </span>
-      <span class="cw-job-see">${Array.isArray(j.sample)&&j.sample.length?'See the whole thing \u2192':'See what it does \u2192'}</span>
+      <span class="cw-job-see">${_cwSampleOf(j).length?'See the whole thing \u2192':'See what it does \u2192'}</span>
     </button>
     ${note}
     <button class="cw-toggle ${j.on?'on':''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="${(j.on ? _tf('Turn {0} off', escH(j.title)) : _tf('Turn {0} on', escH(j.title)))}"><span class="cw-knob"></span></button>
@@ -127,7 +139,7 @@ function _cwLockedCard(j){
       <span class="cw-job-need">${escH(_cwUsesLine(j))}
         <span class="cw-job-where ${_cwWhereState(j)}">${escH(_cwWhereLabel(j))}</span>
       </span>
-      <span class="cw-job-see">${Array.isArray(j.sample)&&j.sample.length?'See the whole thing →':'See what it does →'}</span>
+      <span class="cw-job-see">${_cwSampleOf(j).length?'See the whole thing →':'See what it does →'}</span>
     </button>
   </div>`;
 }
@@ -834,7 +846,7 @@ async function _cwToggleReal(jobs, j){
       /* Said BEFORE they type it, not after. Refusing a pasted password is
          correct and is still a worse moment than never inviting one. */
       const said = _cwTold[j.id] != null ? _cwTold[j.id] : await showTextPromptAsync(
-        T(j.asks.q) + '\n\n' + T(j.asks.ph||'') +
+        [T(j.asks.q), _cwHint(j.asks.ph)].filter(Boolean).join('\n\n') +
         '\n\n' + T('Do not put passwords, card numbers or security codes here. AMV does not store them, and what you write is kept on the server and read on every run. Connect an account in Connections instead.'),
         j.answer || '');
       if(said === null) return;                 // they backed out; nothing is created

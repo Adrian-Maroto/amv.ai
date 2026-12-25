@@ -153,7 +153,7 @@
  },
  "Speed of first reply decides who wins the deal. AMV qualifies every inbound enquiry, researches who is asking, and has the reply written before you have opened the message.": {
   "es": "La rapidez de la primera respuesta decide quién gana la venta. AMV califica cada consulta entrante, investiga quién pregunta y tiene la respuesta escrita antes de que abras el mensaje.",
-  "zh": "首次回复的速度决定谁能拿下订单。AMV 会筛选每一条咨询,调查询问者的背景,并在你打开消息之前写好回复。",
+  "zh": "首次回复的速度决定谁能拿下订单。AMV 会筛选每一条咨询,调查询问者的背景,并在您打开消息之前写好回复。",
   "hi": "पहले जवाब की रफ़्तार तय करती है कि सौदा कौन जीतेगा। AMV हर आने वाली पूछताछ को परखता है, पूछने वाले की जानकारी जुटाता है और आपके संदेश खोलने से पहले जवाब लिख देता है।",
   "ar": "سرعة الرد الأول تحدد من يفوز بالصفقة. يقيّم AMV كل استفسار وارد، ويبحث عمّن يسأل، ويكون الرد مكتوبًا قبل أن تفتح الرسالة.",
   "pt": "A velocidade da primeira resposta decide quem fecha o negócio. A AMV qualifica cada contato recebido, pesquisa quem está perguntando e deixa a resposta escrita antes de você abrir a mensagem.",
@@ -191,7 +191,7 @@
  },
  "Spreadsheet-database. Sign in at Airtable; AMV asks you before each action.": {
   "es": "Hoja de cálculo y base de datos. Inicia sesión en Airtable; AMV te pregunta antes de cada acción.",
-  "zh": "电子表格数据库。在 Airtable 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "电子表格数据库。在 Airtable 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "स्प्रेडशीट-डेटाबेस। Airtable पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "جدول بيانات وقاعدة بيانات. سجّل الدخول في Airtable؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Planilha e banco de dados. Entre no Airtable; a AMV pergunta antes de cada ação.",
@@ -286,7 +286,7 @@
  },
  "StepStone, Reed, Pracuj, Naukri, Saramin, {0}job, Rikunabi and more - AMV applies where a posting takes email, and prepares the rest.": {
   "es": "StepStone, Reed, Pracuj, Naukri, Saramin, {0}job, Rikunabi y más: AMV se postula donde la oferta acepta correo y prepara el resto.",
-  "zh": "StepStone、Reed、Pracuj、Naukri、Saramin、{0}job、Rikunabi 等——职位接受邮件投递的,AMV 直接申请,其余的帮你准备好。",
+  "zh": "StepStone、Reed、Pracuj、Naukri、Saramin、{0}job、Rikunabi 等——职位接受邮件投递的,AMV 直接申请,其余的帮您准备好。",
   "hi": "StepStone, Reed, Pracuj, Naukri, Saramin, {0}job, Rikunabi और भी - जहाँ नौकरी ईमेल से आवेदन लेती है वहाँ AMV आवेदन करता है, बाकी तैयार करता है।",
   "ar": "StepStone وReed وPracuj وNaukri وSaramin و{0}job وRikunabi وغيرها - يتقدم AMV حيث يقبل الإعلان البريد الإلكتروني، ويجهّز الباقي.",
   "pt": "StepStone, Reed, Pracuj, Naukri, Saramin, {0}job, Rikunabi e mais - a AMV se candidata onde a vaga aceita e-mail e prepara o resto.",
@@ -514,7 +514,7 @@
  },
  "THE FIRST THREE SECONDS: your hook is the fourth sentence. Everything before it is context nobody has earned yet.": {
   "es": "LOS TRES PRIMEROS SEGUNDOS: tu gancho es la cuarta frase. Todo lo anterior es contexto que nadie se ha ganado aún.",
-  "zh": "前三秒:你的钩子在第四句。在那之前的一切,都是观众还没被吸引就要听的铺垫。",
+  "zh": "前三秒:您的钩子在第四句。在那之前的一切,都是观众还没被吸引就要听的铺垫。",
   "hi": "पहले तीन सेकंड: आपका हुक चौथा वाक्य है। उससे पहले सब ऐसा संदर्भ है जिसके लिए अभी किसी ने रुचि नहीं दिखाई।",
   "ar": "الثواني الثلاث الأولى: الخطّاف لديك هو الجملة الرابعة. كل ما قبلها سياق لم يكسبه أحد بعد.",
   "pt": "OS TRÊS PRIMEIROS SEGUNDOS: seu gancho é a quarta frase. Tudo antes dela é contexto que ninguém conquistou ainda.",
@@ -533,12 +533,12 @@
  },
  "TODAY: history essay due period {0}. It is in your drive, finished.": {
   "es": "HOY: el trabajo de historia se entrega en la hora {0}. Está en tu Drive, terminado.",
-  "zh": "今天:历史论文第 {0} 节课交。已经完成,在你的云盘里。",
+  "zh": "今天:历史论文第 {0} 节课交。已经完成,在您的云盘里。",
   "hi": "आज: इतिहास का निबंध पीरियड {0} में जमा करना है। यह आपकी ड्राइव में है, पूरा।",
   "ar": "اليوم: مقال التاريخ مستحق في الحصة {0}. إنه في Drive لديك، مكتمل.",
   "pt": "HOJE: a redação de história é para o horário {0}. Está no seu Drive, pronta.",
   "fr": "AUJOURD’HUI : dissertation d’histoire à rendre en heure {0}. Elle est dans votre Drive, terminée.",
-  "de": "HEUTE: Geschichtsaufsatz fällig in der {0}. Stunde. Er liegt fertig in deinem Drive.",
+  "de": "HEUTE: Geschichtsaufsatz fällig in der {0}. Stunde. Er liegt fertig in Ihrem Drive.",
   "ja": "今日:歴史のレポートは {0} 時間目に提出。ドライブに完成済みで入っています。",
   "ru": "СЕГОДНЯ: эссе по истории сдать на {0}-м уроке. Оно готово и лежит в вашем Drive.",
   "id": "HARI INI: esai sejarah dikumpulkan jam ke-{0}. Sudah selesai, ada di Drive Anda.",
@@ -704,7 +704,7 @@
  },
  "Team channels and direct messages. Sign in at Slack; AMV asks you before each action.": {
   "es": "Canales del equipo y mensajes directos. Inicia sesión en Slack; AMV te pregunta antes de cada acción.",
-  "zh": "团队频道和私信。在 Slack 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "团队频道和私信。在 Slack 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "टीम चैनल और सीधे संदेश। Slack पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "قنوات الفريق والرسائل المباشرة. سجّل الدخول في Slack؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Canais da equipe e mensagens diretas. Entre no Slack; a AMV pergunta antes de cada ação.",
@@ -723,7 +723,7 @@
  },
  "Team chats are never used to train models, and teammates never see your chats": {
   "es": "Los chats del equipo nunca se usan para entrenar modelos y tus compañeros nunca ven tus chats",
-  "zh": "团队聊天绝不会用于训练模型,队友也永远看不到你的聊天",
+  "zh": "团队聊天绝不会用于训练模型,队友也永远看不到您的聊天",
   "hi": "टीम चैट कभी मॉडल ट्रेन करने में इस्तेमाल नहीं होती, और साथी कभी आपकी चैट नहीं देखते",
   "ar": "لا تُستخدم محادثات الفريق أبدًا لتدريب النماذج، ولا يرى زملاؤك محادثاتك أبدًا",
   "pt": "Os chats da equipe nunca são usados para treinar modelos, e colegas nunca veem seus chats",
@@ -780,7 +780,7 @@
  },
  "Tell AMV things to remember about you - your name, preferences, projects - and it’ll use them in every chat.": {
   "es": "Cuéntale a AMV cosas que recordar sobre ti (tu nombre, tus preferencias, tus proyectos) y las usará en cada chat.",
-  "zh": "告诉 AMV 关于你的事情——你的名字、偏好、项目——它会在每次聊天中用到。",
+  "zh": "告诉 AMV 关于您的事情——您的名字、偏好、项目——它会在每次聊天中用到。",
   "hi": "AMV को अपने बारे में याद रखने वाली बातें बताएँ - नाम, पसंद, प्रोजेक्ट - और वह हर चैट में उनका इस्तेमाल करेगा।",
   "ar": "أخبر AMV بأشياء يتذكرها عنك - اسمك وتفضيلاتك ومشاريعك - وسيستخدمها في كل محادثة.",
   "pt": "Conte à AMV coisas para lembrar sobre você - seu nome, preferências, projetos - e ela vai usá-las em todos os chats.",
@@ -818,7 +818,7 @@
  },
  "Tell AMV what to look for and the price you would pay. It checks every day, and when it finds it, it stops and shows you the purchase - it never buys on its own.": {
   "es": "Dile a AMV qué buscar y cuánto pagarías. Lo revisa cada día y, cuando lo encuentra, se detiene y te muestra la compra: nunca compra por su cuenta.",
-  "zh": "告诉 AMV 要找什么以及你愿意付的价格。它每天检查,找到后会停下来给你看这笔购买——它绝不会自行购买。",
+  "zh": "告诉 AMV 要找什么以及您愿意付的价格。它每天检查,找到后会停下来给您看这笔购买——它绝不会自行购买。",
   "hi": "AMV को बताएँ क्या खोजना है और आप कितना देंगे। यह हर दिन देखता है, और मिलने पर रुककर आपको खरीदारी दिखाता है - यह कभी खुद नहीं खरीदता।",
   "ar": "أخبر AMV بما يبحث عنه والسعر الذي ستدفعه. يتحقق كل يوم، وحين يجده يتوقف ويعرض عليك الشراء - ولا يشتري أبدًا من تلقاء نفسه.",
   "pt": "Diga à AMV o que procurar e quanto você pagaria. Ela verifica todo dia e, quando encontra, para e mostra a compra - nunca compra sozinha.",
@@ -856,7 +856,7 @@
  },
  "Tells you what is due and when, flags failed payments and low balances early, and confirms when your pay or a refund actually lands.": {
   "es": "Te dice qué vence y cuándo, avisa pronto de pagos fallidos y saldos bajos, y confirma cuando de verdad te llega la nómina o un reembolso.",
-  "zh": "告诉你哪些款项何时到期,提前标出付款失败和余额不足,并在工资或退款真正到账时确认。",
+  "zh": "告诉您哪些款项何时到期,提前标出付款失败和余额不足,并在工资或退款真正到账时确认。",
   "hi": "बताता है कि क्या और कब देना है, असफल भुगतान और कम बैलेंस की पहले से चेतावनी देता है, और वेतन या रिफ़ंड सच में आने पर पुष्टि करता है।",
   "ar": "يخبرك بما يستحق ومتى، ويُنبّه مبكرًا إلى المدفوعات الفاشلة والأرصدة المنخفضة، ويؤكد عندما يصل راتبك أو استردادك فعلًا.",
   "pt": "Diz o que vence e quando, avisa cedo sobre pagamentos que falharam e saldo baixo, e confirma quando seu salário ou um reembolso realmente cai.",
@@ -875,7 +875,7 @@
  },
  "Tells you what your role pays in your market right now, whether you have fallen behind, and when the evidence is strong enough to ask - with the numbers to bring.": {
   "es": "Te dice cuánto se paga tu puesto en tu mercado ahora mismo, si te has quedado atrás y cuándo hay pruebas suficientes para pedir más, con las cifras que llevar.",
-  "zh": "告诉你你的职位在当地市场目前的薪资水平、你是否落后,以及证据何时足以开口要求加薪——并附上可用的数据。",
+  "zh": "告诉您您的职位在当地市场目前的薪资水平、您是否落后,以及证据何时足以开口要求加薪——并附上可用的数据。",
   "hi": "बताता है कि आपकी भूमिका को आपके बाज़ार में अभी कितना मिलता है, क्या आप पीछे रह गए हैं, और कब सबूत इतने मज़बूत हैं कि माँग सकें - ले जाने लायक आँकड़ों के साथ।",
   "ar": "يخبرك بما يدفعه سوقك لدورك الآن، وهل تأخرت، ومتى تكون الأدلة قوية بما يكفي لتطلب - مع الأرقام التي تحملها.",
   "pt": "Diz quanto sua função paga no seu mercado agora, se você ficou para trás e quando as evidências são fortes o bastante para pedir - com os números para levar.",
@@ -894,7 +894,7 @@
  },
  "Tells you when you move up or down for the searches that bring you customers, and who overtook you - so a slow slide gets caught in a week rather than a quarter.": {
   "es": "Te avisa cuando subes o bajas en las búsquedas que te traen clientes y quién te ha adelantado, para que una caída lenta se detecte en una semana y no en un trimestre.",
-  "zh": "当你在带来客户的搜索中排名上升或下降时告诉你,并指出谁超过了你——让缓慢下滑在一周内被发现,而不是一个季度后。",
+  "zh": "当您在带来客户的搜索中排名上升或下降时告诉您,并指出谁超过了您——让缓慢下滑在一周内被发现,而不是一个季度后。",
   "hi": "जो खोजें आपको ग्राहक दिलाती हैं उनमें आप ऊपर या नीचे जाएँ तो बताता है, और किसने आपको पीछे छोड़ा - ताकि धीमी गिरावट तिमाही के बजाय एक हफ़्ते में पकड़ी जाए।",
   "ar": "يخبرك عندما يرتفع ترتيبك أو ينخفض في عمليات البحث التي تجلب لك العملاء، ومن تجاوزك - فيُكتشف التراجع البطيء خلال أسبوع لا خلال ربع سنة.",
   "pt": "Avisa quando você sobe ou desce nas buscas que trazem clientes e quem passou à sua frente - para que uma queda lenta seja percebida em uma semana, não em um trimestre.",
@@ -913,7 +913,7 @@
  },
  "Tells you when your score moves and what caused it - a new account, a hard search, changed utilization - and flags anything on your report you did not do.": {
   "es": "Te avisa cuando tu puntuación cambia y por qué (una cuenta nueva, una consulta exhaustiva, un uso distinto del crédito) y señala cualquier cosa de tu informe que no hayas hecho tú.",
-  "zh": "当你的信用分变化时告诉你原因——新开账户、硬查询、额度使用率变化——并标出报告中任何不是你做的事。",
+  "zh": "当您的信用分变化时告诉您原因——新开账户、硬查询、额度使用率变化——并标出报告中任何不是您做的事。",
   "hi": "आपका स्कोर बदलने पर बताता है कि क्यों - नया खाता, हार्ड जाँच, बदला हुआ उपयोग - और आपकी रिपोर्ट में ऐसी कोई भी चीज़ चिह्नित करता है जो आपने नहीं की।",
   "ar": "يخبرك عندما تتغير درجتك وما السبب - حساب جديد، أو استعلام صارم، أو تغيّر نسبة الاستخدام - وينبّه إلى أي شيء في تقريرك لم تفعله.",
   "pt": "Avisa quando sua pontuação muda e o motivo - uma conta nova, uma consulta, mudança no uso do crédito - e sinaliza qualquer coisa no seu relatório que você não fez.",

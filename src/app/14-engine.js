@@ -286,7 +286,7 @@ async function _aiReadStream(res, onText){
      empty answer. Saying so beats returning '' and letting a surface render
      a blank result as a successful one. */
   if(!content.length && stopReason === null){
-    const e = new Error('The connection stalled before AMV could answer. Please try again.');
+    const e = new Error('The connection stalled before AMV could answer. Please retry.');
     try{ e._saidPlainly = true; e.code = 'provider_error'; }catch(x){}
     throw e;
   }
@@ -976,7 +976,7 @@ async function autoDebug(code, lang, maxIters, onStep, modelStr){
     history.push({iter:i+1, code:cur, run});
     onStep&&onStep({phase:'run', iter:i+1, run, code:cur});
     if(run.ok){ onStep&&onStep({phase:'done', iter:i+1, success:true, code:cur}); return {success:true, code:cur, iters:i+1, history}; }
-    onStep&&onStep({phase:'status', msg:'Analyzing the root cause (iteration '+(i+1)+' of '+maxIters+')…'});
+    onStep&&onStep({phase:'status', msg:_tf('Analyzing the root cause (iteration {0} of {1})…', i+1, maxIters)});
 
     const err=run.stderr||'';
     const firstLine=err.split('\n')[0]||'';
@@ -2095,7 +2095,7 @@ function openResearchWatch(topic){
       '</div>'+
       '<label class="rw-lbl">Where should findings go?</label>'+
       '<div class="rw-opts" id="rw-notify">'+
-        '<button class="rw-opt on" data-notify="app">In-app<span class="rw-opt-s">See it in Tasks</span></button>'+
+        '<button class="rw-opt on" data-notify="app">In-app<span class="rw-opt-s">See it in Crew</span></button>'+
         '<button class="rw-opt" data-notify="email">Email me<span class="rw-opt-s">Sent each run</span></button>'+
       '</div>'+
       '<div class="rw-note">This is information, not financial advice. AMV reports what\u2019s happening; it won\u2019t place trades or tell you what to buy.</div>'+

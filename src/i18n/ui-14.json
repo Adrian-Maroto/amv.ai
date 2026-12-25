@@ -20,7 +20,7 @@
  },
  "Most shops quietly refund the difference if the price drops within a window of your purchase, and almost nobody claims it. AMV re-checks what you bought, finds the drops that are still claimable, and writes the claim.": {
   "es": "Muchas tiendas devuelven la diferencia si el precio baja poco después de tu compra, y casi nadie la reclama. AMV vuelve a revisar lo que compraste, encuentra las bajadas que aún se pueden reclamar y redacta la reclamación.",
-  "zh": "如果商品在购买后一段时间内降价,大多数商家会悄悄退还差价,但几乎没人去申请。AMV 会复查你买过的东西,找出仍可申请的降价,并写好申请。",
+  "zh": "如果商品在购买后一段时间内降价,大多数商家会悄悄退还差价,但几乎没人去申请。AMV 会复查您买过的东西,找出仍可申请的降价,并写好申请。",
   "hi": "ज़्यादातर दुकानें खरीद के कुछ समय में दाम गिरने पर चुपचाप अंतर लौटा देती हैं, और लगभग कोई इसका दावा नहीं करता। AMV आपकी खरीदारी दोबारा जाँचता है, अब भी दावा करने लायक गिरावट ढूँढता है और दावा लिख देता है।",
   "ar": "تعيد معظم المتاجر الفرق بهدوء إذا انخفض السعر خلال فترة من شرائك، ولا يكاد أحد يطالب به. يعيد AMV فحص مشترياتك، ويجد الانخفاضات التي لا يزال يمكن المطالبة بها، ويكتب المطالبة.",
   "pt": "A maioria das lojas devolve a diferença discretamente se o preço cair dentro de um prazo após a compra, e quase ninguém pede. A AMV verifica de novo o que você comprou, encontra as quedas que ainda dá para reivindicar e escreve o pedido.",
@@ -58,7 +58,7 @@
  },
  "Music and podcasts. Sign in at Spotify; AMV asks you before each action.": {
   "es": "Música y pódcasts. Inicia sesión en Spotify; AMV te pregunta antes de cada acción.",
-  "zh": "音乐和播客。在 Spotify 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "音乐和播客。在 Spotify 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "संगीत और पॉडकास्ट। Spotify पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "الموسيقى والبودكاست. سجّل الدخول في Spotify؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Música e podcasts. Entre no Spotify; a AMV pergunta antes de cada ação.",
@@ -153,7 +153,7 @@
  },
  "Network, security and hosting. Sign in at Cloudflare; AMV asks you before each action.": {
   "es": "Red, seguridad y alojamiento. Inicia sesión en Cloudflare; AMV te pregunta antes de cada acción.",
-  "zh": "网络、安全与托管。在 Cloudflare 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "网络、安全与托管。在 Cloudflare 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "नेटवर्क, सुरक्षा और होस्टिंग। Cloudflare पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "الشبكة والأمان والاستضافة. سجّل الدخول في Cloudflare؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Rede, segurança e hospedagem. Entre no Cloudflare; a AMV pergunta antes de cada ação.",
@@ -343,7 +343,7 @@
  },
  "No card on file. You are on Free, so there is nothing to pay and nothing stored.": {
   "es": "No hay ninguna tarjeta guardada. Estás en el plan Gratis, así que no hay nada que pagar ni nada almacenado.",
-  "zh": "没有已保存的银行卡。你使用的是免费套餐，所以无需付款，也没有存储任何信息。",
+  "zh": "没有已保存的银行卡。您使用的是免费套餐，所以无需付款，也没有存储任何信息。",
   "hi": "कोई कार्ड सहेजा नहीं है। आप मुफ़्त प्लान पर हैं, इसलिए न कुछ चुकाना है न कुछ सहेजा गया है।",
   "ar": "لا توجد بطاقة محفوظة. أنت على الخطة المجانية، فلا شيء لتدفعه ولا شيء مخزّن.",
   "pt": "Nenhum cartão salvo. Você está no plano Grátis, então não há nada a pagar nem nada armazenado.",
@@ -419,7 +419,7 @@
  },
  "No invoices yet. Your first payment will show up here.": {
   "es": "Aún no hay facturas. Tu primer pago aparecerá aquí.",
-  "zh": "还没有发票。你的第一笔付款会显示在这里。",
+  "zh": "还没有发票。您的第一笔付款会显示在这里。",
   "hi": "अभी कोई इनवॉइस नहीं। आपका पहला भुगतान यहाँ दिखेगा।",
   "ar": "لا توجد فواتير بعد. ستظهر دفعتك الأولى هنا.",
   "pt": "Ainda não há faturas. Seu primeiro pagamento aparecerá aqui.",
@@ -495,7 +495,7 @@
  },
  "Nobody is in your family yet.": {
   "es": "Aún no hay nadie en tu familia.",
-  "zh": "你的家庭中还没有成员。",
+  "zh": "您的家庭中还没有成员。",
   "hi": "आपके परिवार में अभी कोई नहीं है।",
   "ar": "لا يوجد أحد في عائلتك بعد.",
   "pt": "Ainda não há ninguém na sua família.",
@@ -533,7 +533,7 @@
  },
  "Not a daily digest - AMV pings you the moment something genuinely urgent lands: your boss, a client, an offer, an interview invite, a deadline or anything money-related.": {
   "es": "No es un resumen diario: AMV te avisa en cuanto llega algo realmente urgente, sea tu jefe, un cliente, una oferta, una invitación a entrevista, un plazo o cualquier cosa de dinero.",
-  "zh": "不是每日摘要——一旦有真正紧急的事情到来,AMV 会立刻提醒你:你的老板、客户、录用通知、面试邀请、截止日期或任何与钱有关的事。",
+  "zh": "不是每日摘要——一旦有真正紧急的事情到来,AMV 会立刻提醒您:您的老板、客户、录用通知、面试邀请、截止日期或任何与钱有关的事。",
   "hi": "रोज़ का सार नहीं - जैसे ही कुछ सच में ज़रूरी आता है, AMV आपको तुरंत बताता है: आपका बॉस, कोई क्लाइंट, ऑफ़र, इंटरव्यू का न्योता, समय सीमा या पैसों से जुड़ी कोई भी बात।",
   "ar": "ليس ملخصًا يوميًا - ينبهك AMV فور وصول أمر عاجل حقًا: مديرك، أو عميل، أو عرض، أو دعوة لمقابلة، أو موعد نهائي، أو أي شيء يخص المال.",
   "pt": "Não é um resumo diário - a AMV avisa no momento em que chega algo realmente urgente: seu chefe, um cliente, uma oferta, um convite para entrevista, um prazo ou qualquer coisa ligada a dinheiro.",
@@ -552,7 +552,7 @@
  },
  "Not a report after the damage - it tells you mid-month that you are trending over budget while you can still do something, and where the overspend is coming from.": {
   "es": "No es un informe cuando ya es tarde: te avisa a mitad de mes de que vas camino de pasarte del presupuesto mientras aún puedes hacer algo, y de dónde viene el exceso.",
-  "zh": "不是事后报告——它会在月中告诉你支出正在超出预算,让你还来得及应对,并指出超支来自哪里。",
+  "zh": "不是事后报告——它会在月中告诉您支出正在超出预算,让您还来得及应对,并指出超支来自哪里。",
   "hi": "नुकसान के बाद की रिपोर्ट नहीं - यह महीने के बीच में ही बता देता है कि आप बजट से ऊपर जा रहे हैं, जब आप अभी भी कुछ कर सकते हैं, और ज़्यादा खर्च कहाँ से हो रहा है।",
   "ar": "ليس تقريرًا بعد وقوع الضرر - يخبرك في منتصف الشهر أنك تتجه لتجاوز الميزانية بينما لا يزال بإمكانك التصرف، ومن أين يأتي الإنفاق الزائد.",
   "pt": "Não é um relatório depois do estrago - avisa no meio do mês que você está passando do orçamento enquanto ainda dá para agir, e de onde vem o excesso.",
@@ -685,7 +685,7 @@
  },
  "Nothing handed to you yet.": {
   "es": "Aún no te han pasado nada.",
-  "zh": "还没有交给你的内容。",
+  "zh": "还没有交给您的内容。",
   "hi": "अभी तक आपको कुछ नहीं सौंपा गया।",
   "ar": "لم يُسلَّم إليك شيء بعد.",
   "pt": "Nada foi passado para você ainda.",
@@ -761,7 +761,7 @@
  },
  "Nothing yet - start a chat to see your impact grow.": {
   "es": "Aún nada: empieza un chat para ver cómo crece tu impacto.",
-  "zh": "还没有内容——开始聊天,看看你的成果如何增长。",
+  "zh": "还没有内容——开始聊天,看看您的成果如何增长。",
   "hi": "अभी कुछ नहीं - अपना असर बढ़ता देखने के लिए चैट शुरू करें।",
   "ar": "لا شيء بعد - ابدأ محادثة لترى أثرك ينمو.",
   "pt": "Nada ainda - comece um chat para ver seu impacto crescer.",
@@ -818,7 +818,7 @@
  },
  "OVERNIGHT: three things moved, one matters to what you follow.": {
   "es": "ESTA NOCHE: se movieron tres cosas y una importa para lo que sigues.",
-  "zh": "夜间:有三件事发生了变化,其中一件与你关注的内容有关。",
+  "zh": "夜间:有三件事发生了变化,其中一件与您关注的内容有关。",
   "hi": "रात भर में: तीन चीज़ें बदलीं, एक आपके फ़ॉलो किए विषय के लिए अहम है।",
   "ar": "خلال الليل: تغيّرت ثلاثة أمور، وواحد منها يهم ما تتابعه.",
   "pt": "DURANTE A NOITE: três coisas mudaram, uma importa para o que você acompanha.",
@@ -837,7 +837,7 @@
  },
  "Observability. Sign in at New Relic; AMV asks you before each action.": {
   "es": "Observabilidad. Inicia sesión en New Relic; AMV te pregunta antes de cada acción.",
-  "zh": "可观测性。在 New Relic 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "可观测性。在 New Relic 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "ऑब्ज़र्वेबिलिटी। New Relic पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "قابلية المراقبة. سجّل الدخول في New Relic؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Observabilidade. Entre no New Relic; a AMV pergunta antes de cada ação.",

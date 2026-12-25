@@ -77,7 +77,7 @@
  },
  "Sign in at {0}, in a browser on your computer.": {
   "es": "Inicias sesión en {0}, en un navegador en tu ordenador.",
-  "zh": "在你电脑上的浏览器中登录 {0}。",
+  "zh": "在您电脑上的浏览器中登录 {0}。",
   "hi": "आपके कंप्यूटर के ब्राउज़र में {0} पर साइन इन करें।",
   "ar": "سجّل الدخول في {0} من متصفح على جهاز الكمبيوتر لديك.",
   "pt": "Faça login em {0}, em um navegador no seu computador.",
@@ -96,7 +96,7 @@
  },
  "Sign in in a browser on your computer.": {
   "es": "Inicias sesión en un navegador en tu ordenador.",
-  "zh": "在你电脑上的浏览器中登录。",
+  "zh": "在您电脑上的浏览器中登录。",
   "hi": "अपने कंप्यूटर के ब्राउज़र में साइन इन करें।",
   "ar": "سجّل الدخول من متصفح على جهاز الكمبيوتر لديك.",
   "pt": "Faça login em um navegador no seu computador.",
@@ -153,7 +153,7 @@
  },
  "AMV never sees your password, and asks before every step it takes there.": {
   "es": "AMV nunca ve tu contraseña y pregunta antes de cada paso que da allí.",
-  "zh": "AMV 绝不会看到你的密码，并且在那里的每一步操作之前都会先问你。",
+  "zh": "AMV 绝不会看到您的密码，并且在那里的每一步操作之前都会先问您。",
   "hi": "AMV आपका पासवर्ड कभी नहीं देखता, और वहाँ हर कदम से पहले पूछता है।",
   "ar": "لا يرى AMV كلمة مرورك أبدًا، ويسأل قبل كل خطوة يقوم بها هناك.",
   "pt": "A AMV nunca vê sua senha e pergunta antes de cada passo que dá lá.",
@@ -191,7 +191,7 @@
  },
  "You sign in at {0}. AMV never sees the password.": {
   "es": "Inicias sesión en {0}. AMV nunca ve la contraseña.",
-  "zh": "你在 {0} 登录。AMV 绝不会看到密码。",
+  "zh": "您在 {0} 登录。AMV 绝不会看到密码。",
   "hi": "आप {0} पर साइन इन करते हैं। AMV पासवर्ड कभी नहीं देखता।",
   "ar": "تسجّل الدخول في {0}. لا يرى AMV كلمة المرور أبدًا.",
   "pt": "Você faz login em {0}. A AMV nunca vê a senha.",
@@ -229,7 +229,7 @@
  },
  "Kept here until your usage is back.": {
   "es": "Se queda aquí hasta que vuelvas a tener uso disponible.",
-  "zh": "会一直留在这里，直到你的用量恢复。",
+  "zh": "会一直留在这里，直到您的用量恢复。",
   "hi": "आपका उपयोग वापस मिलने तक यहीं रहेगा।",
   "ar": "يبقى هنا حتى يعود استخدامك.",
   "pt": "Fica aqui até seu uso voltar.",
@@ -267,7 +267,7 @@
  },
  "Stopped. Waiting here until you press Send.": {
   "es": "Detenido. Espera aquí hasta que pulses Enviar.",
-  "zh": "已停止。会留在这里，直到你按“发送”。",
+  "zh": "已停止。会留在这里，直到您按“发送”。",
   "hi": "रोक दिया गया। जब तक आप “भेजें” नहीं दबाते, यहीं रहेगा।",
   "ar": "تم الإيقاف. ينتظر هنا حتى تضغط على «إرسال».",
   "pt": "Parado. Espera aqui até você tocar em Enviar.",
@@ -286,7 +286,7 @@
  },
  "Waiting here until you press Send.": {
   "es": "Espera aquí hasta que pulses Enviar.",
-  "zh": "会留在这里，直到你按“发送”。",
+  "zh": "会留在这里，直到您按“发送”。",
   "hi": "जब तक आप “भेजें” नहीं दबाते, यहीं रहेगा।",
   "ar": "ينتظر هنا حتى تضغط على «إرسال».",
   "pt": "Espera aqui até você tocar em Enviar.",
@@ -324,7 +324,7 @@
  },
  "Your usage is back. Sending what waited.": {
   "es": "Vuelves a tener uso disponible. Enviando lo que esperaba.",
-  "zh": "你的用量已恢复。正在发送等待中的内容。",
+  "zh": "您的用量已恢复。正在发送等待中的内容。",
   "hi": "आपका उपयोग वापस मिल गया है। जो रुका था, वह भेजा जा रहा है।",
   "ar": "عاد استخدامك. جارٍ إرسال ما كان ينتظر.",
   "pt": "Seu uso voltou. Enviando o que estava esperando.",
@@ -343,7 +343,7 @@
  },
  "Write now. It waits here until your usage is back.": {
   "es": "Escribe ahora. Esperará aquí hasta que vuelvas a tener uso disponible.",
-  "zh": "现在就可以写。它会在这里等到你的用量恢复。",
+  "zh": "现在就可以写。它会在这里等到您的用量恢复。",
   "hi": "अभी लिखें। आपका उपयोग वापस मिलने तक यह यहीं रहेगा।",
   "ar": "اكتب الآن. سينتظر هنا حتى يعود استخدامك.",
   "pt": "Escreva agora. Fica esperando aqui até seu uso voltar.",
@@ -627,11 +627,11 @@
   "ta": "பக்கத்தை வெளியிட"
  },
  "check your background jobs": {
-  "es": "consultar tus tareas en segundo plano",
-  "zh": "查看你的后台任务",
+  "es": "consultar tus trabajos en segundo plano",
+  "zh": "查看您的后台任务",
   "hi": "आपके बैकग्राउंड काम देखना",
   "ar": "التحقق من مهامك في الخلفية",
-  "pt": "ver suas tarefas em segundo plano",
+  "pt": "ver seus trabalhos em segundo plano",
   "fr": "consulter vos tâches en arrière-plan",
   "de": "Ihre Aufträge im Hintergrund ansehen",
   "ja": "バックグラウンドのジョブを確認する",
@@ -643,14 +643,14 @@
   "vi": "xem các việc chạy nền của bạn",
   "it": "controllare i tuoi lavori in background",
   "ko": "백그라운드 작업 확인",
-  "ta": "உங்கள் பின்னணி வேலைகளைப் பார்க்க"
+  "ta": "உங்கள் பின்னணி பணிகளைப் பார்க்க"
  },
  "set up the job": {
-  "es": "crear la tarea",
+  "es": "crear el trabajo",
   "zh": "设置任务",
   "hi": "काम सेट करना",
   "ar": "إعداد المهمة",
-  "pt": "configurar a tarefa",
+  "pt": "configurar o trabalho",
   "fr": "configurer la tâche",
   "de": "den Auftrag einrichten",
   "ja": "ジョブを設定する",
@@ -662,7 +662,7 @@
   "vi": "thiết lập công việc",
   "it": "configurare il lavoro",
   "ko": "작업 설정",
-  "ta": "வேலையை அமைக்க"
+  "ta": "பணியை அமைக்க"
  },
  "start the steps": {
   "es": "empezar los pasos",
@@ -703,11 +703,11 @@
   "ta": "கண்காணிப்பை அமைக்க"
  },
  "update the job": {
-  "es": "actualizar la tarea",
+  "es": "actualizar el trabajo",
   "zh": "更新任务",
   "hi": "काम अपडेट करना",
   "ar": "تحديث المهمة",
-  "pt": "atualizar a tarefa",
+  "pt": "atualizar o trabalho",
   "fr": "mettre à jour la tâche",
   "de": "den Auftrag ändern",
   "ja": "ジョブを更新する",
@@ -719,14 +719,14 @@
   "vi": "cập nhật công việc",
   "it": "aggiornare il lavoro",
   "ko": "작업 업데이트",
-  "ta": "வேலையைப் புதுப்பிக்க"
+  "ta": "பணியைப் புதுப்பிக்க"
  },
  "pause the job": {
-  "es": "pausar la tarea",
+  "es": "pausar el trabajo",
   "zh": "暂停任务",
   "hi": "काम रोकना",
   "ar": "إيقاف المهمة مؤقتًا",
-  "pt": "pausar a tarefa",
+  "pt": "pausar o trabalho",
   "fr": "mettre la tâche en pause",
   "de": "den Auftrag pausieren",
   "ja": "ジョブを一時停止する",
@@ -738,14 +738,14 @@
   "vi": "tạm dừng công việc",
   "it": "mettere in pausa il lavoro",
   "ko": "작업 일시중지",
-  "ta": "வேலையை இடைநிறுத்த"
+  "ta": "பணியை இடைநிறுத்த"
  },
  "start the job again": {
-  "es": "reanudar la tarea",
+  "es": "reanudar el trabajo",
   "zh": "重新启动任务",
   "hi": "काम फिर से शुरू करना",
   "ar": "استئناف المهمة",
-  "pt": "retomar a tarefa",
+  "pt": "retomar o trabalho",
   "fr": "relancer la tâche",
   "de": "den Auftrag wieder starten",
   "ja": "ジョブを再開する",
@@ -757,14 +757,14 @@
   "vi": "chạy lại công việc",
   "it": "riavviare il lavoro",
   "ko": "작업 다시 시작",
-  "ta": "வேலையை மீண்டும் தொடங்க"
+  "ta": "பணியை மீண்டும் தொடங்க"
  },
  "remove the job": {
-  "es": "eliminar la tarea",
+  "es": "eliminar el trabajo",
   "zh": "移除任务",
   "hi": "काम हटाना",
   "ar": "إزالة المهمة",
-  "pt": "remover a tarefa",
+  "pt": "remover o trabalho",
   "fr": "supprimer la tâche",
   "de": "den Auftrag entfernen",
   "ja": "ジョブを削除する",
@@ -776,11 +776,11 @@
   "vi": "xóa công việc",
   "it": "rimuovere il lavoro",
   "ko": "작업 삭제",
-  "ta": "வேலையை அகற்ற"
+  "ta": "பணியை அகற்ற"
  },
  "update your crew instructions": {
   "es": "actualizar tus instrucciones para Crew",
-  "zh": "更新你的 Crew 指示",
+  "zh": "更新您的 Crew 指示",
   "hi": "आपके Crew निर्देश अपडेट करना",
   "ar": "تحديث تعليماتك لـ Crew",
   "pt": "atualizar suas instruções para o Crew",
@@ -798,11 +798,11 @@
   "ta": "உங்கள் Crew வழிமுறைகளைப் புதுப்பிக்க"
  },
  "change what your jobs may do": {
-  "es": "cambiar lo que pueden hacer tus tareas",
+  "es": "cambiar lo que pueden hacer tus trabajos",
   "zh": "更改任务可以做什么",
   "hi": "आपके काम क्या कर सकते हैं, यह बदलना",
   "ar": "تغيير ما يُسمح لمهامك بفعله",
-  "pt": "mudar o que suas tarefas podem fazer",
+  "pt": "mudar o que seus trabalhos podem fazer",
   "fr": "changer ce que vos tâches peuvent faire",
   "de": "ändern, was Ihre Aufträge dürfen",
   "ja": "ジョブに許可する範囲を変更する",
@@ -814,7 +814,7 @@
   "vi": "thay đổi những gì công việc của bạn được phép làm",
   "it": "cambiare ciò che i tuoi lavori possono fare",
   "ko": "작업이 할 수 있는 일 변경",
-  "ta": "உங்கள் வேலைகள் செய்யக்கூடியதை மாற்ற"
+  "ta": "உங்கள் பணிகள் செய்யக்கூடியதை மாற்ற"
  },
  "check what it remembers": {
   "es": "consultar lo que recuerda",
@@ -875,7 +875,7 @@
  },
  "check your approvals": {
   "es": "consultar tus aprobaciones",
-  "zh": "查看待你批准的内容",
+  "zh": "查看待您批准的内容",
   "hi": "आपकी मंज़ूरियाँ देखना",
   "ar": "التحقق من موافقاتك",
   "pt": "ver suas aprovações",
@@ -913,7 +913,7 @@
  },
  "check your account": {
   "es": "consultar tu cuenta",
-  "zh": "查看你的账户",
+  "zh": "查看您的账户",
   "hi": "आपका खाता देखना",
   "ar": "التحقق من حسابك",
   "pt": "ver sua conta",
@@ -932,7 +932,7 @@
  },
  "search your files": {
   "es": "buscar en tus archivos",
-  "zh": "搜索你的文件",
+  "zh": "搜索您的文件",
   "hi": "आपकी फ़ाइलों में खोजना",
   "ar": "البحث في ملفاتك",
   "pt": "pesquisar nos seus arquivos",
@@ -1046,7 +1046,7 @@
  },
  "search your chats": {
   "es": "buscar en tus chats",
-  "zh": "搜索你的聊天",
+  "zh": "搜索您的聊天",
   "hi": "आपकी चैट में खोजना",
   "ar": "البحث في محادثاتك",
   "pt": "pesquisar nas suas conversas",
@@ -1103,7 +1103,7 @@
  },
  "edit your file": {
   "es": "editar tu archivo",
-  "zh": "编辑你的文件",
+  "zh": "编辑您的文件",
   "hi": "आपकी फ़ाइल में बदलाव करना",
   "ar": "تعديل ملفك",
   "pt": "editar seu arquivo",
@@ -1122,7 +1122,7 @@
  },
  "read your message again": {
   "es": "volver a leer tu mensaje",
-  "zh": "重新阅读你的消息",
+  "zh": "重新阅读您的消息",
   "hi": "आपका संदेश फिर से पढ़ना",
   "ar": "قراءة رسالتك مرة أخرى",
   "pt": "ler sua mensagem de novo",
@@ -1293,7 +1293,7 @@
  },
  "read your mail": {
   "es": "leer tu correo",
-  "zh": "阅读你的邮件",
+  "zh": "阅读您的邮件",
   "hi": "आपका मेल पढ़ना",
   "ar": "قراءة بريدك",
   "pt": "ler seu e-mail",
@@ -1331,7 +1331,7 @@
  },
  "look at your calendar": {
   "es": "consultar tu calendario",
-  "zh": "查看你的日历",
+  "zh": "查看您的日历",
   "hi": "आपका कैलेंडर देखना",
   "ar": "الاطلاع على تقويمك",
   "pt": "ver sua agenda",
@@ -1369,7 +1369,7 @@
  },
  "look at your files": {
   "es": "consultar tus archivos",
-  "zh": "查看你的文件",
+  "zh": "查看您的文件",
   "hi": "आपकी फ़ाइलें देखना",
   "ar": "الاطلاع على ملفاتك",
   "pt": "ver seus arquivos",
@@ -1388,7 +1388,7 @@
  },
  "check your school work": {
   "es": "consultar tus tareas de clase",
-  "zh": "查看你的功课",
+  "zh": "查看您的功课",
   "hi": "आपका स्कूल का काम देखना",
   "ar": "التحقق من واجباتك المدرسية",
   "pt": "ver seus trabalhos da escola",
@@ -1559,7 +1559,7 @@
  },
  "look at your accounts": {
   "es": "consultar tus cuentas",
-  "zh": "查看你的账户",
+  "zh": "查看您的账户",
   "hi": "आपके खाते देखना",
   "ar": "الاطلاع على حساباتك",
   "pt": "ver suas contas",
@@ -1578,7 +1578,7 @@
  },
  "read your project": {
   "es": "leer tu proyecto",
-  "zh": "读取你的项目",
+  "zh": "读取您的项目",
   "hi": "आपका प्रोजेक्ट पढ़ना",
   "ar": "قراءة مشروعك",
   "pt": "ler seu projeto",
@@ -1654,7 +1654,7 @@
  },
  "Send this email from your own mailbox?": {
   "es": "¿Enviar este correo desde tu propio buzón?",
-  "zh": "从你自己的邮箱发送这封邮件？",
+  "zh": "从您自己的邮箱发送这封邮件？",
   "hi": "यह ईमेल आपके अपने मेलबॉक्स से भेजें?",
   "ar": "هل تريد إرسال هذه الرسالة من بريدك؟",
   "pt": "Enviar este e-mail da sua própria caixa de correio?",
@@ -1673,7 +1673,7 @@
  },
  "Add this to your calendar?": {
   "es": "¿Añadir esto a tu calendario?",
-  "zh": "将此添加到你的日历？",
+  "zh": "将此添加到您的日历？",
   "hi": "इसे आपके कैलेंडर में जोड़ें?",
   "ar": "هل تريد إضافة هذا إلى تقويمك؟",
   "pt": "Adicionar isto à sua agenda?",
@@ -1749,7 +1749,7 @@
  },
  "Post this in Slack, from your own account?": {
   "es": "¿Publicar esto en Slack desde tu propia cuenta?",
-  "zh": "用你自己的账户在 Slack 上发布？",
+  "zh": "用您自己的账户在 Slack 上发布？",
   "hi": "इसे आपके अपने खाते से Slack में पोस्ट करें?",
   "ar": "هل تريد نشر هذا في Slack من حسابك؟",
   "pt": "Publicar isto no Slack, da sua própria conta?",
@@ -1768,7 +1768,7 @@
  },
  "Let AMV use this website for you?": {
   "es": "¿Dejar que AMV use este sitio web por ti?",
-  "zh": "允许 AMV 替你使用此网站？",
+  "zh": "允许 AMV 替您使用此网站？",
   "hi": "AMV को आपकी ओर से इस वेबसाइट का उपयोग करने दें?",
   "ar": "هل تسمح لـ AMV باستخدام هذا الموقع نيابةً عنك؟",
   "pt": "Deixar o AMV usar este site por você?",
@@ -1806,7 +1806,7 @@
  },
  "Then you:": {
   "es": "Luego tú:",
-  "zh": "然后你：",
+  "zh": "然后您：",
   "hi": "फिर आप:",
   "ar": "ثم أنت:",
   "pt": "Depois você:",
@@ -1844,7 +1844,7 @@
  },
  "Done, and checked in your account.": {
   "es": "Hecho, y comprobado en tu cuenta.",
-  "zh": "已完成，并已在你的账户中核实。",
+  "zh": "已完成，并已在您的账户中核实。",
   "hi": "हो गया, और आपके खाते में जाँच लिया गया।",
   "ar": "تم، وجرى التحقق منه في حسابك.",
   "pt": "Feito e conferido na sua conta.",
@@ -1863,7 +1863,7 @@
  },
  "AMV could not confirm this. Look in your account before trying again.": {
   "es": "AMV no pudo confirmarlo. Mira en tu cuenta antes de volver a intentarlo.",
-  "zh": "AMV 无法确认此操作。重试前请先查看你的账户。",
+  "zh": "AMV 无法确认此操作。重试前请先查看您的账户。",
   "hi": "AMV इसकी पुष्टि नहीं कर सका। दोबारा कोशिश करने से पहले अपना खाता देखें।",
   "ar": "لم يتمكن AMV من تأكيد ذلك. راجع حسابك قبل المحاولة مرة أخرى.",
   "pt": "O AMV não conseguiu confirmar isto. Confira na sua conta antes de tentar de novo.",
@@ -2015,7 +2015,7 @@
  },
  "Crews somebody else made that you saved. Run one to talk it through with its steps.": {
   "es": "Equipos creados por otra persona que guardaste. Ejecuta uno para hablarlo con sus pasos.",
-  "zh": "你保存的他人制作的 Crew。运行一个，带着它的步骤一起商量。",
+  "zh": "您保存的他人制作的 Crew。运行一个，带着它的步骤一起商量。",
   "hi": "किसी और के बनाए Crew जिन्हें आपने सहेजा है। किसी एक को चलाएँ और उसके चरणों के साथ बात करें।",
   "ar": "فِرق أنشأها شخص آخر وحفظتَها. شغّل إحداها لمناقشتها مع خطواتها.",
   "pt": "Crews criados por outra pessoa que você salvou. Execute um para conversar sobre ele com suas etapas.",
@@ -2072,7 +2072,7 @@
  },
  "find who does it near you, with prices and opening times": {
   "es": "encontrar quién lo hace cerca de ti, con precios y horarios",
-  "zh": "查找你附近谁能做，附价格和营业时间",
+  "zh": "查找您附近谁能做，附价格和营业时间",
   "hi": "आपके पास यह कौन करता है, दाम और खुलने के समय के साथ ढूँढना",
   "ar": "العثور على من يقوم به بالقرب منك، مع الأسعار ومواعيد العمل",
   "pt": "encontrar quem faz isso perto de você, com preços e horários",
@@ -2110,7 +2110,7 @@
  },
  "that part needs an account that is not yours, and AMV only ever acts on accounts you have connected yourself.": {
   "es": "esa parte necesita una cuenta que no es tuya, y AMV solo actúa en cuentas que has conectado tú.",
-  "zh": "这部分需要用到不属于你的账户，而 AMV 只会在你自己连接的账户上操作。",
+  "zh": "这部分需要用到不属于您的账户，而 AMV 只会在您自己连接的账户上操作。",
   "hi": "उस हिस्से के लिए ऐसा खाता चाहिए जो आपका नहीं है, और AMV केवल उन्हीं खातों पर काम करता है जो आपने खुद जोड़े हैं।",
   "ar": "هذا الجزء يحتاج إلى حساب ليس لك، وAMV لا يعمل إلا على الحسابات التي ربطتها بنفسك.",
   "pt": "essa parte precisa de uma conta que não é sua, e o AMV só age em contas que você mesmo conectou.",
@@ -2129,7 +2129,7 @@
  },
  "do the same thing on your own connected accounts": {
   "es": "hacer lo mismo en tus propias cuentas conectadas",
-  "zh": "在你自己已连接的账户上做同样的事",
+  "zh": "在您自己已连接的账户上做同样的事",
   "hi": "वही काम आपके अपने जुड़े खातों पर करना",
   "ar": "القيام بالأمر نفسه على حساباتك المرتبطة",
   "pt": "fazer a mesma coisa nas suas próprias contas conectadas",
@@ -2148,7 +2148,7 @@
  },
  "draft what you would send and leave it for you to send": {
   "es": "redactar lo que enviarías y dejártelo para que lo envíes tú",
-  "zh": "起草你要发送的内容，留给你自己发送",
+  "zh": "起草您要发送的内容，留给您自己发送",
   "hi": "जो आप भेजते उसका मसौदा बनाकर भेजने के लिए आप पर छोड़ना",
   "ar": "كتابة مسودة ما كنت سترسله وتركها لك لترسلها",
   "pt": "rascunhar o que você enviaria e deixar para você enviar",
@@ -2167,7 +2167,7 @@
  },
  "set it up so it runs the moment you connect the right account": {
   "es": "dejarlo preparado para que se ejecute en cuanto conectes la cuenta correcta",
-  "zh": "先设置好，等你连接正确的账户后立即运行",
+  "zh": "先设置好，等您连接正确的账户后立即运行",
   "hi": "इसे तैयार रखना ताकि सही खाता जोड़ते ही चल पड़े",
   "ar": "إعداده ليعمل فور ربطك الحساب الصحيح",
   "pt": "deixar tudo pronto para rodar assim que você conectar a conta certa",
@@ -2205,7 +2205,7 @@
  },
  "do the work that makes it more likely, and show you what it did": {
   "es": "hacer el trabajo que lo hace más probable y enseñarte lo que hizo",
-  "zh": "做能提高可能性的工作，并给你看做了什么",
+  "zh": "做能提高可能性的工作，并给您看做了什么",
   "hi": "वह काम करना जिससे इसकी संभावना बढ़े, और दिखाना कि क्या किया",
   "ar": "القيام بالعمل الذي يزيد احتمال ذلك، وإطلاعك على ما تم",
   "pt": "fazer o trabalho que torna isso mais provável e mostrar o que foi feito",
@@ -2224,7 +2224,7 @@
  },
  "follow up on a schedule and tell you the moment there is a reply": {
   "es": "hacer seguimiento con regularidad y avisarte en cuanto haya respuesta",
-  "zh": "按计划跟进，一有回复就告诉你",
+  "zh": "按计划跟进，一有回复就告诉您",
   "hi": "तय समय पर फ़ॉलो-अप करना और जवाब आते ही आपको बताना",
   "ar": "المتابعة وفق جدول وإخبارك فور وصول ردّ",
   "pt": "acompanhar com regularidade e avisar assim que houver resposta",
@@ -2262,7 +2262,7 @@
  },
  "that part has to be done by you in person - it is tied to your identity, and a signature or an ID check is the whole point of it.": {
   "es": "esa parte tienes que hacerla tú en persona: está ligada a tu identidad, y la firma o la comprobación de identidad son justo su sentido.",
-  "zh": "这部分必须由你本人完成，它与你的身份绑定，签名或身份核验正是其意义所在。",
+  "zh": "这部分必须由您本人完成，它与您的身份绑定，签名或身份核验正是其意义所在。",
   "hi": "वह हिस्सा आपको खुद करना होगा - वह आपकी पहचान से जुड़ा है, और हस्ताक्षर या पहचान की जाँच ही उसका मकसद है।",
   "ar": "هذا الجزء يجب أن تقوم به بنفسك: فهو مرتبط بهويتك، والتوقيع أو التحقق من الهوية هو جوهره.",
   "pt": "essa parte precisa ser feita por você, pessoalmente: está ligada à sua identidade, e a assinatura ou a verificação de identidade é justamente o objetivo.",
@@ -2281,7 +2281,7 @@
  },
  "get everything ready so all that is left is your signature": {
   "es": "prepararlo todo para que solo falte tu firma",
-  "zh": "准备好一切，只差你签名",
+  "zh": "准备好一切，只差您签名",
   "hi": "सब कुछ तैयार करना ताकि सिर्फ़ आपका हस्ताक्षर बाकी रहे",
   "ar": "تجهيز كل شيء بحيث لا يبقى سوى توقيعك",
   "pt": "deixar tudo pronto para que só falte a sua assinatura",
@@ -2300,7 +2300,7 @@
  },
  "tell you exactly what the process is, what you need and what it costs": {
   "es": "decirte exactamente cuál es el proceso, qué necesitas y cuánto cuesta",
-  "zh": "准确告诉你流程、所需材料和费用",
+  "zh": "准确告诉您流程、所需材料和费用",
   "hi": "आपको ठीक-ठीक बताना कि प्रक्रिया क्या है, क्या चाहिए और कितना खर्च है",
   "ar": "إخبارك بالضبط بالإجراءات وما تحتاج إليه وكم تكلّف",
   "pt": "dizer exatamente qual é o processo, do que você precisa e quanto custa",
@@ -2319,7 +2319,7 @@
  },
  "put the deadline in your calendar and remind you before it": {
   "es": "poner la fecha límite en tu calendario y recordártela antes",
-  "zh": "把截止日期放进你的日历并提前提醒",
+  "zh": "把截止日期放进您的日历并提前提醒",
   "hi": "आखिरी तारीख आपके कैलेंडर में डालना और उससे पहले याद दिलाना",
   "ar": "وضع الموعد النهائي في تقويمك وتذكيرك قبله",
   "pt": "colocar o prazo na sua agenda e lembrar você antes",
@@ -3083,10 +3083,10 @@
   "hi": "इस अवधि का इस्तेमाल पूरा हो गया। {0} में फिर से शुरू होगा। ज़्यादा के लिए अपग्रेड करें, या उसके बाद फिर कोशिश करें।",
   "ar": "نفد استخدامك في هذه الفترة. يتجدد بعد {0}. قم بالترقية للحصول على المزيد، أو حاول بعد التجدد.",
   "pt": "Seu uso deste período acabou. Ele volta em {0}. Faça upgrade para ter mais ou tente de novo depois.",
-  "fr": "Vous avez épuisé votre utilisation pour cette période. Elle revient dans {0}. Passez à une offre supérieure ou réessayez ensuite.",
+  "fr": "Vous avez épuisé votre utilisation pour cette période. Elle revient dans {0}. Passez à un forfait supérieur ou réessayez ensuite.",
   "de": "Ihr Kontingent für dieses Zeitfenster ist aufgebraucht. Es setzt sich in {0} zurück. Wechseln Sie für mehr den Tarif oder versuchen Sie es danach erneut.",
   "ja": "この時間枠の利用分を使い切りました。{0}後にリセットされます。アップグレードするか、リセット後にお試しください。",
-  "ru": "Лимит на этот период исчерпан. Он обновится через {0}. Перейдите на план выше или попробуйте после обновления.",
+  "ru": "Лимит на этот период исчерпан. Он обновится через {0}. Перейдите на тариф выше или попробуйте после обновления.",
   "id": "Pemakaian untuk periode ini habis. Direset dalam {0}. Tingkatkan paket untuk lebih banyak, atau coba lagi setelah itu.",
   "bn": "এই সময়ের ব্যবহার শেষ। {0} পরে আবার শুরু হবে। বেশি পেতে আপগ্রেড করুন, অথবা তারপর আবার চেষ্টা করুন।",
   "ur": "اس وقفے کا استعمال ختم ہو گیا۔ {0} میں دوبارہ شروع ہوگا۔ زیادہ کے لیے اپ گریڈ کریں، یا اس کے بعد کوشش کریں۔",
@@ -3159,10 +3159,10 @@
   "hi": "{0}  →  अपग्रेड के लिए सेटिंग्स → प्लान और बिलिंग खोलें।",
   "ar": "{0}  ←  افتح الإعدادات ← الخطة والفوترة للترقية.",
   "pt": "{0}  →  Abra Configurações → Plano e cobrança para fazer upgrade.",
-  "fr": "{0}  →  Ouvrez Réglages → Offre et facturation pour en changer.",
+  "fr": "{0}  →  Ouvrez Paramètres → Forfait et facturation pour en changer.",
   "de": "{0}  →  Öffnen Sie Einstellungen → Tarif und Abrechnung, um zu wechseln.",
   "ja": "{0}  →  設定 → プランと請求 からアップグレードできます。",
-  "ru": "{0}  →  Откройте Настройки → План и оплата, чтобы перейти выше.",
+  "ru": "{0}  →  Откройте Настройки → Тариф и оплата, чтобы перейти выше.",
   "id": "{0}  →  Buka Pengaturan → Paket & tagihan untuk meningkatkan.",
   "bn": "{0}  →  আপগ্রেড করতে সেটিংস → প্ল্যান ও বিলিং খুলুন।",
   "ur": "{0}  ←  اپ گریڈ کے لیے ترتیبات ← پلان اور بلنگ کھولیں۔",
@@ -3178,10 +3178,10 @@
   "hi": "इस मॉडल के लिए ऊँचा प्लान चाहिए।",
   "ar": "يحتاج هذا النموذج إلى خطة أعلى.",
   "pt": "Este modelo precisa de um plano superior.",
-  "fr": "Ce modèle demande une offre supérieure.",
+  "fr": "Ce modèle demande un forfait supérieur.",
   "de": "Dieses Modell braucht einen höheren Tarif.",
   "ja": "このモデルには上位のプランが必要です。",
-  "ru": "Для этой модели нужен план выше.",
+  "ru": "Для этой модели нужен тариф выше.",
   "id": "Model ini memerlukan paket yang lebih tinggi.",
   "bn": "এই মডেলের জন্য উঁচু প্ল্যান দরকার।",
   "ur": "اس ماڈل کے لیے اعلیٰ پلان درکار ہے۔",
@@ -3197,10 +3197,10 @@
   "hi": "आज की सीमा पूरी हो गई। UTC की आधी रात को फिर शुरू होगी - या बहुत ज़्यादा के लिए प्लान अपग्रेड करें।",
   "ar": "بلغت حد اليوم. يتجدد عند منتصف الليل بتوقيت UTC، أو قم بترقية خطتك للحصول على أكثر بكثير.",
   "pt": "Você atingiu o limite de hoje. Ele volta à meia-noite UTC, ou faça upgrade para ter muito mais.",
-  "fr": "Limite du jour atteinte. Elle revient à minuit UTC, ou changez d’offre pour en avoir bien plus.",
+  "fr": "Limite du jour atteinte. Elle revient à minuit UTC, ou changez de forfait pour en avoir bien plus.",
   "de": "Das heutige Limit ist erreicht. Es setzt sich um Mitternacht UTC zurück, oder wechseln Sie den Tarif für deutlich mehr.",
   "ja": "本日の上限に達しました。UTC の午前 0 時にリセットされます。アップグレードすると大幅に増えます。",
-  "ru": "Дневной лимит исчерпан. Он обновится в полночь по UTC, или перейдите на план выше.",
+  "ru": "Дневной лимит исчерпан. Он обновится в полночь по UTC, или перейдите на тариф выше.",
   "id": "Batas hari ini tercapai. Direset tengah malam UTC, atau tingkatkan paket untuk jauh lebih banyak.",
   "bn": "আজকের সীমা শেষ। UTC মধ্যরাতে আবার শুরু হবে, অথবা অনেক বেশি পেতে প্ল্যান আপগ্রেড করুন।",
   "ur": "آج کی حد پوری ہو گئی۔ UTC آدھی رات کو دوبارہ شروع ہوگی، یا بہت زیادہ کے لیے پلان اپ گریڈ کریں۔",
@@ -3216,10 +3216,10 @@
   "hi": "इस महीने का इस्तेमाल पूरा हो गया। ज़्यादा के लिए प्लान अपग्रेड करें।",
   "ar": "بلغت استخدام هذا الشهر. قم بترقية خطتك لمساحة أكبر.",
   "pt": "Você atingiu o uso deste mês. Faça upgrade para ter mais espaço.",
-  "fr": "Vous avez atteint l’utilisation de ce mois. Changez d’offre pour aller plus loin.",
+  "fr": "Vous avez atteint l’utilisation de ce mois. Changez de forfait pour aller plus loin.",
   "de": "Das Kontingent dieses Monats ist aufgebraucht. Wechseln Sie den Tarif für mehr Spielraum.",
   "ja": "今月の利用分に達しました。プランを上げるともっと使えます。",
-  "ru": "Месячный лимит исчерпан. Перейдите на план выше, чтобы получить больше.",
+  "ru": "Месячный лимит исчерпан. Перейдите на тариф выше, чтобы получить больше.",
   "id": "Pemakaian bulan ini sudah habis. Tingkatkan paket untuk ruang lebih.",
   "bn": "এই মাসের ব্যবহার শেষ। আরও পেতে প্ল্যান আপগ্রেড করুন।",
   "ur": "اس مہینے کا استعمال پورا ہو گیا۔ مزید کے لیے پلان اپ گریڈ کریں۔",
@@ -4299,10 +4299,10 @@
   "hi": "पहले मुफ़्त खाता बनाएँ - आपके प्लान को रहने की जगह चाहिए। एक पल लगेगा और आप सीधे यहीं लौटेंगे।",
   "ar": "أنشئ حسابًا مجانيًا أولًا - فخطتك تحتاج إلى مكان. لن يستغرق الأمر سوى لحظة وستعود إلى هنا مباشرة.",
   "pt": "Crie primeiro uma conta grátis - seu plano precisa de um lugar. É rápido e você volta direto para cá.",
-  "fr": "Créez d’abord un compte gratuit : votre offre a besoin d’un endroit où vivre. C’est rapide et vous revenez ici ensuite.",
+  "fr": "Créez d’abord un compte gratuit : votre forfait a besoin d’un endroit où vivre. C’est rapide et vous revenez ici ensuite.",
   "de": "Erstellen Sie zuerst ein kostenloses Konto - Ihr Tarif braucht einen Platz. Das dauert nur einen Moment, danach sind Sie wieder hier.",
   "ja": "まず無料アカウントを作成してください。プランの登録先が必要です。すぐに終わり、そのままここに戻ります。",
-  "ru": "Сначала создайте бесплатный аккаунт - плану нужно место. Это минута, и вы сразу вернётесь сюда.",
+  "ru": "Сначала создайте бесплатный аккаунт - тарифу нужно место. Это минута, и вы сразу вернётесь сюда.",
   "id": "Buat akun gratis dulu - paket Anda butuh tempat. Hanya sebentar, lalu Anda langsung kembali ke sini.",
   "bn": "আগে একটি বিনামূল্যের অ্যাকাউন্ট খুলুন - আপনার প্ল্যানের একটি জায়গা দরকার। অল্প সময় লাগে, তারপর সরাসরি এখানে ফিরবেন।",
   "ur": "پہلے مفت اکاؤنٹ بنائیں - آپ کے پلان کو جگہ چاہیے۔ ایک لمحہ لگے گا اور آپ سیدھے یہیں واپس آئیں گے۔",
@@ -5172,9 +5172,9 @@
   "zh": "在 AMV 关闭时于后台运行任务",
   "hi": "AMV बंद होने पर भी पृष्ठभूमि में काम चलाना",
   "ar": "تشغيل المهام في الخلفية وAMV مغلق",
-  "pt": "rodar tarefas em segundo plano com o AMV fechado",
+  "pt": "rodar trabalhos em segundo plano com o AMV fechado",
   "fr": "lancer des tâches en arrière-plan, AMV fermé",
-  "de": "Jobs im Hintergrund ausführen, auch wenn AMV geschlossen ist",
+  "de": "Aufträge im Hintergrund ausführen, auch wenn AMV geschlossen ist",
   "ja": "AMV を閉じていてもバックグラウンドで仕事を実行",
   "ru": "запускать задания в фоне, когда AMV закрыт",
   "id": "menjalankan pekerjaan di latar belakang saat AMV ditutup",
@@ -7457,7 +7457,7 @@
   "de": "✓ {0} ist verbunden. Aufträge, die es nutzen, laufen jetzt auch bei geschlossenem AMV.",
   "ja": "✓ {0} を接続しました。これを使うジョブは AMV を閉じていても実行されます。",
   "ru": "✓ {0}: подключено. Задания, которым это нужно, теперь работают и при закрытом AMV.",
-  "id": "✓ {0} terhubung. Tugas yang memakainya kini berjalan meski AMV ditutup.",
+  "id": "✓ {0} terhubung. Pekerjaan yang memakainya kini berjalan meski AMV ditutup.",
   "bn": "✓ {0} সংযুক্ত। এটি ব্যবহার করা কাজগুলো এখন AMV বন্ধ থাকলেও চলবে।",
   "ur": "✓ {0} منسلک ہے۔ اسے استعمال کرنے والے کام اب AMV بند ہونے پر بھی چلیں گے۔",
   "tr": "✓ {0} bağlandı. Onu kullanan işler artık AMV kapalıyken de çalışır.",
@@ -7495,14 +7495,14 @@
   "de": "{0} trennen?\n\nAMV widerruft den Zugriff bei {1} und vergisst ihn. Aufträge, die ihn nutzen, laufen erst wieder, wenn Sie neu verbinden.",
   "ja": "{0} の接続を解除しますか？\n\nAMV は {1} で許可を取り消し、情報を破棄します。これを使うジョブは、再接続するまで動きません。",
   "ru": "Отключить {0}?\n\nAMV отзовёт доступ в {1} и забудет его. Задания, которым он нужен, остановятся, пока вы не подключите снова.",
-  "id": "Putuskan {0}?\n\nAMV akan mencabut aksesnya di {1} dan melupakannya. Tugas yang memakainya berhenti sampai Anda menghubungkannya lagi.",
+  "id": "Putuskan {0}?\n\nAMV akan mencabut aksesnya di {1} dan melupakannya. Pekerjaan yang memakainya berhenti sampai Anda menghubungkannya lagi.",
   "bn": "{0} বিচ্ছিন্ন করবেন?\n\nAMV {1}-এর কাছে এর অনুমতি বাতিল করবে এবং ভুলে যাবে। আবার সংযুক্ত না করা পর্যন্ত এটি ব্যবহার করা কাজ বন্ধ থাকবে।",
   "ur": "{0} کو منقطع کریں؟\n\nAMV {1} کے پاس اس کی اجازت منسوخ کر کے اسے بھول جائے گا۔ دوبارہ منسلک کرنے تک اسے استعمال کرنے والے کام بند رہیں گے۔",
   "tr": "{0} bağlantısı kesilsin mi?\n\nAMV izni {1} üzerinde iptal eder ve unutur. Onu kullanan işler, yeniden bağlayana kadar durur.",
   "vi": "Ngắt kết nối {0}?\n\nAMV sẽ thu hồi quyền tại {1} và quên nó. Việc nào dùng nó sẽ dừng cho đến khi bạn kết nối lại.",
   "it": "Scollegare {0}?\n\nAMV revocherà l’accesso presso {1} e lo dimenticherà. I lavori che lo usano si fermano finché non lo ricolleghi.",
   "ko": "{0} 연결을 해제할까요?\n\nAMV가 {1}에서 권한을 취소하고 삭제합니다. 이를 쓰는 작업은 다시 연결할 때까지 멈춥니다.",
-  "ta": "{0} இணைப்பைத் துண்டிக்கவா?\n\nAMV {1}-இடம் இதன் அனுமதியை ரத்து செய்து மறந்துவிடும். மீண்டும் இணைக்கும் வரை இதைப் பயன்படுத்தும் வேலைகள் நிற்கும்."
+  "ta": "{0} இணைப்பைத் துண்டிக்கவா?\n\nAMV {1}-இடம் இதன் அனுமதியை ரத்து செய்து மறந்துவிடும். மீண்டும் இணைக்கும் வரை இதைப் பயன்படுத்தும் பணிகள் நிற்கும்."
  },
  "That file has no readable rows. Check it is a CSV.": {
   "es": "Ese archivo no tiene filas legibles. Comprueba que sea un CSV.",
@@ -7980,13 +7980,13 @@
   "ta": "அஞ்சல்"
  },
  "{0} everyday jobs": {
-  "es": "{0} tareas cotidianas",
+  "es": "{0} trabajos cotidianos",
   "zh": "{0} 项日常事务",
   "hi": "रोज़ के {0} काम",
   "ar": "{0} مهمة يومية",
-  "pt": "{0} tarefas do dia a dia",
+  "pt": "{0} trabalhos do dia a dia",
   "fr": "{0} tâches du quotidien",
-  "de": "{0} Alltagsaufgaben",
+  "de": "{0} alltägliche Aufträge",
   "ja": "日常の用事 {0} 件",
   "ru": "Повседневных дел: {0}",
   "id": "{0} urusan sehari-hari",
@@ -7996,7 +7996,7 @@
   "vi": "{0} việc hằng ngày",
   "it": "{0} faccende quotidiane",
   "ko": "일상 작업 {0}개",
-  "ta": "{0} அன்றாட வேலைகள்"
+  "ta": "{0} அன்றாட பணிகள்"
  },
  "AMV can apply for you here": {
   "es": "Aquí AMV puede enviar solicitudes por ti",
@@ -10193,14 +10193,14 @@
   "de": "Ein Auftrag ist gerade gelaufen",
   "ja": "ジョブを実行しました",
   "ru": "Задание только что выполнено",
-  "id": "Sebuah tugas baru saja berjalan",
+  "id": "Sebuah pekerjaan baru saja berjalan",
   "bn": "একটি কাজ এইমাত্র চলেছে",
   "ur": "ایک کام ابھی چلا",
   "tr": "Bir iş az önce çalıştı",
   "vi": "Một việc vừa chạy",
   "it": "Un lavoro è appena stato eseguito",
   "ko": "작업이 방금 실행됨",
-  "ta": "ஒரு வேலை இப்போதுதான் இயங்கியது"
+  "ta": "ஒரு பணி இப்போதுதான் இயங்கியது"
  },
  "Add at least one resume so I can tailor and attach it.": {
   "es": "Añade al menos un currículum para que pueda adaptarlo y adjuntarlo.",
@@ -12526,7 +12526,7 @@
   "hi": "यह ब्रिज {0} के साथ शुरू हुआ, इसलिए हर कमांड और कनेक्टर उस टर्मिनल की सारी सेटिंग पढ़ सकता है, उसमें रखी कुंजियाँ या टोकन भी।",
   "ar": "شُغِّل هذا الجسر باستخدام {0}، لذا يستطيع كل أمر وموصل قراءة جميع إعدادات تلك الطرفية، بما فيها أي مفاتيح أو رموز.",
   "pt": "Esta ponte foi iniciada com {0}, então todo comando e conector pode ler todas as configurações daquele terminal, inclusive chaves ou tokens.",
-  "fr": "Ce pont a été lancé avec {0} : toute commande et tout connecteur peut lire l’ensemble des réglages de ce terminal, y compris les clés ou jetons qu’il contient.",
+  "fr": "Ce pont a été lancé avec {0} : toute commande et tout connecteur peut lire l’ensemble des paramètres de ce terminal, y compris les clés ou jetons qu’il contient.",
   "de": "Diese Bridge wurde mit {0} gestartet, daher kann jeder Befehl und jeder Konnektor alle Einstellungen dieses Terminals lesen, auch darin enthaltene Schlüssel oder Token.",
   "ja": "このブリッジは {0} 付きで起動されたため、すべてのコマンドとコネクタが、その端末の設定を鍵やトークンも含めて読めます。",
   "ru": "Мост запущен с {0}, поэтому любая команда и любой коннектор могут прочитать все настройки этого терминала, включая ключи и токены.",
@@ -12545,7 +12545,7 @@
   "hi": "कमांड को आपके प्रोग्राम का पथ और बुनियादी सेटिंग मिलती हैं - उस टर्मिनल की कोई कुंजी या टोकन नहीं। कनेक्टर को सिर्फ़ वही जानकारी मिलती है जो आप देते हैं।",
   "ar": "تحصل الأوامر على مسار البرامج والإعدادات الأساسية فقط، دون أي مفاتيح أو رموز في تلك الطرفية. ويحصل الموصل فقط على بيانات الدخول التي تعطيه إياها.",
   "pt": "Os comandos recebem o caminho dos programas e configurações básicas, nenhuma chave ou token daquele terminal. Um conector recebe só as credenciais que você der.",
-  "fr": "Les commandes reçoivent le chemin des programmes et les réglages de base, aucune clé ni aucun jeton de ce terminal. Un connecteur ne reçoit que les identifiants que vous lui donnez.",
+  "fr": "Les commandes reçoivent le chemin des programmes et les paramètres de base, aucune clé ni aucun jeton de ce terminal. Un connecteur ne reçoit que les identifiants que vous lui donnez.",
   "de": "Befehle erhalten nur Programmpfad und Grundeinstellungen, keine Schlüssel oder Token aus diesem Terminal. Ein Konnektor erhält nur die Zugangsdaten, die Sie ihm geben.",
   "ja": "コマンドに渡るのはプログラムのパスと基本設定だけで、その端末の鍵やトークンは渡りません。コネクタには、あなたが渡した認証情報だけが届きます。",
   "ru": "Команды получают путь к программам и основные настройки - без ключей и токенов этого терминала. Коннектор получает только те данные, которые вы ему дали.",
@@ -14199,7 +14199,7 @@
   "ar": "حتى {0} من مهام Crew المجدولة",
   "pt": "Até {0} trabalhos do Crew agendados",
   "fr": "Jusqu’à {0} tâches Crew planifiées",
-  "de": "Bis zu {0} geplante Crew-Jobs",
+  "de": "Bis zu {0} geplante Crew-Aufträge",
   "ja": "スケジュール実行の Crew ジョブは最大 {0} 件",
   "ru": "До {0} заданий Crew по расписанию",
   "id": "Hingga {0} pekerjaan Crew terjadwal",
@@ -14209,7 +14209,7 @@
   "vi": "Tối đa {0} công việc Crew theo lịch",
   "it": "Fino a {0} lavori Crew programmati",
   "ko": "예약 실행되는 Crew 작업 최대 {0}개",
-  "ta": "அட்டவணைப்படி இயங்கும் {0} வரையிலான Crew வேலைகள்"
+  "ta": "அட்டவணைப்படி இயங்கும் {0} வரையிலான Crew பணிகள்"
  },
  "Autonomous agents and the app sandbox": {
   "es": "Agentes autónomos y espacio aislado para apps",

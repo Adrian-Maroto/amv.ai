@@ -14539,7 +14539,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
              watch: acct.watch || null,
              usage: { input: 0, output: 0, webSearches: 0 }, commitIngest: acct.commit };
   }
-  let userTurn = item.detail;
+  let userTurn = _jobRule(item);
   /* WHERE THEY ARE, AND WHAT THAT MEANS FOR THIS JOB.
 
      "Find me a job", "renew my ID", "what's cheapest this week" have a
@@ -14704,7 +14704,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
         const fix = await _modelFetch(env, {
           model: body.model, max_tokens: body.max_tokens, system: systemAgent,
           messages: [
-            { role: 'user', content: 'The job: ' + String(item.detail || '').slice(0, 2000) },
+            { role: 'user', content: 'The job: ' + _jobRule(item).slice(0, 2000) },
             { role: 'assistant', content: text.slice(0, 60000) },
             { role: 'user', content: 'That answer does not have the form this agent must always give: ' + chk.problems.join('; ') + '.'
                 + _agentContractText(agent.contract)
@@ -32617,9 +32617,9 @@ const VW = {
  'reset.go': ['Get a code', 'Pedir un código', '获取验证码', 'कोड पाएँ', 'الحصول على رمز', 'Pedir um código', 'Recevoir un code', 'Code anfordern', 'コードを受け取る', 'Получить код', 'Dapatkan kode', 'কোড নিন', 'کوڈ حاصل کریں', 'Kod al', 'Nhận mã', 'Ricevi un codice', '코드 받기', 'குறியீட்டைப் பெறவும்'],
 
  'g.lead': ['Join to play. You do not need an account.', 'Únete para jugar. No necesitas una cuenta.', '加入即可游玩，无需账号。', 'खेलने के लिए जुड़ें। खाते की ज़रूरत नहीं है।', 'انضم للعب. لا تحتاج إلى حساب.', 'Entre para jogar. Você não precisa de conta.', 'Rejoignez la partie. Aucun compte n’est nécessaire.', 'Machen Sie mit. Sie brauchen kein Konto.', '参加して遊べます。アカウントは必要ありません。', 'Присоединяйтесь к игре. Учётная запись не нужна.', 'Bergabunglah untuk bermain. Anda tidak perlu akun.', 'খেলতে যোগ দিন। অ্যাকাউন্ট লাগবে না।', 'کھیلنے کے لیے شامل ہوں۔ اکاؤنٹ کی ضرورت نہیں۔', 'Oynamak için katılın. Hesaba gerek yok.', 'Tham gia để chơi. Bạn không cần tài khoản.', 'Partecipa al gioco. Non serve un account.', '참여해서 게임을 즐기세요. 계정은 필요 없습니다.', 'விளையாடச் சேரவும். கணக்கு தேவையில்லை.'],
- 'g.name': ['Your name', 'Tu nombre', '你的名字', 'आपका नाम', 'اسمك', 'Seu nome', 'Votre nom', 'Ihr Name', 'お名前', 'Ваше имя', 'Nama Anda', 'আপনার নাম', 'آپ کا نام', 'Adınız', 'Tên của bạn', 'Il tuo nome', '이름', 'உங்கள் பெயர்'],
+ 'g.name': ['Your name', 'Tu nombre', '您的名字', 'आपका नाम', 'اسمك', 'Seu nome', 'Votre nom', 'Ihr Name', 'お名前', 'Ваше имя', 'Nama Anda', 'আপনার নাম', 'آپ کا نام', 'Adınız', 'Tên của bạn', 'Il tuo nome', '이름', 'உங்கள் பெயர்'],
  'g.join': ['Join', 'Unirme', '加入', 'जुड़ें', 'انضمام', 'Entrar', 'Rejoindre', 'Mitmachen', '参加する', 'Присоединиться', 'Gabung', 'যোগ দিন', 'شامل ہوں', 'Katıl', 'Tham gia', 'Partecipa', '참여하기', 'சேரவும்'],
- 'g.answer': ['Your answer', 'Tu respuesta', '你的答案', 'आपका जवाब', 'إجابتك', 'Sua resposta', 'Votre réponse', 'Ihre Antwort', 'あなたの答え', 'Ваш ответ', 'Jawaban Anda', 'আপনার উত্তর', 'آپ کا جواب', 'Cevabınız', 'Câu trả lời của bạn', 'La tua risposta', '답변', 'உங்கள் பதில்'],
+ 'g.answer': ['Your answer', 'Tu respuesta', '您的答案', 'आपका जवाब', 'إجابتك', 'Sua resposta', 'Votre réponse', 'Ihre Antwort', 'あなたの答え', 'Ваш ответ', 'Jawaban Anda', 'আপনার উত্তর', 'آپ کا جواب', 'Cevabınız', 'Câu trả lời của bạn', 'La tua risposta', '답변', 'உங்கள் பதில்'],
  'g.send': ['Send answers', 'Enviar respuestas', '提交答案', 'जवाब भेजें', 'إرسال الإجابات', 'Enviar respostas', 'Envoyer les réponses', 'Antworten senden', '答えを送る', 'Отправить ответы', 'Kirim jawaban', 'উত্তর পাঠান', 'جوابات بھیجیں', 'Cevapları gönder', 'Gửi câu trả lời', 'Invia le risposte', '답변 보내기', 'பதில்களை அனுப்பவும்'],
  'g.sent': ['Answers sent', 'Respuestas enviadas', '答案已提交', 'जवाब भेज दिए गए', 'أُرسلت الإجابات', 'Respostas enviadas', 'Réponses envoyées', 'Antworten gesendet', '送信しました', 'Ответы отправлены', 'Jawaban terkirim', 'উত্তর পাঠানো হয়েছে', 'جوابات بھیج دیے گئے', 'Cevaplar gönderildi', 'Đã gửi câu trả lời', 'Risposte inviate', '답변을 보냈습니다', 'பதில்கள் அனுப்பப்பட்டன'],
  'g.foot': ['Everyone in this game sees the answers once they are revealed.', 'Todos los que juegan verán las respuestas cuando se revelen.', '答案揭晓后，所有参与者都能看到。', 'जवाब खुलने पर खेल में शामिल सभी लोग उन्हें देखेंगे।', 'سيرى كل المشاركين الإجابات عند كشفها.', 'Todos no jogo veem as respostas quando elas são reveladas.', 'Tous les participants verront les réponses lorsqu’elles seront révélées.', 'Alle Mitspielenden sehen die Antworten, sobald sie aufgedeckt werden.', '答えが公開されると、参加者全員に表示されます。', 'Когда ответы откроют, их увидят все участники.', 'Semua peserta melihat jawabannya setelah dibuka.', 'উত্তর প্রকাশ হলে খেলার সবাই তা দেখতে পাবেন।', 'جوابات ظاہر ہونے پر کھیل میں شامل سب لوگ انہیں دیکھیں گے۔', 'Cevaplar açıklandığında oyundaki herkes görür.', 'Mọi người trong trò chơi sẽ thấy câu trả lời khi được công bố.', 'Quando vengono svelate, tutti i partecipanti vedono le risposte.', '답변이 공개되면 참여자 모두가 볼 수 있습니다.', 'பதில்கள் வெளியிடப்பட்டதும் விளையாட்டில் உள்ள அனைவரும் பார்ப்பார்கள்.'],
@@ -32628,7 +32628,7 @@ const VW = {
  'g.answered': ['Answered: {n}', 'Han respondido: {n}', '已作答：{n}', 'जवाब दिए: {n}', 'أجاب: {n}', 'Responderam: {n}', 'Ont répondu : {n}', 'Geantwortet haben: {n}', '回答した人：{n}人', 'Ответили: {n}', 'Sudah menjawab: {n}', 'উত্তর দিয়েছেন: {n}', 'جواب دیے: {n}', 'Cevaplayan: {n}', 'Đã trả lời: {n}', 'Hanno risposto: {n}', '답변한 사람: {n}명', 'பதிலளித்தவர்கள்: {n}'],
  'g.none': ['Nobody answered this one.', 'Nadie respondió a esta.', '没有人回答这一题。', 'इसका जवाब किसी ने नहीं दिया।', 'لم يُجب أحد عن هذا السؤال.', 'Ninguém respondeu a esta.', 'Personne n’a répondu à celle-ci.', 'Diese Frage hat niemand beantwortet.', 'この質問には誰も答えていません。', 'На этот вопрос никто не ответил.', 'Tidak ada yang menjawab ini.', 'এটির উত্তর কেউ দেননি।', 'اس کا جواب کسی نے نہیں دیا۔', 'Bunu kimse cevaplamadı.', 'Không ai trả lời câu này.', 'Nessuno ha risposto a questa.', '아무도 답하지 않았습니다.', 'இதற்கு யாரும் பதிலளிக்கவில்லை.'],
  'g.closed': ['Answers are closed.', 'Ya no se aceptan respuestas.', '答题已结束。', 'जवाब देना बंद हो चुका है।', 'أُغلق باب الإجابات.', 'As respostas foram encerradas.', 'Les réponses sont closes.', 'Es werden keine Antworten mehr angenommen.', '回答の受付は終了しました。', 'Приём ответов закрыт.', 'Jawaban sudah ditutup.', 'উত্তর নেওয়া বন্ধ হয়েছে।', 'جوابات بند ہو چکے ہیں۔', 'Cevap alımı kapandı.', 'Đã đóng nhận câu trả lời.', 'Le risposte sono chiuse.', '답변이 마감되었습니다.', 'பதில்கள் முடிந்துவிட்டன.'],
- 'g.pickname': ['Enter your name first.', 'Primero escribe tu nombre.', '请先输入你的名字。', 'पहले अपना नाम लिखें।', 'اكتب اسمك أولًا.', 'Primeiro digite seu nome.', 'Saisissez d’abord votre nom.', 'Geben Sie zuerst Ihren Namen ein.', '先に名前を入力してください。', 'Сначала введите имя.', 'Tulis nama Anda dulu.', 'আগে আপনার নাম লিখুন।', 'پہلے اپنا نام لکھیں۔', 'Önce adınızı yazın.', 'Hãy nhập tên trước.', 'Prima scrivi il tuo nome.', '먼저 이름을 입력하세요.', 'முதலில் உங்கள் பெயரை உள்ளிடவும்.'],
+ 'g.pickname': ['Enter your name first.', 'Primero escribe tu nombre.', '请先输入您的名字。', 'पहले अपना नाम लिखें।', 'اكتب اسمك أولًا.', 'Primeiro digite seu nome.', 'Saisissez d’abord votre nom.', 'Geben Sie zuerst Ihren Namen ein.', '先に名前を入力してください。', 'Сначала введите имя.', 'Tulis nama Anda dulu.', 'আগে আপনার নাম লিখুন।', 'پہلے اپنا نام لکھیں۔', 'Önce adınızı yazın.', 'Hãy nhập tên trước.', 'Prima scrivi il tuo nome.', '먼저 이름을 입력하세요.', 'முதலில் உங்கள் பெயரை உள்ளிடவும்.'],
  'g.full': ['This game is full.', 'Este juego está completo.', '此游戏人数已满。', 'यह खेल भर चुका है।', 'اكتمل عدد المشاركين في هذه اللعبة.', 'Este jogo está cheio.', 'Ce jeu est complet.', 'Dieses Spiel ist voll.', 'このゲームは満員です。', 'В игре больше нет мест.', 'Permainan ini sudah penuh.', 'এই খেলায় আর জায়গা নেই।', 'اس کھیل میں جگہ نہیں رہی۔', 'Bu oyun dolu.', 'Trò chơi này đã đủ người.', 'Questo gioco è al completo.', '게임 인원이 가득 찼습니다.', 'இந்த விளையாட்டில் இடமில்லை.'],
  'g.taken': ['Somebody is already playing under that name. Choose another.', 'Alguien ya juega con ese nombre. Elige otro.', '已有人使用这个名字，请换一个。', 'इस नाम से कोई पहले से खेल रहा है। दूसरा नाम चुनें।', 'هناك من يلعب بهذا الاسم بالفعل. اختر اسمًا آخر.', 'Alguém já está jogando com esse nome. Escolha outro.', 'Quelqu’un joue déjà sous ce nom. Choisissez-en un autre.', 'Unter diesem Namen spielt schon jemand. Wählen Sie einen anderen.', 'その名前はすでに使われています。別の名前を選んでください。', 'Под этим именем уже играют. Выберите другое.', 'Sudah ada yang bermain dengan nama itu. Pilih nama lain.', 'এই নামে একজন আগেই খেলছেন। অন্য নাম বেছে নিন।', 'اس نام سے کوئی پہلے ہی کھیل رہا ہے۔ دوسرا نام چنیں۔', 'Bu adla oynayan biri var. Başka bir ad seçin.', 'Đã có người chơi với tên này. Hãy chọn tên khác.', 'Qualcuno gioca già con quel nome. Scegline un altro.', '이미 사용 중인 이름입니다. 다른 이름을 고르세요.', 'அந்தப் பெயரில் ஒருவர் ஏற்கனவே விளையாடுகிறார். வேறு பெயரைத் தேர்ந்தெடுக்கவும்.'],
  'g.nojoin': ['You could not be added just now. Try again in a moment.', 'No se te ha podido añadir ahora. Inténtalo de nuevo en un momento.', '暂时无法加入，请稍后重试。', 'अभी आपको जोड़ा नहीं जा सका। थोड़ी देर में फिर कोशिश करें।', 'تعذّرت إضافتك الآن. حاول مرة أخرى بعد قليل.', 'Não foi possível adicionar você agora. Tente de novo em instantes.', 'Impossible de vous ajouter pour l’instant. Réessayez dans un moment.', 'Sie konnten gerade nicht hinzugefügt werden. Versuchen Sie es gleich noch einmal.', 'ただいま参加できません。少ししてからもう一度お試しください。', 'Сейчас не удалось вас добавить. Попробуйте ещё раз чуть позже.', 'Anda belum bisa ditambahkan. Coba lagi sebentar lagi.', 'এই মুহূর্তে আপনাকে যোগ করা গেল না। একটু পরে আবার চেষ্টা করুন।', 'ابھی آپ کو شامل نہیں کیا جا سکا۔ تھوڑی دیر میں دوبارہ کوشش کریں۔', 'Şu anda eklenemediniz. Birazdan tekrar deneyin.', 'Hiện chưa thể thêm bạn. Hãy thử lại sau giây lát.', 'Al momento non è stato possibile aggiungerti. Riprova tra poco.', '지금은 참여할 수 없습니다. 잠시 후 다시 시도하세요.', 'இப்போது உங்களைச் சேர்க்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.'],
@@ -51191,6 +51191,23 @@ function whereFrom(request) {
               { 'Cache-Control': 'private, no-store' });
 }
 
+/* THE INSTRUCTION WRITTEN FOR A JOB, AT THE RUN (Dec 25).
+
+   Each of these jobs has an instruction of its own - what to look for, what to compare, what
+   to leave out - and the page said the runner used it. Nothing did: a job switched on in Crew
+   was stored under its one-line description, and that line was all the engine was given. So
+   "Renta" ran on "The draft is usually accepted unchecked", and never looked for a certificate.
+
+   Read here rather than stored, so a job that is already on gets it too and a better wording
+   reaches everybody. Only while the job still says what it said when it was switched on: words
+   somebody changed are what they want. What they told AMV about themselves stays after it. */
+function _jobRule(item) {
+  const said = String((item && item.detail) || ''), src = String((item && item.src) || '');
+  if (src.slice(0, 3) !== 'ev_') return said;
+  const j = EVERYDAY_UNIVERSAL.find((x) => x.id === src.slice(3))
+    || (EVERYDAY_BY_COUNTRY[src.slice(3, 5).toUpperCase()] || []).find((x) => x.id === src.slice(6));
+  return j && (said === j.desc || said.startsWith(j.desc + '\n')) ? j.prompt + said.slice(j.desc.length) : said;
+}
 async function everydayJobs(request, env) {
   /* PUBLIC, ON PURPOSE, AND SIGNED OFF BY THE OWNER.
 
@@ -55000,12 +55017,12 @@ const EMAIL_WORDS = {
  "code.subject": {
   "en": "Your AMV code: {code}",
   "es": "Tu código de AMV: {code}",
-  "zh": "你的 AMV 验证码：{code}",
+  "zh": "您的 AMV 验证码：{code}",
   "hi": "आपका AMV कोड: {code}",
   "ar": "رمز AMV الخاص بك: {code}",
   "pt": "Seu código do AMV: {code}",
   "fr": "Votre code AMV : {code}",
-  "de": "Dein AMV-Code: {code}",
+  "de": "Ihr AMV-Code: {code}",
   "ja": "AMV の確認コード：{code}",
   "ru": "Ваш код AMV: {code}",
   "id": "Kode AMV Anda: {code}",
@@ -55020,12 +55037,12 @@ const EMAIL_WORDS = {
  "code.title.signup": {
   "en": "Confirm your email",
   "es": "Confirma tu correo",
-  "zh": "确认你的邮箱",
+  "zh": "确认您的邮箱",
   "hi": "अपना ईमेल पुष्टि करें",
   "ar": "أكّد بريدك الإلكتروني",
   "pt": "Confirme seu e-mail",
   "fr": "Confirmez votre adresse e-mail",
-  "de": "Bestätige deine E-Mail-Adresse",
+  "de": "Bestätigen Sie Ihre E-Mail-Adresse",
   "ja": "メールアドレスの確認",
   "ru": "Подтвердите адрес почты",
   "id": "Konfirmasi email Anda",
@@ -55040,12 +55057,12 @@ const EMAIL_WORDS = {
  "code.title.signin": {
   "en": "Your sign-in code",
   "es": "Tu código de inicio de sesión",
-  "zh": "你的登录验证码",
+  "zh": "您的登录验证码",
   "hi": "आपका साइन-इन कोड",
   "ar": "رمز تسجيل الدخول",
   "pt": "Seu código de acesso",
   "fr": "Votre code de connexion",
-  "de": "Dein Anmeldecode",
+  "de": "Ihr Anmeldecode",
   "ja": "サインイン用コード",
   "ru": "Ваш код для входа",
   "id": "Kode masuk Anda",
@@ -55065,7 +55082,7 @@ const EMAIL_WORDS = {
   "ar": "أدخل هذا الرمز لإكمال إنشاء حسابك في AMV.",
   "pt": "Digite este código para concluir a criação da sua conta do AMV.",
   "fr": "Saisissez ce code pour finir de créer votre compte AMV.",
-  "de": "Gib diesen Code ein, um dein AMV-Konto fertig einzurichten.",
+  "de": "Geben Sie diesen Code ein, um Ihr AMV-Konto fertig einzurichten.",
   "ja": "このコードを入力して AMV アカウントの作成を完了してください。",
   "ru": "Введите этот код, чтобы завершить создание аккаунта AMV.",
   "id": "Masukkan kode ini untuk menyelesaikan pembuatan akun AMV Anda.",
@@ -55085,7 +55102,7 @@ const EMAIL_WORDS = {
   "ar": "أدخل هذا الرمز لإكمال تسجيل الدخول إلى AMV على جهاز جديد.",
   "pt": "Digite este código para concluir o acesso ao AMV em um novo dispositivo.",
   "fr": "Saisissez ce code pour finir de vous connecter à AMV sur un nouvel appareil.",
-  "de": "Gib diesen Code ein, um die Anmeldung bei AMV auf einem neuen Gerät abzuschließen.",
+  "de": "Geben Sie diesen Code ein, um die Anmeldung bei AMV auf einem neuen Gerät abzuschließen.",
   "ja": "このコードを入力して、新しいデバイスでの AMV へのサインインを完了してください。",
   "ru": "Введите этот код, чтобы завершить вход в AMV на новом устройстве.",
   "id": "Masukkan kode ini untuk menyelesaikan masuk ke AMV di perangkat baru.",
@@ -55120,12 +55137,12 @@ const EMAIL_WORDS = {
  "code.ignore.signup": {
   "en": "If you did not try to create an account, you can ignore this email - nothing happens without the code.",
   "es": "Si no intentaste crear una cuenta, puedes ignorar este correo: no pasa nada sin el código.",
-  "zh": "如果你没有尝试创建账户，可以忽略此邮件——没有验证码就不会发生任何事。",
+  "zh": "如果您没有尝试创建账户，可以忽略此邮件——没有验证码就不会发生任何事。",
   "hi": "अगर आपने खाता बनाने की कोशिश नहीं की, तो इस ईमेल को अनदेखा करें - कोड के बिना कुछ नहीं होगा।",
   "ar": "إذا لم تحاول إنشاء حساب، يمكنك تجاهل هذه الرسالة - لا يحدث شيء دون الرمز.",
   "pt": "Se você não tentou criar uma conta, pode ignorar este e-mail - nada acontece sem o código.",
   "fr": "Si vous n’avez pas essayé de créer un compte, ignorez cet e-mail : rien ne se passe sans le code.",
-  "de": "Wenn du kein Konto erstellen wolltest, kannst du diese E-Mail ignorieren - ohne den Code passiert nichts.",
+  "de": "Wenn Sie kein Konto erstellen wollten, können Sie diese E-Mail ignorieren - ohne den Code passiert nichts.",
   "ja": "アカウントを作成しようとしていない場合は、このメールを無視してください。コードがなければ何も起きません。",
   "ru": "Если вы не пытались создать аккаунт, просто проигнорируйте это письмо - без кода ничего не произойдёт.",
   "id": "Jika Anda tidak mencoba membuat akun, abaikan email ini - tidak ada yang terjadi tanpa kode.",
@@ -55140,12 +55157,12 @@ const EMAIL_WORDS = {
  "code.ignore.signin": {
   "en": "If this was not you, somebody knows your password: change it now, and nothing happens without this code.",
   "es": "Si no fuiste tú, alguien conoce tu contraseña: cámbiala ahora. Sin este código no pasa nada.",
-  "zh": "如果这不是你本人，说明有人知道你的密码：请立即修改。没有此验证码就不会发生任何事。",
+  "zh": "如果这不是您本人，说明有人知道您的密码：请立即修改。没有此验证码就不会发生任何事。",
   "hi": "अगर यह आप नहीं थे, तो किसी को आपका पासवर्ड पता है: इसे अभी बदलें। इस कोड के बिना कुछ नहीं होगा।",
   "ar": "إذا لم تكن أنت، فهناك من يعرف كلمة مرورك: غيّرها الآن، ولن يحدث شيء دون هذا الرمز.",
   "pt": "Se não foi você, alguém sabe sua senha: altere-a agora. Nada acontece sem este código.",
   "fr": "Si ce n’était pas vous, quelqu’un connaît votre mot de passe : changez-le maintenant. Rien ne se passe sans ce code.",
-  "de": "Wenn du das nicht warst, kennt jemand dein Passwort: Ändere es jetzt. Ohne diesen Code passiert nichts.",
+  "de": "Wenn Sie das nicht waren, kennt jemand Ihr Passwort: Ändern Sie es jetzt. Ohne diesen Code passiert nichts.",
   "ja": "心当たりがない場合、誰かがあなたのパスワードを知っています。今すぐ変更してください。このコードがなければ何も起きません。",
   "ru": "Если это были не вы, кто-то знает ваш пароль: смените его сейчас. Без этого кода ничего не произойдёт.",
   "id": "Jika ini bukan Anda, seseorang mengetahui kata sandi Anda: segera ganti. Tanpa kode ini tidak ada yang terjadi.",
@@ -55160,12 +55177,12 @@ const EMAIL_WORDS = {
  "code.never": {
   "en": "Never share this code. AMV will never ask you for it.",
   "es": "Nunca compartas este código. AMV nunca te lo pedirá.",
-  "zh": "切勿分享此验证码。AMV 绝不会向你索要。",
+  "zh": "切勿分享此验证码。AMV 绝不会向您索要。",
   "hi": "यह कोड कभी साझा न करें। AMV आपसे यह कभी नहीं माँगेगा।",
   "ar": "لا تشارك هذا الرمز أبدًا. لن يطلبه AMV منك أبدًا.",
   "pt": "Nunca compartilhe este código. O AMV nunca vai pedi-lo.",
   "fr": "Ne partagez jamais ce code. AMV ne vous le demandera jamais.",
-  "de": "Teile diesen Code niemals. AMV wird dich nie danach fragen.",
+  "de": "Teilen Sie diesen Code niemals. AMV wird Sie nie danach fragen.",
   "ja": "このコードは誰にも教えないでください。AMV がコードを尋ねることはありません。",
   "ru": "Никому не сообщайте этот код. AMV никогда его не попросит.",
   "id": "Jangan pernah membagikan kode ini. AMV tidak akan pernah memintanya.",
@@ -55180,12 +55197,12 @@ const EMAIL_WORDS = {
  "reset.subject": {
   "en": "Your AMV password reset code",
   "es": "Tu código para restablecer la contraseña de AMV",
-  "zh": "你的 AMV 密码重置验证码",
+  "zh": "您的 AMV 密码重置验证码",
   "hi": "आपका AMV पासवर्ड रीसेट कोड",
   "ar": "رمز إعادة تعيين كلمة مرور AMV",
   "pt": "Seu código para redefinir a senha do AMV",
   "fr": "Votre code de réinitialisation du mot de passe AMV",
-  "de": "Dein Code zum Zurücksetzen des AMV-Passworts",
+  "de": "Ihr Code zum Zurücksetzen des AMV-Passworts",
   "ja": "AMV パスワード再設定コード",
   "ru": "Код для сброса пароля AMV",
   "id": "Kode atur ulang kata sandi AMV Anda",
@@ -55200,12 +55217,12 @@ const EMAIL_WORDS = {
  "reset.title": {
   "en": "Your reset code",
   "es": "Tu código de restablecimiento",
-  "zh": "你的重置验证码",
+  "zh": "您的重置验证码",
   "hi": "आपका रीसेट कोड",
   "ar": "رمز إعادة التعيين",
   "pt": "Seu código de redefinição",
   "fr": "Votre code de réinitialisation",
-  "de": "Dein Code zum Zurücksetzen",
+  "de": "Ihr Code zum Zurücksetzen",
   "ja": "再設定コード",
   "ru": "Ваш код для сброса",
   "id": "Kode atur ulang Anda",
@@ -55225,7 +55242,7 @@ const EMAIL_WORDS = {
   "ar": "أدخل هذا الرمز في AMV لتعيين كلمة مرور جديدة. تنتهي صلاحيته خلال 15 دقيقة.",
   "pt": "Digite este código no AMV para definir uma nova senha. Ele expira em 15 minutos.",
   "fr": "Saisissez ce code dans AMV pour définir un nouveau mot de passe. Il expire dans 15 minutes.",
-  "de": "Gib diesen Code in AMV ein, um ein neues Passwort festzulegen. Er läuft in 15 Minuten ab.",
+  "de": "Geben Sie diesen Code in AMV ein, um ein neues Passwort festzulegen. Er läuft in 15 Minuten ab.",
   "ja": "AMV でこのコードを入力して新しいパスワードを設定してください。有効期限は 15 分です。",
   "ru": "Введите этот код в AMV, чтобы задать новый пароль. Он действует 15 минут.",
   "id": "Masukkan kode ini di AMV untuk membuat kata sandi baru. Kode kedaluwarsa dalam 15 menit.",
@@ -55240,12 +55257,12 @@ const EMAIL_WORDS = {
  "reset.ignore": {
   "en": "If you didn’t request this, you can ignore this email - your password won’t change.",
   "es": "Si no lo solicitaste, puedes ignorar este correo: tu contraseña no cambiará.",
-  "zh": "如果不是你本人请求的，可以忽略此邮件——你的密码不会改变。",
+  "zh": "如果不是您本人请求的，可以忽略此邮件——您的密码不会改变。",
   "hi": "अगर आपने यह अनुरोध नहीं किया, तो इस ईमेल को अनदेखा करें - आपका पासवर्ड नहीं बदलेगा।",
   "ar": "إذا لم تطلب ذلك، يمكنك تجاهل هذه الرسالة - لن تتغير كلمة مرورك.",
   "pt": "Se você não pediu isso, pode ignorar este e-mail - sua senha não vai mudar.",
   "fr": "Si vous n’en êtes pas à l’origine, ignorez cet e-mail : votre mot de passe ne changera pas.",
-  "de": "Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren - dein Passwort bleibt gleich.",
+  "de": "Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren - Ihr Passwort bleibt gleich.",
   "ja": "心当たりがない場合は、このメールを無視してください。パスワードは変更されません。",
   "ru": "Если вы этого не запрашивали, проигнорируйте письмо - пароль не изменится.",
   "id": "Jika Anda tidak memintanya, abaikan email ini - kata sandi Anda tidak akan berubah.",
@@ -55560,7 +55577,7 @@ const EMAIL_WORDS = {
  "auto.title.watch": {
   "en": "Your research watch",
   "es": "Tu seguimiento",
-  "zh": "你的研究关注",
+  "zh": "您的研究关注",
   "hi": "आपकी रिसर्च निगरानी",
   "ar": "متابعتك البحثية",
   "pt": "Seu acompanhamento",
@@ -55580,7 +55597,7 @@ const EMAIL_WORDS = {
  "auto.title.update": {
   "en": "Your scheduled update",
   "es": "Tu actualización programada",
-  "zh": "你的定期更新",
+  "zh": "您的定期更新",
   "hi": "आपका तय समय का अपडेट",
   "ar": "تحديثك المجدول",
   "pt": "Sua atualização programada",
@@ -55600,7 +55617,7 @@ const EMAIL_WORDS = {
  "auto.asked": {
   "en": "You asked AMV for this:",
   "es": "Esto es lo que pediste a AMV:",
-  "zh": "你请 AMV 做的事：",
+  "zh": "您请 AMV 做的事：",
   "hi": "आपने AMV से यह माँगा था:",
   "ar": "هذا ما طلبته من AMV:",
   "pt": "Isto é o que você pediu ao AMV:",
@@ -55640,7 +55657,7 @@ const EMAIL_WORDS = {
  "auto.manage": {
   "en": "You set this up in AMV. Change it or stop it any time in Crew.",
   "es": "Configuraste esto en AMV. Puedes cambiarlo o detenerlo cuando quieras en Crew.",
-  "zh": "这是你在 AMV 中设置的。你可以随时在 Crew 中更改或停止。",
+  "zh": "这是您在 AMV 中设置的。您可以随时在 Crew 中更改或停止。",
   "hi": "यह आपने AMV में सेट किया था। इसे Crew में कभी भी बदलें या बंद करें।",
   "ar": "أعددتَ هذا في AMV. يمكنك تغييره أو إيقافه في أي وقت من Crew.",
   "pt": "Você configurou isto no AMV. Mude ou pare quando quiser em Crew.",
@@ -55700,7 +55717,7 @@ const EMAIL_WORDS = {
  "auto.many.title": {
   "en": "{n} updates from your background jobs",
   "es": "{n} novedades de tus trabajos en segundo plano",
-  "zh": "你的后台任务有 {n} 条更新",
+  "zh": "您的后台任务有 {n} 条更新",
   "hi": "आपके बैकग्राउंड कामों से {n} अपडेट",
   "ar": "تحديثات من مهامك في الخلفية: {n}",
   "pt": "{n} novidades dos seus trabalhos em segundo plano",
@@ -55780,7 +55797,7 @@ const EMAIL_WORDS = {
  "done.line.ok": {
   "en": "The answer you were waiting for is ready.",
   "es": "La respuesta que esperabas está lista.",
-  "zh": "你等待的回答已准备好。",
+  "zh": "您等待的回答已准备好。",
   "hi": "जिस जवाब का आप इंतज़ार कर रहे थे, वह तैयार है।",
   "ar": "الإجابة التي كنت تنتظرها جاهزة.",
   "pt": "A resposta que você esperava está pronta.",
@@ -55800,7 +55817,7 @@ const EMAIL_WORDS = {
  "done.line.stopped": {
   "en": "The work you left running stopped before it finished. Open AMV to see where it got to and pick it up again.",
   "es": "El trabajo que dejaste en marcha se detuvo antes de terminar. Abre AMV para ver hasta dónde llegó y retomarlo.",
-  "zh": "你留下运行的工作在完成前停止了。打开 AMV 查看进度并继续。",
+  "zh": "您留下运行的工作在完成前停止了。打开 AMV 查看进度并继续。",
   "hi": "जो काम आप चलता छोड़ गए थे, वह पूरा होने से पहले रुक गया। AMV खोलकर देखें कि वह कहाँ तक पहुँचा और उसे आगे बढ़ाएँ।",
   "ar": "توقف العمل الذي تركته قيد التشغيل قبل أن ينتهي. افتح AMV لترى أين وصل وتتابعه.",
   "pt": "O trabalho que você deixou em andamento parou antes de terminar. Abra o AMV para ver até onde chegou e retomá-lo.",
@@ -55840,7 +55857,7 @@ const EMAIL_WORDS = {
  "done.why": {
   "en": "You asked AMV to email you when long work finishes while you are away. Turn it off in Settings, under Account.",
   "es": "Pediste a AMV que te escriba cuando un trabajo largo termine mientras no estás. Puedes desactivarlo en Ajustes, en Cuenta.",
-  "zh": "你要求 AMV 在你离开期间完成长时间工作时发邮件通知你。可在“设置”的“账户”中关闭。",
+  "zh": "您要求 AMV 在您离开期间完成长时间工作时发邮件通知您。可在“设置”的“账户”中关闭。",
   "hi": "आपने AMV से कहा था कि आपके दूर रहते कोई लंबा काम पूरा हो तो ईमेल करे। इसे सेटिंग्स में, खाता के अंदर बंद करें।",
   "ar": "طلبت من AMV أن يراسلك عندما ينتهي عمل طويل أثناء غيابك. يمكنك إيقاف ذلك من الإعدادات، ضمن الحساب.",
   "pt": "Você pediu ao AMV um e-mail quando um trabalho longo terminasse na sua ausência. Desative em Configurações, na seção Conta.",
@@ -55860,7 +55877,7 @@ const EMAIL_WORDS = {
  "done.footnote": {
   "en": "Sent because you asked to be told.",
   "es": "Enviado porque pediste que te avisáramos.",
-  "zh": "应你的要求发送。",
+  "zh": "应您的要求发送。",
   "hi": "आपके कहने पर भेजा गया।",
   "ar": "أُرسلت لأنك طلبت إعلامك.",
   "pt": "Enviado porque você pediu para ser avisado.",
@@ -55880,7 +55897,7 @@ const EMAIL_WORDS = {
  "task.subject": {
   "en": "{who} assigned you a task: {what}",
   "es": "{who} te asignó una tarea: {what}",
-  "zh": "{who} 给你分配了任务：{what}",
+  "zh": "{who} 给您分配了任务：{what}",
   "hi": "{who} ने आपको एक काम सौंपा: {what}",
   "ar": "أسند إليك {who} مهمة: {what}",
   "pt": "{who} atribuiu uma tarefa a você: {what}",
@@ -55900,7 +55917,7 @@ const EMAIL_WORDS = {
  "task.title": {
   "en": "You’ve been assigned work",
   "es": "Te han asignado una tarea",
-  "zh": "你有新任务",
+  "zh": "您有新任务",
   "hi": "आपको काम सौंपा गया है",
   "ar": "أُسندت إليك مهمة",
   "pt": "Você recebeu uma tarefa",
@@ -55980,7 +55997,7 @@ const EMAIL_WORDS = {
  "task.where": {
   "en": "You can see, change and finish this task on the Team page in AMV.",
   "es": "Puedes ver, cambiar y terminar esta tarea en la página Equipo de AMV.",
-  "zh": "你可以在 AMV 的“团队”页面查看、更改和完成此任务。",
+  "zh": "您可以在 AMV 的“团队”页面查看、更改和完成此任务。",
   "hi": "AMV के टीम पेज पर आप यह काम देख, बदल और पूरा कर सकते हैं।",
   "ar": "يمكنك عرض هذه المهمة وتغييرها وإنهاؤها في صفحة الفريق في AMV.",
   "pt": "Você pode ver, mudar e concluir esta tarefa na página Equipe do AMV.",
@@ -56000,7 +56017,7 @@ const EMAIL_WORDS = {
  "task.footnote": {
   "en": "You received this because you are a member of this team on AMV.",
   "es": "Recibes este mensaje porque formas parte de este equipo en AMV.",
-  "zh": "你收到此邮件是因为你是 AMV 中该团队的成员。",
+  "zh": "您收到此邮件是因为您是 AMV 中该团队的成员。",
   "hi": "आपको यह इसलिए मिला क्योंकि आप AMV पर इस टीम के सदस्य हैं।",
   "ar": "وصلتك هذه الرسالة لأنك عضو في هذا الفريق على AMV.",
   "pt": "Você recebeu isto porque faz parte desta equipe no AMV.",
@@ -56060,7 +56077,7 @@ const EMAIL_WORDS = {
  "run.nothing": {
   "en": "Nothing has been generated and nothing has been sent. Run it when you want it.",
   "es": "No se ha generado ni enviado nada. Ejecútalo cuando quieras.",
-  "zh": "没有生成任何内容，也没有发送任何内容。你想要时再运行。",
+  "zh": "没有生成任何内容，也没有发送任何内容。您想要时再运行。",
   "hi": "कुछ भी नहीं बनाया गया और कुछ भी नहीं भेजा गया। जब चाहें तब इसे चलाएँ।",
   "ar": "لم يُنشأ أي شيء ولم يُرسل أي شيء. شغّلها متى أردت.",
   "pt": "Nada foi gerado e nada foi enviado. Execute quando quiser.",
@@ -56080,7 +56097,7 @@ const EMAIL_WORDS = {
  "run.needs": {
   "en": "Important: AMV needs your permission before it can finish this.",
   "es": "Importante: AMV necesita tu permiso para poder terminar esto.",
-  "zh": "重要：AMV 需要你的许可才能完成这项任务。",
+  "zh": "重要：AMV 需要您的许可才能完成这项任务。",
   "hi": "ज़रूरी: इसे पूरा करने से पहले AMV को आपकी अनुमति चाहिए।",
   "ar": "مهم: يحتاج AMV إلى إذنك قبل أن يتمكن من إنهاء هذا.",
   "pt": "Importante: o AMV precisa da sua permissão para terminar isto.",
@@ -56400,7 +56417,7 @@ const EMAIL_WORDS = {
  "run.busy.1": {
   "en": "move this job to a quieter hour; the middle of the night where you are is usually clear",
   "es": "pasa este trabajo a una hora más tranquila; de madrugada suele ir bien",
-  "zh": "把这项任务移到较空闲的时段；你所在地的深夜通常很顺畅",
+  "zh": "把这项任务移到较空闲的时段；您所在地的深夜通常很顺畅",
   "hi": "इस काम को शांत समय पर रखें; आपके यहाँ आधी रात को आम तौर पर भीड़ नहीं होती",
   "ar": "انقل هذه المهمة إلى ساعة أهدأ؛ منتصف الليل في مكانك يكون عادةً خاليًا",
   "pt": "passe esta tarefa para um horário mais tranquilo; de madrugada costuma estar livre",
@@ -56620,7 +56637,7 @@ const EMAIL_WORDS = {
  "run.refused.1": {
   "en": "reword what the job asks for: the refusal is about the instruction, not about you",
   "es": "cambia las palabras de lo que pide: el rechazo es por la instrucción, no por ti",
-  "zh": "换一种说法：被拒绝的是指令，而不是你",
+  "zh": "换一种说法：被拒绝的是指令，而不是您",
   "hi": "काम के शब्द बदलें: इनकार निर्देश को लेकर है, आपको लेकर नहीं",
   "ar": "أعد صياغة ما تطلبه المهمة: الرفض يخص التعليمات لا يخصك أنت",
   "pt": "reescreva o que a tarefa pede: a recusa é sobre a instrução, não sobre você",
@@ -56660,7 +56677,7 @@ const EMAIL_WORDS = {
  "run.refused.3": {
   "en": "ask it in chat first, where you can see the answer and adjust it",
   "es": "pídelo primero en el chat, donde ves la respuesta y puedes ajustarla",
-  "zh": "先在聊天中提问，你可以看到回答并调整",
+  "zh": "先在聊天中提问，您可以看到回答并调整",
   "hi": "पहले चैट में पूछें, वहाँ जवाब देखकर उसे ठीक कर सकते हैं",
   "ar": "اطلبها أولًا في الدردشة حيث ترى الإجابة ويمكنك تعديلها",
   "pt": "peça primeiro no chat, onde você vê a resposta e pode ajustar",
@@ -56920,7 +56937,7 @@ const EMAIL_WORDS = {
  "run.claim": {
   "en": "It says \"{said}\", but AMV’s background jobs cannot send, buy, book, pay, post or submit anything, so nothing was done. Treat what follows as a draft for you to use.",
   "es": "Dice \"{said}\", pero los trabajos en segundo plano de AMV no pueden enviar, comprar, reservar, pagar, publicar ni presentar nada, así que no se hizo nada. Trata lo que sigue como un borrador para ti.",
-  "zh": "其中写着“{said}”，但 AMV 的后台任务不能发送、购买、预订、付款、发布或提交任何内容，所以实际上什么都没有做。请把下面的内容当作供你使用的草稿。",
+  "zh": "其中写着“{said}”，但 AMV 的后台任务不能发送、购买、预订、付款、发布或提交任何内容，所以实际上什么都没有做。请把下面的内容当作供您使用的草稿。",
   "hi": "इसमें लिखा है \"{said}\", लेकिन AMV के बैकग्राउंड काम कुछ भी भेज, खरीद, बुक, भुगतान, पोस्ट या जमा नहीं कर सकते, इसलिए कुछ नहीं हुआ। नीचे दी गई बात को अपने लिए एक मसौदा समझें।",
   "ar": "ورد فيه \"{said}\"، لكن مهام AMV في الخلفية لا تستطيع إرسال أي شيء أو شراءه أو حجزه أو دفعه أو نشره أو تقديمه، لذلك لم يُنفَّذ شيء. اعتبر ما يلي مسودة لك.",
   "pt": "Diz \"{said}\", mas as tarefas em segundo plano do AMV não podem enviar, comprar, reservar, pagar, publicar nem solicitar nada, então nada foi feito. Trate o que segue como um rascunho para você usar.",
@@ -57000,7 +57017,7 @@ const EMAIL_WORDS = {
  "inv.provider_error": {
   "en": "Your accounts could not be read just now.",
   "es": "Ahora mismo no se pudieron leer tus cuentas.",
-  "zh": "目前无法读取你的账户。",
+  "zh": "目前无法读取您的账户。",
   "hi": "अभी आपके खाते पढ़े नहीं जा सके।",
   "ar": "تعذّرت قراءة حساباتك الآن.",
   "pt": "Não foi possível ler suas contas agora.",
@@ -57020,7 +57037,7 @@ const EMAIL_WORDS = {
  "inv.no_investments": {
   "en": "No investment accounts were found at the institution you linked.",
   "es": "No se encontraron cuentas de inversión en la entidad que vinculaste.",
-  "zh": "在你关联的机构中没有找到投资账户。",
+  "zh": "在您关联的机构中没有找到投资账户。",
   "hi": "आपने जो संस्था जोड़ी है, उसमें कोई निवेश खाता नहीं मिला।",
   "ar": "لم يُعثر على حسابات استثمار لدى المؤسسة التي ربطتها.",
   "pt": "Nenhuma conta de investimento foi encontrada na instituição que você vinculou.",
@@ -57220,7 +57237,7 @@ const EMAIL_WORDS = {
  "inv.foot": {
   "en": "This is information about your accounts, not financial advice. AMV can only read these accounts; it cannot buy, sell, or move anything.",
   "es": "Esto es información sobre tus cuentas, no asesoramiento financiero. AMV solo puede leer estas cuentas; no puede comprar, vender ni mover nada.",
-  "zh": "这是关于你账户的信息，不是理财建议。AMV 只能读取这些账户，不能买入、卖出或转移任何资产。",
+  "zh": "这是关于您账户的信息，不是理财建议。AMV 只能读取这些账户，不能买入、卖出或转移任何资产。",
   "hi": "यह आपके खातों की जानकारी है, वित्तीय सलाह नहीं। AMV इन खातों को केवल पढ़ सकता है; यह कुछ खरीद, बेच या स्थानांतरित नहीं कर सकता।",
   "ar": "هذه معلومات عن حساباتك وليست نصيحة مالية. يستطيع AMV قراءة هذه الحسابات فقط، ولا يستطيع شراء أي شيء أو بيعه أو نقله.",
   "pt": "Isto é informação sobre suas contas, não aconselhamento financeiro. O AMV só pode ler essas contas; não pode comprar, vender nem movimentar nada.",
@@ -57240,7 +57257,7 @@ const EMAIL_WORDS = {
  "need.google": {
   "en": "your Google account connected to AMV",
   "es": "tu cuenta de Google conectada a AMV",
-  "zh": "将你的 Google 账号连接到 AMV",
+  "zh": "将您的 Google 账号连接到 AMV",
   "hi": "आपका Google खाता AMV से जुड़ा होना",
   "ar": "ربط حسابك على Google بـ AMV",
   "pt": "a sua conta Google conectada à AMV",
@@ -57280,7 +57297,7 @@ const EMAIL_WORDS = {
  "need.calendar": {
   "en": "your calendar connected to AMV - Google or Outlook",
   "es": "tu calendario conectado a AMV: Google u Outlook",
-  "zh": "将你的日历连接到 AMV（Google 或 Outlook）",
+  "zh": "将您的日历连接到 AMV（Google 或 Outlook）",
   "hi": "आपका कैलेंडर AMV से जुड़ा होना - Google या Outlook",
   "ar": "ربط تقويمك بـ AMV: Google أو Outlook",
   "pt": "o seu calendário conectado à AMV: Google ou Outlook",
@@ -57300,7 +57317,7 @@ const EMAIL_WORDS = {
  "need.calendar.where": {
   "en": "Where to add it: Connections, then your calendar",
   "es": "Dónde añadirlo: Conexiones, luego tu calendario",
-  "zh": "添加位置：“连接”，然后选择你的日历",
+  "zh": "添加位置：“连接”，然后选择您的日历",
   "hi": "कहाँ जोड़ें: कनेक्शन, फिर आपका कैलेंडर",
   "ar": "مكان إضافته: عمليات الربط، ثم تقويمك",
   "pt": "Onde adicionar: Conexões, depois o seu calendário",
@@ -57320,7 +57337,7 @@ const EMAIL_WORDS = {
  "need.mail": {
   "en": "your mailbox connected, using the app password your provider gives you",
   "es": "tu buzón conectado, con la contraseña de aplicación que te da tu proveedor",
-  "zh": "使用邮箱服务商提供的应用专用密码连接你的邮箱",
+  "zh": "使用邮箱服务商提供的应用专用密码连接您的邮箱",
   "hi": "आपका मेलबॉक्स जुड़ा होना, उस ऐप पासवर्ड से जो आपका प्रदाता देता है",
   "ar": "ربط بريدك باستخدام كلمة مرور التطبيق التي يمنحك إياها مزوّد البريد",
   "pt": "a sua caixa de e-mail conectada, com a senha de app que o provedor fornece",
@@ -57360,7 +57377,7 @@ const EMAIL_WORDS = {
  "need.school": {
   "en": "your school’s Canvas address and an access token",
   "es": "la dirección de Canvas de tu centro y un token de acceso",
-  "zh": "你学校的 Canvas 地址和一个访问令牌",
+  "zh": "您学校的 Canvas 地址和一个访问令牌",
   "hi": "आपके स्कूल का Canvas पता और एक एक्सेस टोकन",
   "ar": "عنوان Canvas الخاص بمدرستك ورمز وصول",
   "pt": "o endereço do Canvas da sua escola e um token de acesso",
@@ -57400,7 +57417,7 @@ const EMAIL_WORDS = {
  "need.recipient": {
   "en": "the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up",
   "es": "la dirección a la que debe ir: ponla en las instrucciones del trabajo, o conecta Canvas para que AMV busque a tu profesor",
-  "zh": "收件地址——写进任务说明，或连接 Canvas 让 AMV 查找你的老师",
+  "zh": "收件地址——写进任务说明，或连接 Canvas 让 AMV 查找您的老师",
   "hi": "वह पता जहाँ यह जाना है - उसे काम के निर्देशों में लिखें, या Canvas जोड़ें ताकि AMV आपके शिक्षक को ढूँढ सके",
   "ar": "العنوان الذي يُرسل إليه - ضعه في تعليمات المهمة، أو اربط Canvas ليبحث AMV عن معلّمك",
   "pt": "o endereço de destino - coloque nas instruções do trabalho, ou conecte o Canvas para a AMV localizar o seu professor",
@@ -57440,7 +57457,7 @@ const EMAIL_WORDS = {
  "need.github": {
   "en": "your GitHub account connected to AMV with permission to read repositories",
   "es": "tu cuenta de GitHub conectada a AMV con permiso para leer repositorios",
-  "zh": "将你的 GitHub 账号连接到 AMV，并授予读取仓库的权限",
+  "zh": "将您的 GitHub 账号连接到 AMV，并授予读取仓库的权限",
   "hi": "आपका GitHub खाता AMV से जुड़ा होना, रिपॉज़िटरी पढ़ने की अनुमति के साथ",
   "ar": "ربط حسابك على GitHub بـ AMV مع إذن قراءة المستودعات",
   "pt": "a sua conta do GitHub conectada à AMV com permissão para ler repositórios",
@@ -57480,7 +57497,7 @@ const EMAIL_WORDS = {
  "need.bank": {
   "en": "a bank account linked to AMV - the sign-in happens on your bank’s own page and AMV never sees your password",
   "es": "una cuenta bancaria vinculada a AMV: el acceso se hace en la página de tu banco y AMV nunca ve tu contraseña",
-  "zh": "已关联到 AMV 的银行账户——登录在银行自己的页面完成，AMV 不会看到你的密码",
+  "zh": "已关联到 AMV 的银行账户——登录在银行自己的页面完成，AMV 不会看到您的密码",
   "hi": "AMV से जुड़ा बैंक खाता - साइन-इन आपके बैंक के अपने पेज पर होता है और AMV आपका पासवर्ड कभी नहीं देखता",
   "ar": "حساب مصرفي مرتبط بـ AMV - يتم تسجيل الدخول في صفحة مصرفك ولا يرى AMV كلمة مرورك أبدًا",
   "pt": "uma conta bancária vinculada à AMV - o login é feito na página do seu banco e a AMV nunca vê a sua senha",
@@ -59284,12 +59301,12 @@ function _pushNoteFor(list){
 const PUSH_WORDS = {
   en: ['Ready: {0}', 'Waiting for your OK: {0}', '{0} results are ready.', '{0} jobs are waiting for your OK.', 'Notifications are on. AMV will tell you here when a job has a result or needs you.', 'Price alert: {0}'],
   es: ['Listo: {0}', 'Espera tu aprobación: {0}', 'Hay {0} resultados listos.', 'Hay {0} trabajos esperando tu aprobación.', 'Los avisos están activados. AMV te avisará aquí cuando un trabajo tenga un resultado o te necesite.', 'Alerta de precio: {0}'],
-  zh: ['已完成：{0}', '等待你确认：{0}', '{0} 个结果已就绪。', '{0} 个任务在等待你确认。', '通知已开启。任务有结果或需要你时，AMV 会在这里告诉你。', '价格提醒：{0}'],
+  zh: ['已完成：{0}', '等待您确认：{0}', '{0} 个结果已就绪。', '{0} 个任务在等待您确认。', '通知已开启。任务有结果或需要您时，AMV 会在这里告诉您。', '价格提醒：{0}'],
   hi: ['तैयार: {0}', 'आपकी मंज़ूरी का इंतज़ार: {0}', '{0} नतीजे तैयार हैं।', '{0} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं।', 'सूचनाएँ चालू हैं। जब किसी काम का नतीजा आएगा या उसे आपकी ज़रूरत होगी, AMV यहाँ बताएगा।', 'कीमत अलर्ट: {0}'],
   ar: ['جاهز: {0}', 'بانتظار موافقتك: {0}', '{0} نتائج جاهزة.', '{0} مهام بانتظار موافقتك.', 'الإشعارات مفعّلة. سيخبرك AMV هنا عندما تكون لمهمة نتيجة أو تحتاج إليك.', 'تنبيه سعر: {0}'],
   pt: ['Pronto: {0}', 'À espera da sua aprovação: {0}', '{0} resultados estão prontos.', '{0} trabalhos aguardam a sua aprovação.', 'As notificações estão ativas. O AMV avisa aqui quando um trabalho tiver um resultado ou precisar de si.', 'Alerta de preço: {0}'],
   fr: ['Prêt : {0}', 'Attend votre accord : {0}', '{0} résultats sont prêts.', '{0} tâches attendent votre accord.', 'Les notifications sont activées. AMV vous préviendra ici quand une tâche aura un résultat ou aura besoin de vous.', 'Alerte de prix : {0}'],
-  de: ['Fertig: {0}', 'Wartet auf deine Freigabe: {0}', '{0} Ergebnisse sind fertig.', '{0} Aufträge warten auf deine Freigabe.', 'Mitteilungen sind an. AMV sagt dir hier Bescheid, wenn ein Auftrag ein Ergebnis hat oder dich braucht.', 'Kursalarm: {0}'],
+  de: ['Fertig: {0}', 'Wartet auf Ihre Freigabe: {0}', '{0} Ergebnisse sind fertig.', '{0} Aufträge warten auf Ihre Freigabe.', 'Mitteilungen sind an. AMV sagt Ihnen hier Bescheid, wenn ein Auftrag ein Ergebnis hat oder Sie braucht.', 'Kursalarm: {0}'],
   ja: ['完了：{0}', '承認待ち：{0}', '{0} 件の結果が出ています。', '{0} 件のジョブが承認を待っています。', '通知がオンになりました。ジョブに結果が出たり対応が必要になったりすると、ここでお知らせします。', '価格アラート：{0}'],
   ru: ['Готово: {0}', 'Ждёт вашего одобрения: {0}', 'Готово результатов: {0}.', 'Задач ждут вашего одобрения: {0}.', 'Уведомления включены. AMV сообщит здесь, когда у задачи будет результат или ей понадобитесь вы.', 'Ценовое оповещение: {0}'],
   id: ['Siap: {0}', 'Menunggu persetujuan Anda: {0}', '{0} hasil sudah siap.', '{0} tugas menunggu persetujuan Anda.', 'Notifikasi aktif. AMV akan memberi tahu Anda di sini saat tugas punya hasil atau membutuhkan Anda.', 'Peringatan harga: {0}'],
@@ -60196,12 +60213,12 @@ const SECURITY_WORDS = {
  "sec.password_changed": {
   "en": "Your password was changed",
   "es": "Se cambió tu contraseña",
-  "zh": "你的密码已更改",
+  "zh": "您的密码已更改",
   "hi": "आपका पासवर्ड बदल दिया गया",
   "ar": "تم تغيير كلمة المرور الخاصة بك",
   "pt": "Sua senha foi alterada",
   "fr": "Votre mot de passe a été modifié",
-  "de": "Dein Passwort wurde geändert",
+  "de": "Ihr Passwort wurde geändert",
   "ja": "パスワードが変更されました",
   "ru": "Ваш пароль изменён",
   "id": "Kata sandi Anda telah diubah",
@@ -60216,12 +60233,12 @@ const SECURITY_WORDS = {
  "sec.password_reset_admin": {
   "en": "AMV support reset your password",
   "es": "El soporte de AMV restableció tu contraseña",
-  "zh": "AMV 支持团队重置了你的密码",
+  "zh": "AMV 支持团队重置了您的密码",
   "hi": "AMV सहायता टीम ने आपका पासवर्ड रीसेट किया",
   "ar": "قام دعم AMV بإعادة تعيين كلمة المرور الخاصة بك",
   "pt": "O suporte do AMV redefiniu sua senha",
   "fr": "L’assistance AMV a réinitialisé votre mot de passe",
-  "de": "Der AMV-Support hat dein Passwort zurückgesetzt",
+  "de": "Der AMV-Support hat Ihr Passwort zurückgesetzt",
   "ja": "AMV サポートがパスワードをリセットしました",
   "ru": "Служба поддержки AMV сбросила ваш пароль",
   "id": "Dukungan AMV mengatur ulang kata sandi Anda",
@@ -60356,12 +60373,12 @@ const SECURITY_WORDS = {
  "sec.new_sign_in": {
   "en": "New sign-in to your account",
   "es": "Nuevo inicio de sesión en tu cuenta",
-  "zh": "你的账户有新的登录",
+  "zh": "您的账户有新的登录",
   "hi": "आपके खाते में नया साइन-इन",
   "ar": "تسجيل دخول جديد إلى حسابك",
   "pt": "Novo acesso à sua conta",
   "fr": "Nouvelle connexion à votre compte",
-  "de": "Neue Anmeldung bei deinem Konto",
+  "de": "Neue Anmeldung bei Ihrem Konto",
   "ja": "アカウントへの新しいログイン",
   "ru": "Новый вход в ваш аккаунт",
   "id": "Login baru ke akun Anda",
@@ -60376,12 +60393,12 @@ const SECURITY_WORDS = {
  "sec.account_deleted": {
   "en": "Your AMV account was deleted",
   "es": "Se eliminó tu cuenta de AMV",
-  "zh": "你的 AMV 账户已被删除",
+  "zh": "您的 AMV 账户已被删除",
   "hi": "आपका AMV खाता हटा दिया गया",
   "ar": "تم حذف حسابك في AMV",
   "pt": "Sua conta do AMV foi excluída",
   "fr": "Votre compte AMV a été supprimé",
-  "de": "Dein AMV-Konto wurde gelöscht",
+  "de": "Ihr AMV-Konto wurde gelöscht",
   "ja": "AMV アカウントが削除されました",
   "ru": "Ваш аккаунт AMV удалён",
   "id": "Akun AMV Anda telah dihapus",
@@ -60396,12 +60413,12 @@ const SECURITY_WORDS = {
  "sec.notyou.deleted": {
   "en": "If it was not you, someone had access to your account. A deleted account cannot be restored, so tell us at once - and change the password of this email address, because that may be how they got in.",
   "es": "Si no fuiste tú, alguien tenía acceso a tu cuenta. Una cuenta eliminada no se puede restaurar, así que avísanos de inmediato y cambia la contraseña de esta dirección de correo, porque puede ser por donde entraron.",
-  "zh": "如果不是你本人操作，说明有人能访问你的账户。已删除的账户无法恢复，请立即告诉我们，并更改此邮箱地址的密码，因为对方可能是通过它进入的。",
+  "zh": "如果不是您本人操作，说明有人能访问您的账户。已删除的账户无法恢复，请立即告诉我们，并更改此邮箱地址的密码，因为对方可能是通过它进入的。",
   "hi": "अगर यह आप नहीं थे, तो किसी के पास आपके खाते की पहुँच थी। हटाया गया खाता वापस नहीं लाया जा सकता, इसलिए हमें तुरंत बताएँ - और इस ईमेल पते का पासवर्ड बदलें, क्योंकि हो सकता है वे इसी से अंदर आए हों।",
   "ar": "إذا لم تكن أنت، فقد كان لدى أحدهم وصول إلى حسابك. لا يمكن استعادة حساب محذوف، لذا أخبرنا فورًا - وغيّر كلمة مرور عنوان البريد الإلكتروني هذا، فقد يكون هو طريق دخولهم.",
   "pt": "Se não foi você, alguém tinha acesso à sua conta. Uma conta excluída não pode ser restaurada, então avise-nos imediatamente - e altere a senha deste endereço de e-mail, porque pode ter sido por ele que entraram.",
   "fr": "Si ce n’était pas vous, quelqu’un avait accès à votre compte. Un compte supprimé ne peut pas être restauré : prévenez-nous immédiatement, et changez le mot de passe de cette adresse e-mail, car c’est peut-être par là qu’on est entré.",
-  "de": "Wenn du das nicht warst, hatte jemand Zugriff auf dein Konto. Ein gelöschtes Konto lässt sich nicht wiederherstellen – sag uns also sofort Bescheid und ändere das Passwort dieser E-Mail-Adresse, denn vielleicht ist jemand darüber hineingekommen.",
+  "de": "Wenn Sie das nicht waren, hatte jemand Zugriff auf Ihr Konto. Ein gelöschtes Konto lässt sich nicht wiederherstellen – sagen Sie uns also sofort Bescheid und ändern Sie das Passwort dieser E-Mail-Adresse, denn vielleicht ist jemand darüber hineingekommen.",
   "ja": "心当たりがない場合、誰かがあなたのアカウントにアクセスしていました。削除されたアカウントは復元できないため、すぐにお知らせください。また、このメールアドレスのパスワードも変更してください。そこから侵入された可能性があります。",
   "ru": "Если это были не вы, у кого-то был доступ к вашему аккаунту. Удалённый аккаунт нельзя восстановить, поэтому сразу сообщите нам — и смените пароль этого адреса электронной почты: возможно, вход был через него.",
   "id": "Jika bukan Anda, seseorang memiliki akses ke akun Anda. Akun yang dihapus tidak dapat dipulihkan, jadi segera beri tahu kami - dan ubah kata sandi alamat email ini, karena mungkin dari situ mereka masuk.",
@@ -60416,12 +60433,12 @@ const SECURITY_WORDS = {
  "sec.foot.deleted": {
   "en": "This is the last email AMV sends to this address, unless you make a new account with it.",
   "es": "Este es el último correo que AMV envía a esta dirección, salvo que crees una cuenta nueva con ella.",
-  "zh": "这是 AMV 发送到此地址的最后一封邮件，除非你用它创建新账户。",
+  "zh": "这是 AMV 发送到此地址的最后一封邮件，除非您用它创建新账户。",
   "hi": "यह AMV द्वारा इस पते पर भेजा गया अंतिम ईमेल है, जब तक कि आप इससे नया खाता न बनाएँ।",
   "ar": "هذه آخر رسالة يرسلها AMV إلى هذا العنوان، ما لم تنشئ به حسابًا جديدًا.",
   "pt": "Este é o último e-mail que o AMV envia para este endereço, a menos que você crie uma nova conta com ele.",
   "fr": "C’est le dernier e-mail qu’AMV envoie à cette adresse, sauf si vous créez un nouveau compte avec elle.",
-  "de": "Dies ist die letzte E-Mail, die AMV an diese Adresse sendet – es sei denn, du erstellst damit ein neues Konto.",
+  "de": "Dies ist die letzte E-Mail, die AMV an diese Adresse sendet – es sei denn, Sie erstellen damit ein neues Konto.",
   "ja": "このアドレスで新しいアカウントを作成しない限り、これが AMV からこのアドレスへの最後のメールです。",
   "ru": "Это последнее письмо от AMV на этот адрес, если только вы не создадите с ним новый аккаунт.",
   "id": "Ini email terakhir yang dikirim AMV ke alamat ini, kecuali Anda membuat akun baru dengannya.",
@@ -60436,12 +60453,12 @@ const SECURITY_WORDS = {
  "sec.old_codes": {
   "en": "Your old recovery codes no longer work.",
   "es": "Tus códigos de recuperación anteriores ya no funcionan.",
-  "zh": "你之前的恢复码已失效。",
+  "zh": "您之前的恢复码已失效。",
   "hi": "आपके पुराने रिकवरी कोड अब काम नहीं करते।",
   "ar": "لم تعد رموز الاسترداد القديمة تعمل.",
   "pt": "Seus códigos de recuperação antigos não funcionam mais.",
   "fr": "Vos anciens codes de récupération ne fonctionnent plus.",
-  "de": "Deine alten Wiederherstellungscodes funktionieren nicht mehr.",
+  "de": "Ihre alten Wiederherstellungscodes funktionieren nicht mehr.",
   "ja": "以前の復旧コードは使えなくなりました。",
   "ru": "Старые коды восстановления больше не действуют.",
   "id": "Kode pemulihan lama Anda tidak berlaku lagi.",
@@ -60456,12 +60473,12 @@ const SECURITY_WORDS = {
  "sec.codes_left": {
   "en": "Each recovery code works once. You have {n} left - make new ones in Settings when you run low.",
   "es": "Cada código de recuperación funciona una sola vez. Te quedan {n}: crea nuevos en Ajustes cuando te queden pocos.",
-  "zh": "每个恢复码只能使用一次。你还剩 {n} 个，快用完时请在“设置”中生成新的。",
+  "zh": "每个恢复码只能使用一次。您还剩 {n} 个，快用完时请在“设置”中生成新的。",
   "hi": "हर रिकवरी कोड एक ही बार काम करता है। आपके पास {n} बचे हैं - कम होने पर सेटिंग्स में नए बनाएँ।",
   "ar": "يعمل كل رمز استرداد مرة واحدة. تبقّى لديك {n} - أنشئ رموزًا جديدة من الإعدادات عندما تقترب من النفاد.",
   "pt": "Cada código de recuperação funciona uma vez. Restam {n} - crie novos em Configurações quando estiverem acabando.",
   "fr": "Chaque code de récupération ne fonctionne qu’une fois. Il vous en reste {n} : créez-en de nouveaux dans Paramètres quand il vous en reste peu.",
-  "de": "Jeder Wiederherstellungscode funktioniert nur einmal. Du hast noch {n} - erstelle in den Einstellungen neue, wenn sie knapp werden.",
+  "de": "Jeder Wiederherstellungscode funktioniert nur einmal. Sie haben noch {n} - erstellen Sie in den Einstellungen neue, wenn sie knapp werden.",
   "ja": "復旧コードはそれぞれ 1 回だけ使えます。残りは {n} 個です。少なくなったら設定で新しく作成してください。",
   "ru": "Каждый код восстановления действует один раз. Осталось {n} - создайте новые в настройках, когда их станет мало.",
   "id": "Setiap kode pemulihan hanya berlaku sekali. Tersisa {n} - buat yang baru di Pengaturan saat hampir habis.",
@@ -60536,12 +60553,12 @@ const SECURITY_WORDS = {
  "sec.you": {
   "en": "If this was you, there is nothing to do.",
   "es": "Si fuiste tú, no tienes que hacer nada.",
-  "zh": "如果是你本人操作，则无需执行任何操作。",
+  "zh": "如果是您本人操作，则无需执行任何操作。",
   "hi": "अगर यह आपने किया था, तो कुछ करने की ज़रूरत नहीं है।",
   "ar": "إذا كنت أنت من قام بذلك، فلا داعي لأي إجراء.",
   "pt": "Se foi você, não é preciso fazer nada.",
   "fr": "Si c’était vous, vous n’avez rien à faire.",
-  "de": "Wenn du das warst, musst du nichts tun.",
+  "de": "Wenn Sie das waren, müssen Sie nichts tun.",
   "ja": "ご本人による操作であれば、何もする必要はありません。",
   "ru": "Если это были вы, ничего делать не нужно.",
   "id": "Jika ini Anda, tidak ada yang perlu dilakukan.",
@@ -60556,12 +60573,12 @@ const SECURITY_WORDS = {
  "sec.notyou": {
   "en": "If it was not you, someone may have access to your account. Choose “{forgot}” on the AMV sign-in page to set a new password, then open {settings} and choose {signout}.",
   "es": "Si no fuiste tú, alguien podría tener acceso a tu cuenta. Elige «{forgot}» en la página de inicio de sesión de AMV para crear una contraseña nueva; después abre {settings} y elige {signout}.",
-  "zh": "如果不是你本人操作，可能有人能访问你的账户。请在 AMV 登录页面选择“{forgot}”设置新密码，然后打开{settings}并选择“{signout}”。",
+  "zh": "如果不是您本人操作，可能有人能访问您的账户。请在 AMV 登录页面选择“{forgot}”设置新密码，然后打开{settings}并选择“{signout}”。",
   "hi": "अगर यह आपने नहीं किया, तो हो सकता है किसी और के पास आपके खाते का एक्सेस हो। नया पासवर्ड बनाने के लिए AMV साइन-इन पेज पर “{forgot}” चुनें, फिर {settings} खोलें और {signout} चुनें।",
   "ar": "إذا لم تكن أنت، فقد يكون لدى شخص آخر وصول إلى حسابك. اختر «{forgot}» في صفحة تسجيل الدخول إلى AMV لتعيين كلمة مرور جديدة، ثم افتح {settings} واختر {signout}.",
   "pt": "Se não foi você, outra pessoa pode ter acesso à sua conta. Escolha “{forgot}” na página de login do AMV para criar uma nova senha, depois abra {settings} e escolha {signout}.",
   "fr": "Si ce n’était pas vous, quelqu’un a peut-être accès à votre compte. Choisissez « {forgot} » sur la page de connexion d’AMV pour définir un nouveau mot de passe, puis ouvrez {settings} et choisissez {signout}.",
-  "de": "Wenn du das nicht warst, hat vielleicht jemand Zugriff auf dein Konto. Wähle auf der AMV-Anmeldeseite „{forgot}“, um ein neues Passwort festzulegen, öffne dann {settings} und wähle {signout}.",
+  "de": "Wenn Sie das nicht waren, hat vielleicht jemand Zugriff auf Ihr Konto. Wählen Sie auf der AMV-Anmeldeseite „{forgot}“, um ein neues Passwort festzulegen, öffnen Sie dann {settings} und wählen Sie {signout}.",
   "ja": "ご本人でない場合、誰かがあなたのアカウントにアクセスできる可能性があります。AMV のサインインページで「{forgot}」を選んで新しいパスワードを設定し、{settings} を開いて「{signout}」を選んでください。",
   "ru": "Если это были не вы, кто-то может иметь доступ к вашему аккаунту. Выберите «{forgot}» на странице входа AMV, чтобы задать новый пароль, затем откройте {settings} и выберите «{signout}».",
   "id": "Jika ini bukan Anda, seseorang mungkin memiliki akses ke akun Anda. Pilih “{forgot}” di halaman masuk AMV untuk membuat kata sandi baru, lalu buka {settings} dan pilih {signout}.",
@@ -60581,7 +60598,7 @@ const SECURITY_WORDS = {
   "ar": "هل تحتاج إلى مساعدة؟ راسل دعم AMV على {support}.",
   "pt": "Precisa de ajuda? Escreva para o suporte do AMV em {support}.",
   "fr": "Besoin d’aide ? Écrivez à l’assistance AMV à {support}.",
-  "de": "Brauchst du Hilfe? Schreib dem AMV-Support an {support}.",
+  "de": "Brauchen Sie Hilfe? Schreiben Sie dem AMV-Support an {support}.",
   "ja": "お困りですか？AMV サポート（{support}）までご連絡ください。",
   "ru": "Нужна помощь? Напишите в поддержку AMV: {support}.",
   "id": "Butuh bantuan? Kirim email ke dukungan AMV di {support}.",
@@ -60601,7 +60618,7 @@ const SECURITY_WORDS = {
   "ar": "هل تحتاج إلى مساعدة؟ افتح {help} في AMV للتواصل مع فريق AMV.",
   "pt": "Precisa de ajuda? Abra {help} no AMV para falar com a equipe do AMV.",
   "fr": "Besoin d’aide ? Ouvrez {help} dans AMV pour contacter l’équipe AMV.",
-  "de": "Brauchst du Hilfe? Öffne {help} in AMV, um das AMV-Team zu erreichen.",
+  "de": "Brauchen Sie Hilfe? Öffnen Sie {help} in AMV, um das AMV-Team zu erreichen.",
   "ja": "お困りですか？AMV の「{help}」から AMV チームに連絡できます。",
   "ru": "Нужна помощь? Откройте «{help}» в AMV, чтобы связаться с командой AMV.",
   "id": "Butuh bantuan? Buka {help} di AMV untuk menghubungi tim AMV.",
@@ -60636,12 +60653,12 @@ const SECURITY_WORDS = {
  "sec.foot": {
   "en": "AMV sends this for every change to how your account is protected. It cannot be turned off.",
   "es": "AMV envía este aviso por cada cambio en la protección de tu cuenta. No se puede desactivar.",
-  "zh": "每当你账户的保护方式发生变化时，AMV 都会发送此通知。此通知无法关闭。",
+  "zh": "每当您账户的保护方式发生变化时，AMV 都会发送此通知。此通知无法关闭。",
   "hi": "आपके खाते की सुरक्षा में हर बदलाव पर AMV यह सूचना भेजता है। इसे बंद नहीं किया जा सकता।",
   "ar": "يرسل AMV هذا الإشعار عند كل تغيير في طريقة حماية حسابك. لا يمكن إيقافه.",
   "pt": "O AMV envia este aviso a cada mudança na proteção da sua conta. Não é possível desativá-lo.",
   "fr": "AMV envoie ce message à chaque changement dans la protection de votre compte. Il ne peut pas être désactivé.",
-  "de": "AMV sendet diese Nachricht bei jeder Änderung am Schutz deines Kontos. Sie lässt sich nicht abschalten.",
+  "de": "AMV sendet diese Nachricht bei jeder Änderung am Schutz Ihres Kontos. Sie lässt sich nicht abschalten.",
   "ja": "アカウントの保護方法が変わるたびに、AMV がこの通知を送信します。この通知はオフにできません。",
   "ru": "AMV отправляет это уведомление при каждом изменении защиты вашего аккаунта. Его нельзя отключить.",
   "id": "AMV mengirim pemberitahuan ini setiap kali cara akun Anda dilindungi berubah. Pemberitahuan ini tidak dapat dimatikan.",
@@ -60821,7 +60838,7 @@ const MAIL_OPTIONAL = ['auto', 'done', 'message', 'task', 'waitlist'];
 let _selfOrigin = '';
 const MAIL_UNSUB_TTL_MS = 365 * 86400 * 1000;
 const MAIL_PREF_WORDS = {
- "kind.auto": { en: "results from your jobs", es: "los resultados de tus trabajos", zh: "你的任务结果", hi: "आपके कामों के नतीजे", ar: "نتائج مهامك", pt: "os resultados dos seus trabalhos", fr: "les résultats de vos tâches", de: "Ergebnisse deiner Aufträge", ja: "ジョブの結果", ru: "результаты ваших задач", id: "hasil pekerjaan Anda", bn: "আপনার কাজের ফলাফল", ur: "آپ کے کاموں کے نتائج", tr: "işlerinizin sonuçları", vi: "kết quả công việc của bạn", it: "i risultati dei tuoi lavori", ko: "작업 결과", ta: "உங்கள் பணிகளின் முடிவுகள்" },
+ "kind.auto": { en: "results from your jobs", es: "los resultados de tus trabajos", zh: "您的任务结果", hi: "आपके कामों के नतीजे", ar: "نتائج مهامك", pt: "os resultados dos seus trabalhos", fr: "les résultats de vos tâches", de: "Ergebnisse Ihrer Aufträge", ja: "ジョブの結果", ru: "результаты ваших задач", id: "hasil pekerjaan Anda", bn: "আপনার কাজের ফলাফল", ur: "آپ کے کاموں کے نتائج", tr: "işlerinizin sonuçları", vi: "kết quả công việc của bạn", it: "i risultati dei tuoi lavori", ko: "작업 결과", ta: "உங்கள் பணிகளின் முடிவுகள்" },
  "kind.done": { en: "“AMV is done” emails", es: "los correos de “AMV ha terminado”", zh: "“AMV 已完成”邮件", hi: "“AMV का काम पूरा” ईमेल", ar: "رسائل “انتهى AMV”", pt: "os e-mails “O AMV terminou”", fr: "les e-mails « AMV a terminé »", de: "„AMV ist fertig“-E-Mails", ja: "「AMV の作業完了」メール", ru: "письма «AMV закончил»", id: "email “AMV selesai”", bn: "“AMV-এর কাজ শেষ” ইমেল", ur: "“AMV کا کام ہو گیا” ای میلز", tr: "“AMV bitirdi” e-postaları", vi: "email “AMV đã xong”", it: "le email “AMV ha finito”", ko: "“AMV 완료” 이메일", ta: "“AMV முடித்தது” மின்னஞ்சல்கள்" },
  "kind.message": { en: "messages from people", es: "los mensajes de otras personas", zh: "他人发来的消息", hi: "लोगों के संदेश", ar: "رسائل الأشخاص", pt: "as mensagens de pessoas", fr: "les messages d’autres personnes", de: "Nachrichten von anderen", ja: "他の人からのメッセージ", ru: "сообщения от людей", id: "pesan dari orang lain", bn: "অন্যদের বার্তা", ur: "لوگوں کے پیغامات", tr: "başkalarından gelen mesajlar", vi: "tin nhắn từ người khác", it: "i messaggi di altre persone", ko: "다른 사람의 메시지", ta: "மற்றவர்களின் செய்திகள்" },
  "kind.task": { en: "team tasks", es: "las tareas del equipo", zh: "团队任务", hi: "टीम के काम", ar: "مهام الفريق", pt: "as tarefas da equipe", fr: "les tâches d’équipe", de: "Team-Aufgaben", ja: "チームのタスク", ru: "задачи команды", id: "tugas tim", bn: "টিমের কাজ", ur: "ٹیم کے کام", tr: "ekip görevleri", vi: "việc của nhóm", it: "le attività del team", ko: "팀 작업", ta: "குழுப் பணிகள்" },
@@ -60829,10 +60846,10 @@ const MAIL_PREF_WORDS = {
  "foot": { en: "Unsubscribe from {kind}", es: "Dejar de recibir {kind}", zh: "退订{kind}", hi: "{kind} पाना बंद करें", ar: "إلغاء الاشتراك في {kind}", pt: "Deixar de receber {kind}", fr: "Ne plus recevoir {kind}", de: "{kind} abbestellen", ja: "{kind}の配信を停止", ru: "Отписаться: {kind}", id: "Berhenti menerima {kind}", bn: "{kind} পাওয়া বন্ধ করুন", ur: "{kind} موصول کرنا بند کریں", tr: "{kind} aboneliğinden çık", vi: "Hủy đăng ký {kind}", it: "Non ricevere più {kind}", ko: "{kind} 수신 거부", ta: "{kind} பெறுவதை நிறுத்து" },
  "ask": { en: "Stop {kind}?", es: "¿Dejar de recibir {kind}?", zh: "停止接收{kind}？", hi: "{kind} पाना बंद करें?", ar: "إيقاف {kind}؟", pt: "Parar de receber {kind}?", fr: "Ne plus recevoir {kind} ?", de: "{kind} abbestellen?", ja: "{kind}の配信を停止しますか？", ru: "Отписаться: {kind}?", id: "Berhenti menerima {kind}?", bn: "{kind} পাওয়া বন্ধ করবেন?", ur: "{kind} بند کریں؟", tr: "{kind} durdurulsun mu?", vi: "Ngừng nhận {kind}?", it: "Non ricevere più {kind}?", ko: "{kind} 수신을 중지할까요?", ta: "{kind} பெறுவதை நிறுத்தவா?" },
  "button": { en: "Unsubscribe", es: "Cancelar suscripción", zh: "退订", hi: "सदस्यता छोड़ें", ar: "إلغاء الاشتراك", pt: "Cancelar inscrição", fr: "Se désabonner", de: "Abbestellen", ja: "配信停止", ru: "Отписаться", id: "Berhenti langganan", bn: "সদস্যতা ত্যাগ করুন", ur: "سبسکرپشن ختم کریں", tr: "Abonelikten çık", vi: "Hủy đăng ký", it: "Annulla iscrizione", ko: "수신 거부", ta: "குழுவிலகு" },
- "done": { en: "Done. AMV will not send you {kind}. You can turn them back on in AMV under Settings.", es: "Listo. AMV no te enviará {kind}. Puedes volver a activarlos en AMV, en Ajustes.", zh: "已完成。AMV 将不再向你发送{kind}。你可以在 AMV 的设置中重新开启。", hi: "हो गया। AMV आपको {kind} नहीं भेजेगा। आप इन्हें AMV में सेटिंग्स से फिर चालू कर सकते हैं।", ar: "تم. لن يرسل لك AMV {kind}. يمكنك تشغيلها مجددًا من الإعدادات في AMV.", pt: "Pronto. O AMV não enviará {kind}. Você pode reativá-los no AMV, em Configurações.", fr: "C’est fait. AMV ne vous enverra plus {kind}. Vous pouvez les réactiver dans AMV, dans les Paramètres.", de: "Erledigt. AMV sendet dir keine {kind} mehr. Du kannst sie in AMV unter Einstellungen wieder einschalten.", ja: "完了しました。AMV は今後{kind}を送信しません。AMV の設定からいつでも再開できます。", ru: "Готово. AMV больше не будет отправлять вам: {kind}. Включить снова можно в настройках AMV.", id: "Selesai. AMV tidak akan mengirimi Anda {kind}. Anda bisa mengaktifkannya lagi di AMV, di Pengaturan.", bn: "হয়ে গেছে। AMV আপনাকে আর {kind} পাঠাবে না। AMV-এর সেটিংস থেকে আবার চালু করতে পারবেন।", ur: "ہو گیا۔ AMV آپ کو {kind} نہیں بھیجے گا۔ آپ انہیں AMV میں سیٹنگز سے دوبارہ آن کر سکتے ہیں۔", tr: "Tamam. AMV size artık {kind} göndermeyecek. AMV'de Ayarlar'dan yeniden açabilirsiniz.", vi: "Xong. AMV sẽ không gửi {kind} cho bạn nữa. Bạn có thể bật lại trong phần Cài đặt của AMV.", it: "Fatto. AMV non ti invierà più {kind}. Puoi riattivarli in AMV, nelle Impostazioni.", ko: "완료되었습니다. AMV가 더 이상 {kind}을(를) 보내지 않습니다. AMV 설정에서 다시 켤 수 있습니다.", ta: "முடிந்தது. AMV இனி உங்களுக்கு {kind} அனுப்பாது. AMV அமைப்புகளில் மீண்டும் இயக்கலாம்." },
- "bad": { en: "This link is not valid or has expired. You can choose which emails you get in AMV under Settings.", es: "Este enlace no es válido o ha caducado. Puedes elegir qué correos recibes en AMV, en Ajustes.", zh: "此链接无效或已过期。你可以在 AMV 的设置中选择接收哪些邮件。", hi: "यह लिंक मान्य नहीं है या समाप्त हो गया है। आप AMV में सेटिंग्स से चुन सकते हैं कि कौन-से ईमेल मिलें।", ar: "هذا الرابط غير صالح أو انتهت صلاحيته. يمكنك اختيار الرسائل التي تصلك من الإعدادات في AMV.", pt: "Este link não é válido ou expirou. Você pode escolher quais e-mails recebe no AMV, em Configurações.", fr: "Ce lien n’est pas valide ou a expiré. Vous pouvez choisir les e-mails que vous recevez dans AMV, dans les Paramètres.", de: "Dieser Link ist ungültig oder abgelaufen. In AMV kannst du unter Einstellungen wählen, welche E-Mails du bekommst.", ja: "このリンクは無効か期限切れです。受け取るメールは AMV の設定で選べます。", ru: "Ссылка недействительна или устарела. Выбрать, какие письма получать, можно в настройках AMV.", id: "Tautan ini tidak valid atau sudah kedaluwarsa. Anda bisa memilih email yang diterima di AMV, di Pengaturan.", bn: "এই লিংকটি বৈধ নয় বা মেয়াদ শেষ। কোন ইমেল পাবেন তা AMV-এর সেটিংসে বেছে নিতে পারেন।", ur: "یہ لنک درست نہیں یا اس کی مدت ختم ہو گئی ہے۔ آپ AMV میں سیٹنگز سے چن سکتے ہیں کہ کون سی ای میلز ملیں۔", tr: "Bu bağlantı geçersiz ya da süresi dolmuş. Hangi e-postaları alacağınızı AMV'de Ayarlar'dan seçebilirsiniz.", vi: "Liên kết này không hợp lệ hoặc đã hết hạn. Bạn có thể chọn email muốn nhận trong phần Cài đặt của AMV.", it: "Questo link non è valido o è scaduto. Puoi scegliere quali email ricevere in AMV, nelle Impostazioni.", ko: "이 링크가 유효하지 않거나 만료되었습니다. 받을 이메일은 AMV 설정에서 선택할 수 있습니다.", ta: "இந்த இணைப்பு செல்லாதது அல்லது காலாவதியானது. எந்த மின்னஞ்சல்களைப் பெறுவது என்பதை AMV அமைப்புகளில் தேர்வு செய்யலாம்." },
+ "done": { en: "Done. AMV will not send you {kind}. You can turn them back on in AMV under Settings.", es: "Listo. AMV no te enviará {kind}. Puedes volver a activarlos en AMV, en Ajustes.", zh: "已完成。AMV 将不再向您发送{kind}。您可以在 AMV 的设置中重新开启。", hi: "हो गया। AMV आपको {kind} नहीं भेजेगा। आप इन्हें AMV में सेटिंग्स से फिर चालू कर सकते हैं।", ar: "تم. لن يرسل لك AMV {kind}. يمكنك تشغيلها مجددًا من الإعدادات في AMV.", pt: "Pronto. O AMV não enviará {kind}. Você pode reativá-los no AMV, em Configurações.", fr: "C’est fait. AMV ne vous enverra plus {kind}. Vous pouvez les réactiver dans AMV, dans les Paramètres.", de: "Erledigt. AMV sendet Ihnen keine {kind} mehr. Sie können sie in AMV unter Einstellungen wieder einschalten.", ja: "完了しました。AMV は今後{kind}を送信しません。AMV の設定からいつでも再開できます。", ru: "Готово. AMV больше не будет отправлять вам: {kind}. Включить снова можно в настройках AMV.", id: "Selesai. AMV tidak akan mengirimi Anda {kind}. Anda bisa mengaktifkannya lagi di AMV, di Pengaturan.", bn: "হয়ে গেছে। AMV আপনাকে আর {kind} পাঠাবে না। AMV-এর সেটিংস থেকে আবার চালু করতে পারবেন।", ur: "ہو گیا۔ AMV آپ کو {kind} نہیں بھیجے گا۔ آپ انہیں AMV میں سیٹنگز سے دوبارہ آن کر سکتے ہیں۔", tr: "Tamam. AMV size artık {kind} göndermeyecek. AMV'de Ayarlar'dan yeniden açabilirsiniz.", vi: "Xong. AMV sẽ không gửi {kind} cho bạn nữa. Bạn có thể bật lại trong phần Cài đặt của AMV.", it: "Fatto. AMV non ti invierà più {kind}. Puoi riattivarli in AMV, nelle Impostazioni.", ko: "완료되었습니다. AMV가 더 이상 {kind}을(를) 보내지 않습니다. AMV 설정에서 다시 켤 수 있습니다.", ta: "முடிந்தது. AMV இனி உங்களுக்கு {kind} அனுப்பாது. AMV அமைப்புகளில் மீண்டும் இயக்கலாம்." },
+ "bad": { en: "This link is not valid or has expired. You can choose which emails you get in AMV under Settings.", es: "Este enlace no es válido o ha caducado. Puedes elegir qué correos recibes en AMV, en Ajustes.", zh: "此链接无效或已过期。您可以在 AMV 的设置中选择接收哪些邮件。", hi: "यह लिंक मान्य नहीं है या समाप्त हो गया है। आप AMV में सेटिंग्स से चुन सकते हैं कि कौन-से ईमेल मिलें।", ar: "هذا الرابط غير صالح أو انتهت صلاحيته. يمكنك اختيار الرسائل التي تصلك من الإعدادات في AMV.", pt: "Este link não é válido ou expirou. Você pode escolher quais e-mails recebe no AMV, em Configurações.", fr: "Ce lien n’est pas valide ou a expiré. Vous pouvez choisir les e-mails que vous recevez dans AMV, dans les Paramètres.", de: "Dieser Link ist ungültig oder abgelaufen. In AMV können Sie unter Einstellungen wählen, welche E-Mails Sie bekommen.", ja: "このリンクは無効か期限切れです。受け取るメールは AMV の設定で選べます。", ru: "Ссылка недействительна или устарела. Выбрать, какие письма получать, можно в настройках AMV.", id: "Tautan ini tidak valid atau sudah kedaluwarsa. Anda bisa memilih email yang diterima di AMV, di Pengaturan.", bn: "এই লিংকটি বৈধ নয় বা মেয়াদ শেষ। কোন ইমেল পাবেন তা AMV-এর সেটিংসে বেছে নিতে পারেন।", ur: "یہ لنک درست نہیں یا اس کی مدت ختم ہو گئی ہے۔ آپ AMV میں سیٹنگز سے چن سکتے ہیں کہ کون سی ای میلز ملیں۔", tr: "Bu bağlantı geçersiz ya da süresi dolmuş. Hangi e-postaları alacağınızı AMV'de Ayarlar'dan seçebilirsiniz.", vi: "Liên kết này không hợp lệ hoặc đã hết hạn. Bạn có thể chọn email muốn nhận trong phần Cài đặt của AMV.", it: "Questo link non è valido o è scaduto. Puoi scegliere quali email ricevere in AMV, nelle Impostazioni.", ko: "이 링크가 유효하지 않거나 만료되었습니다. 받을 이메일은 AMV 설정에서 선택할 수 있습니다.", ta: "இந்த இணைப்பு செல்லாதது அல்லது காலாவதியானது. எந்த மின்னஞ்சல்களைப் பெறுவது என்பதை AMV அமைப்புகளில் தேர்வு செய்யலாம்." },
  "settings": {"en": "Open AMV Settings", "es": "Abrir Ajustes de AMV", "zh": "打开 AMV 设置", "hi": "AMV सेटिंग्स खोलें", "ar": "فتح إعدادات AMV", "pt": "Abrir Configurações do AMV", "fr": "Ouvrir les paramètres d’AMV", "de": "AMV-Einstellungen öffnen", "ja": "AMV の設定を開く", "ru": "Открыть настройки AMV", "id": "Buka Setelan AMV", "bn": "AMV সেটিংস খুলুন", "ur": "AMV کی ترتیبات کھولیں", "tr": "AMV Ayarlarını aç", "vi": "Mở Cài đặt AMV", "it": "Apri le Impostazioni di AMV", "ko": "AMV 설정 열기", "ta": "AMV அமைப்புகளைத் திற"},
- "busy": { en: "AMV could not save that just now. Nothing changed - please try again in a minute.", es: "AMV no pudo guardarlo ahora. No cambió nada: inténtalo de nuevo en un minuto.", zh: "AMV 暂时无法保存。没有任何更改，请稍后再试。", hi: "AMV अभी इसे सहेज नहीं सका। कुछ नहीं बदला - एक मिनट बाद फिर कोशिश करें।", ar: "تعذّر على AMV حفظ ذلك الآن. لم يتغير شيء - حاول مجددًا بعد دقيقة.", pt: "O AMV não conseguiu salvar agora. Nada mudou - tente novamente em um minuto.", fr: "AMV n’a pas pu l’enregistrer pour l’instant. Rien n’a changé - réessayez dans une minute.", de: "AMV konnte das gerade nicht speichern. Nichts wurde geändert - versuch es in einer Minute noch einmal.", ja: "AMV は今は保存できませんでした。何も変更されていません。1 分後にもう一度お試しください。", ru: "AMV не смог сохранить это сейчас. Ничего не изменилось - попробуйте через минуту.", id: "AMV tidak dapat menyimpannya sekarang. Tidak ada yang berubah - coba lagi sebentar lagi.", bn: "AMV এখন এটি সংরক্ষণ করতে পারেনি। কিছুই বদলায়নি - এক মিনিট পরে আবার চেষ্টা করুন।", ur: "AMV ابھی اسے محفوظ نہیں کر سکا۔ کچھ نہیں بدلا - ایک منٹ بعد دوبارہ کوشش کریں۔", tr: "AMV bunu şu anda kaydedemedi. Hiçbir şey değişmedi - bir dakika sonra yeniden deneyin.", vi: "AMV chưa thể lưu lúc này. Không có gì thay đổi - hãy thử lại sau một phút.", it: "AMV non è riuscito a salvarlo ora. Non è cambiato nulla: riprova tra un minuto.", ko: "AMV가 지금 저장하지 못했습니다. 바뀐 것은 없습니다. 잠시 후 다시 시도하세요.", ta: "AMV இப்போது இதைச் சேமிக்க முடியவில்லை. எதுவும் மாறவில்லை - ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்." },
+ "busy": { en: "AMV could not save that just now. Nothing changed - please try again in a minute.", es: "AMV no pudo guardarlo ahora. No cambió nada: inténtalo de nuevo en un minuto.", zh: "AMV 暂时无法保存。没有任何更改，请稍后再试。", hi: "AMV अभी इसे सहेज नहीं सका। कुछ नहीं बदला - एक मिनट बाद फिर कोशिश करें।", ar: "تعذّر على AMV حفظ ذلك الآن. لم يتغير شيء - حاول مجددًا بعد دقيقة.", pt: "O AMV não conseguiu salvar agora. Nada mudou - tente novamente em um minuto.", fr: "AMV n’a pas pu l’enregistrer pour l’instant. Rien n’a changé - réessayez dans une minute.", de: "AMV konnte das gerade nicht speichern. Nichts wurde geändert - versuchen Sie es in einer Minute noch einmal.", ja: "AMV は今は保存できませんでした。何も変更されていません。1 分後にもう一度お試しください。", ru: "AMV не смог сохранить это сейчас. Ничего не изменилось - попробуйте через минуту.", id: "AMV tidak dapat menyimpannya sekarang. Tidak ada yang berubah - coba lagi sebentar lagi.", bn: "AMV এখন এটি সংরক্ষণ করতে পারেনি। কিছুই বদলায়নি - এক মিনিট পরে আবার চেষ্টা করুন।", ur: "AMV ابھی اسے محفوظ نہیں کر سکا۔ کچھ نہیں بدلا - ایک منٹ بعد دوبارہ کوشش کریں۔", tr: "AMV bunu şu anda kaydedemedi. Hiçbir şey değişmedi - bir dakika sonra yeniden deneyin.", vi: "AMV chưa thể lưu lúc này. Không có gì thay đổi - hãy thử lại sau một phút.", it: "AMV non è riuscito a salvarlo ora. Non è cambiato nulla: riprova tra un minuto.", ko: "AMV가 지금 저장하지 못했습니다. 바뀐 것은 없습니다. 잠시 후 다시 시도하세요.", ta: "AMV இப்போது இதைச் சேமிக்க முடியவில்லை. எதுவும் மாறவில்லை - ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்." },
 };
 function _mpw(lang, key, kind) {
   const L = EMAIL_LANGS.has(lang) ? lang : 'en';

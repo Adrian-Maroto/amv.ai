@@ -83,11 +83,13 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
    `what-waits-goes-when-usage-is-back`, `coding-and-studio-keep-what-you-send`, all with the real server
    (`tests/lib/waiting.mjs`). Not decided, the owner's: Coding and Studio cannot spend extra usage that is set to "ask
    me first" - only chat asks and carries the yes.
-5. **28:** what is still only in English, in 17 languages, and the 429 country jobs
-   (`CC_CREW`) with a translated title over an English description.
-6. **11:** German says "Sie" everywhere (about 470 sentences and `76-email-words.js`); approve the critical ones again.
-7. **Audit rows** A047, A050, A165 (`docs/AUDIT-BUILD26.md`).
-8. The email frame quieter (`_emailShell`, 61-owner-digest.js: heavy purple, one yellow box) and unused old code out.
+5. **(Done Dec 25.) 28:** what was still only in English, in 17 languages. Suites: `the-help-center-answers-in-your-language`,
+   `a-job-asks-in-your-language`, `what-goes-wrong-is-said-in-your-language`; the quick check reads chosen sentences and
+   seven lists as well now.
+6. **(Done Dec 25.) 11:** German says "Sie" everywhere, and every other language has one form
+   (`one-polite-form-in-every-language`).
+7. **(Done Dec 24.) Audit rows** A047, A165; A050 as far as it goes without real work and school accounts (`docs/AUDIT-BUILD26.md`).
+8. **(Done Dec 24.)** The emails are quieter and the unused old code is out.
 9. **Then stop before the full audit and report.** The owner runs the audit, then it is worked through, then the owner
    does what only they can, free things first.
 10. Later, only when the owner says so: the phone gets a design of its own.
@@ -97,7 +99,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 - `scripts/dev/README.md` has the helpers. The loop: quick check (`npm run check:fast`), the suites that touch the
   change, commit, `pushrun.sh`, `watch.sh` in the background, and only that green commit goes to `main` with `tomain.sh`. Never
   the complete check on this machine while working. After `main`: read its run, then `node scripts/live-behind.mjs`.
-- A new CSS layer goes at the end (last: A604). Next lesson: 818. New sentences: 17 languages, and
+- A new CSS layer goes at the end (last: A605). Next lesson: 825. New sentences: 17 languages, and
   `node scripts/i18n-approve.mjs` for sign-in, money and privacy after reading them.
 - Never force-push. Never let CI retry a failed suite by itself. No pull request unless asked. No other company's
   name, no model name and no co-author lines in the product, the docs or a commit. No image or video generation.
@@ -116,6 +118,5 @@ and price ids, tax, PayPal, the bank-data provider. `docs/KEYS.md` and `GO-LIVE.
 - Nothing has met a real Stripe, PayPal, Slack, Google or Microsoft account or a real engine; no real phone; Office
   files were not opened in Microsoft's programs; translations were written and read here, not by native speakers.
 - Personal addresses stand in the public repository (`CONTEXT.md`, tests, `config/security-contact.json`,
-  `security.txt`). `?credit=1` says "Payment received" from the address alone. A partial refund made by hand in Stripe is
-  not taken off a later credit. The page behind Settings keeps the old language. Some reasons a job gives
-  (`lastError`), the usage panel, the job hunt's labels and the mailbox windows are partly English.
+  `security.txt`). A partial refund made by hand in Stripe is
+  not taken off a later credit.

@@ -611,7 +611,7 @@ function _renderSetPaneInner0(only, into){
             /* The button is the 44px target; the round dot inside it is the
                colour, so a phone's taller target no longer stretches it into
                an oval (Build 24 audit A19). Named, and says which is chosen. */
-            return '<button type="button" class="accent-sw'+(cur?' on':'')+'" data-accent="'+a.id+'" title="'+escH(a.name)+'" aria-label="'+escH(a.name)+'" aria-pressed="'+(cur?'true':'false')+'"><span class="accent-dot" style="background:'+a.dot+'"></span></button>';
+            return '<button type="button" class="accent-sw'+(cur?' on':'')+'" data-accent="'+a.id+'" title="'+escH(T(a.name))+'" aria-label="'+escH(T(a.name))+'" aria-pressed="'+(cur?'true':'false')+'"><span class="accent-dot" style="background:'+a.dot+'"></span></button>';
           }).join('')+
         '</div>'+
       '</div>'+
@@ -2061,7 +2061,7 @@ function openCustomPlan(){
       if(g.length>=4){ g[0].textContent=_num(ps.monthlyTokens); g[1].textContent=ps.hasApex?_num(ps.apexTokens):('$'+CUSTOM_PLAN.APEX_MIN_PRICE+'+'); g[2].textContent='~'+_num(ps.approxMessages); g[3].textContent=_num(ps.dailyCap); }
       const gl=r.querySelectorAll('.cp-stat-l'); if(gl.length>=2) gl[1].textContent=ps.hasApex?'tokens on Apex':'unlocks top models';
       const incl=$('cp-incl-list'); if(incl) incl.innerHTML=_cpInclFeatures(ps.hasApex).map(f=>'<span>✓ '+escH(T(f))+'</span>').join('');
-      const buy=$('cp-buy'); if(buy) buy.textContent='Get Custom - $'+price+'/mo';
+      const buy=$('cp-buy'); if(buy) buy.textContent=_tf('Get Custom - {0} a month', _usd(price));
     });
     on($('cp-buy'),'click',()=>{
       // store the chosen config; checkout will activate it

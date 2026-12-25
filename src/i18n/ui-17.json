@@ -20,7 +20,7 @@
  },
  "Pull in your work…": {
   "es": "Trae tu trabajo…",
-  "zh": "导入你的工作…",
+  "zh": "导入您的工作…",
   "hi": "अपना काम लाएँ…",
   "ar": "اجلب عملك…",
   "pt": "Traga seu trabalho…",
@@ -39,7 +39,7 @@
  },
  "Pulls tracking numbers out of your order confirmations and tells you what is arriving today, what is late, and what never shipped.": {
   "es": "Saca los números de seguimiento de tus confirmaciones de pedido y te dice qué llega hoy, qué va con retraso y qué nunca se envió.",
-  "zh": "从订单确认邮件中提取物流单号,告诉你今天什么到货、什么延误、什么根本没发货。",
+  "zh": "从订单确认邮件中提取物流单号,告诉您今天什么到货、什么延误、什么根本没发货。",
   "hi": "आपके ऑर्डर कन्फ़र्मेशन से ट्रैकिंग नंबर निकालता है और बताता है कि आज क्या आ रहा है, क्या देर से है और क्या कभी भेजा ही नहीं गया।",
   "ar": "يستخرج أرقام التتبع من تأكيدات طلباتك ويخبرك بما سيصل اليوم وما تأخر وما لم يُشحن أبدًا.",
   "pt": "Extrai os códigos de rastreio das confirmações de pedido e diz o que chega hoje, o que está atrasado e o que nunca foi enviado.",
@@ -172,7 +172,7 @@
  },
  "Read through your Google connection.": {
   "es": "Se lee a través de tu conexión con Google.",
-  "zh": "通过你的 Google 连接读取。",
+  "zh": "通过您的 Google 连接读取。",
   "hi": "आपके Google कनेक्शन से पढ़ा जाता है।",
   "ar": "يُقرأ عبر اتصالك بـ Google.",
   "pt": "Lido pela sua conexão com o Google.",
@@ -191,7 +191,7 @@
  },
  "Read what AMV can and cannot do with money, then accept. You can withdraw this at any time by turning spending off.": {
   "es": "Lee lo que AMV puede y no puede hacer con el dinero y luego acepta. Puedes retirar este permiso en cualquier momento desactivando los gastos.",
-  "zh": "阅读 AMV 在资金方面能做和不能做的事,然后接受。你随时可以关闭消费来撤回此授权。",
+  "zh": "阅读 AMV 在资金方面能做和不能做的事,然后接受。您随时可以关闭消费来撤回此授权。",
   "hi": "पढ़ें कि AMV पैसों के साथ क्या कर सकता है और क्या नहीं, फिर स्वीकार करें। खर्च बंद करके आप इसे कभी भी वापस ले सकते हैं।",
   "ar": "اقرأ ما يمكن لـ AMV فعله بالمال وما لا يمكنه، ثم وافق. يمكنك سحب ذلك في أي وقت بإيقاف الإنفاق.",
   "pt": "Leia o que a AMV pode e não pode fazer com dinheiro e depois aceite. Você pode retirar isso a qualquer momento desligando os gastos.",
@@ -267,12 +267,12 @@
  },
  "Reads what is due, makes your own copy of the doc an assignment points at, and shares it with your teacher when you say to.": {
   "es": "Lee lo que hay que entregar, hace tu propia copia del documento al que apunta una tarea y lo comparte con tu profesor cuando tú lo digas.",
-  "zh": "读取待交作业,为作业所指向的文档创建你自己的副本,并在你说可以时分享给老师。",
+  "zh": "读取待交作业,为作业所指向的文档创建您自己的副本,并在您说可以时分享给老师。",
   "hi": "पढ़ता है कि क्या जमा करना है, असाइनमेंट वाले दस्तावेज़ की आपकी अपनी कॉपी बनाता है, और आपके कहने पर उसे शिक्षक से साझा करता है।",
   "ar": "يقرأ المستحقات، وينشئ نسختك الخاصة من المستند الذي يشير إليه الواجب، ويشاركه مع معلمك عندما تطلب ذلك.",
   "pt": "Lê o que vence, cria sua própria cópia do documento indicado na tarefa e compartilha com o professor quando você mandar.",
   "fr": "Lit ce qui est à rendre, crée votre copie du document indiqué par un devoir et le partage avec votre professeur quand vous le dites.",
-  "de": "Liest, was fällig ist, erstellt deine eigene Kopie des Dokuments, auf das eine Aufgabe verweist, und teilt sie mit deiner Lehrkraft, wenn du es sagst.",
+  "de": "Liest, was fällig ist, erstellt Ihre eigene Kopie des Dokuments, auf das eine Aufgabe verweist, und teilt sie mit Ihrer Lehrkraft, wenn Sie es sagen.",
   "ja": "提出期限のあるものを読み取り、課題が指すドキュメントの自分用コピーを作り、指示があれば先生と共有します。",
   "ru": "Читает, что нужно сдать, делает вашу копию документа из задания и делится им с учителем, когда вы скажете.",
   "id": "Membaca tugas yang jatuh tempo, membuat salinan dokumen tugas untuk Anda, dan membagikannya ke guru saat Anda minta.",
@@ -286,12 +286,12 @@
  },
  "Reads what you have actually been set in Google Classroom - every class, every due date - and plans your week around it. Nothing to type in and nothing to keep updated.": {
   "es": "Lee lo que de verdad te han mandado en Google Classroom (cada clase, cada fecha de entrega) y organiza tu semana en torno a ello. Nada que escribir ni que mantener al día.",
-  "zh": "读取你在 Google Classroom 中实际被布置的内容——每门课、每个截止日期——并据此规划你的一周。无需输入,也无需维护。",
+  "zh": "读取您在 Google Classroom 中实际被布置的内容——每门课、每个截止日期——并据此规划您的一周。无需输入,也无需维护。",
   "hi": "Google Classroom में आपको असल में जो दिया गया है - हर कक्षा, हर तारीख - वह पढ़ता है और उसी के हिसाब से आपका हफ़्ता बनाता है। न कुछ लिखना, न अपडेट रखना।",
   "ar": "يقرأ ما كُلّفت به فعلًا في Google Classroom - كل صف وكل موعد تسليم - ويخطط أسبوعك حوله. لا شيء لتكتبه ولا شيء لتحدّثه.",
   "pt": "Lê o que realmente foi passado no Google Classroom - cada turma, cada prazo - e planeja sua semana em torno disso. Nada para digitar e nada para manter atualizado.",
   "fr": "Lit ce qu’on vous a vraiment donné dans Google Classroom - chaque cours, chaque échéance - et organise votre semaine autour. Rien à saisir, rien à tenir à jour.",
-  "de": "Liest, was dir in Google Classroom tatsächlich aufgegeben wurde - jeder Kurs, jede Frist - und plant deine Woche darum. Nichts einzutippen, nichts aktuell zu halten.",
+  "de": "Liest, was Ihnen in Google Classroom tatsächlich aufgegeben wurde - jeder Kurs, jede Frist - und plant Ihre Woche darum. Nichts einzutippen, nichts aktuell zu halten.",
   "ja": "Google Classroom で実際に出されている課題(すべてのクラス、すべての期限)を読み取り、それに合わせて 1 週間を計画します。入力も更新も不要です。",
   "ru": "Читает, что вам действительно задали в Google Classroom - каждый урок, каждый срок - и планирует неделю вокруг этого. Ничего вводить и обновлять не нужно.",
   "id": "Membaca tugas yang benar-benar diberikan di Google Classroom - setiap kelas, setiap tenggat - dan merencanakan minggu Anda di sekitarnya. Tidak ada yang perlu diketik atau diperbarui.",
@@ -305,7 +305,7 @@
  },
  "Reads, sorts and drafts your email. You choose what AMV may do.": {
   "es": "Lee, ordena y redacta tu correo. Tú eliges qué puede hacer AMV.",
-  "zh": "读取、整理并起草你的邮件。由你决定 AMV 可以做什么。",
+  "zh": "读取、整理并起草您的邮件。由您决定 AMV 可以做什么。",
   "hi": "आपकी ईमेल पढ़ता, छाँटता और ड्राफ़्ट करता है। AMV क्या कर सकता है, यह आप चुनते हैं।",
   "ar": "يقرأ بريدك ويفرزه ويكتب مسوداته. أنت تختار ما يمكن لـ AMV فعله.",
   "pt": "Lê, organiza e redige seus e-mails. Você escolhe o que a AMV pode fazer.",
@@ -381,7 +381,7 @@
  },
  "Ready-to-use prompts for every task. Click any prompt to load it into chat, or create your own.": {
   "es": "Prompts listos para cada tarea. Pulsa cualquiera para cargarlo en el chat o crea los tuyos.",
-  "zh": "适用于各种任务的现成提示词。点击任意提示词即可载入聊天,或创建你自己的。",
+  "zh": "适用于各种任务的现成提示词。点击任意提示词即可载入聊天,或创建您自己的。",
   "hi": "हर काम के लिए तैयार प्रॉम्प्ट। चैट में लाने के लिए किसी भी प्रॉम्प्ट पर क्लिक करें, या अपना बनाएँ।",
   "ar": "موجِّهات جاهزة لكل مهمة. انقر أي موجِّه لتحميله في المحادثة، أو أنشئ موجِّهك.",
   "pt": "Prompts prontos para cada tarefa. Clique em qualquer um para carregá-lo no chat ou crie o seu.",
@@ -419,7 +419,7 @@
  },
  "Real balances and real transactions, read-only. The sign-in happens on your bank’s own page - AMV never sees your password and cannot move money. Morning money summary, unusual charges, low balance warnings and the money leak detector all read from this.": {
   "es": "Saldos y movimientos reales, solo lectura. El inicio de sesión se hace en la propia página de tu banco: AMV nunca ve tu contraseña y no puede mover dinero. El resumen matutino de dinero, los cargos inusuales, los avisos de saldo bajo y el detector de fugas de dinero leen de aquí.",
-  "zh": "真实余额和真实交易,只读。登录在你银行自己的页面完成——AMV 永远看不到你的密码,也无法转移资金。晨间财务摘要、异常扣款、余额不足提醒和资金漏洞检测都从这里读取。",
+  "zh": "真实余额和真实交易,只读。登录在您银行自己的页面完成——AMV 永远看不到您的密码,也无法转移资金。晨间财务摘要、异常扣款、余额不足提醒和资金漏洞检测都从这里读取。",
   "hi": "असली बैलेंस और असली लेनदेन, सिर्फ़ पढ़ने के लिए। साइन-इन आपके बैंक के अपने पेज पर होता है - AMV कभी आपका पासवर्ड नहीं देखता और पैसे नहीं भेज सकता। सुबह का पैसों का सारांश, असामान्य शुल्क, कम बैलेंस चेतावनी और पैसों के रिसाव का पता लगाने वाला, सब यहीं से पढ़ते हैं।",
   "ar": "أرصدة ومعاملات حقيقية، للقراءة فقط. يتم تسجيل الدخول في صفحة بنكك نفسه - لا يرى AMV كلمة مرورك أبدًا ولا يمكنه نقل الأموال. الملخص الصباحي للأموال والرسوم غير المعتادة وتحذيرات انخفاض الرصيد وكاشف تسرب الأموال كلها تقرأ من هنا.",
   "pt": "Saldos e transações reais, somente leitura. O login acontece na própria página do seu banco - a AMV nunca vê sua senha e não pode movimentar dinheiro. O resumo matinal das finanças, cobranças incomuns, avisos de saldo baixo e o detector de vazamento de dinheiro leem daqui.",
@@ -571,7 +571,7 @@
  },
  "Refills before you run out, appointments you meant to book, and the routine screenings that quietly slip by years - tracked so none of it depends on remembering.": {
   "es": "Reposiciones antes de que se acaben, citas que pensabas pedir y revisiones rutinarias que se van retrasando años sin darte cuenta, todo controlado para que nada dependa de acordarte.",
-  "zh": "在用完之前续药、你想预约的门诊,以及那些悄悄拖了好几年的常规筛查——都被跟踪,不再依赖你的记忆。",
+  "zh": "在用完之前续药、您想预约的门诊,以及那些悄悄拖了好几年的常规筛查——都被跟踪,不再依赖您的记忆。",
   "hi": "खत्म होने से पहले दवा भरवाना, जो अपॉइंटमेंट आप लेना चाहते थे, और सालों तक चुपचाप छूटती रही नियमित जाँचें - सब पर नज़र, ताकि कुछ भी याद रखने पर निर्भर न रहे।",
   "ar": "إعادة صرف الأدوية قبل نفادها، والمواعيد التي نويت حجزها، والفحوص الروتينية التي تفوت بهدوء لسنوات - كلها متابَعة حتى لا يعتمد شيء على التذكّر.",
   "pt": "Reposições antes de acabar, consultas que você queria marcar e exames de rotina que vão ficando para trás por anos - tudo acompanhado para não depender de lembrar.",
@@ -628,7 +628,7 @@
  },
  "Remember useful facts about you across chats.": {
   "es": "Recordar datos útiles sobre ti entre chats.",
-  "zh": "在不同聊天中记住关于你的有用信息。",
+  "zh": "在不同聊天中记住关于您的有用信息。",
   "hi": "चैट के बीच आपके बारे में उपयोगी बातें याद रखें।",
   "ar": "تذكّر معلومات مفيدة عنك عبر المحادثات.",
   "pt": "Lembrar fatos úteis sobre você entre os chats.",
@@ -647,7 +647,7 @@
  },
  "Remove everything AMV has stored for you. This can’t be undone.": {
   "es": "Elimina todo lo que AMV ha guardado para ti. No se puede deshacer.",
-  "zh": "删除 AMV 为你存储的所有内容。此操作无法撤销。",
+  "zh": "删除 AMV 为您存储的所有内容。此操作无法撤销。",
   "hi": "AMV ने आपके लिए जो कुछ सहेजा है सब हटाएँ। इसे वापस नहीं किया जा सकता।",
   "ar": "احذف كل ما خزّنه AMV لك. لا يمكن التراجع عن ذلك.",
   "pt": "Remova tudo o que a AMV armazenou para você. Não é possível desfazer.",
@@ -856,7 +856,7 @@
  },
  "Reviews PRs, opens issues, reads repos and ships fixes you approve.": {
   "es": "Revisa PR, abre incidencias, lee repositorios y publica las correcciones que apruebes.",
-  "zh": "审查 PR、创建 issue、阅读代码库,并发布你批准的修复。",
+  "zh": "审查 PR、创建 issue、阅读代码库,并发布您批准的修复。",
   "hi": "PR की समीक्षा करता है, इश्यू खोलता है, रिपॉज़िटरी पढ़ता है और आपकी मंज़ूर की गई सुधार भेजता है।",
   "ar": "يراجع طلبات الدمج ويفتح المشكلات ويقرأ المستودعات وينشر الإصلاحات التي توافق عليها.",
   "pt": "Revisa PRs, abre issues, lê repositórios e publica as correções que você aprovar.",
@@ -932,7 +932,7 @@
  },
  "Rules for your computer": {
   "es": "Reglas para tu ordenador",
-  "zh": "你电脑的规则",
+  "zh": "您电脑的规则",
   "hi": "आपके कंप्यूटर के लिए नियम",
   "ar": "قواعد لحاسوبك",
   "pt": "Regras para o seu computador",

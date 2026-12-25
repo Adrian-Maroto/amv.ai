@@ -556,6 +556,19 @@ async function syncEntitlement(){
 /* Persistent, dismissible banner for a payment that did not go through. Not a
    toast: a toast disappears and this needs to still be there next time they
    open the app, until they actually fix the card. */
+/* The server's sentence in English, with a UTC date in it. For anybody else the
+   state says which one it is, and the day is written the way they write it. */
+const _BILL_SAID = {
+  past_due:'Your last payment did not go through. Update your card to keep your plan - it stays active until {0}.',
+  paused:'Your plan is paused because the payment did not go through. We are still trying your card - update it and your plan comes back immediately, with nothing lost.',
+  lapsed:'Your last payment could not be collected, so your plan has ended and your account is on Free. Your data is untouched - subscribe again any time to pick up where you left off.',
+  unconfirmed:'We have not been able to confirm your latest renewal. Your plan stays active until {0}. If your payments are going through normally, contact support rather than changing anything.',
+  unconfirmed_lapsed:'We could not confirm your subscription renewed, so your account is on Free for now. If you are still being charged, nothing is wrong on your side and we want to fix it - contact support and we will restore your plan.' };
+function _billingSaid(b){
+  const own = _BILL_SAID[b.state], day = Number(b.graceEndsAt);
+  if(_lang() === 'en' || !own || (own.includes('{0}') && !day)) return b.message || T('There is a problem with your payment method.');
+  return T(own).replace('{0}', () => new Date(day).toLocaleDateString(_loc(), { year:'numeric', month:'long', day:'numeric' }));
+}
 function _showBillingNotice(billing){
   const existing = document.getElementById('bill-notice');
   if(!billing){ if(existing) existing.remove(); return; }
@@ -578,9 +591,9 @@ function _showBillingNotice(billing){
   const unconfirmed = billing.state === 'unconfirmed' || billing.state === 'unconfirmed_lapsed';
   const action = unconfirmed ? 'Contact support' : 'Update card';
   bar.innerHTML =
-    '<span class="bill-notice-t">'+escH(billing.message||'There is a problem with your payment method.')+'</span>'+
-    '<button class="btn bp bill-fix" type="button" id="bill-fix">'+escH(action)+'</button>'+
-    '<button class="bill-x" type="button" id="bill-x" aria-label="Dismiss this notice">&#215;</button>';
+    '<span class="bill-notice-t">'+escH(_billingSaid(billing))+'</span>'+
+    '<button class="btn bp bill-fix" type="button" id="bill-fix">'+escH(T(action))+'</button>'+
+    '<button class="bill-x" type="button" id="bill-x" aria-label="'+escH(T('Dismiss this notice'))+'">&#215;</button>';
   document.body.appendChild(bar);
   if(unconfirmed){
     document.getElementById('bill-fix')?.addEventListener('click',()=>{

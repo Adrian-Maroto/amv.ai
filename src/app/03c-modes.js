@@ -72,7 +72,7 @@ function _studyBannerHTML(){
    box with the brackets still in it. Now each [BLANK] becomes a field - in any script:
    only A to Z counted, so [DIRECCIÓN], [АДРЕС] and [الاسم] were left in the text (found Dec 22). A name is
    whatever has no small letter in it; many scripts have none. "[text](link)" is a link. */
-function _promptText(p){ return String((p && (p.text != null ? p.text : p.body)) || ''); }
+function _promptText(p){ const s = String((p && (p.text != null ? p.text : p.body)) || ''); return p && /^p\d{1,2}$/.test(p.id) ? T(s) : s; }   // AMV's own, in the reader's language
 function _templateBlanks(text){
   const seen = new Set(), out = [];
   String(text || '').replace(/\[(\p{L}[\p{L}\p{M}\p{N} \/&'\u2019-]{0,40})\](?!\()/gu, (m, name) => { if(name === name.toUpperCase() && !seen.has(name)){ seen.add(name); out.push(name); } return m; });

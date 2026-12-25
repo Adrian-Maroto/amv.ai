@@ -20,7 +20,7 @@
  },
  "Your running jobs could not be loaded. They have NOT stopped - this screen just cannot show them right now.": {
   "es": "No se han podido cargar tus trabajos en curso. NO se han detenido: esta pantalla no puede mostrarlos ahora.",
-  "zh": "无法加载你正在运行的任务。它们并没有停止——只是此页面暂时无法显示。",
+  "zh": "无法加载您正在运行的任务。它们并没有停止——只是此页面暂时无法显示。",
   "hi": "आपके चालू काम लोड नहीं हो सके। वे रुके नहीं हैं - बस यह स्क्रीन उन्हें अभी नहीं दिखा पा रही।",
   "ar": "تعذّر تحميل مهامك الجارية. لم تتوقف - لكن هذه الشاشة لا تستطيع عرضها الآن.",
   "pt": "Não foi possível carregar os seus trabalhos em execução. Eles NÃO pararam - esta tela só não consegue mostrá-los agora.",
@@ -58,7 +58,7 @@
  },
  "Games you are running": {
   "es": "Juegos que tienes en marcha",
-  "zh": "你正在运行的游戏",
+  "zh": "您正在运行的游戏",
   "hi": "आपके चालू खेल",
   "ar": "الألعاب التي تشغّلها",
   "pt": "Jogos que você mantém no ar",
@@ -286,7 +286,7 @@
  },
  "Work AMV does again and again for you. Each job either gives you the result by itself, or waits in Needs your approval first. You can pause, change or remove one at any time.": {
   "es": "Trabajo que AMV repite por ti. Cada uno te da el resultado por sí solo o espera antes en Falta tu aprobación. Puedes pausar, cambiar o quitar uno cuando quieras.",
-  "zh": "AMV 为你反复执行的工作。每个任务要么直接给你结果，要么先在“等待你批准”中等候。你可以随时暂停、更改或移除。",
+  "zh": "AMV 为您反复执行的工作。每个任务要么直接给您结果，要么先在“等待您批准”中等候。您可以随时暂停、更改或移除。",
   "hi": "वह काम जो AMV आपके लिए बार-बार करता है। हर काम या तो खुद नतीजा देता है, या पहले “आपकी मंज़ूरी चाहिए” में रुकता है। आप किसी को भी कभी भी रोक, बदल या हटा सकते हैं।",
   "ar": "عمل يكرره AMV من أجلك. كل مهمة إما تعطيك النتيجة بنفسها، أو تنتظر أولًا في «بانتظار موافقتك». يمكنك إيقاف أي منها أو تغييرها أو إزالتها في أي وقت.",
   "pt": "Trabalho que a AMV repete para você. Cada um entrega o resultado sozinho ou espera antes em Precisa da sua aprovação. Você pode pausar, mudar ou remover quando quiser.",
@@ -301,7 +301,7 @@
   "vi": "Những việc AMV làm lặp lại cho bạn. Mỗi việc tự đưa kết quả, hoặc chờ trước ở mục Cần bạn duyệt. Bạn có thể tạm dừng, thay đổi hoặc xóa bất cứ lúc nào.",
   "it": "Il lavoro che AMV ripete per te. Ogni lavoro ti dà il risultato da solo oppure aspetta prima in In attesa della tua approvazione. Puoi metterlo in pausa, cambiarlo o rimuoverlo quando vuoi.",
   "ko": "AMV가 반복해서 하는 일입니다. 각 작업은 결과를 바로 주거나, 먼저 ‘승인 대기’에서 기다립니다. 언제든 일시 중지, 변경, 삭제할 수 있습니다.",
-  "ta": "AMV உங்களுக்காக மீண்டும் மீண்டும் செய்யும் வேலை. ஒவ்வொரு பணியும் தானே முடிவைத் தரும், அல்லது முதலில் “உங்கள் ஒப்புதல் தேவை”-இல் காத்திருக்கும். எப்போது வேண்டுமானாலும் நிறுத்தலாம், மாற்றலாம், நீக்கலாம்."
+  "ta": "AMV உங்களுக்காக மீண்டும் மீண்டும் செய்யும் பணி. ஒவ்வொரு பணியும் தானே முடிவைத் தரும், அல்லது முதலில் “உங்கள் ஒப்புதல் தேவை”-இல் காத்திருக்கும். எப்போது வேண்டுமானாலும் நிறுத்தலாம், மாற்றலாம், நீக்கலாம்."
  },
  "That task is no longer scheduled": {
   "es": "Esa tarea ya no está programada",
@@ -704,7 +704,7 @@
  },
  "AMV finishes it and gives you the result each time, without asking.": {
   "es": "AMV lo termina y te da el resultado cada vez, sin preguntar.",
-  "zh": "AMV 每次完成后直接给你结果，无需询问。",
+  "zh": "AMV 每次完成后直接给您结果，无需询问。",
   "hi": "AMV हर बार इसे पूरा करके बिना पूछे आपको नतीजा देता है।",
   "ar": "ينهيها AMV ويعطيك النتيجة في كل مرة دون سؤال.",
   "pt": "A AMV termina e entrega o resultado toda vez, sem perguntar.",
@@ -723,7 +723,7 @@
  },
  "AMV prepares it and waits for you in Needs your approval, each time.": {
   "es": "AMV lo prepara y te espera en Falta tu aprobación, cada vez.",
-  "zh": "AMV 每次准备好后，会在“等待你批准”中等你。",
+  "zh": "AMV 每次准备好后，会在“等待您批准”中等您。",
   "hi": "AMV इसे तैयार करके हर बार “आपकी मंज़ूरी चाहिए” में आपका इंतज़ार करता है।",
   "ar": "يحضّرها AMV وينتظرك في «بانتظار موافقتك» في كل مرة.",
   "pt": "A AMV prepara e espera por você em Precisa da sua aprovação, toda vez.",
@@ -780,14 +780,14 @@
  },
  "Running work in the background is part of a paid plan.": {
   "es": "Ejecutar trabajo en segundo plano forma parte de un plan de pago.",
-  "zh": "后台运行属于付费方案的功能。",
+  "zh": "后台运行属于付费套餐的功能。",
   "hi": "बैकग्राउंड में काम चलाना सशुल्क प्लान का हिस्सा है।",
   "ar": "تشغيل العمل في الخلفية جزء من خطة مدفوعة.",
   "pt": "Rodar trabalho em segundo plano faz parte de um plano pago.",
-  "fr": "L’exécution en arrière-plan fait partie d’une formule payante.",
+  "fr": "L’exécution en arrière-plan fait partie d’un forfait payant.",
   "de": "Aufträge im Hintergrund sind Teil eines kostenpflichtigen Tarifs.",
   "ja": "バックグラウンドでの実行は有料プランの機能です。",
-  "ru": "Работа в фоне входит в платный план.",
+  "ru": "Работа в фоне входит в платный тариф.",
   "id": "Menjalankan pekerjaan di latar belakang termasuk paket berbayar.",
   "bn": "ব্যাকগ্রাউন্ডে কাজ চালানো পেইড প্ল্যানের অংশ।",
   "ur": "پس منظر میں کام چلانا بامعاوضہ پلان کا حصہ ہے۔",
@@ -856,7 +856,7 @@
  },
  "AMV does it again each time. How should you get the result?": {
   "es": "AMV lo repite cada vez. ¿Cómo quieres recibir el resultado?",
-  "zh": "AMV 每次都会重新执行。你想如何获得结果？",
+  "zh": "AMV 每次都会重新执行。您想如何获得结果？",
   "hi": "AMV इसे हर बार दोबारा करता है। आपको नतीजा कैसे मिले?",
   "ar": "يعيدها AMV في كل مرة. كيف تريد استلام النتيجة؟",
   "pt": "A AMV refaz a cada vez. Como você quer receber o resultado?",
@@ -1084,7 +1084,7 @@
  },
  "AMV could not check what this needs before adding it, so it may stop on its first run and tell you what is missing.": {
   "es": "AMV no pudo comprobar qué necesita antes de añadirlo, así que puede detenerse la primera vez y decirte qué falta.",
-  "zh": "AMV 在添加前未能检查所需内容，因此首次运行时可能会停下并告诉你缺少什么。",
+  "zh": "AMV 在添加前未能检查所需内容，因此首次运行时可能会停下并告诉您缺少什么。",
   "hi": "जोड़ने से पहले AMV यह नहीं देख सका कि इसे क्या चाहिए, इसलिए पहली बार चलने पर यह रुककर बता सकता है कि क्या कमी है।",
   "ar": "تعذّر على AMV التحقق مما تحتاج إليه قبل إضافتها، فقد تتوقف في أول تشغيل وتخبرك بما ينقص.",
   "pt": "A AMV não conseguiu verificar do que isto precisa antes de adicionar, então pode parar na primeira execução e dizer o que falta.",
@@ -1350,7 +1350,7 @@
  },
  "Where is this going? AMV writes it to fit. It can post by itself only in a Slack you have connected.": {
   "es": "¿Dónde se va a publicar? AMV lo escribe a medida. Por sí solo únicamente puede publicar en un Slack que hayas conectado.",
-  "zh": "这要发到哪里？AMV 会按平台撰写。它只能在你已连接的 Slack 中自行发布。",
+  "zh": "这要发到哪里？AMV 会按平台撰写。它只能在您已连接的 Slack 中自行发布。",
   "hi": "यह कहाँ जाएगा? AMV उसी के हिसाब से लिखता है। खुद से यह केवल आपके जोड़े हुए Slack में पोस्ट कर सकता है।",
   "ar": "أين سيُنشر هذا؟ يكتبه AMV بما يناسب المكان. ولا يستطيع النشر بنفسه إلا في Slack الذي ربطته.",
   "pt": "Onde isto vai ser publicado? A AMV escreve sob medida. Sozinha, ela só consegue publicar em um Slack que você conectou.",
@@ -1369,7 +1369,7 @@
  },
  "Can you say a little more about what you want AMV to make?": {
   "es": "¿Puedes contar un poco más sobre lo que quieres que haga AMV?",
-  "zh": "能再多说一点你想让 AMV 做什么吗？",
+  "zh": "能再多说一点您想让 AMV 做什么吗？",
   "hi": "क्या आप थोड़ा और बता सकते हैं कि AMV से क्या बनवाना है?",
   "ar": "هل يمكنك أن توضّح أكثر ما تريد من AMV إعداده؟",
   "pt": "Pode contar um pouco mais sobre o que você quer que a AMV faça?",
@@ -1445,7 +1445,7 @@
  },
  "Reading your request…": {
   "es": "Leyendo tu petición…",
-  "zh": "正在阅读你的请求…",
+  "zh": "正在阅读您的请求…",
   "hi": "आपका अनुरोध पढ़ा जा रहा है…",
   "ar": "جارٍ قراءة طلبك…",
   "pt": "Lendo o seu pedido…",
@@ -1464,7 +1464,7 @@
  },
  "Working out the steps with what you have connected…": {
   "es": "Preparando los pasos con lo que tienes conectado…",
-  "zh": "正在根据你已连接的服务规划步骤…",
+  "zh": "正在根据您已连接的服务规划步骤…",
   "hi": "आपके जोड़े हुए खातों से कदम तय किए जा रहे हैं…",
   "ar": "جارٍ تحديد الخطوات بما ربطته…",
   "pt": "Definindo os passos com o que você conectou…",
@@ -1635,14 +1635,14 @@
  },
  "Your plan runs {0} background job. Remove one to add another, or upgrade for more.": {
   "es": "Tu plan ejecuta {0} trabajo en segundo plano. Quita uno para añadir otro o mejora el plan para tener más.",
-  "zh": "你的方案可运行 {0} 个后台任务。移除一个即可添加新的，或升级以获得更多。",
+  "zh": "您的套餐可运行 {0} 个后台任务。移除一个即可添加新的，或升级以获得更多。",
   "hi": "आपका प्लान {0} बैकग्राउंड काम चलाता है। नया जोड़ने के लिए एक हटाएँ, या ज़्यादा के लिए अपग्रेड करें।",
   "ar": "تشغّل خطتك {0} من مهام الخلفية. أزل واحدة لإضافة أخرى، أو رقِّ خطتك للمزيد.",
   "pt": "O seu plano roda {0} trabalho em segundo plano. Remova um para adicionar outro ou faça upgrade para ter mais.",
-  "fr": "Votre formule exécute {0} tâche en arrière-plan. Supprimez-en une pour en ajouter une autre, ou passez à une formule supérieure.",
+  "fr": "Votre forfait exécute {0} tâche en arrière-plan. Supprimez-en une pour en ajouter une autre, ou passez à un forfait supérieur.",
   "de": "Ihr Tarif führt {0} Hintergrundauftrag aus. Entfernen Sie einen, um einen anderen hinzuzufügen, oder wechseln Sie in einen höheren Tarif.",
   "ja": "現在のプランで動かせるバックグラウンド作業は {0} 件です。1 件削除して別のものを追加するか、アップグレードしてください。",
-  "ru": "Фоновых заданий в вашем плане: {0}. Удалите одно, чтобы добавить другое, или перейдите на план выше.",
+  "ru": "Фоновых заданий в вашем тарифе: {0}. Удалите одно, чтобы добавить другое, или перейдите на тариф выше.",
   "id": "Paket Anda menjalankan {0} pekerjaan latar belakang. Hapus satu untuk menambah yang lain, atau tingkatkan paket.",
   "bn": "আপনার প্ল্যানে {0}টি ব্যাকগ্রাউন্ড কাজ চলে। নতুন যোগ করতে একটি সরান, অথবা আরও পেতে আপগ্রেড করুন।",
   "ur": "آپ کا پلان {0} پس منظر کا کام چلاتا ہے۔ نیا شامل کرنے کے لیے ایک ہٹائیں، یا زیادہ کے لیے اپ گریڈ کریں۔",
@@ -1654,14 +1654,14 @@
  },
  "Your plan runs {0} background jobs. Remove one to add another, or upgrade for more.": {
   "es": "Tu plan ejecuta {0} trabajos en segundo plano. Quita uno para añadir otro o mejora el plan para tener más.",
-  "zh": "你的方案可运行 {0} 个后台任务。移除一个即可添加新的，或升级以获得更多。",
+  "zh": "您的套餐可运行 {0} 个后台任务。移除一个即可添加新的，或升级以获得更多。",
   "hi": "आपका प्लान {0} बैकग्राउंड काम चलाता है। नया जोड़ने के लिए एक हटाएँ, या ज़्यादा के लिए अपग्रेड करें।",
   "ar": "تشغّل خطتك {0} من مهام الخلفية. أزل واحدة لإضافة أخرى، أو رقِّ خطتك للمزيد.",
   "pt": "O seu plano roda {0} trabalhos em segundo plano. Remova um para adicionar outro ou faça upgrade para ter mais.",
-  "fr": "Votre formule exécute {0} tâches en arrière-plan. Supprimez-en une pour en ajouter une autre, ou passez à une formule supérieure.",
+  "fr": "Votre forfait exécute {0} tâches en arrière-plan. Supprimez-en une pour en ajouter une autre, ou passez à un forfait supérieur.",
   "de": "Ihr Tarif führt {0} Hintergrundaufträge aus. Entfernen Sie einen, um einen anderen hinzuzufügen, oder wechseln Sie in einen höheren Tarif.",
   "ja": "現在のプランで動かせるバックグラウンド作業は {0} 件です。1 件削除して別のものを追加するか、アップグレードしてください。",
-  "ru": "Фоновых заданий в вашем плане: {0}. Удалите одно, чтобы добавить другое, или перейдите на план выше.",
+  "ru": "Фоновых заданий в вашем тарифе: {0}. Удалите одно, чтобы добавить другое, или перейдите на тариф выше.",
   "id": "Paket Anda menjalankan {0} pekerjaan latar belakang. Hapus satu untuk menambah yang lain, atau tingkatkan paket.",
   "bn": "আপনার প্ল্যানে {0}টি ব্যাকগ্রাউন্ড কাজ চলে। নতুন যোগ করতে একটি সরান, অথবা আরও পেতে আপগ্রেড করুন।",
   "ur": "آپ کا پلان {0} پس منظر کے کام چلاتا ہے۔ نیا شامل کرنے کے لیے ایک ہٹائیں، یا زیادہ کے لیے اپ گریڈ کریں۔",
@@ -1730,7 +1730,7 @@
  },
  "Do not put passwords, card numbers or security codes here. AMV does not store them, and what you write is kept on the server and read on every run. Connect an account in Connections instead.": {
   "es": "No pongas aquí contraseñas, números de tarjeta ni códigos de seguridad. AMV no los guarda, y lo que escribas queda en el servidor y se lee en cada ejecución. Mejor conecta una cuenta en Conexiones.",
-  "zh": "请不要在此填写密码、银行卡号或安全码。AMV 不存储这些信息，而你写的内容会保存在服务器上并在每次运行时读取。请改为在“连接”中连接账号。",
+  "zh": "请不要在此填写密码、银行卡号或安全码。AMV 不存储这些信息，而您写的内容会保存在服务器上并在每次运行时读取。请改为在“连接”中连接账号。",
   "hi": "यहाँ पासवर्ड, कार्ड नंबर या सुरक्षा कोड न लिखें। AMV उन्हें नहीं रखता, और आप जो लिखते हैं वह सर्वर पर रहता है और हर बार पढ़ा जाता है। इसके बजाय कनेक्शन में खाता जोड़ें।",
   "ar": "لا تضع هنا كلمات مرور أو أرقام بطاقات أو رموز أمان. لا يخزنها AMV، وما تكتبه يُحفظ على الخادم ويُقرأ في كل تشغيل. اربط حسابًا من عمليات الربط بدلًا من ذلك.",
   "pt": "Não coloque aqui senhas, números de cartão nem códigos de segurança. A AMV não os guarda, e o que você escreve fica no servidor e é lido a cada execução. Prefira conectar uma conta em Conexões.",
@@ -1749,7 +1749,7 @@
  },
  "“{0}” needs your answer to work. Without it, it would run every day with nothing to go on. Nothing was set up.": {
   "es": "«{0}» necesita tu respuesta para funcionar. Sin ella se ejecutaría cada día sin nada en qué basarse. No se ha configurado nada.",
-  "zh": "“{0}”需要你的回答才能运行。否则它每天运行却没有任何依据。尚未设置任何内容。",
+  "zh": "“{0}”需要您的回答才能运行。否则它每天运行却没有任何依据。尚未设置任何内容。",
   "hi": "“{0}” को काम करने के लिए आपका जवाब चाहिए। उसके बिना यह रोज़ बिना किसी आधार के चलता। कुछ भी सेट नहीं किया गया।",
   "ar": "يحتاج «{0}» إلى إجابتك ليعمل. من دونها سيعمل كل يوم دون ما يستند إليه. لم يُعد شيء.",
   "pt": "“{0}” precisa da sua resposta para funcionar. Sem ela, rodaria todo dia sem nada em que se basear. Nada foi configurado.",
@@ -1825,7 +1825,7 @@
  },
  "Scheduled. It runs on its own and the result is emailed to you.": {
   "es": "Programado. Se ejecuta solo y el resultado te llega por correo.",
-  "zh": "已安排。它会自行运行，结果会通过邮件发给你。",
+  "zh": "已安排。它会自行运行，结果会通过邮件发给您。",
   "hi": "तय हो गया। यह अपने आप चलेगा और नतीजा आपको ईमेल होगा।",
   "ar": "تمت الجدولة. تعمل من تلقاء نفسها وتُرسل النتيجة إليك بالبريد.",
   "pt": "Agendado. Roda sozinho e o resultado chega por e-mail.",
@@ -1844,7 +1844,7 @@
  },
  "Scheduled. It runs on its own, and the result will be waiting in Tasks.": {
   "es": "Programado. Se ejecuta solo y el resultado te esperará en Tareas.",
-  "zh": "已安排。它会自行运行，结果会在“任务”中等你。",
+  "zh": "已安排。它会自行运行，结果会在“任务”中等您。",
   "hi": "तय हो गया। यह अपने आप चलेगा, और नतीजा कार्य में आपका इंतज़ार करेगा।",
   "ar": "تمت الجدولة. تعمل من تلقاء نفسها، وستنتظرك النتيجة في المهام.",
   "pt": "Agendado. Roda sozinho e o resultado ficará esperando em Tarefas.",
@@ -1863,14 +1863,14 @@
  },
  "You are at your plan’s background-job limit.": {
   "es": "Has llegado al límite de trabajos en segundo plano de tu plan.",
-  "zh": "你已达到方案的后台任务上限。",
+  "zh": "您已达到套餐的后台任务上限。",
   "hi": "आप अपने प्लान की बैकग्राउंड काम की सीमा पर हैं।",
   "ar": "بلغت حد مهام الخلفية في خطتك.",
   "pt": "Você atingiu o limite de trabalhos em segundo plano do seu plano.",
-  "fr": "Vous avez atteint la limite de tâches en arrière-plan de votre formule.",
+  "fr": "Vous avez atteint la limite de tâches en arrière-plan de votre forfait.",
   "de": "Sie haben die Höchstzahl an Hintergrundaufträgen Ihres Tarifs erreicht.",
   "ja": "プランのバックグラウンド作業の上限に達しています。",
-  "ru": "Достигнут предел фоновых заданий вашего плана.",
+  "ru": "Достигнут предел фоновых заданий вашего тарифа.",
   "id": "Anda sudah mencapai batas pekerjaan latar belakang paket Anda.",
   "bn": "আপনি আপনার প্ল্যানের ব্যাকগ্রাউন্ড কাজের সীমায় পৌঁছেছেন।",
   "ur": "آپ اپنے پلان کی پس منظر کے کاموں کی حد پر ہیں۔",
@@ -2072,7 +2072,7 @@
  },
  "Running work in the background is part of Pro. Upgrade and AMV starts doing this on its own.": {
   "es": "Ejecutar trabajo en segundo plano forma parte de Pro. Mejora tu plan y AMV empezará a hacerlo solo.",
-  "zh": "后台运行属于 Pro 方案的功能。升级后，AMV 就会自行完成这项工作。",
+  "zh": "后台运行属于 Pro 套餐的功能。升级后，AMV 就会自行完成这项工作。",
   "hi": "बैकग्राउंड में काम चलाना Pro का हिस्सा है। अपग्रेड करें और AMV यह अपने आप करने लगेगा।",
   "ar": "تشغيل العمل في الخلفية جزء من Pro. رقِّ خطتك ليبدأ AMV بفعل ذلك من تلقاء نفسه.",
   "pt": "Rodar trabalho em segundo plano faz parte do Pro. Faça upgrade e a AMV começa a fazer isso sozinha.",
@@ -2110,14 +2110,14 @@
  },
  "On your plan this runs once a week, without searching the web. Upgrade to run it more often, with live research.": {
   "es": "En tu plan se ejecuta una vez a la semana y sin buscar en la web. Mejora el plan para ejecutarlo más a menudo y con búsqueda en vivo.",
-  "zh": "按你的方案，它每周运行一次，且不搜索网络。升级后可更频繁地运行并实时查询。",
+  "zh": "按您的套餐，它每周运行一次，且不搜索网络。升级后可更频繁地运行并实时查询。",
   "hi": "आपके प्लान में यह हफ़्ते में एक बार, बिना वेब खोजे चलता है। ज़्यादा बार और लाइव खोज के साथ चलाने के लिए अपग्रेड करें।",
   "ar": "في خطتك تعمل هذه مرة في الأسبوع دون بحث في الويب. رقِّ خطتك لتشغيلها أكثر مع بحث مباشر.",
   "pt": "No seu plano isto roda uma vez por semana, sem pesquisar na web. Faça upgrade para rodar mais vezes, com pesquisa ao vivo.",
-  "fr": "Avec votre formule, ceci s’exécute une fois par semaine, sans recherche sur le web. Passez à une formule supérieure pour l’exécuter plus souvent, avec recherche en direct.",
+  "fr": "Avec votre forfait, ceci s’exécute une fois par semaine, sans recherche sur le web. Passez à un forfait supérieur pour l’exécuter plus souvent, avec recherche en direct.",
   "de": "In Ihrem Tarif läuft das einmal pro Woche und ohne Websuche. Mit einem höheren Tarif läuft es öfter und mit Live-Recherche.",
   "ja": "現在のプランでは週 1 回、ウェブ検索なしで動きます。アップグレードすると、回数を増やし、最新情報の検索も使えます。",
-  "ru": "В вашем плане это запускается раз в неделю без поиска в интернете. На плане выше — чаще и с поиском свежих данных.",
+  "ru": "В вашем тарифе это запускается раз в неделю без поиска в интернете. На тарифе выше — чаще и с поиском свежих данных.",
   "id": "Di paket Anda ini berjalan seminggu sekali tanpa mencari di web. Tingkatkan paket agar lebih sering, dengan riset langsung.",
   "bn": "আপনার প্ল্যানে এটি সপ্তাহে একবার, ওয়েব না খুঁজে চলে। আরও ঘন ঘন ও লাইভ গবেষণাসহ চালাতে আপগ্রেড করুন।",
   "ur": "آپ کے پلان میں یہ ہفتے میں ایک بار، ویب تلاش کیے بغیر چلتا ہے۔ زیادہ بار اور لائیو تحقیق کے ساتھ چلانے کے لیے اپ گریڈ کریں۔",
@@ -2280,21 +2280,21 @@
   "ta": "குறைந்தது ஒரு படி காத்திராமல் தொடங்க வேண்டும்."
  },
  "This task has {0} steps and each one runs as a background job. Your plan runs {1} at once, so there is not room for all of them. Nothing was set up. Remove a job, use fewer steps, or upgrade for more.": {
-  "es": "Esta tarea tiene {0} pasos y cada uno cuenta como un trabajo en segundo plano. Tu plan ejecuta {1} a la vez, así que no caben todos. No se ha configurado nada. Quita un trabajo, usa menos pasos o mejora el plan.",
-  "zh": "此任务有 {0} 个步骤，每个步骤都作为一个后台任务运行。你的方案同时可运行 {1} 个，因此放不下全部步骤。尚未设置任何内容。请移除一个任务、减少步骤或升级。",
+  "es": "Este trabajo tiene {0} pasos y cada uno cuenta como un trabajo en segundo plano. Tu plan ejecuta {1} a la vez, así que no caben todos. No se ha configurado nada. Quita un trabajo, usa menos pasos o mejora el plan.",
+  "zh": "此任务有 {0} 个步骤，每个步骤都作为一个后台任务运行。您的套餐同时可运行 {1} 个，因此放不下全部步骤。尚未设置任何内容。请移除一个任务、减少步骤或升级。",
   "hi": "इस काम में {0} चरण हैं और हर एक बैकग्राउंड काम की तरह चलता है। आपका प्लान एक साथ {1} चलाता है, इसलिए सबके लिए जगह नहीं है। कुछ सेट नहीं किया गया। कोई काम हटाएँ, कम चरण रखें, या अपग्रेड करें।",
   "ar": "تتكوّن هذه المهمة من {0} خطوات، وتعمل كل منها كمهمة في الخلفية. تشغّل خطتك {1} في آن واحد، فلا متسع لها كلها. لم يُعد شيء. أزل مهمة، أو قلّل الخطوات، أو رقِّ خطتك.",
-  "pt": "Esta tarefa tem {0} etapas e cada uma roda como um trabalho em segundo plano. O seu plano roda {1} por vez, então não cabem todas. Nada foi configurado. Remova um trabalho, use menos etapas ou faça upgrade.",
-  "fr": "Cette tâche compte {0} étapes, et chacune s’exécute comme une tâche en arrière-plan. Votre formule en exécute {1} à la fois : il n’y a pas de place pour toutes. Rien n’a été configuré. Supprimez une tâche, réduisez les étapes ou passez à une formule supérieure.",
+  "pt": "Este trabalho tem {0} etapas e cada uma roda como um trabalho em segundo plano. O seu plano roda {1} por vez, então não cabem todas. Nada foi configurado. Remova um trabalho, use menos etapas ou faça upgrade.",
+  "fr": "Cette tâche compte {0} étapes, et chacune s’exécute comme une tâche en arrière-plan. Votre forfait en exécute {1} à la fois : il n’y a pas de place pour toutes. Rien n’a été configuré. Supprimez une tâche, réduisez les étapes ou passez à un forfait supérieur.",
   "de": "Dieser Auftrag hat {0} Schritte, und jeder läuft als eigener Hintergrundauftrag. Ihr Tarif führt {1} gleichzeitig aus, es ist also nicht genug Platz. Es wurde nichts eingerichtet. Entfernen Sie einen Auftrag, nutzen Sie weniger Schritte oder wechseln Sie in einen höheren Tarif.",
   "ja": "この作業には {0} つの手順があり、それぞれがバックグラウンド作業として動きます。現在のプランで同時に動かせるのは {1} 件なので、入りきりません。何も設定していません。作業を減らすか、手順を減らすか、アップグレードしてください。",
-  "ru": "В этом задании {0} шагов, и каждый идёт как отдельное фоновое задание. Ваш план выполняет {1} одновременно, всем места не хватит. Ничего не настроено. Удалите задание, сократите шаги или перейдите на план выше.",
-  "id": "Tugas ini punya {0} langkah dan masing-masing berjalan sebagai pekerjaan latar belakang. Paket Anda menjalankan {1} sekaligus, jadi tidak cukup untuk semuanya. Tidak ada yang disiapkan. Hapus satu pekerjaan, kurangi langkah, atau tingkatkan paket.",
+  "ru": "В этом задании {0} шагов, и каждый идёт как отдельное фоновое задание. Ваш тариф выполняет {1} одновременно, всем места не хватит. Ничего не настроено. Удалите задание, сократите шаги или перейдите на тариф выше.",
+  "id": "Pekerjaan ini punya {0} langkah dan masing-masing berjalan sebagai pekerjaan latar belakang. Paket Anda menjalankan {1} sekaligus, jadi tidak cukup untuk semuanya. Tidak ada yang disiapkan. Hapus satu pekerjaan, kurangi langkah, atau tingkatkan paket.",
   "bn": "এই কাজে {0}টি ধাপ আছে এবং প্রতিটি আলাদা ব্যাকগ্রাউন্ড কাজ হিসেবে চলে। আপনার প্ল্যান একসঙ্গে {1}টি চালায়, তাই সবগুলোর জায়গা নেই। কিছুই সেট করা হয়নি। একটি কাজ সরান, ধাপ কমান, বা আপগ্রেড করুন।",
   "ur": "اس کام میں {0} مرحلے ہیں اور ہر ایک پس منظر کے کام کے طور پر چلتا ہے۔ آپ کا پلان ایک ساتھ {1} چلاتا ہے، اس لیے سب کی جگہ نہیں ہے۔ کچھ سیٹ نہیں کیا گیا۔ کوئی کام ہٹائیں، مرحلے کم کریں، یا اپ گریڈ کریں۔",
-  "tr": "Bu görevde {0} adım var ve her biri bir arka plan işi olarak çalışır. Planınız aynı anda {1} iş çalıştırır; hepsine yer yok. Hiçbir şey kurulmadı. Bir işi kaldırın, daha az adım kullanın veya yükseltin.",
+  "tr": "Bu işte {0} adım var ve her biri bir arka plan işi olarak çalışır. Planınız aynı anda {1} iş çalıştırır; hepsine yer yok. Hiçbir şey kurulmadı. Bir işi kaldırın, daha az adım kullanın veya yükseltin.",
   "vi": "Việc này có {0} bước và mỗi bước chạy như một việc nền. Gói của bạn chạy {1} việc cùng lúc nên không đủ chỗ cho tất cả. Chưa thiết lập gì cả. Hãy xóa một việc, dùng ít bước hơn hoặc nâng cấp.",
-  "it": "Questa attività ha {0} passaggi e ognuno gira come un lavoro in background. Il tuo piano ne esegue {1} alla volta, quindi non c’è posto per tutti. Non è stato impostato nulla. Rimuovi un lavoro, usa meno passaggi o passa a un piano superiore.",
+  "it": "Questo lavoro ha {0} passaggi e ognuno gira come un lavoro in background. Il tuo piano ne esegue {1} alla volta, quindi non c’è posto per tutti. Non è stato impostato nulla. Rimuovi un lavoro, usa meno passaggi o passa a un piano superiore.",
   "ko": "이 작업은 {0}단계이고 각 단계가 백그라운드 작업으로 실행됩니다. 현재 요금제는 동시에 {1}개를 실행하므로 모두 들어갈 자리가 없습니다. 아무것도 설정하지 않았습니다. 작업을 하나 삭제하거나 단계를 줄이거나 업그레이드하세요.",
   "ta": "இந்தப் பணியில் {0} படிகள் உள்ளன; ஒவ்வொன்றும் ஒரு பின்னணிப் பணியாக இயங்கும். உங்கள் திட்டம் ஒரே நேரத்தில் {1} இயக்கும், எனவே எல்லாவற்றுக்கும் இடமில்லை. எதுவும் அமைக்கப்படவில்லை. ஒரு பணியை நீக்குங்கள், படிகளைக் குறையுங்கள், அல்லது மேம்படுத்துங்கள்."
  },
@@ -2471,7 +2471,7 @@
  },
  "A step of a task runs once, when the step before it finishes. Change what it does, or delete it.": {
   "es": "Un paso de una tarea se ejecuta una vez, cuando termina el anterior. Cambia lo que hace o elimínalo.",
-  "zh": "任务中的步骤只在前一步完成时运行一次。你可以更改它的内容或将其删除。",
+  "zh": "任务中的步骤只在前一步完成时运行一次。您可以更改它的内容或将其删除。",
   "hi": "काम का चरण एक ही बार, पिछला चरण पूरा होने पर चलता है। वह क्या करता है यह बदलें, या उसे हटाएँ।",
   "ar": "تعمل خطوة المهمة مرة واحدة عند انتهاء الخطوة التي قبلها. غيّر ما تفعله أو احذفها.",
   "pt": "Uma etapa roda uma vez, quando a anterior termina. Mude o que ela faz ou exclua.",
@@ -2642,7 +2642,7 @@
  },
  "use your Google account (Drive, Docs, Calendar or Gmail)": {
   "es": "usar tu cuenta de Google (Drive, Docs, Calendar o Gmail)",
-  "zh": "使用你的 Google 账号（Drive、Docs、Calendar 或 Gmail）",
+  "zh": "使用您的 Google 账号（Drive、Docs、Calendar 或 Gmail）",
   "hi": "आपका Google खाता इस्तेमाल करना (Drive, Docs, Calendar या Gmail)",
   "ar": "استخدام حسابك على Google (Drive أو Docs أو Calendar أو Gmail)",
   "pt": "usar a sua conta Google (Drive, Docs, Calendar ou Gmail)",
@@ -2661,7 +2661,7 @@
  },
  "your Google account connected to AMV": {
   "es": "tu cuenta de Google conectada a AMV",
-  "zh": "将你的 Google 账号连接到 AMV",
+  "zh": "将您的 Google 账号连接到 AMV",
   "hi": "आपका Google खाता AMV से जुड़ा होना",
   "ar": "ربط حسابك على Google بـ AMV",
   "pt": "a sua conta Google conectada à AMV",
@@ -2699,7 +2699,7 @@
  },
  "read your inbox or send from it": {
   "es": "leer tu bandeja de entrada o enviar desde ella",
-  "zh": "读取你的收件箱或从中发信",
+  "zh": "读取您的收件箱或从中发信",
   "hi": "आपका इनबॉक्स पढ़ना या उससे भेजना",
   "ar": "قراءة بريدك الوارد أو الإرسال منه",
   "pt": "ler a sua caixa de entrada ou enviar por ela",
@@ -2718,7 +2718,7 @@
  },
  "your mailbox connected, using the app password your provider gives you": {
   "es": "tu buzón conectado, con la contraseña de aplicación que te da tu proveedor",
-  "zh": "使用邮箱服务商提供的应用专用密码连接你的邮箱",
+  "zh": "使用邮箱服务商提供的应用专用密码连接您的邮箱",
   "hi": "आपका मेलबॉक्स जुड़ा होना, उस ऐप पासवर्ड से जो आपका प्रदाता देता है",
   "ar": "ربط بريدك باستخدام كلمة مرور التطبيق التي يمنحك إياها مزوّد البريد",
   "pt": "a sua caixa de e-mail conectada, com a senha de app que o provedor fornece",
@@ -2756,7 +2756,7 @@
  },
  "read your Canvas coursework": {
   "es": "leer tus tareas de Canvas",
-  "zh": "读取你在 Canvas 上的课程作业",
+  "zh": "读取您在 Canvas 上的课程作业",
   "hi": "आपका Canvas कोर्सवर्क पढ़ना",
   "ar": "قراءة واجباتك على Canvas",
   "pt": "ler as suas tarefas do Canvas",
@@ -2775,7 +2775,7 @@
  },
  "your school’s Canvas address and an access token": {
   "es": "la dirección de Canvas de tu centro y un token de acceso",
-  "zh": "你学校的 Canvas 地址和一个访问令牌",
+  "zh": "您学校的 Canvas 地址和一个访问令牌",
   "hi": "आपके स्कूल का Canvas पता और एक एक्सेस टोकन",
   "ar": "عنوان Canvas الخاص بمدرستك ورمز وصول",
   "pt": "o endereço do Canvas da sua escola e um token de acesso",
@@ -2832,7 +2832,7 @@
  },
  "the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up": {
   "es": "la dirección a la que debe ir: ponla en las instrucciones del trabajo, o conecta Canvas para que AMV busque a tu profesor",
-  "zh": "收件地址——写进任务说明，或连接 Canvas 让 AMV 查找你的老师",
+  "zh": "收件地址——写进任务说明，或连接 Canvas 让 AMV 查找您的老师",
   "hi": "वह पता जहाँ यह जाना है - उसे काम के निर्देशों में लिखें, या Canvas जोड़ें ताकि AMV आपके शिक्षक को ढूँढ सके",
   "ar": "العنوان الذي يُرسل إليه - ضعه في تعليمات المهمة، أو اربط Canvas ليبحث AMV عن معلّمك",
   "pt": "o endereço de destino - coloque nas instruções do trabalho, ou conecte o Canvas para a AMV localizar o seu professor",
@@ -2870,7 +2870,7 @@
  },
  "read your GitHub repositories": {
   "es": "leer tus repositorios de GitHub",
-  "zh": "读取你的 GitHub 仓库",
+  "zh": "读取您的 GitHub 仓库",
   "hi": "आपकी GitHub रिपॉज़िटरी पढ़ना",
   "ar": "قراءة مستودعاتك على GitHub",
   "pt": "ler os seus repositórios do GitHub",
@@ -2889,7 +2889,7 @@
  },
  "your GitHub account connected to AMV with permission to read repositories": {
   "es": "tu cuenta de GitHub conectada a AMV con permiso para leer repositorios",
-  "zh": "将你的 GitHub 账号连接到 AMV，并授予读取仓库的权限",
+  "zh": "将您的 GitHub 账号连接到 AMV，并授予读取仓库的权限",
   "hi": "आपका GitHub खाता AMV से जुड़ा होना, रिपॉज़िटरी पढ़ने की अनुमति के साथ",
   "ar": "ربط حسابك على GitHub بـ AMV مع إذن قراءة المستودعات",
   "pt": "a sua conta do GitHub conectada à AMV com permissão para ler repositórios",
@@ -2927,7 +2927,7 @@
  },
  "read your real balances and transactions": {
   "es": "leer tus saldos y movimientos reales",
-  "zh": "读取你的真实余额和交易",
+  "zh": "读取您的真实余额和交易",
   "hi": "आपका असली बैलेंस और लेनदेन पढ़ना",
   "ar": "قراءة أرصدتك ومعاملاتك الفعلية",
   "pt": "ler os seus saldos e transações reais",
@@ -2946,7 +2946,7 @@
  },
  "a bank account linked to AMV - the sign-in happens on your bank’s own page and AMV never sees your password": {
   "es": "una cuenta bancaria vinculada a AMV: el acceso se hace en la página de tu banco y AMV nunca ve tu contraseña",
-  "zh": "已关联到 AMV 的银行账户——登录在银行自己的页面完成，AMV 不会看到你的密码",
+  "zh": "已关联到 AMV 的银行账户——登录在银行自己的页面完成，AMV 不会看到您的密码",
   "hi": "AMV से जुड़ा बैंक खाता - साइन-इन आपके बैंक के अपने पेज पर होता है और AMV आपका पासवर्ड कभी नहीं देखता",
   "ar": "حساب مصرفي مرتبط بـ AMV - يتم تسجيل الدخول في صفحة مصرفك ولا يرى AMV كلمة مرورك أبدًا",
   "pt": "uma conta bancária vinculada à AMV - o login é feito na página do seu banco e a AMV nunca vê a sua senha",
@@ -3060,7 +3060,7 @@
  },
  "Every screen - chat, Crew, Studio, Coding, settings - switches with it straight away. What you type, and the names of people and apps, stay exactly as they are.": {
   "es": "Todas las pantallas (chat, Crew, Studio, Programación, ajustes) cambian con él al instante. Lo que escribes y los nombres de personas y apps se quedan exactamente como están.",
-  "zh": "所有界面——聊天、Crew、Studio、编程、设置——都会立即随之切换。你输入的内容以及人名和应用名称保持原样。",
+  "zh": "所有界面——聊天、Crew、Studio、编程、设置——都会立即随之切换。您输入的内容以及人名和应用名称保持原样。",
   "hi": "हर स्क्रीन - चैट, Crew, Studio, कोडिंग, सेटिंग्स - तुरंत इसके साथ बदल जाती है। आप जो लिखते हैं, और लोगों व ऐप्स के नाम, जैसे हैं वैसे ही रहते हैं।",
   "ar": "كل الشاشات - الدردشة وCrew وStudio والبرمجة والإعدادات - تتغير معها فورًا. ما تكتبه وأسماء الأشخاص والتطبيقات تبقى كما هي تمامًا.",
   "pt": "Todas as telas - chat, Crew, Studio, Programação, configurações - mudam com ele na hora. O que você digita e os nomes de pessoas e apps ficam exatamente como estão.",
@@ -3155,7 +3155,7 @@
  },
  "Coding keeps the files, runs them, and lets you keep building on them.": {
   "es": "Programación guarda los archivos, los ejecuta y te deja seguir trabajando en ellos.",
-  "zh": "“编程”会保存文件、运行它们，并让你继续在此基础上开发。",
+  "zh": "“编程”会保存文件、运行它们，并让您继续在此基础上开发。",
   "hi": "कोडिंग फ़ाइलें रखता है, उन्हें चलाता है, और आप उन पर आगे काम कर सकते हैं।",
   "ar": "تحتفظ البرمجة بالملفات وتشغّلها وتتيح لك مواصلة البناء عليها.",
   "pt": "Programação guarda os arquivos, executa e deixa você continuar a partir deles.",
@@ -3193,7 +3193,7 @@
  },
  "What should AMV do with this code?": {
   "es": "¿Qué debe hacer AMV con este código?",
-  "zh": "你想让 AMV 如何处理这段代码？",
+  "zh": "您想让 AMV 如何处理这段代码？",
   "hi": "AMV इस कोड का क्या करे?",
   "ar": "ماذا يفعل AMV بهذا الكود؟",
   "pt": "O que a AMV deve fazer com este código?",
@@ -3345,7 +3345,7 @@
  },
  "Scheduling for later needs AMV’s servers, which are not connected here. Nothing was scheduled. Pick Now to run it while you watch.": {
   "es": "Programar para más tarde requiere los servidores de AMV, que aquí no están conectados. No se ha programado nada. Elige Ahora para ejecutarlo mientras miras.",
-  "zh": "稍后运行需要 AMV 的服务器，而此处尚未连接。没有安排任何内容。请选择“现在”，在你观看时运行。",
+  "zh": "稍后运行需要 AMV 的服务器，而此处尚未连接。没有安排任何内容。请选择“现在”，在您观看时运行。",
   "hi": "बाद के लिए तय करने को AMV के सर्वर चाहिए, जो यहाँ जुड़े नहीं हैं। कुछ तय नहीं हुआ। अभी चलाने के लिए “अभी” चुनें।",
   "ar": "تتطلب الجدولة لوقت لاحق خوادم AMV، وهي غير متصلة هنا. لم يُجدول شيء. اختر «الآن» لتشغيلها وأنت تشاهد.",
   "pt": "Agendar para depois precisa dos servidores da AMV, que não estão conectados aqui. Nada foi agendado. Escolha Agora para rodar enquanto você assiste.",
@@ -3497,7 +3497,7 @@
  },
  "Pull in your work": {
   "es": "Trae tu trabajo",
-  "zh": "引入你的工作内容",
+  "zh": "引入您的工作内容",
   "hi": "अपना काम जोड़ें",
   "ar": "أدرج عملك",
   "pt": "Traga o seu trabalho",
@@ -3801,7 +3801,7 @@
  },
  "A handoff is a compressed snapshot of a conversation: the goal, every decision, the current state and the next steps. Load one into a fresh chat and AMV picks up where you left off.": {
   "es": "Una transferencia es un resumen compacto de una conversación: el objetivo, cada decisión, el estado actual y los siguientes pasos. Cárgala en un chat nuevo y AMV sigue donde lo dejaste.",
-  "zh": "交接是一段对话的精简快照：目标、每项决定、当前状态和后续步骤。在新聊天中载入，AMV 就会从你停下的地方继续。",
+  "zh": "交接是一段对话的精简快照：目标、每项决定、当前状态和后续步骤。在新聊天中载入，AMV 就会从您停下的地方继续。",
   "hi": "हैंडऑफ किसी बातचीत का संक्षिप्त रूप है: लक्ष्य, हर फ़ैसला, मौजूदा स्थिति और अगले कदम। इसे नई चैट में डालें और AMV वहीं से आगे बढ़ेगा।",
   "ar": "التسليم لقطة مضغوطة لمحادثة: الهدف وكل قرار والحالة الحالية والخطوات التالية. حمّله في محادثة جديدة ليتابع AMV من حيث توقفت.",
   "pt": "Uma transferência é um resumo compacto de uma conversa: o objetivo, cada decisão, o estado atual e os próximos passos. Carregue em um chat novo e a AMV continua de onde você parou.",
@@ -3972,7 +3972,7 @@
  },
  "When you approve it, it goes to: {0}": {
   "es": "Cuando lo apruebas, va a: {0}",
-  "zh": "你批准后发送至：{0}",
+  "zh": "您批准后发送至：{0}",
   "hi": "आपकी मंज़ूरी के बाद यह यहाँ जाएगा: {0}",
   "ar": "عند موافقتك يُرسَل إلى: {0}",
   "pt": "Quando você aprova, vai para: {0}",
@@ -3991,7 +3991,7 @@
  },
  "For Slack. You choose the channel when you approve it.": {
   "es": "Para Slack. Eliges el canal al aprobarlo.",
-  "zh": "用于 Slack。批准时由你选择频道。",
+  "zh": "用于 Slack。批准时由您选择频道。",
   "hi": "Slack के लिए। मंज़ूर करते समय चैनल आप चुनते हैं।",
   "ar": "إلى Slack. تختار القناة عند الموافقة.",
   "pt": "Para o Slack. Você escolhe o canal ao aprovar.",
@@ -4010,7 +4010,7 @@
  },
  "For somebody else. You choose who when you approve it.": {
   "es": "Para otra persona. Eliges quién al aprobarlo.",
-  "zh": "发给其他人。批准时由你选择收件人。",
+  "zh": "发给其他人。批准时由您选择收件人。",
   "hi": "किसी और के लिए। मंज़ूर करते समय आप चुनते हैं किसे।",
   "ar": "إلى شخص آخر. تختار من هو عند الموافقة.",
   "pt": "Para outra pessoa. Você escolhe quem ao aprovar.",
@@ -4029,7 +4029,7 @@
  },
  "What this job writes waits for you every time. When you approve it, this is where it goes, from your own account.": {
   "es": "Lo que escribe este trabajo te espera cada vez. Cuando lo apruebas, va aquí, desde tu propia cuenta.",
-  "zh": "这项任务写的内容每次都会等你过目。批准后，会从你自己的账号发送到这里。",
+  "zh": "这项任务写的内容每次都会等您过目。批准后，会从您自己的账号发送到这里。",
   "hi": "यह काम जो लिखता है, वह हर बार आपका इंतज़ार करता है। मंज़ूर करने पर यह आपके अपने खाते से यहाँ जाता है।",
   "ar": "ما تكتبه هذه المهمة ينتظرك في كل مرة. وعند موافقتك يُرسَل إلى هنا من حسابك أنت.",
   "pt": "O que este trabalho escreve espera por você toda vez. Quando você aprova, vai para cá, da sua própria conta.",
@@ -4048,7 +4048,7 @@
  },
  "Saved. Nothing goes out until you approve it.": {
   "es": "Guardado. No sale nada hasta que lo apruebes.",
-  "zh": "已保存。在你批准之前不会发出任何内容。",
+  "zh": "已保存。在您批准之前不会发出任何内容。",
   "hi": "सहेजा गया। आपकी मंज़ूरी के बिना कुछ बाहर नहीं जाता।",
   "ar": "تم الحفظ. لا يخرج شيء حتى توافق عليه.",
   "pt": "Salvo. Nada sai até você aprovar.",
@@ -4105,7 +4105,7 @@
  },
  "Approve this to post it in {0} on Slack, from your own account.": {
   "es": "Apruébalo para publicarlo en {0} de Slack, desde tu propia cuenta.",
-  "zh": "批准后，将以你自己的账号发布到 Slack 的 {0}。",
+  "zh": "批准后，将以您自己的账号发布到 Slack 的 {0}。",
   "hi": "इसे मंज़ूर करें और यह आपके अपने खाते से Slack के {0} में पोस्ट हो जाएगा।",
   "ar": "وافِق عليه ليُنشر في {0} على Slack من حسابك أنت.",
   "pt": "Aprove para publicar em {0} no Slack, da sua própria conta.",
@@ -4124,7 +4124,7 @@
  },
  "Approve this to send it to {0}, from your own mailbox.": {
   "es": "Apruébalo para enviarlo a {0}, desde tu propio buzón.",
-  "zh": "批准后，将从你自己的邮箱发送给 {0}。",
+  "zh": "批准后，将从您自己的邮箱发送给 {0}。",
   "hi": "इसे मंज़ूर करें और यह आपके अपने मेलबॉक्स से {0} को भेज दिया जाएगा।",
   "ar": "وافِق عليه ليُرسَل إلى {0} من بريدك أنت.",
   "pt": "Aprove para enviar a {0}, da sua própria caixa de e-mail.",
@@ -4257,7 +4257,7 @@
  },
  "This is for {0}. Connect your mailbox to send it from here, or open it in your mail app.": {
   "es": "Es para {0}. Conecta tu buzón para enviarlo desde aquí, o ábrelo en tu app de correo.",
-  "zh": "这是发给 {0} 的。连接你的邮箱即可从这里发送，或在你的邮件应用中打开。",
+  "zh": "这是发给 {0} 的。连接您的邮箱即可从这里发送，或在您的邮件应用中打开。",
   "hi": "यह {0} के लिए है। यहाँ से भेजने के लिए अपना मेलबॉक्स कनेक्ट करें, या इसे अपने मेल ऐप में खोलें।",
   "ar": "هذا موجّه إلى {0}. اربط بريدك لإرساله من هنا، أو افتحه في تطبيق البريد لديك.",
   "pt": "É para {0}. Conecte sua caixa de e-mail para enviar daqui, ou abra no seu app de e-mail.",
@@ -4295,7 +4295,7 @@
  },
  "This is for {0}. Open it in your mail app to send it, or copy the text.": {
   "es": "Es para {0}. Ábrelo en tu app de correo para enviarlo, o copia el texto.",
-  "zh": "这是发给 {0} 的。请在你的邮件应用中打开并发送，或复制文本。",
+  "zh": "这是发给 {0} 的。请在您的邮件应用中打开并发送，或复制文本。",
   "hi": "यह {0} के लिए है। भेजने के लिए इसे अपने मेल ऐप में खोलें, या टेक्स्ट कॉपी करें।",
   "ar": "هذا موجّه إلى {0}. افتحه في تطبيق البريد لديك لإرساله، أو انسخ النص.",
   "pt": "É para {0}. Abra no seu app de e-mail para enviar, ou copie o texto.",
@@ -4352,7 +4352,7 @@
  },
  "Only for you, not sent:": {
   "es": "Solo para ti, no se envía:",
-  "zh": "仅供你查看，不会发送：",
+  "zh": "仅供您查看，不会发送：",
   "hi": "सिर्फ़ आपके लिए, भेजा नहीं जाएगा:",
   "ar": "لك وحدك، لا يُرسَل:",
   "pt": "Só para você, não é enviado:",
@@ -4466,7 +4466,7 @@
  },
  "{0} took it, for {1}. It does not say whether it went, so look in your Sent folder.": {
   "es": "{0} lo ha aceptado, para {1}. No dice si salió, así que mira en tu carpeta de enviados.",
-  "zh": "{0} 已接收，收件人为 {1}。它不会说明是否已发出，请查看你的“已发送”文件夹。",
+  "zh": "{0} 已接收，收件人为 {1}。它不会说明是否已发出，请查看您的“已发送”文件夹。",
   "hi": "{0} ने इसे {1} के लिए ले लिया है। वह यह नहीं बताता कि यह गया या नहीं, इसलिए अपना भेजे गए फ़ोल्डर देखें।",
   "ar": "استلمه {0} لإرساله إلى {1}. لا يذكر ما إذا كان قد أُرسل، فانظر في مجلد البريد المرسل.",
   "pt": "O {0} recebeu, para {1}. Ele não diz se saiu, então veja a pasta de enviados.",
@@ -4485,7 +4485,7 @@
  },
  "AMV posts from your own account, and only when you approve a message.": {
   "es": "AMV publica desde tu propia cuenta, y solo cuando apruebas un mensaje.",
-  "zh": "AMV 使用你自己的账号发布，并且只在你批准消息后发布。",
+  "zh": "AMV 使用您自己的账号发布，并且只在您批准消息后发布。",
   "hi": "AMV आपके अपने खाते से पोस्ट करता है, और सिर्फ़ तब जब आप संदेश को मंज़ूर करते हैं।",
   "ar": "ينشر AMV من حسابك أنت، وفقط عندما توافق على الرسالة.",
   "pt": "A AMV publica da sua própria conta, e só quando você aprova uma mensagem.",
@@ -4504,7 +4504,7 @@
  },
  "AMV sends from your own address, and only when you approve an email. Pick the one you use.": {
   "es": "AMV envía desde tu propia dirección, y solo cuando apruebas un correo. Elige la que usas.",
-  "zh": "AMV 使用你自己的邮箱地址发送，并且只在你批准邮件后发送。请选择你使用的邮箱。",
+  "zh": "AMV 使用您自己的邮箱地址发送，并且只在您批准邮件后发送。请选择您使用的邮箱。",
   "hi": "AMV आपके अपने पते से भेजता है, और सिर्फ़ तब जब आप ईमेल को मंज़ूर करते हैं। जो आप इस्तेमाल करते हैं उसे चुनें।",
   "ar": "يرسل AMV من عنوانك أنت، وفقط عندما توافق على الرسالة. اختر البريد الذي تستخدمه.",
   "pt": "A AMV envia do seu próprio endereço, e só quando você aprova um e-mail. Escolha o que você usa.",
@@ -4694,7 +4694,7 @@
  },
  "Posted from your own Slack account, when you approve it.": {
   "es": "Se publica desde tu propia cuenta de Slack, cuando lo apruebas.",
-  "zh": "批准后，以你自己的 Slack 账号发布。",
+  "zh": "批准后，以您自己的 Slack 账号发布。",
   "hi": "मंज़ूर करने पर आपके अपने Slack खाते से पोस्ट होता है।",
   "ar": "يُنشر من حسابك على Slack عند موافقتك.",
   "pt": "Publicado da sua própria conta do Slack, quando você aprova.",
@@ -4713,7 +4713,7 @@
  },
  "Posted from your own Slack account, when you approve it. Slack is not connected yet.": {
   "es": "Se publica desde tu propia cuenta de Slack, cuando lo apruebas. Slack aún no está conectado.",
-  "zh": "批准后，以你自己的 Slack 账号发布。Slack 尚未连接。",
+  "zh": "批准后，以您自己的 Slack 账号发布。Slack 尚未连接。",
   "hi": "मंज़ूर करने पर आपके अपने Slack खाते से पोस्ट होता है। Slack अभी कनेक्ट नहीं है।",
   "ar": "يُنشر من حسابك على Slack عند موافقتك. لم يُربط Slack بعد.",
   "pt": "Publicado da sua própria conta do Slack, quando você aprova. O Slack ainda não está conectado.",
@@ -4732,7 +4732,7 @@
  },
  "Sent from your own mailbox, when you approve it.": {
   "es": "Se envía desde tu propio buzón, cuando lo apruebas.",
-  "zh": "批准后，从你自己的邮箱发送。",
+  "zh": "批准后，从您自己的邮箱发送。",
   "hi": "मंज़ूर करने पर आपके अपने मेलबॉक्स से भेजा जाता है।",
   "ar": "يُرسَل من بريدك أنت عند موافقتك.",
   "pt": "Enviado da sua própria caixa de e-mail, quando você aprova.",
@@ -4751,7 +4751,7 @@
  },
  "Sent from your own mailbox, when you approve it. No mailbox that can send is connected yet.": {
   "es": "Se envía desde tu propio buzón, cuando lo apruebas. Aún no hay conectado ningún buzón que pueda enviar.",
-  "zh": "批准后，从你自己的邮箱发送。目前尚未连接可发送邮件的邮箱。",
+  "zh": "批准后，从您自己的邮箱发送。目前尚未连接可发送邮件的邮箱。",
   "hi": "मंज़ूर करने पर आपके अपने मेलबॉक्स से भेजा जाता है। भेज सकने वाला कोई मेलबॉक्स अभी कनेक्ट नहीं है।",
   "ar": "يُرسَل من بريدك أنت عند موافقتك. لم يُربط بعد أي بريد يمكنه الإرسال.",
   "pt": "Enviado da sua própria caixa de e-mail, quando você aprova. Ainda não há nenhuma caixa que possa enviar conectada.",
@@ -4770,7 +4770,7 @@
  },
  "Changes saved. The next ones from this job will be ready for the same place. Nothing goes out until you approve it.": {
   "es": "Cambios guardados. Los próximos de este trabajo estarán listos para el mismo sitio. No sale nada hasta que lo apruebes.",
-  "zh": "更改已保存。这项任务之后的内容也会准备发往同一位置。在你批准之前不会发出任何内容。",
+  "zh": "更改已保存。这项任务之后的内容也会准备发往同一位置。在您批准之前不会发出任何内容。",
   "hi": "बदलाव सहेजे गए। इस काम के अगले ड्राफ़्ट भी इसी जगह के लिए तैयार होंगे। आपकी मंज़ूरी के बिना कुछ बाहर नहीं जाता।",
   "ar": "تم حفظ التغييرات. ستكون المسودات التالية من هذه المهمة جاهزة للمكان نفسه. لا يخرج شيء حتى توافق عليه.",
   "pt": "Alterações salvas. Os próximos deste trabalho estarão prontos para o mesmo lugar. Nada sai até você aprovar.",
@@ -4789,7 +4789,7 @@
  },
  "What it writes is only for you.": {
   "es": "Lo que escribe es solo para ti.",
-  "zh": "它写的内容仅供你查看。",
+  "zh": "它写的内容仅供您查看。",
   "hi": "यह जो लिखता है वह सिर्फ़ आपके लिए है।",
   "ar": "ما تكتبه لك وحدك.",
   "pt": "O que ele escreve é só para você.",
@@ -4808,7 +4808,7 @@
  },
  "When you approve it, it is posted in {0} on Slack, from your own account.": {
   "es": "Cuando lo apruebas, se publica en {0} de Slack, desde tu propia cuenta.",
-  "zh": "你批准后，会以你自己的账号发布到 Slack 的 {0}。",
+  "zh": "您批准后，会以您自己的账号发布到 Slack 的 {0}。",
   "hi": "आपकी मंज़ूरी के बाद यह आपके अपने खाते से Slack के {0} में पोस्ट होता है।",
   "ar": "عند موافقتك يُنشر في {0} على Slack من حسابك أنت.",
   "pt": "Quando você aprova, é publicado em {0} no Slack, da sua própria conta.",
@@ -4827,7 +4827,7 @@
  },
  "When you approve it, it is sent to {0} from your own mailbox.": {
   "es": "Cuando lo apruebas, se envía a {0} desde tu propio buzón.",
-  "zh": "你批准后，会从你自己的邮箱发送给 {0}。",
+  "zh": "您批准后，会从您自己的邮箱发送给 {0}。",
   "hi": "आपकी मंज़ूरी के बाद यह आपके अपने मेलबॉक्स से {0} को भेजा जाता है।",
   "ar": "عند موافقتك يُرسَل إلى {0} من بريدك أنت.",
   "pt": "Quando você aprova, é enviado a {0} da sua própria caixa de e-mail.",
@@ -4846,7 +4846,7 @@
  },
  "Approving posts it in {0} on Slack now, from your own account.": {
   "es": "Al aprobarlo se publica ahora en {0} de Slack, desde tu propia cuenta.",
-  "zh": "批准后会立即以你自己的账号发布到 Slack 的 {0}。",
+  "zh": "批准后会立即以您自己的账号发布到 Slack 的 {0}。",
   "hi": "मंज़ूर करने पर यह अभी आपके अपने खाते से Slack के {0} में पोस्ट हो जाएगा।",
   "ar": "الموافقة تنشره الآن في {0} على Slack من حسابك أنت.",
   "pt": "Aprovar publica agora em {0} no Slack, da sua própria conta.",
@@ -4865,7 +4865,7 @@
  },
  "Approving sends it to {0} now, from your own mailbox. An email cannot be called back.": {
   "es": "Al aprobarlo se envía ahora a {0}, desde tu propio buzón. Un correo no se puede recuperar.",
-  "zh": "批准后会立即从你自己的邮箱发送给 {0}。电子邮件发出后无法撤回。",
+  "zh": "批准后会立即从您自己的邮箱发送给 {0}。电子邮件发出后无法撤回。",
   "hi": "मंज़ूर करने पर यह अभी आपके अपने मेलबॉक्स से {0} को भेज दिया जाएगा। ईमेल वापस नहीं बुलाई जा सकती।",
   "ar": "الموافقة ترسله الآن إلى {0} من بريدك أنت. لا يمكن استرجاع رسالة بعد إرسالها.",
   "pt": "Aprovar envia agora a {0}, da sua própria caixa de e-mail. Um e-mail não pode ser desfeito.",
@@ -4998,7 +4998,7 @@
  },
  "You told AMV never to write to {0}, so this was not sent. Change the address, or take it off that list.": {
   "es": "Le dijiste a AMV que nunca escriba a {0}, así que no se ha enviado. Cambia la dirección o quítala de esa lista.",
-  "zh": "你已告诉 AMV 永远不要写信给 {0}，因此没有发送。请更改地址，或将其从该列表中移除。",
+  "zh": "您已告诉 AMV 永远不要写信给 {0}，因此没有发送。请更改地址，或将其从该列表中移除。",
   "hi": "आपने AMV से कहा है कि {0} को कभी न लिखे, इसलिए यह नहीं भेजा गया। पता बदलें, या उसे उस सूची से हटाएँ।",
   "ar": "طلبت من AMV ألا يراسل {0} أبدًا، لذا لم يُرسَل هذا. غيّر العنوان أو احذفه من تلك القائمة.",
   "pt": "Você disse à AMV para nunca escrever a {0}, então isto não foi enviado. Mude o endereço ou tire-o dessa lista.",
@@ -5055,7 +5055,7 @@
  },
  "Slack has no channel called {0} that your account can post in. Nothing was posted.": {
   "es": "Slack no tiene ningún canal {0} en el que tu cuenta pueda publicar. No se ha publicado nada.",
-  "zh": "Slack 中没有你的账号可以发布的 {0} 频道。没有发布任何内容。",
+  "zh": "Slack 中没有您的账号可以发布的 {0} 频道。没有发布任何内容。",
   "hi": "Slack में {0} नाम का ऐसा कोई चैनल नहीं है जिसमें आपका खाता पोस्ट कर सके। कुछ पोस्ट नहीं हुआ।",
   "ar": "لا توجد على Slack قناة باسم {0} يستطيع حسابك النشر فيها. لم يُنشر شيء.",
   "pt": "O Slack não tem um canal {0} em que sua conta possa publicar. Nada foi publicado.",
@@ -5074,7 +5074,7 @@
  },
  "Your Slack account is not in {0}. Join it in Slack, then try again. Nothing was posted.": {
   "es": "Tu cuenta de Slack no está en {0}. Únete en Slack y vuelve a intentarlo. No se ha publicado nada.",
-  "zh": "你的 Slack 账号不在 {0} 中。请先在 Slack 中加入，然后重试。没有发布任何内容。",
+  "zh": "您的 Slack 账号不在 {0} 中。请先在 Slack 中加入，然后重试。没有发布任何内容。",
   "hi": "आपका Slack खाता {0} में नहीं है। Slack में उसमें शामिल हों, फिर दोबारा कोशिश करें। कुछ पोस्ट नहीं हुआ।",
   "ar": "حسابك على Slack ليس في {0}. انضم إليها في Slack ثم حاول مرة أخرى. لم يُنشر شيء.",
   "pt": "Sua conta do Slack não está em {0}. Entre no canal pelo Slack e tente de novo. Nada foi publicado.",
@@ -5207,7 +5207,7 @@
  },
  "That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.": {
   "es": "Tu proveedor rechazó esa dirección y contraseña. La mayoría de los proveedores piden aquí una contraseña de aplicación aparte, no la que usas para entrar.",
-  "zh": "你的邮箱服务商拒绝了该地址和密码。大多数服务商在这里需要单独的应用专用密码，而不是登录密码。",
+  "zh": "您的邮箱服务商拒绝了该地址和密码。大多数服务商在这里需要单独的应用专用密码，而不是登录密码。",
   "hi": "आपके प्रदाता ने वह पता और पासवर्ड अस्वीकार कर दिया। ज़्यादातर प्रदाता यहाँ साइन-इन वाले पासवर्ड की जगह अलग ऐप पासवर्ड माँगते हैं।",
   "ar": "رفض مزوّد بريدك هذا العنوان وكلمة المرور. يحتاج معظم المزوّدين هنا إلى كلمة مرور تطبيق منفصلة، لا كلمة المرور التي تسجّل الدخول بها.",
   "pt": "Seu provedor recusou esse endereço e essa senha. A maioria dos provedores exige aqui uma senha de app separada, não a que você usa para entrar.",
@@ -5226,7 +5226,7 @@
  },
  "Your mail provider did not answer in time. Nothing was changed - try again in a moment.": {
   "es": "Tu proveedor de correo no respondió a tiempo. No se ha cambiado nada; vuelve a intentarlo en un momento.",
-  "zh": "你的邮箱服务商未及时响应。没有更改任何内容，请稍后重试。",
+  "zh": "您的邮箱服务商未及时响应。没有更改任何内容，请稍后重试。",
   "hi": "आपके मेल प्रदाता ने समय पर जवाब नहीं दिया। कुछ नहीं बदला - थोड़ी देर में फिर कोशिश करें।",
   "ar": "لم يرد مزوّد بريدك في الوقت المناسب. لم يتغير شيء، حاول مرة أخرى بعد قليل.",
   "pt": "Seu provedor de e-mail não respondeu a tempo. Nada foi alterado; tente de novo daqui a pouco.",
@@ -5264,7 +5264,7 @@
  },
  "read your calendar": {
   "es": "leer tu calendario",
-  "zh": "读取你的日历",
+  "zh": "读取您的日历",
   "hi": "आपका कैलेंडर पढ़ना",
   "ar": "قراءة تقويمك",
   "pt": "ler o seu calendário",
@@ -5283,7 +5283,7 @@
  },
  "your calendar connected to AMV - Google or Outlook": {
   "es": "tu calendario conectado a AMV: Google u Outlook",
-  "zh": "将你的日历连接到 AMV（Google 或 Outlook）",
+  "zh": "将您的日历连接到 AMV（Google 或 Outlook）",
   "hi": "आपका कैलेंडर AMV से जुड़ा होना - Google या Outlook",
   "ar": "ربط تقويمك بـ AMV: Google أو Outlook",
   "pt": "o seu calendário conectado à AMV: Google ou Outlook",
@@ -5302,7 +5302,7 @@
  },
  "Connections, then your calendar": {
   "es": "Conexiones, luego tu calendario",
-  "zh": "“连接”，然后选择你的日历",
+  "zh": "“连接”，然后选择您的日历",
   "hi": "कनेक्शन, फिर आपका कैलेंडर",
   "ar": "عمليات الربط، ثم تقويمك",
   "pt": "Conexões, depois o seu calendário",
@@ -5321,7 +5321,7 @@
  },
  "Your mail server would not take this email. Check who it is to. Nothing was sent.": {
   "es": "Tu servidor de correo no aceptó este mensaje. Comprueba a quién va. No se ha enviado nada.",
-  "zh": "你的邮件服务器未接受这封邮件。请检查收件人。没有发送任何内容。",
+  "zh": "您的邮件服务器未接受这封邮件。请检查收件人。没有发送任何内容。",
   "hi": "आपके मेल सर्वर ने यह ईमेल नहीं लिया। देखें कि यह किसे जा रहा है। कुछ नहीं भेजा गया।",
   "ar": "لم يقبل خادم بريدك هذه الرسالة. تحقق من المستلم. لم يُرسَل شيء.",
   "pt": "Seu servidor de e-mail não aceitou esta mensagem. Confira para quem ela vai. Nada foi enviado.",
@@ -5359,7 +5359,7 @@
  },
  "Yes, once you approve it. Say where it goes when you set the job up - for example “every Friday, write what we shipped and post it in #team on Slack” - and connect Slack, Gmail or Outlook. Each time it runs, the exact message waits in “Needs your approval”. Approve it and it goes out from your own account; nothing goes out before that. A Slack message can be taken back with Undo right after you post it; an email cannot be called back.": {
   "es": "Sí, cuando lo apruebes. Di a dónde va al crear el trabajo - por ejemplo, “cada viernes, escribe lo que hemos lanzado y publícalo en #team en Slack” - y conecta Slack, Gmail u Outlook. Cada vez que se ejecuta, el mensaje exacto espera en “Falta tu aprobación”. Al aprobarlo, sale desde tu propia cuenta; antes de eso no sale nada. Un mensaje de Slack se puede retirar con Deshacer justo después de publicarlo; un correo no se puede recuperar.",
-  "zh": "可以，但要先经你批准。设置任务时说明发到哪里，例如“每周五写下我们发布了什么，并发到 Slack 的 #team”，再连接 Slack、Gmail 或 Outlook。任务每次运行后，要发送的原文会在“等待你批准”中等候。你批准后，它会从你自己的账号发出；在此之前不会发出任何内容。Slack 消息发布后可以立即用“撤销”收回；邮件发出后无法收回。",
+  "zh": "可以，但要先经您批准。设置任务时说明发到哪里，例如“每周五写下我们发布了什么，并发到 Slack 的 #team”，再连接 Slack、Gmail 或 Outlook。任务每次运行后，要发送的原文会在“等待您批准”中等候。您批准后，它会从您自己的账号发出；在此之前不会发出任何内容。Slack 消息发布后可以立即用“撤销”收回；邮件发出后无法收回。",
   "hi": "हाँ, आपकी मंज़ूरी के बाद। काम सेट करते समय बताएँ कि संदेश कहाँ जाएगा - जैसे “हर शुक्रवार लिखो कि हमने क्या जारी किया और उसे Slack पर #team में पोस्ट करो” - और Slack, Gmail या Outlook कनेक्ट करें। हर बार चलने पर हूबहू संदेश “आपकी मंज़ूरी चाहिए” में रुकता है। मंज़ूरी देने पर वह आपके अपने खाते से जाता है; उससे पहले कुछ नहीं जाता। Slack का संदेश पोस्ट करने के तुरंत बाद “पूर्ववत करें” से वापस लिया जा सकता है; ईमेल वापस नहीं लिया जा सकता।",
   "ar": "نعم، بعد موافقتك. حدّد الوجهة عند إعداد المهمة - مثلًا «كل يوم جمعة، اكتب ما أطلقناه وانشره في #team على Slack» - واربط Slack أو Gmail أو Outlook. في كل مرة تعمل فيها المهمة، تنتظر الرسالة كما هي في «بانتظار موافقتك». عند موافقتك تُرسَل من حسابك أنت، ولا يُرسَل شيء قبل ذلك. يمكن سحب رسالة Slack بزر «تراجع» بعد نشرها مباشرة، أما البريد الإلكتروني فلا يمكن استرجاعه.",
   "pt": "Sim, depois que você aprovar. Diga para onde vai ao criar o trabalho - por exemplo, “toda sexta-feira, escreva o que lançamos e publique em #team no Slack” - e conecte o Slack, o Gmail ou o Outlook. A cada execução, a mensagem exata espera em “Precisa da sua aprovação”. Ao aprovar, ela sai da sua própria conta; antes disso nada sai. Uma mensagem do Slack pode ser retirada com Desfazer logo após publicar; um e-mail não pode ser recuperado.",
@@ -5853,7 +5853,7 @@
  },
  "On. AMV will email you when long work finishes while you are away.": {
   "es": "Activado. AMV te enviará un correo cuando termine un trabajo largo y no estés.",
-  "zh": "已开启。较长的任务在你离开期间完成时，AMV 会给你发邮件。",
+  "zh": "已开启。较长的任务在您离开期间完成时，AMV 会给您发邮件。",
   "hi": "चालू है। जब आप दूर हों और कोई लंबा काम पूरा हो, तो AMV आपको ईमेल करेगा।",
   "ar": "مفعّل. سيرسل لك AMV بريدًا إلكترونيًا عندما ينتهي عمل طويل وأنت غير موجود.",
   "pt": "Ativado. O AMV enviará um e-mail quando um trabalho longo terminar e você não estiver.",
@@ -5872,7 +5872,7 @@
  },
  "Off. AMV will not email you about finished answers.": {
   "es": "Desactivado. AMV no te escribirá cuando termine una respuesta.",
-  "zh": "已关闭。回答完成后 AMV 不会给你发邮件。",
+  "zh": "已关闭。回答完成后 AMV 不会给您发邮件。",
   "hi": "बंद है। जवाब पूरे होने पर AMV आपको ईमेल नहीं करेगा।",
   "ar": "متوقف. لن يراسلك AMV بشأن الإجابات المكتملة.",
   "pt": "Desativado. O AMV não enviará e-mail sobre respostas concluídas.",
@@ -5986,7 +5986,7 @@
  },
  "You sign in with Google, so your password is changed in your Google account:": {
   "es": "Inicias sesión con Google, así que tu contraseña se cambia en tu cuenta de Google:",
-  "zh": "你使用 Google 登录，因此请在 Google 账号中更改密码：",
+  "zh": "您使用 Google 登录，因此请在 Google 账号中更改密码：",
   "hi": "आप Google से साइन इन करते हैं, इसलिए आपका पासवर्ड आपके Google खाते में बदला जाता है:",
   "ar": "أنت تسجّل الدخول عبر Google، لذلك تُغيَّر كلمة مرورك في حسابك على Google:",
   "pt": "Você entra com o Google, então sua senha é alterada na sua conta do Google:",
@@ -6043,7 +6043,7 @@
  },
  "Analytics on - thank you for helping improve AMV": {
   "es": "Analítica activada. Gracias por ayudar a mejorar AMV",
-  "zh": "分析已开启，感谢你帮助改进 AMV",
+  "zh": "分析已开启，感谢您帮助改进 AMV",
   "hi": "एनालिटिक्स चालू। AMV को बेहतर बनाने में मदद के लिए धन्यवाद",
   "ar": "تم تشغيل التحليلات، شكرًا لمساعدتك في تحسين AMV",
   "pt": "Análise ativada. Obrigado por ajudar a melhorar o AMV",
@@ -6404,7 +6404,7 @@
  },
  "Kept in this browser, so a purchase made on another device will not be here. The invoices above are the full record of what you pay for your plan. Only you can see this.": {
   "es": "Se guardan en este navegador, así que una compra hecha en otro dispositivo no aparecerá aquí. Las facturas de arriba son el registro completo de lo que pagas por tu plan. Solo tú puedes ver esto.",
-  "zh": "这些记录保存在此浏览器中，因此在其他设备上的购买不会显示在这里。上方的发票才是你套餐付款的完整记录。只有你能看到这些内容。",
+  "zh": "这些记录保存在此浏览器中，因此在其他设备上的购买不会显示在这里。上方的发票才是您套餐付款的完整记录。只有您能看到这些内容。",
   "hi": "यह इसी ब्राउज़र में रखा जाता है, इसलिए दूसरे डिवाइस पर की गई खरीदारी यहाँ नहीं दिखेगी। आपके प्लान के भुगतान का पूरा रिकॉर्ड ऊपर के बिल हैं। इसे सिर्फ़ आप देख सकते हैं।",
   "ar": "تُحفظ في هذا المتصفح، لذلك لن تظهر هنا عملية شراء تمت على جهاز آخر. الفواتير أعلاه هي السجل الكامل لما تدفعه مقابل خطتك. أنت وحدك من يرى هذا.",
   "pt": "Fica neste navegador, então uma compra feita em outro dispositivo não aparecerá aqui. As faturas acima são o registro completo do que você paga pelo seu plano. Só você vê isto.",
@@ -6442,7 +6442,7 @@
  },
  "Checkout was opened but never confirmed here. Your bank has the last word on whether it went through.": {
   "es": "Se abrió el pago, pero aquí nunca se confirmó. Tu banco tiene la última palabra sobre si se hizo.",
-  "zh": "付款页面打开过，但这里一直没有确认。是否付款成功以你的银行为准。",
+  "zh": "付款页面打开过，但这里一直没有确认。是否付款成功以您的银行为准。",
   "hi": "भुगतान पेज खोला गया, पर यहाँ उसकी पुष्टि नहीं हुई। भुगतान हुआ या नहीं, यह आपका बैंक ही बता सकता है।",
   "ar": "فُتحت صفحة الدفع لكنها لم تُؤكَّد هنا. الكلمة الأخيرة لمصرفك فيما إذا تمت العملية.",
   "pt": "O pagamento foi aberto, mas nunca confirmado aqui. Quem tem a palavra final sobre se foi concluído é o seu banco.",
@@ -6518,7 +6518,7 @@
  },
  "Your custom plan: {0} tokens a month": {
   "es": "Tu plan personalizado: {0} tokens al mes",
-  "zh": "你的自定义套餐：每月 {0} 个令牌",
+  "zh": "您的自定义套餐：每月 {0} 个令牌",
   "hi": "आपका कस्टम प्लान: महीने में {0} टोकन",
   "ar": "خطتك المخصّصة: {0} رمز شهريًا",
   "pt": "Seu plano personalizado: {0} tokens por mês",
@@ -6594,7 +6594,7 @@
  },
  "Your refund request was not sent.": {
   "es": "Tu solicitud de reembolso no se ha enviado.",
-  "zh": "你的退款申请未发送。",
+  "zh": "您的退款申请未发送。",
   "hi": "आपका रिफ़ंड अनुरोध नहीं भेजा गया।",
   "ar": "لم يُرسل طلب الاسترداد.",
   "pt": "Seu pedido de reembolso não foi enviado.",
@@ -7240,7 +7240,7 @@
  },
  "Everything AMV holds for you: what is stored in this browser, and what is stored on the server.": {
   "es": "Todo lo que AMV guarda de ti: lo que hay en este navegador y lo que hay en el servidor.",
-  "zh": "AMV 为你保存的全部内容：此浏览器中的和服务器上的。",
+  "zh": "AMV 为您保存的全部内容：此浏览器中的和服务器上的。",
   "hi": "AMV के पास आपका जो कुछ है, सब: इस ब्राउज़र में रखा हुआ और सर्वर पर रखा हुआ।",
   "ar": "كل ما يحتفظ به AMV لك: ما هو محفوظ في هذا المتصفح وما هو محفوظ على الخادم.",
   "pt": "Tudo o que o AMV guarda de você: o que está neste navegador e o que está no servidor.",
@@ -7297,7 +7297,7 @@
  },
  "AMV never stores your payment card details. Sign-ins and keys it does hold are listed by name under server.withheld and not included: an export is not a way to read a key back out.": {
   "es": "AMV nunca guarda los datos de tu tarjeta. Los accesos y claves que sí guarda aparecen por su nombre en server.withheld, sin incluirlos: una exportación no sirve para volver a leer una clave.",
-  "zh": "AMV 从不保存你的银行卡信息。它保存的登录信息和密钥只在 server.withheld 下列出名称，不包含内容：导出不能用来读回密钥。",
+  "zh": "AMV 从不保存您的银行卡信息。它保存的登录信息和密钥只在 server.withheld 下列出名称，不包含内容：导出不能用来读回密钥。",
   "hi": "AMV आपके कार्ड की जानकारी कभी नहीं रखता। जो साइन-इन और कुंजियाँ वह रखता है, उनके सिर्फ़ नाम server.withheld में दिए हैं, वे खुद शामिल नहीं हैं: एक्सपोर्ट से कोई कुंजी वापस नहीं पढ़ी जा सकती।",
   "ar": "لا يحفظ AMV بيانات بطاقتك أبدًا. أما عمليات تسجيل الدخول والمفاتيح التي يحتفظ بها فتُذكر أسماؤها فقط ضمن server.withheld دون تضمينها: التصدير ليس وسيلة لقراءة مفتاح من جديد.",
   "pt": "O AMV nunca guarda os dados do seu cartão. Os acessos e chaves que ele guarda aparecem só pelo nome em server.withheld e não estão incluídos: uma exportação não serve para ler uma chave de volta.",
@@ -7316,7 +7316,7 @@
  },
  "Exported everything AMV holds for you: {0} chats, {1} memories and your records on the server.": {
   "es": "Exportado todo lo que AMV guarda de ti: chats: {0}, recuerdos: {1}, y tus registros del servidor.",
-  "zh": "已导出 AMV 为你保存的全部内容：{0} 个聊天、{1} 条记忆，以及服务器上的记录。",
+  "zh": "已导出 AMV 为您保存的全部内容：{0} 个聊天、{1} 条记忆，以及服务器上的记录。",
   "hi": "AMV के पास आपका सब कुछ एक्सपोर्ट हो गया: {0} चैट, {1} मेमोरी और सर्वर पर आपके रिकॉर्ड।",
   "ar": "تم تصدير كل ما يحتفظ به AMV لك: المحادثات: {0}، الذكريات: {1}، وسجلاتك على الخادم.",
   "pt": "Exportado tudo o que o AMV guarda de você: chats: {0}, memórias: {1}, e seus registros no servidor.",
@@ -7354,7 +7354,7 @@
  },
  "Your data was exported: {0} chats and {1} memories.": {
   "es": "Tus datos se han exportado: chats: {0}, recuerdos: {1}.",
-  "zh": "你的数据已导出：{0} 个聊天和 {1} 条记忆。",
+  "zh": "您的数据已导出：{0} 个聊天和 {1} 条记忆。",
   "hi": "आपका डेटा एक्सपोर्ट हो गया: {0} चैट और {1} मेमोरी।",
   "ar": "تم تصدير بياناتك: المحادثات: {0}، الذكريات: {1}.",
   "pt": "Seus dados foram exportados: chats: {0}, memórias: {1}.",
@@ -7468,7 +7468,7 @@
  },
  "{0} cannot be connected here yet, so AMV will not send you to approve it: you would be giving away access for nothing.": {
   "es": "{0} todavía no se puede conectar aquí, así que AMV no te enviará a aprobarlo: estarías dando acceso para nada.",
-  "zh": "{0} 目前还不能在这里连接，因此 AMV 不会让你去授权：那样只会白白交出访问权限。",
+  "zh": "{0} 目前还不能在这里连接，因此 AMV 不会让您去授权：那样只会白白交出访问权限。",
   "hi": "{0} अभी यहाँ नहीं जोड़ा जा सकता, इसलिए AMV आपको मंज़ूरी देने नहीं भेजेगा: आप बेवजह पहुँच दे देंगे।",
   "ar": "لا يمكن ربط {0} هنا بعد، لذلك لن يرسلك AMV للموافقة عليه: ستكون قد منحت الوصول بلا فائدة.",
   "pt": "{0} ainda não pode ser conectado aqui, então o AMV não vai mandar você aprovar: você estaria dando acesso à toa.",
@@ -7487,7 +7487,7 @@
  },
  "{0} cannot be connected here yet. Once it is switched on for this AMV, Connect opens its own sign-in and there is nothing for you to paste.": {
   "es": "{0} todavía no se puede conectar aquí. Cuando se active en este AMV, Conectar abrirá su propio inicio de sesión y no tendrás que pegar nada.",
-  "zh": "{0} 目前还不能在这里连接。等此 AMV 启用后，“连接”会打开它自己的登录页面，你不需要粘贴任何内容。",
+  "zh": "{0} 目前还不能在这里连接。等此 AMV 启用后，“连接”会打开它自己的登录页面，您不需要粘贴任何内容。",
   "hi": "{0} अभी यहाँ नहीं जोड़ा जा सकता। इस AMV के लिए चालू होने पर कनेक्ट करें उसका अपना साइन-इन खोलेगा और आपको कुछ पेस्ट नहीं करना होगा।",
   "ar": "لا يمكن ربط {0} هنا بعد. عند تفعيله في نسخة AMV هذه، يفتح زر الربط صفحة تسجيل الدخول الخاصة به ولن تحتاج إلى لصق أي شيء.",
   "pt": "{0} ainda não pode ser conectado aqui. Quando for ativado neste AMV, Conectar abre o próprio login dele e você não precisa colar nada.",
@@ -7563,7 +7563,7 @@
  },
  "Your school could not be disconnected.": {
   "es": "No se pudo desconectar tu centro de estudios.",
-  "zh": "无法断开你的学校。",
+  "zh": "无法断开您的学校。",
   "hi": "आपका स्कूल डिस्कनेक्ट नहीं हो सका।",
   "ar": "تعذّر فصل مدرستك.",
   "pt": "Não foi possível desconectar sua escola.",
@@ -7601,7 +7601,7 @@
  },
  "Your email (optional - so we can follow up)": {
   "es": "Tu correo (opcional, para poder responderte)",
-  "zh": "你的邮箱（可选，方便我们回复）",
+  "zh": "您的邮箱（可选，方便我们回复）",
   "hi": "आपका ईमेल (वैकल्पिक, ताकि हम जवाब दे सकें)",
   "ar": "بريدك الإلكتروني (اختياري، لنتمكن من الرد)",
   "pt": "Seu e-mail (opcional, para podermos responder)",
@@ -7696,7 +7696,7 @@
  },
  "What would make AMV better for you?": {
   "es": "¿Qué haría que AMV te fuera más útil?",
-  "zh": "怎样能让 AMV 对你更有用？",
+  "zh": "怎样能让 AMV 对您更有用？",
   "hi": "आपके लिए AMV को क्या बेहतर बनाएगा?",
   "ar": "ما الذي يجعل AMV أفضل لك؟",
   "pt": "O que deixaria o AMV melhor para você?",
@@ -7753,7 +7753,7 @@
  },
  "Thank you - your report is with the team.": {
   "es": "Gracias. Tu informe ya está en manos del equipo.",
-  "zh": "谢谢，你的反馈已交给团队。",
+  "zh": "谢谢，您的反馈已交给团队。",
   "hi": "धन्यवाद। आपकी रिपोर्ट टीम के पास है।",
   "ar": "شكرًا لك. وصل بلاغك إلى الفريق.",
   "pt": "Obrigado. Seu relato já está com a equipe.",
@@ -7772,7 +7772,7 @@
  },
  "Thank you - your report was received.": {
   "es": "Gracias. Hemos recibido tu informe.",
-  "zh": "谢谢，我们已收到你的反馈。",
+  "zh": "谢谢，我们已收到您的反馈。",
   "hi": "धन्यवाद। आपकी रिपोर्ट मिल गई।",
   "ar": "شكرًا لك. تم استلام بلاغك.",
   "pt": "Obrigado. Seu relato foi recebido.",
@@ -7810,7 +7810,7 @@
  },
  "What you make, and where it goes": {
   "es": "Lo que creas y adónde va",
-  "zh": "你做的东西，以及它去哪里",
+  "zh": "您做的东西，以及它去哪里",
   "hi": "आप जो बनाते हैं और वह कहाँ जाता है",
   "ar": "ما تصنعه وإلى أين يذهب",
   "pt": "O que você cria e para onde vai",
@@ -7848,7 +7848,7 @@
  },
  "A job can send its message from your own Slack or mailbox, once you approve it": {
   "es": "Un trabajo puede enviar su mensaje desde tu propio Slack o correo cuando lo apruebas",
-  "zh": "任务可以在你批准后，用你自己的 Slack 或邮箱发送消息",
+  "zh": "任务可以在您批准后，用您自己的 Slack 或邮箱发送消息",
   "hi": "आपकी मंज़ूरी के बाद काम अपना संदेश आपके ही Slack या मेलबॉक्स से भेज सकता है",
   "ar": "يمكن للمهمة إرسال رسالتها من Slack أو بريدك أنت بعد موافقتك",
   "pt": "Um trabalho pode enviar a mensagem pelo seu próprio Slack ou e-mail, depois que você aprova",
@@ -7924,7 +7924,7 @@
  },
  "Dates and numbers are written in the language you chose": {
   "es": "Las fechas y los números se escriben en el idioma que elegiste",
-  "zh": "日期和数字以你选择的语言显示",
+  "zh": "日期和数字以您选择的语言显示",
   "hi": "तारीखें और संख्याएँ आपकी चुनी हुई भाषा में लिखी जाती हैं",
   "ar": "تُكتب التواريخ والأرقام باللغة التي اخترتها",
   "pt": "Datas e números aparecem no idioma que você escolheu",
@@ -7943,7 +7943,7 @@
  },
  "Prices you can trust, and work that waits for you": {
   "es": "Precios de los que te puedes fiar y trabajo que te espera",
-  "zh": "可靠的价格，和等着你的工作",
+  "zh": "可靠的价格，和等着您的工作",
   "hi": "भरोसे लायक कीमतें, और आपका इंतज़ार करता काम",
   "ar": "أسعار يمكنك الوثوق بها، وعمل ينتظرك",
   "pt": "Preços em que dá para confiar e trabalho que espera por você",
@@ -7962,7 +7962,7 @@
  },
  "Plans quote what you will actually be charged, in the currency it is charged in": {
   "es": "Los planes muestran lo que se te cobrará de verdad, en la moneda en la que se cobra",
-  "zh": "套餐显示你实际会被收取的金额和币种",
+  "zh": "套餐显示您实际会被收取的金额和币种",
   "hi": "प्लान वही रकम दिखाते हैं जो असल में ली जाएगी, उसी मुद्रा में",
   "ar": "تعرض الخطط ما ستدفعه فعلًا وبالعملة التي يُحصَّل بها",
   "pt": "Os planos mostram o que será cobrado de verdade, na moeda da cobrança",
@@ -8095,7 +8095,7 @@
  },
  "Settings opens in the middle of the screen, over your work, with search that finds a setting by what it does": {
   "es": "Ajustes se abre en el centro de la pantalla, sobre tu trabajo, con un buscador que encuentra cada ajuste por lo que hace",
-  "zh": "设置在屏幕中央打开，浮于你的工作之上，搜索可按功能找到设置",
+  "zh": "设置在屏幕中央打开，浮于您的工作之上，搜索可按功能找到设置",
   "hi": "सेटिंग्स स्क्रीन के बीच में, आपके काम के ऊपर खुलती हैं, और खोज किसी सेटिंग को उसके काम से ढूँढ लेती है",
   "ar": "تُفتح الإعدادات في وسط الشاشة فوق عملك، مع بحث يجد الإعداد بحسب ما يفعله",
   "pt": "Configurações abre no centro da tela, sobre seu trabalho, com uma busca que encontra o ajuste pelo que ele faz",
@@ -8133,7 +8133,7 @@
  },
  "Email me when AMV is done - for long answers and builds you walk away from": {
   "es": "Avísame por correo cuando AMV termine: para respuestas y trabajos largos en los que te vas",
-  "zh": "AMV 完成时发邮件给我：适用于你中途离开的长回答和构建",
+  "zh": "AMV 完成时发邮件给我：适用于您中途离开的长回答和构建",
   "hi": "AMV का काम पूरा होने पर मुझे ईमेल करें: उन लंबे जवाबों और कामों के लिए जिन्हें आप छोड़कर चले जाते हैं",
   "ar": "أرسل لي بريدًا عندما ينتهي AMV: للإجابات والأعمال الطويلة التي تتركها وتمضي",
   "pt": "Avise-me por e-mail quando o AMV terminar: para respostas e criações longas em que você sai de perto",
@@ -8209,7 +8209,7 @@
  },
  "Analytics are off for now - turn them on here whenever you like.": {
   "es": "La analítica está desactivada por ahora. Actívala aquí cuando quieras.",
-  "zh": "分析暂时关闭。你可以随时在这里开启。",
+  "zh": "分析暂时关闭。您可以随时在这里开启。",
   "hi": "एनालिटिक्स फ़िलहाल बंद है। जब चाहें यहाँ से चालू करें।",
   "ar": "التحليلات متوقفة حاليًا. شغّلها من هنا متى شئت.",
   "pt": "A análise está desativada por enquanto. Ative aqui quando quiser.",
@@ -8251,7 +8251,7 @@
   "hi": "माइक्रोफ़ोन ब्लॉक है। ब्राउज़र की सेटिंग में उसकी अनुमति दें।",
   "ar": "الميكروفون محظور. اسمح به في إعدادات المتصفح.",
   "pt": "O microfone está bloqueado. Permita nas configurações do navegador.",
-  "fr": "Le micro est bloqué. Autorisez-le dans les réglages du navigateur.",
+  "fr": "Le micro est bloqué. Autorisez-le dans les paramètres du navigateur.",
   "de": "Das Mikrofon ist blockiert. Erlauben Sie es in den Einstellungen Ihres Browsers.",
   "ja": "マイクがブロックされています。ブラウザの設定で許可してください。",
   "ru": "Микрофон заблокирован. Разрешите его в настройках браузера.",
@@ -8380,7 +8380,7 @@
  },
  "Your company’s system did not sign you in. Nothing was changed.": {
   "es": "El sistema de tu empresa no te ha dado acceso. No se ha cambiado nada.",
-  "zh": "你公司的系统没有让你登录。未做任何更改。",
+  "zh": "您公司的系统没有让您登录。未做任何更改。",
   "hi": "आपकी कंपनी के सिस्टम ने आपको साइन इन नहीं किया। कुछ नहीं बदला गया।",
   "ar": "لم يسجّل نظام شركتك دخولك. لم يتغيّر شيء.",
   "pt": "O sistema da sua empresa não fez seu login. Nada foi alterado.",
@@ -8475,7 +8475,7 @@
  },
  "Sign in to finish connecting - AMV is holding your approval for a few minutes.": {
   "es": "Inicia sesión para terminar de conectar. AMV guarda tu aprobación unos minutos.",
-  "zh": "请登录以完成连接。AMV 会将你的批准保留几分钟。",
+  "zh": "请登录以完成连接。AMV 会将您的批准保留几分钟。",
   "hi": "कनेक्शन पूरा करने के लिए साइन इन करें। AMV आपकी मंज़ूरी कुछ मिनट तक सँभाले रखेगा।",
   "ar": "سجّل الدخول لإتمام الربط. يحتفظ AMV بموافقتك لبضع دقائق.",
   "pt": "Entre para concluir a conexão. O AMV guarda sua aprovação por alguns minutos.",
@@ -8494,7 +8494,7 @@
  },
  "Loading your invite link…": {
   "es": "Cargando tu enlace de invitación…",
-  "zh": "正在加载你的邀请链接…",
+  "zh": "正在加载您的邀请链接…",
   "hi": "आपका आमंत्रण लिंक लोड हो रहा है…",
   "ar": "جارٍ تحميل رابط الدعوة…",
   "pt": "Carregando seu link de convite…",
@@ -8513,7 +8513,7 @@
  },
  "Your invite link is unavailable right now. Please try again shortly.": {
   "es": "Tu enlace de invitación no está disponible ahora. Inténtalo de nuevo en breve.",
-  "zh": "你的邀请链接目前不可用。请稍后再试。",
+  "zh": "您的邀请链接目前不可用。请稍后再试。",
   "hi": "आपका आमंत्रण लिंक अभी उपलब्ध नहीं है। थोड़ी देर में फिर कोशिश करें।",
   "ar": "رابط الدعوة غير متاح الآن. حاول مجددًا بعد قليل.",
   "pt": "Seu link de convite não está disponível agora. Tente de novo em breve.",
@@ -8532,7 +8532,7 @@
  },
  "Could not reach the server. Your invite link will appear when you are back online.": {
   "es": "No se pudo contactar con el servidor. Tu enlace de invitación aparecerá cuando vuelvas a tener conexión.",
-  "zh": "无法连接服务器。恢复联网后会显示你的邀请链接。",
+  "zh": "无法连接服务器。恢复联网后会显示您的邀请链接。",
   "hi": "सर्वर तक नहीं पहुँचा जा सका। दोबारा ऑनलाइन होने पर आपका आमंत्रण लिंक दिखेगा।",
   "ar": "تعذّر الوصول إلى الخادم. سيظهر رابط الدعوة عند عودة اتصالك.",
   "pt": "Não foi possível alcançar o servidor. Seu link de convite aparecerá quando você voltar a ficar online.",
@@ -8589,7 +8589,7 @@
  },
  "Someone you invited started using AMV": {
   "es": "Alguien a quien invitaste empezó a usar AMV",
-  "zh": "你邀请的人开始使用 AMV",
+  "zh": "您邀请的人开始使用 AMV",
   "hi": "आपके आमंत्रित किसी व्यक्ति ने AMV इस्तेमाल करना शुरू किया",
   "ar": "بدأ شخص دعوته باستخدام AMV",
   "pt": "Alguém que você convidou começou a usar o AMV",
@@ -8646,7 +8646,7 @@
  },
  "Your link": {
   "es": "Tu enlace",
-  "zh": "你的链接",
+  "zh": "您的链接",
   "hi": "आपका लिंक",
   "ar": "رابطك",
   "pt": "Seu link",
@@ -8665,7 +8665,7 @@
  },
  "Your invite link": {
   "es": "Tu enlace de invitación",
-  "zh": "你的邀请链接",
+  "zh": "您的邀请链接",
   "hi": "आपका आमंत्रण लिंक",
   "ar": "رابط الدعوة الخاص بك",
   "pt": "Seu link de convite",
@@ -8741,7 +8741,7 @@
  },
  "Rewards are extra capacity, never money or a plan change. Invites from your own devices do not count.": {
   "es": "Las recompensas son capacidad extra, nunca dinero ni un cambio de plan. Las invitaciones desde tus propios dispositivos no cuentan.",
-  "zh": "奖励是额外的使用量，不是现金，也不会改变套餐。来自你自己设备的邀请不计入。",
+  "zh": "奖励是额外的使用量，不是现金，也不会改变套餐。来自您自己设备的邀请不计入。",
   "hi": "इनाम अतिरिक्त क्षमता होते हैं, पैसे या प्लान में बदलाव नहीं। आपके अपने डिवाइस से दिए गए आमंत्रण नहीं गिने जाते।",
   "ar": "المكافآت سعة إضافية، وليست مالًا ولا تغييرًا في الخطة. الدعوات من أجهزتك لا تُحتسب.",
   "pt": "As recompensas são capacidade extra, nunca dinheiro ou mudança de plano. Convites dos seus próprios dispositivos não contam.",
@@ -8760,7 +8760,7 @@
  },
  "Both of you get {0} extra tokens a month once they have used AMV for real: at least {1} tokens, and {2} hours after signing up.": {
   "es": "Los dos recibís {0} tokens extra al mes cuando esa persona haya usado AMV de verdad: al menos {1} tokens y {2} horas después de registrarse.",
-  "zh": "对方真正使用 AMV 后，你们双方每月各得 {0} 个额外令牌：至少用掉 {1} 个令牌，且注册满 {2} 小时。",
+  "zh": "对方真正使用 AMV 后，您双方每月各得 {0} 个额外令牌：至少用掉 {1} 个令牌，且注册满 {2} 小时。",
   "hi": "जब वह व्यक्ति AMV सचमुच इस्तेमाल कर ले, तो आप दोनों को महीने में {0} अतिरिक्त टोकन मिलते हैं: कम से कम {1} टोकन, और साइन अप के {2} घंटे बाद।",
   "ar": "يحصل كلاكما على {0} رمز إضافي شهريًا بعد أن يستخدم الشخص AMV فعليًا: {1} رمز على الأقل، وبعد {2} ساعة من التسجيل.",
   "pt": "Vocês dois ganham {0} tokens extras por mês quando a pessoa tiver usado o AMV de verdade: pelo menos {1} tokens e {2} horas após o cadastro.",
@@ -8855,7 +8855,7 @@
  },
  "You are holding the maximum of {0} rewards. As older ones expire, new invites can earn again.": {
   "es": "Tienes el máximo de {0} recompensas. Cuando caduquen las más antiguas, las nuevas invitaciones volverán a sumar.",
-  "zh": "你已达到 {0} 个奖励的上限。旧的到期后，新的邀请又可以获得奖励。",
+  "zh": "您已达到 {0} 个奖励的上限。旧的到期后，新的邀请又可以获得奖励。",
   "hi": "आपके पास अधिकतम {0} इनाम हैं। पुराने समाप्त होने पर नए आमंत्रण फिर से इनाम दे सकेंगे।",
   "ar": "لديك الحد الأقصى من المكافآت، وهو {0}. عندما تنتهي القديمة يمكن للدعوات الجديدة أن تكسب مجددًا.",
   "pt": "Você está no máximo de {0} recompensas. Quando as mais antigas vencerem, novos convites voltam a render.",
@@ -9197,7 +9197,7 @@
  },
  "AMV bought something for you": {
   "es": "AMV compró algo por ti",
-  "zh": "AMV 为你购买了东西",
+  "zh": "AMV 为您购买了东西",
   "hi": "AMV ने आपके लिए कुछ खरीदा",
   "ar": "اشترى AMV شيئًا لك",
   "pt": "O AMV comprou algo para você",
@@ -9216,7 +9216,7 @@
  },
  "AMV bought something for you: {0}, {1}": {
   "es": "AMV compró algo por ti: {0}, {1}",
-  "zh": "AMV 为你购买了东西：{0}，{1}",
+  "zh": "AMV 为您购买了东西：{0}，{1}",
   "hi": "AMV ने आपके लिए कुछ खरीदा: {0}, {1}",
   "ar": "اشترى AMV شيئًا لك: {0}، {1}",
   "pt": "O AMV comprou algo para você: {0}, {1}",
@@ -9235,7 +9235,7 @@
  },
  "AMV bought something for you: {0}": {
   "es": "AMV compró algo por ti: {0}",
-  "zh": "AMV 为你购买了东西：{0}",
+  "zh": "AMV 为您购买了东西：{0}",
   "hi": "AMV ने आपके लिए कुछ खरीदा: {0}",
   "ar": "اشترى AMV شيئًا لك: {0}",
   "pt": "O AMV comprou algo para você: {0}",
@@ -9425,7 +9425,7 @@
  },
  "Someone left your family": {
   "es": "Alguien salió de tu familia",
-  "zh": "有人离开了你的家庭",
+  "zh": "有人离开了您的家庭",
   "hi": "कोई आपके परिवार से निकल गया",
   "ar": "غادر شخص عائلتك",
   "pt": "Alguém saiu da sua família",
@@ -9672,7 +9672,7 @@
  },
  "Loading your account activity…": {
   "es": "Cargando la actividad de tu cuenta…",
-  "zh": "正在加载你的账户活动…",
+  "zh": "正在加载您的账户活动…",
   "hi": "आपके खाते की गतिविधि लोड हो रही है…",
   "ar": "جارٍ تحميل نشاط حسابك…",
   "pt": "Carregando a atividade da sua conta…",
@@ -9691,7 +9691,7 @@
  },
  "Your activity history is unavailable right now. Please try again shortly.": {
   "es": "Tu historial de actividad no está disponible ahora. Inténtalo de nuevo en breve.",
-  "zh": "你的活动记录目前不可用。请稍后再试。",
+  "zh": "您的活动记录目前不可用。请稍后再试。",
   "hi": "आपकी गतिविधि का इतिहास अभी उपलब्ध नहीं है। थोड़ी देर में फिर कोशिश करें।",
   "ar": "سجل نشاطك غير متاح الآن. حاول مجددًا بعد قليل.",
   "pt": "Seu histórico de atividade não está disponível agora. Tente de novo em breve.",
@@ -9767,7 +9767,7 @@
  },
  "There are {0} failed sign-in attempts in this list. If none of them were you, change your password and sign out of all devices.": {
   "es": "En esta lista hay intentos de acceso fallidos ({0}). Si no fuiste tú, cambia tu contraseña y cierra la sesión en todos los dispositivos.",
-  "zh": "此列表中有 {0} 次登录失败。如果都不是你本人操作，请更改密码并退出所有设备。",
+  "zh": "此列表中有 {0} 次登录失败。如果都不是您本人操作，请更改密码并退出所有设备。",
   "hi": "इस सूची में साइन-इन की {0} असफल कोशिशें हैं। अगर इनमें से कोई आपकी नहीं थी, तो पासवर्ड बदलें और सभी डिवाइस से साइन आउट करें।",
   "ar": "في هذه القائمة محاولات تسجيل دخول فاشلة عددها {0}. إن لم تكن أنت، فغيّر كلمة مرورك وسجّل الخروج من كل الأجهزة.",
   "pt": "Há tentativas de login sem sucesso nesta lista ({0}). Se nenhuma foi sua, troque a senha e saia de todos os dispositivos.",
@@ -9805,7 +9805,7 @@
  },
  "AMV records the kind of browser and the country, never your IP address or anything that identifies your device.": {
   "es": "AMV registra el tipo de navegador y el país, nunca tu dirección IP ni nada que identifique tu dispositivo.",
-  "zh": "AMV 只记录浏览器类型和国家，从不记录你的 IP 地址或任何能识别设备的信息。",
+  "zh": "AMV 只记录浏览器类型和国家，从不记录您的 IP 地址或任何能识别设备的信息。",
   "hi": "AMV ब्राउज़र का प्रकार और देश दर्ज करता है, आपका IP पता या डिवाइस की पहचान बताने वाली कोई चीज़ कभी नहीं।",
   "ar": "يسجّل AMV نوع المتصفح والبلد فقط، ولا يسجّل أبدًا عنوان IP الخاص بك أو أي شيء يحدد جهازك.",
   "pt": "O AMV registra o tipo de navegador e o país, nunca seu endereço IP nem nada que identifique seu dispositivo.",
@@ -9900,7 +9900,7 @@
  },
  "Nothing was signed out - your other sessions are STILL SIGNED IN. Please try again.": {
   "es": "No se cerró ninguna sesión: las demás SIGUEN ABIERTAS. Inténtalo de nuevo.",
-  "zh": "没有退出任何登录：你的其他登录仍然有效。请重试。",
+  "zh": "没有退出任何登录：您的其他登录仍然有效。请重试。",
   "hi": "कुछ भी साइन आउट नहीं हुआ: आपके बाकी सत्र अब भी साइन इन हैं। फिर कोशिश करें।",
   "ar": "لم يُسجَّل الخروج من أي شيء: جلساتك الأخرى ما زالت مفتوحة. حاول مجددًا.",
   "pt": "Nada foi desconectado: suas outras sessões CONTINUAM ABERTAS. Tente de novo.",
@@ -9957,7 +9957,7 @@
  },
  "Every device signed in to this account is signed out immediately, including this one and your phone. Your data is untouched. Do this if you think someone else has access.": {
   "es": "Se cierra al instante la sesión en todos los dispositivos de esta cuenta, incluidos este y tu teléfono. Tus datos no se tocan. Hazlo si crees que alguien más tiene acceso.",
-  "zh": "所有登录此账户的设备会立即退出，包括这台设备和你的手机。你的数据不受影响。如果你认为别人能访问你的账户，请这样做。",
+  "zh": "所有登录此账户的设备会立即退出，包括这台设备和您的手机。您的数据不受影响。如果您认为别人能访问您的账户，请这样做。",
   "hi": "इस खाते में साइन इन हर डिवाइस तुरंत साइन आउट हो जाता है, यह डिवाइस और आपका फ़ोन भी। आपका डेटा वैसा ही रहता है। अगर लगे कि किसी और के पास पहुँच है, तो यह करें।",
   "ar": "يُسجَّل الخروج فورًا من كل جهاز على هذا الحساب، بما في ذلك هذا الجهاز وهاتفك. لا تتأثر بياناتك. افعل هذا إذا ظننت أن شخصًا آخر لديه وصول.",
   "pt": "Todos os dispositivos conectados a esta conta saem na hora, incluindo este e seu celular. Seus dados não são afetados. Faça isso se achar que outra pessoa tem acesso.",
@@ -10128,7 +10128,7 @@
  },
  "Your plan allowance": {
   "es": "Lo incluido en tu plan",
-  "zh": "你的套餐额度",
+  "zh": "您的套餐额度",
   "hi": "आपके प्लान की सीमा",
   "ar": "حصة خطتك",
   "pt": "O que seu plano inclui",
@@ -10147,7 +10147,7 @@
  },
  "Loading your real usage…": {
   "es": "Cargando tu uso real…",
-  "zh": "正在加载你的实际用量…",
+  "zh": "正在加载您的实际用量…",
   "hi": "आपका असली उपयोग लोड हो रहा है…",
   "ar": "جارٍ تحميل استخدامك الفعلي…",
   "pt": "Carregando seu uso real…",
@@ -10166,7 +10166,7 @@
  },
  "Could not reach the server, so your real allowance is not shown. The figures below are this device’s own tally.": {
   "es": "No se pudo contactar con el servidor, así que no se muestra lo que te queda de verdad. Las cifras de abajo son el recuento de este dispositivo.",
-  "zh": "无法连接服务器，因此没有显示你的实际额度。下方数字是此设备自己的统计。",
+  "zh": "无法连接服务器，因此没有显示您的实际额度。下方数字是此设备自己的统计。",
   "hi": "सर्वर तक नहीं पहुँचा जा सका, इसलिए आपकी असली सीमा नहीं दिख रही। नीचे के आँकड़े इसी डिवाइस की अपनी गिनती हैं।",
   "ar": "تعذّر الوصول إلى الخادم، لذلك لا تظهر حصتك الفعلية. الأرقام أدناه هي حساب هذا الجهاز نفسه.",
   "pt": "Não foi possível alcançar o servidor, então seu limite real não aparece. Os números abaixo são a contagem deste dispositivo.",
@@ -10185,7 +10185,7 @@
  },
  "Your real allowance is unavailable right now. The figures below are this device’s own tally.": {
   "es": "Lo que te queda de verdad no está disponible ahora. Las cifras de abajo son el recuento de este dispositivo.",
-  "zh": "你的实际额度目前无法显示。下方数字是此设备自己的统计。",
+  "zh": "您的实际额度目前无法显示。下方数字是此设备自己的统计。",
   "hi": "आपकी असली सीमा अभी उपलब्ध नहीं है। नीचे के आँकड़े इसी डिवाइस की अपनी गिनती हैं।",
   "ar": "حصتك الفعلية غير متاحة الآن. الأرقام أدناه هي حساب هذا الجهاز نفسه.",
   "pt": "Seu limite real não está disponível agora. Os números abaixo são a contagem deste dispositivo.",
@@ -10223,7 +10223,7 @@
  },
  "Includes {0} extra tokens you earned by inviting people.": {
   "es": "Incluye {0} tokens extra que ganaste invitando a gente.",
-  "zh": "包含你通过邀请他人获得的 {0} 个额外令牌。",
+  "zh": "包含您通过邀请他人获得的 {0} 个额外令牌。",
   "hi": "इसमें लोगों को आमंत्रित करके मिले {0} अतिरिक्त टोकन शामिल हैं।",
   "ar": "يشمل {0} رمز إضافي كسبته بدعوة آخرين.",
   "pt": "Inclui {0} tokens extras que você ganhou convidando pessoas.",
@@ -10242,7 +10242,7 @@
  },
  "See your invites": {
   "es": "Ver tus invitaciones",
-  "zh": "查看你的邀请",
+  "zh": "查看您的邀请",
   "hi": "अपने आमंत्रण देखें",
   "ar": "عرض دعواتك",
   "pt": "Ver seus convites",
@@ -10261,7 +10261,7 @@
  },
  "These numbers are your whole team’s, not only yours: a team shares one allowance.": {
   "es": "Estas cifras son de todo tu equipo, no solo tuyas: un equipo comparte una misma cuota.",
-  "zh": "这些数字是整个团队的，不只是你的：团队共用一份额度。",
+  "zh": "这些数字是整个团队的，不只是您的：团队共用一份额度。",
   "hi": "ये आँकड़े आपकी पूरी टीम के हैं, सिर्फ़ आपके नहीं: टीम एक ही सीमा साझा करती है।",
   "ar": "هذه الأرقام تخص فريقك كله، لا أنت وحدك: يتشارك الفريق حصة واحدة.",
   "pt": "Estes números são de toda a sua equipe, não só seus: a equipe divide um único limite.",
@@ -10280,7 +10280,7 @@
  },
  "Your plan is {0}.": {
   "es": "Tu plan es {0}.",
-  "zh": "你的套餐是 {0}。",
+  "zh": "您的套餐是 {0}。",
   "hi": "आपका प्लान {0} है।",
   "ar": "خطتك هي {0}.",
   "pt": "Seu plano é {0}.",
@@ -10356,7 +10356,7 @@
  },
  "Add someone to decide what AMV may spend on their account, and whether they can take money out. They keep their own sign-in, their own plan and their own conversations.": {
   "es": "Añade a alguien para decidir cuánto puede gastar AMV en su cuenta y si puede retirar dinero. Conserva su propio acceso, su propio plan y sus propias conversaciones.",
-  "zh": "添加某人后，你可以决定 AMV 在其账户上能花多少，以及对方能否提款。对方保留自己的登录、套餐和对话。",
+  "zh": "添加某人后，您可以决定 AMV 在其账户上能花多少，以及对方能否提款。对方保留自己的登录、套餐和对话。",
   "hi": "किसी को जोड़ें और तय करें कि AMV उनके खाते पर कितना खर्च कर सकता है और वे पैसा निकाल सकते हैं या नहीं। उनका साइन-इन, प्लान और बातचीत उन्हीं के रहते हैं।",
   "ar": "أضف شخصًا لتحدد ما يمكن أن ينفقه AMV على حسابه وهل يمكنه سحب المال. يحتفظ بتسجيل دخوله وخطته ومحادثاته.",
   "pt": "Adicione alguém para decidir quanto o AMV pode gastar na conta dela e se ela pode sacar dinheiro. Ela mantém o próprio login, plano e conversas.",
@@ -10375,7 +10375,7 @@
  },
  "You can see": {
   "es": "Puedes ver",
-  "zh": "你可以看到",
+  "zh": "您可以看到",
   "hi": "आप देख सकते हैं",
   "ar": "يمكنك رؤية",
   "pt": "Você pode ver",
@@ -10413,7 +10413,7 @@
  },
  "Which limits you have set": {
   "es": "Qué límites has puesto",
-  "zh": "你设置了哪些限额",
+  "zh": "您设置了哪些限额",
   "hi": "आपने कौन-सी सीमाएँ रखी हैं",
   "ar": "الحدود التي وضعتها",
   "pt": "Quais limites você definiu",
@@ -10432,7 +10432,7 @@
  },
  "You cannot see": {
   "es": "No puedes ver",
-  "zh": "你看不到",
+  "zh": "您看不到",
   "hi": "आप नहीं देख सकते",
   "ar": "لا يمكنك رؤية",
   "pt": "Você não pode ver",
@@ -10565,7 +10565,7 @@
  },
  "How much of the monthly limit you have used": {
   "es": "Cuánto has usado del límite mensual",
-  "zh": "你已用了每月限额的多少",
+  "zh": "您已用了每月限额的多少",
   "hi": "आपने महीने की सीमा में से कितना इस्तेमाल किया",
   "ar": "كم استخدمت من الحد الشهري",
   "pt": "Quanto você usou do limite mensal",
@@ -10603,7 +10603,7 @@
  },
  "Your conversations": {
   "es": "Tus conversaciones",
-  "zh": "你的对话",
+  "zh": "您的对话",
   "hi": "आपकी बातचीत",
   "ar": "محادثاتك",
   "pt": "Suas conversas",
@@ -10622,7 +10622,7 @@
  },
  "What you ask AMV": {
   "es": "Lo que preguntas a AMV",
-  "zh": "你问 AMV 什么",
+  "zh": "您问 AMV 什么",
   "hi": "आप AMV से क्या पूछते हैं",
   "ar": "ما تسأل AMV عنه",
   "pt": "O que você pergunta ao AMV",
@@ -10641,7 +10641,7 @@
  },
  "Anything AMV writes for you": {
   "es": "Nada de lo que AMV escribe para ti",
-  "zh": "AMV 为你写的任何内容",
+  "zh": "AMV 为您写的任何内容",
   "hi": "AMV आपके लिए जो कुछ भी लिखता है",
   "ar": "أي شيء يكتبه AMV لك",
   "pt": "Qualquer coisa que o AMV escreva para você",
@@ -10717,7 +10717,7 @@
  },
  "You are in the family of {0}": {
   "es": "Estás en la familia de {0}",
-  "zh": "你在 {0} 的家庭中",
+  "zh": "您在 {0} 的家庭中",
   "hi": "आप {0} के परिवार में हैं",
   "ar": "أنت ضمن عائلة {0}",
   "pt": "Você está na família de {0}",
@@ -10755,7 +10755,7 @@
  },
  "Their limits stop applying to you, and they stop paying for your AMV. You go back to your own plan.": {
   "es": "Sus límites dejan de aplicarse a tu cuenta y dejan de pagar tu AMV. Vuelves a tu propio plan.",
-  "zh": "对方的限额不再适用于你，对方也不再为你的 AMV 付费。你会回到自己的套餐。",
+  "zh": "对方的限额不再适用于您，对方也不再为您的 AMV 付费。您会回到自己的套餐。",
   "hi": "उनकी सीमाएँ आप पर लागू नहीं रहेंगी और वे आपके AMV का भुगतान बंद कर देंगे। आप अपने प्लान पर लौट आएँगे।",
   "ar": "تتوقف حدودهم عن السريان عليك ويتوقفون عن الدفع مقابل AMV لديك. تعود إلى خطتك الخاصة.",
   "pt": "Os limites deles deixam de valer para você e eles param de pagar seu AMV. Você volta ao seu próprio plano.",
@@ -10812,7 +10812,7 @@
  },
  "You are still in the family.": {
   "es": "Sigues en la familia.",
-  "zh": "你仍在该家庭中。",
+  "zh": "您仍在该家庭中。",
   "hi": "आप अब भी परिवार में हैं।",
   "ar": "ما زلت ضمن العائلة.",
   "pt": "Você continua na família.",
@@ -10869,7 +10869,7 @@
  },
  "Remove {0} from your family?": {
   "es": "¿Quitar a {0} de tu familia?",
-  "zh": "将 {0} 从你的家庭中移除？",
+  "zh": "将 {0} 从您的家庭中移除？",
   "hi": "{0} को अपने परिवार से हटाएँ?",
   "ar": "إزالة {0} من عائلتك؟",
   "pt": "Remover {0} da sua família?",
@@ -10888,7 +10888,7 @@
  },
  "Their limits stop applying and you stop paying for them. You can invite them again later.": {
   "es": "Sus límites dejan de aplicarse y dejas de pagar por esa persona. Podrás invitarla de nuevo más adelante.",
-  "zh": "其限额不再适用，你也不再为其付费。以后可以再次邀请。",
+  "zh": "其限额不再适用，您也不再为其付费。以后可以再次邀请。",
   "hi": "उनकी सीमाएँ लागू नहीं रहेंगी और आप उनका भुगतान बंद कर देंगे। आप बाद में उन्हें फिर आमंत्रित कर सकते हैं।",
   "ar": "تتوقف حدودهم عن السريان وتتوقف عن الدفع عنهم. يمكنك دعوتهم مجددًا لاحقًا.",
   "pt": "Os limites deixam de valer e você para de pagar por essa pessoa. Você pode convidá-la de novo depois.",
@@ -10945,7 +10945,7 @@
  },
  "Invitations for you": {
   "es": "Invitaciones para ti",
-  "zh": "给你的邀请",
+  "zh": "给您的邀请",
   "hi": "आपके लिए आमंत्रण",
   "ar": "دعوات لك",
   "pt": "Convites para você",
@@ -10964,7 +10964,7 @@
  },
  "Code from the email we sent you": {
   "es": "Código del correo que te enviamos",
-  "zh": "我们发给你的邮件中的代码",
+  "zh": "我们发给您的邮件中的代码",
   "hi": "हमारे भेजे ईमेल का कोड",
   "ar": "الرمز الوارد في البريد الذي أرسلناه إليك",
   "pt": "Código do e-mail que enviamos",
@@ -11078,7 +11078,7 @@
  },
  "You have not joined.": {
   "es": "No te has unido.",
-  "zh": "你尚未加入。",
+  "zh": "您尚未加入。",
   "hi": "आप शामिल नहीं हुए हैं।",
   "ar": "لم تنضم بعد.",
   "pt": "Você não entrou.",
@@ -11249,7 +11249,7 @@
  },
  "{0} more than you approved": {
   "es": "{0} más de lo que aprobaste",
-  "zh": "比你批准的多 {0}",
+  "zh": "比您批准的多 {0}",
   "hi": "आपकी मंज़ूरी से {0} ज़्यादा",
   "ar": "أكثر مما وافقت عليه بمقدار {0}",
   "pt": "{0} a mais do que você aprovou",
@@ -11363,7 +11363,7 @@
  },
  "A single purchase cannot be larger than your whole monthly maximum.": {
   "es": "Una sola compra no puede superar todo tu máximo mensual.",
-  "zh": "单次购买不能超过你的整个月度上限。",
+  "zh": "单次购买不能超过您的整个月度上限。",
   "hi": "एक खरीदारी आपके पूरे महीने की अधिकतम सीमा से बड़ी नहीं हो सकती।",
   "ar": "لا يمكن أن تتجاوز عملية شراء واحدة حدك الأقصى الشهري كله.",
   "pt": "Uma única compra não pode ser maior que todo o seu máximo mensal.",
@@ -11439,7 +11439,7 @@
  },
  "These could not be checked against your account just now. They are this device’s copy.": {
   "es": "Ahora no se pudieron comprobar con tu cuenta. Son la copia de este dispositivo.",
-  "zh": "现在无法与你的账户核对。这是此设备上的副本。",
+  "zh": "现在无法与您的账户核对。这是此设备上的副本。",
   "hi": "अभी इन्हें आपके खाते से नहीं मिलाया जा सका। यह इसी डिवाइस की कॉपी है।",
   "ar": "تعذّر التحقق منها مع حسابك الآن. هذه نسخة هذا الجهاز.",
   "pt": "Não foi possível conferir com sua conta agora. Esta é a cópia deste dispositivo.",
@@ -11458,7 +11458,7 @@
  },
  "Loading your keys…": {
   "es": "Cargando tus claves…",
-  "zh": "正在加载你的密钥…",
+  "zh": "正在加载您的密钥…",
   "hi": "आपकी कुंजियाँ लोड हो रही हैं…",
   "ar": "جارٍ تحميل مفاتيحك…",
   "pt": "Carregando suas chaves…",
@@ -11477,7 +11477,7 @@
  },
  "Could not load your keys just now.": {
   "es": "Ahora no se pudieron cargar tus claves.",
-  "zh": "现在无法加载你的密钥。",
+  "zh": "现在无法加载您的密钥。",
   "hi": "अभी आपकी कुंजियाँ लोड नहीं हो सकीं।",
   "ar": "تعذّر تحميل مفاتيحك الآن.",
   "pt": "Não foi possível carregar suas chaves agora.",
@@ -11629,7 +11629,7 @@
  },
  "Your keys": {
   "es": "Tus claves",
-  "zh": "你的密钥",
+  "zh": "您的密钥",
   "hi": "आपकी कुंजियाँ",
   "ar": "مفاتيحك",
   "pt": "Suas chaves",
@@ -11857,7 +11857,7 @@
  },
  "Your new API key": {
   "es": "Tu nueva clave de API",
-  "zh": "你的新 API 密钥",
+  "zh": "您的新 API 密钥",
   "hi": "आपकी नई API कुंजी",
   "ar": "مفتاح API الجديد الخاص بك",
   "pt": "Sua nova chave de API",
@@ -11971,7 +11971,7 @@
  },
  "Saved {0}. Set AMV_API_KEY to one of your keys, then run: {1}": {
   "es": "{0} guardado. Pon una de tus claves en AMV_API_KEY y ejecuta: {1}",
-  "zh": "已保存 {0}。将 AMV_API_KEY 设为你的一个密钥，然后运行：{1}",
+  "zh": "已保存 {0}。将 AMV_API_KEY 设为您的一个密钥，然后运行：{1}",
   "hi": "{0} सेव हो गई। AMV_API_KEY में अपनी कोई कुंजी रखें, फिर चलाएँ: {1}",
   "ar": "تم حفظ {0}. اضبط AMV_API_KEY على أحد مفاتيحك، ثم شغّل: {1}",
   "pt": "{0} salvo. Defina AMV_API_KEY com uma das suas chaves e execute: {1}",
@@ -11994,7 +11994,7 @@
   "hi": "{0} सेव हो गई। इसे IDE की सेटिंग वाले फ़ोल्डर में tools के अंदर रखें और IDE दोबारा शुरू करें।",
   "ar": "تم حفظ {0}. ضعه في مجلد إعدادات بيئة التطوير ضمن tools، ثم أعد تشغيلها.",
   "pt": "{0} salvo. Coloque-o na pasta de configurações do IDE, em tools, e reinicie o IDE.",
-  "fr": "{0} enregistré. Placez-le dans le dossier de réglages de l’IDE, sous tools, puis redémarrez l’IDE.",
+  "fr": "{0} enregistré. Placez-le dans le dossier de paramètres de l’IDE, sous tools, puis redémarrez l’IDE.",
   "de": "{0} gespeichert. Legen Sie die Datei im Einstellungsordner der IDE unter tools ab und starten Sie die IDE neu.",
   "ja": "{0} を保存しました。IDE の設定フォルダーの tools に置いて、IDE を再起動してください。",
   "ru": "{0} сохранён. Положите его в папку настроек IDE, в tools, и перезапустите IDE.",
@@ -12009,7 +12009,7 @@
  },
  "Saved {0}. Set AMV_API_KEY to one of your keys, then import it in your code.": {
   "es": "{0} guardado. Pon una de tus claves en AMV_API_KEY e impórtalo en tu código.",
-  "zh": "已保存 {0}。将 AMV_API_KEY 设为你的一个密钥，然后在代码中导入它。",
+  "zh": "已保存 {0}。将 AMV_API_KEY 设为您的一个密钥，然后在代码中导入它。",
   "hi": "{0} सेव हो गई। AMV_API_KEY में अपनी कोई कुंजी रखें, फिर इसे अपने कोड में इम्पोर्ट करें।",
   "ar": "تم حفظ {0}. اضبط AMV_API_KEY على أحد مفاتيحك، ثم استورده في شيفرتك.",
   "pt": "{0} salvo. Defina AMV_API_KEY com uma das suas chaves e importe-o no seu código.",
@@ -12047,11 +12047,11 @@
  },
  "Sign in to AMV to set up your widget. Its settings are kept in your account.": {
   "es": "Inicia sesión en AMV para configurar tu widget. Sus ajustes se guardan en tu cuenta.",
-  "zh": "登录 AMV 以设置你的小组件。其设置保存在你的账户中。",
+  "zh": "登录 AMV 以设置您的小组件。其设置保存在您的账户中。",
   "hi": "अपना विजेट सेट करने के लिए AMV में साइन इन करें। उसकी सेटिंग आपके खाते में रहती हैं।",
   "ar": "سجّل الدخول إلى AMV لإعداد الأداة. تُحفظ إعداداتها في حسابك.",
   "pt": "Entre no AMV para configurar seu widget. As configurações ficam na sua conta.",
-  "fr": "Connectez-vous à AMV pour configurer votre widget. Ses réglages sont conservés dans votre compte.",
+  "fr": "Connectez-vous à AMV pour configurer votre widget. Ses paramètres sont conservés dans votre compte.",
   "de": "Melden Sie sich bei AMV an, um Ihr Widget einzurichten. Seine Einstellungen liegen in Ihrem Konto.",
   "ja": "ウィジェットを設定するには AMV にサインインしてください。設定はアカウントに保存されます。",
   "ru": "Войдите в AMV, чтобы настроить виджет. Его настройки хранятся в вашем аккаунте.",
@@ -12066,7 +12066,7 @@
  },
  "Add an AMV chat bubble to any website with one line of code. Your visitors chat with an AI you control - no account needed on their end.": {
   "es": "Añade una burbuja de chat de AMV a cualquier web con una línea de código. Tus visitantes hablan con una IA que controlas tú, sin necesidad de cuenta.",
-  "zh": "只需一行代码，就能为任何网站添加 AMV 聊天气泡。访客与由你掌控的 AI 聊天，无需账户。",
+  "zh": "只需一行代码，就能为任何网站添加 AMV 聊天气泡。访客与由您掌控的 AI 聊天，无需账户。",
   "hi": "एक लाइन के कोड से किसी भी वेबसाइट पर AMV चैट बबल जोड़ें। आपके विज़िटर आपके नियंत्रण वाले AI से बात करते हैं, उन्हें खाते की ज़रूरत नहीं।",
   "ar": "أضف فقاعة دردشة AMV إلى أي موقع بسطر واحد من الشيفرة. يتحدث زوارك مع ذكاء اصطناعي تتحكم به أنت، دون حاجة إلى حساب.",
   "pt": "Adicione uma bolha de chat do AMV a qualquer site com uma linha de código. Seus visitantes conversam com uma IA que você controla, sem precisar de conta.",
@@ -12085,7 +12085,7 @@
  },
  "Loading your widget…": {
   "es": "Cargando tu widget…",
-  "zh": "正在加载你的小组件…",
+  "zh": "正在加载您的小组件…",
   "hi": "आपका विजेट लोड हो रहा है…",
   "ar": "جارٍ تحميل الأداة…",
   "pt": "Carregando seu widget…",
@@ -12218,7 +12218,7 @@
  },
  "Hi! How can I help you today?": {
   "es": "¡Hola! ¿En qué puedo ayudarte hoy?",
-  "zh": "你好！今天需要什么帮助？",
+  "zh": "您好！今天需要什么帮助？",
   "hi": "नमस्ते! आज मैं आपकी कैसे मदद करूँ?",
   "ar": "مرحبًا! كيف يمكنني مساعدتك اليوم؟",
   "pt": "Olá! Como posso ajudar hoje?",
@@ -12256,7 +12256,7 @@
  },
  "Your embed code": {
   "es": "Tu código para insertar",
-  "zh": "你的嵌入代码",
+  "zh": "您的嵌入代码",
   "hi": "आपका एम्बेड कोड",
   "ar": "شيفرة التضمين",
   "pt": "Seu código de incorporação",
@@ -12446,7 +12446,7 @@
  },
  "(protect your costs)": {
   "es": "(protege tu gasto)",
-  "zh": "（控制你的费用）",
+  "zh": "（控制您的费用）",
   "hi": "(आपके खर्च की सुरक्षा)",
   "ar": "(لحماية نفقاتك)",
   "pt": "(protege seus gastos)",
@@ -12541,7 +12541,7 @@
  },
  "Turn the widget on or off across all your sites instantly.": {
   "es": "Activa o desactiva el widget al instante en todos tus sitios.",
-  "zh": "立即在你的所有网站上开启或关闭小组件。",
+  "zh": "立即在您的所有网站上开启或关闭小组件。",
   "hi": "अपनी सभी साइटों पर विजेट तुरंत चालू या बंद करें।",
   "ar": "شغّل الأداة أو أوقفها فورًا في كل مواقعك.",
   "pt": "Ative ou desative o widget na hora em todos os seus sites.",
@@ -12560,7 +12560,7 @@
  },
  "Paste this once, just before {0}, on any page. The chat bubble appears in the corner. What you save here applies everywhere at once, with nothing to paste again.": {
   "es": "Pégalo una vez, justo antes de {0}, en cualquier página. La burbuja aparece en la esquina. Lo que guardes aquí se aplica en todas partes a la vez, sin volver a pegar nada.",
-  "zh": "在任意页面的 {0} 之前粘贴一次即可。聊天气泡会出现在角落。你在这里保存的设置会立即在所有地方生效，无需再次粘贴。",
+  "zh": "在任意页面的 {0} 之前粘贴一次即可。聊天气泡会出现在角落。您在这里保存的设置会立即在所有地方生效，无需再次粘贴。",
   "hi": "इसे किसी भी पेज पर {0} से ठीक पहले एक बार पेस्ट करें। चैट बबल कोने में दिखेगा। यहाँ जो सेव करेंगे वह हर जगह तुरंत लागू होगा, दोबारा कुछ पेस्ट नहीं करना होगा।",
   "ar": "الصق هذا مرة واحدة قبل {0} مباشرة في أي صفحة. تظهر فقاعة الدردشة في الزاوية. ما تحفظه هنا يسري في كل مكان فورًا دون لصق أي شيء مجددًا.",
   "pt": "Cole isto uma vez, logo antes de {0}, em qualquer página. A bolha de chat aparece no canto. O que você salvar aqui vale em todo lugar na hora, sem colar nada de novo.",
@@ -12598,7 +12598,7 @@
  },
  "Lock the widget to your own sites, so nobody can put it elsewhere and use up your plan. One domain on each line. Left empty, any site can use it.": {
   "es": "Limita el widget a tus propios sitios para que nadie lo ponga en otro lugar y gaste tu plan. Un dominio por línea. Si lo dejas vacío, cualquier sitio puede usarlo.",
-  "zh": "将小组件限定在你自己的网站，防止别人放到其他地方消耗你的套餐。每行一个域名。留空则任何网站都能使用。",
+  "zh": "将小组件限定在您自己的网站，防止别人放到其他地方消耗您的套餐。每行一个域名。留空则任何网站都能使用。",
   "hi": "विजेट को अपनी साइटों तक सीमित रखें, ताकि कोई उसे और कहीं लगाकर आपका प्लान खर्च न करे। हर लाइन में एक डोमेन। खाली छोड़ने पर कोई भी साइट इसे इस्तेमाल कर सकती है।",
   "ar": "اقصر الأداة على مواقعك حتى لا يضعها أحد في مكان آخر ويستهلك خطتك. نطاق واحد في كل سطر. إذا تُرك فارغًا، يمكن لأي موقع استخدامها.",
   "pt": "Restrinja o widget aos seus próprios sites, para que ninguém o coloque em outro lugar e gaste seu plano. Um domínio por linha. Vazio, qualquer site pode usar.",
@@ -12693,7 +12693,7 @@
  },
  "It is locked to your own sites, so only they can spend your plan, but a busy day has no ceiling.": {
   "es": "Está limitado a tus propios sitios, así que solo ellos pueden gastar tu plan, pero un día con mucho tráfico no tiene techo.",
-  "zh": "它已限定在你自己的网站，只有这些网站能消耗你的套餐，但繁忙的一天没有上限。",
+  "zh": "它已限定在您自己的网站，只有这些网站能消耗您的套餐，但繁忙的一天没有上限。",
   "hi": "यह आपकी साइटों तक सीमित है, इसलिए आपका प्लान सिर्फ़ वही खर्च कर सकती हैं, लेकिन व्यस्त दिन की कोई ऊपरी सीमा नहीं है।",
   "ar": "إنها مقصورة على مواقعك، فلا يستهلك خطتك سواها، لكن لا سقف ليوم مزدحم.",
   "pt": "Ele está restrito aos seus próprios sites, então só eles podem gastar seu plano, mas um dia movimentado não tem teto.",
@@ -12712,7 +12712,7 @@
  },
  "It is not locked to any site either, so anybody who reads the site key out of your page can put it on theirs and spend your plan.": {
   "es": "Tampoco está limitado a ningún sitio, así que cualquiera que lea la clave del sitio en tu página puede ponerlo en la suya y gastar tu plan.",
-  "zh": "它也没有限定网站，因此任何人从你的页面读到站点密钥，都能放到自己的网站上消耗你的套餐。",
+  "zh": "它也没有限定网站，因此任何人从您的页面读到站点密钥，都能放到自己的网站上消耗您的套餐。",
   "hi": "यह किसी साइट तक सीमित भी नहीं है, इसलिए जो भी आपके पेज से साइट कुंजी पढ़ ले, वह उसे अपनी साइट पर लगाकर आपका प्लान खर्च कर सकता है।",
   "ar": "كما أنها غير مقصورة على أي موقع، لذلك يمكن لأي شخص يقرأ مفتاح الموقع من صفحتك أن يضعها في صفحته ويستهلك خطتك.",
   "pt": "Ele também não está restrito a nenhum site, então qualquer pessoa que leia a chave do site na sua página pode colocá-lo na dela e gastar seu plano.",

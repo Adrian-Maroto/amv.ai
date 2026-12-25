@@ -1,7 +1,7 @@
 {
  "Paste your code": {
   "es": "Pega tu código",
-  "zh": "粘贴你的代码",
+  "zh": "粘贴您的代码",
   "hi": "अपना कोड चिपकाएँ",
   "ar": "الصق الكود",
   "pt": "Cole seu código",
@@ -58,7 +58,7 @@
  },
  "Payments and transfers. Sign in at PayPal; AMV asks you before each action.": {
   "es": "Pagos y transferencias. Inicia sesión en PayPal; AMV te pregunta antes de cada acción.",
-  "zh": "付款与转账。在 PayPal 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "付款与转账。在 PayPal 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "भुगतान और ट्रांसफ़र। PayPal पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "المدفوعات والتحويلات. سجّل الدخول في PayPal؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Pagamentos e transferências. Entre no PayPal; a AMV pergunta antes de cada ação.",
@@ -77,7 +77,7 @@
  },
  "Payments for businesses. Sign in at Stripe; AMV asks you before each action.": {
   "es": "Pagos para empresas. Inicia sesión en Stripe; AMV te pregunta antes de cada acción.",
-  "zh": "企业收付款。在 Stripe 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "企业收付款。在 Stripe 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "व्यवसायों के लिए भुगतान। Stripe पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "مدفوعات للشركات. سجّل الدخول في Stripe؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Pagamentos para empresas. Entre no Stripe; a AMV pergunta antes de cada ação.",
@@ -115,7 +115,7 @@
  },
  "Permanently delete your conversation history.": {
   "es": "Elimina para siempre tu historial de conversaciones.",
-  "zh": "永久删除你的对话记录。",
+  "zh": "永久删除您的对话记录。",
   "hi": "अपनी बातचीत का इतिहास हमेशा के लिए हटाएँ।",
   "ar": "احذف سجل محادثاتك نهائيًا.",
   "pt": "Exclua permanentemente seu histórico de conversas.",
@@ -134,7 +134,7 @@
  },
  "Permanently deletes your account. This cannot be undone.": {
   "es": "Elimina tu cuenta para siempre. No se puede deshacer.",
-  "zh": "永久删除你的账户。此操作无法撤销。",
+  "zh": "永久删除您的账户。此操作无法撤销。",
   "hi": "आपका खाता हमेशा के लिए हटा देता है। इसे वापस नहीं किया जा सकता।",
   "ar": "يحذف حسابك نهائيًا. لا يمكن التراجع عن ذلك.",
   "pt": "Exclui sua conta permanentemente. Não é possível desfazer.",
@@ -248,7 +248,7 @@
  },
  "Pick a topic, or search if you already know the word for it.": {
   "es": "Elige un tema, o busca si ya sabes cómo se llama.",
-  "zh": "选择一个主题,或者如果你已经知道关键词,直接搜索。",
+  "zh": "选择一个主题,或者如果您已经知道关键词,直接搜索。",
   "hi": "कोई विषय चुनें, या अगर शब्द पता है तो खोजें।",
   "ar": "اختر موضوعًا، أو ابحث إن كنت تعرف الكلمة.",
   "pt": "Escolha um tema ou pesquise se já sabe a palavra.",
@@ -267,7 +267,7 @@
  },
  "Pick how many seats you need.": {
   "es": "Elige cuántas plazas necesitas.",
-  "zh": "选择你需要的席位数。",
+  "zh": "选择您需要的席位数。",
   "hi": "चुनें कि आपको कितनी सीटें चाहिए।",
   "ar": "اختر عدد المقاعد التي تحتاجها.",
   "pt": "Escolha quantas vagas você precisa.",
@@ -305,7 +305,7 @@
  },
  "Picked for where you are, under the names things have there.": {
   "es": "Elegido según dónde estás, con los nombres que las cosas tienen allí.",
-  "zh": "根据你所在的地区挑选,使用当地的名称。",
+  "zh": "根据您所在的地区挑选,使用当地的名称。",
   "hi": "आप जहाँ हैं उसके हिसाब से चुना गया, वहाँ के नामों के साथ।",
   "ar": "مختار بحسب مكانك، بالأسماء المعروفة هناك.",
   "pt": "Escolhido para onde você está, com os nomes que as coisas têm aí.",
@@ -742,7 +742,7 @@
  },
  "Product analytics. Sign in at Amplitude; AMV asks you before each action.": {
   "es": "Analítica de producto. Inicia sesión en Amplitude; AMV te pregunta antes de cada acción.",
-  "zh": "产品分析。在 Amplitude 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "产品分析。在 Amplitude 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "प्रोडक्ट एनालिटिक्स। Amplitude पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "تحليلات المنتج. سجّل الدخول في Amplitude؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Análise de produto. Entre no Amplitude; a AMV pergunta antes de cada ação.",
@@ -837,7 +837,7 @@
  },
  "Prompts, crews, integrations and workflows that run the moment you get them. The listings below are AMV’s own to start with - anyone can sell here, and sellers keep {0}% of every sale, paid into your in-app balance to withdraw whenever you want.": {
   "es": "Prompts, equipos, integraciones y flujos que funcionan en cuanto los consigues. Los anuncios de abajo son, para empezar, de AMV: cualquiera puede vender aquí, y quien vende se queda con el {0}% de cada venta, que se abona en tu saldo de la app para retirarlo cuando quieras.",
-  "zh": "提示词、团队、集成和工作流,拿到即可运行。下方的商品起初是 AMV 自己的——任何人都可以在这里出售,卖家保留每笔销售的 {0}%,存入你的应用内余额,随时可提现。",
+  "zh": "提示词、团队、集成和工作流,拿到即可运行。下方的商品起初是 AMV 自己的——任何人都可以在这里出售,卖家保留每笔销售的 {0}%,存入您的应用内余额,随时可提现。",
   "hi": "प्रॉम्प्ट, टीमें, इंटीग्रेशन और वर्कफ़्लो जो मिलते ही चलने लगते हैं। नीचे की लिस्टिंग शुरुआत में AMV की अपनी हैं - कोई भी यहाँ बेच सकता है, और विक्रेता हर बिक्री का {0}% रखते हैं, जो आपके ऐप बैलेंस में आता है और जब चाहें निकाल सकते हैं।",
   "ar": "موجِّهات وفرق وتكاملات وسير عمل تعمل لحظة حصولك عليها. القوائم أدناه من AMV نفسه في البداية - يمكن لأي شخص البيع هنا، ويحتفظ البائعون بـ {0}% من كل عملية بيع، تُضاف إلى رصيدك داخل التطبيق لتسحبه متى شئت.",
   "pt": "Prompts, equipes, integrações e fluxos que funcionam assim que você os obtém. Os anúncios abaixo são, para começar, da própria AMV - qualquer pessoa pode vender aqui, e os vendedores ficam com {0}% de cada venda, creditados no seu saldo no app para sacar quando quiser.",
@@ -856,7 +856,7 @@
  },
  "Proposals and contracts. Sign in at PandaDoc; AMV asks you before each action.": {
   "es": "Propuestas y contratos. Inicia sesión en PandaDoc; AMV te pregunta antes de cada acción.",
-  "zh": "提案与合同。在 PandaDoc 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "提案与合同。在 PandaDoc 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "प्रस्ताव और अनुबंध। PandaDoc पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "العروض والعقود. سجّل الدخول في PandaDoc؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Propostas e contratos. Entre no PandaDoc; a AMV pergunta antes de cada ação.",

@@ -103,15 +103,15 @@ const AMVFinance = {
      browser - so the provider secret and the access token stay server-side. */
   async _call(path, body){
     const base = this._base();
-    if(!base){ const e=new Error('Connect the AMV backend first - bank data is read server-side so your tokens never touch the browser.'); e.code='needs_service'; throw e; }
+    if(!base){ const e=new Error('This needs AMV\u2019s server, and this copy is not connected to one.'); e.code='needs_service'; throw e; }
     if(!this.linked()){ const e=new Error('No bank account is linked yet. Link one in Settings and these run automatically.'); e.code='needs_auth'; throw e; }
     const r = await fetchDeadline(base + '/v1/finance/' + path, {
       method:'POST', headers: await this._auth(),
       body: JSON.stringify(body||{})
     });
     const d = await r.json().catch(()=>({}));
-    if(d && d.code){ const e=new Error(d.error||d.need||'Bank data unavailable.'); e.code=d.code; throw e; }
-    if(!r.ok) throw new Error(_refusalText(d, 'Could not reach your bank data.'));
+    if(d && d.code){ const e=new Error(d.error||d.need||'That is temporarily unavailable. Please try again in a moment.'); e.code=d.code; throw e; }
+    if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.'));
     return d;
   },
 

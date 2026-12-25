@@ -1,7 +1,7 @@
 {
  "Control what AMV remembers about you across chats.": {
   "es": "Controla lo que AMV recuerda de ti entre chats.",
-  "zh": "控制 AMV 在各对话中记住的关于你的内容。",
+  "zh": "控制 AMV 在各对话中记住的关于您的内容。",
   "hi": "तय करें कि AMV अलग-अलग चैट में आपके बारे में क्या याद रखे।",
   "ar": "تحكّم بما يتذكره AMV عنك عبر المحادثات.",
   "pt": "Controle o que a AMV lembra sobre você entre conversas.",
@@ -268,7 +268,7 @@
  "Crew runs on Pro and above - AMV keeps working when you close it.": {
   "es": "Crew funciona desde Pro: AMV sigue trabajando cuando lo cierras.",
   "zh": "Crew 适用于 Pro 及以上套餐:关闭后 AMV 仍在工作。",
-  "hi": "Crew Pro और उससे ऊपर की योजनाओं पर चलता है - बंद करने पर भी AMV काम करता रहता है।",
+  "hi": "Crew Pro और उससे ऊपर के प्लान पर चलता है - बंद करने पर भी AMV काम करता रहता है।",
   "ar": "يعمل Crew من خطة Pro فما فوق - ويواصل AMV العمل بعد أن تغلقه.",
   "pt": "O Crew funciona do Pro para cima: a AMV continua trabalhando quando você fecha.",
   "fr": "Crew fonctionne à partir de Pro - AMV continue à travailler quand vous le fermez.",
@@ -324,7 +324,7 @@
  },
  "Cross-browser testing. Sign in at LambdaTest; AMV asks you before each action.": {
   "es": "Pruebas en varios navegadores. Inicia sesión en LambdaTest; AMV te pregunta antes de cada acción.",
-  "zh": "跨浏览器测试。在 LambdaTest 登录;每次操作前 AMV 都会先问你。",
+  "zh": "跨浏览器测试。在 LambdaTest 登录;每次操作前 AMV 都会先问您。",
   "hi": "क्रॉस-ब्राउज़र टेस्टिंग। LambdaTest पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "اختبار عبر المتصفحات. سجّل الدخول في LambdaTest؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Testes entre navegadores. Entre no LambdaTest; a AMV pergunta antes de cada ação.",
@@ -344,7 +344,7 @@
  "Custom plan": {
   "es": "Plan personalizado",
   "zh": "定制套餐",
-  "hi": "कस्टम योजना",
+  "hi": "कस्टम प्लान",
   "ar": "خطة مخصصة",
   "pt": "Plano personalizado",
   "fr": "Forfait sur mesure",
@@ -400,7 +400,7 @@
  },
  "Customers rarely announce they are leaving - they go quiet, complain twice, then cancel. AMV spots the pattern in your own mail while there is still time to save the account.": {
   "es": "Los clientes casi nunca avisan de que se van: se quedan callados, se quejan dos veces y cancelan. AMV detecta el patrón en tu propio correo mientras aún hay tiempo de salvar la cuenta.",
-  "zh": "客户很少宣布要离开:他们先沉默,抱怨两次,然后取消。AMV 会在你的邮件中发现这一规律,趁还来得及挽回客户。",
+  "zh": "客户很少宣布要离开:他们先沉默,抱怨两次,然后取消。AMV 会在您的邮件中发现这一规律,趁还来得及挽回客户。",
   "hi": "ग्राहक शायद ही बताते हैं कि वे जा रहे हैं - वे चुप हो जाते हैं, दो बार शिकायत करते हैं, फिर रद्द कर देते हैं। AMV आपकी अपनी मेल में यह पैटर्न तब पकड़ता है जब खाता बचाने का समय बाकी हो।",
   "ar": "نادرًا ما يعلن العملاء أنهم سيغادرون: يصمتون، ثم يشتكون مرتين، ثم يلغون. يرصد AMV هذا النمط في بريدك ما دام هناك وقت لإنقاذ الحساب.",
   "pt": "Clientes raramente avisam que vão sair: ficam quietos, reclamam duas vezes e cancelam. A AMV identifica esse padrão nos seus próprios e-mails enquanto ainda dá tempo de salvar a conta.",
@@ -457,7 +457,7 @@
  },
  "DUE IN {0} DAYS - English essay, not started. Start tonight: this one needs about {1} hours and you have {2} evenings.": {
   "es": "VENCE EN {0} DÍAS: redacción de inglés, sin empezar. Empieza esta noche: necesita unas {1} horas y tienes {2} tardes.",
-  "zh": "{0} 天后截止:英语作文,尚未开始。今晚就开始:大约需要 {1} 小时,你还有 {2} 个晚上。",
+  "zh": "{0} 天后截止:英语作文,尚未开始。今晚就开始:大约需要 {1} 小时,您还有 {2} 个晚上。",
   "hi": "{0} दिन में जमा - अंग्रेज़ी निबंध, शुरू नहीं हुआ। आज रात शुरू करें: इसमें लगभग {1} घंटे लगेंगे और आपके पास {2} शामें हैं।",
   "ar": "يستحق خلال {0} أيام - مقال الإنجليزية لم يبدأ. ابدأ الليلة: يحتاج نحو {1} ساعات ولديك {2} أمسيات.",
   "pt": "VENCE EM {0} DIAS - redação de inglês, não começada. Comece hoje à noite: ela precisa de umas {1} horas e você tem {2} noites.",
@@ -495,7 +495,7 @@
  },
  "Dashboards and alerts. Sign in at Grafana; AMV asks you before each action.": {
   "es": "Paneles y alertas. Inicia sesión en Grafana; AMV te pregunta antes de cada acción.",
-  "zh": "仪表盘与告警。在 Grafana 登录;每次操作前 AMV 都会先问你。",
+  "zh": "仪表盘与告警。在 Grafana 登录;每次操作前 AMV 都会先问您。",
   "hi": "डैशबोर्ड और अलर्ट। Grafana पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "لوحات معلومات وتنبيهات. سجّل الدخول في Grafana؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Painéis e alertas. Entre no Grafana; a AMV pergunta antes de cada ação.",
@@ -704,7 +704,7 @@
  },
  "Deploy web apps. Sign in at Vercel; AMV asks you before each action.": {
   "es": "Publica apps web. Inicia sesión en Vercel; AMV te pregunta antes de cada acción.",
-  "zh": "部署网页应用。在 Vercel 登录;每次操作前 AMV 都会先问你。",
+  "zh": "部署网页应用。在 Vercel 登录;每次操作前 AMV 都会先问您。",
   "hi": "वेब ऐप डिप्लॉय करें। Vercel पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "انشر تطبيقات الويب. سجّل الدخول في Vercel؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Publique apps web. Entre no Vercel; a AMV pergunta antes de cada ação.",
@@ -723,7 +723,7 @@
  },
  "Describe the outcome in a sentence. AMV works out which accounts and sites it needs, does the work, and stops for your approval before anything leaves.": {
   "es": "Describe el resultado en una frase. AMV averigua qué cuentas y sitios necesita, hace el trabajo y se detiene para que lo apruebes antes de que salga nada.",
-  "zh": "用一句话描述结果。AMV 会判断需要哪些账户和网站,完成工作,并在任何内容发出前停下来等你批准。",
+  "zh": "用一句话描述结果。AMV 会判断需要哪些账户和网站,完成工作,并在任何内容发出前停下来等您批准。",
   "hi": "एक वाक्य में नतीजा बताएँ। AMV समझता है कि किन खातों और साइटों की ज़रूरत है, काम करता है, और कुछ भी बाहर जाने से पहले आपकी मंज़ूरी के लिए रुकता है।",
   "ar": "صف النتيجة في جملة. يحدد AMV الحسابات والمواقع التي يحتاجها، وينجز العمل، ويتوقف لموافقتك قبل خروج أي شيء.",
   "pt": "Descreva o resultado em uma frase. A AMV descobre quais contas e sites precisa, faz o trabalho e para pela sua aprovação antes que qualquer coisa saia.",

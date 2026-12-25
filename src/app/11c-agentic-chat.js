@@ -599,7 +599,7 @@ async function _delegateRun(input, onStatus, ctx){
       res.forEach((r, i) => {
         if(r.state !== 'wait') return;
         const dead = plan.needs[i].find(j => res[j].state === 'bad' || res[j].state === 'skip');
-        if(dead !== undefined){ r.state = 'skip'; r.out = 'Did not run: it needed "' + tasks[dead].title + '", which did not finish.'; done++; changed = true; }
+        if(dead !== undefined){ r.state = 'skip'; r.out = _tf('Did not run: it needed "{0}", which did not finish.', tasks[dead].title); done++; changed = true; }
       });
     }
   };
@@ -614,13 +614,13 @@ async function _delegateRun(input, onStatus, ctx){
         const t = tasks[i], r = res[i];
         r.state = 'run'; running++;
         (async () => {
-          if(signal && signal.aborted){ r.state = 'bad'; r.out = 'Stopped before it started.'; return; }
+          if(signal && signal.aborted){ r.state = 'bad'; r.out = T('Stopped before it started.'); return; }
           const fed = plan.needs[i].map(j => '### ' + tasks[j].title + '\n' + res[j].out.slice(0, DELEGATE_FED_MAX)).join('\n\n');
           const brief = t.brief + (fed ? '\n\n--- Results from the parts this one builds on ---\n\n' + fed : '');
           try{
             const out = await aiComplete(brief, sysFor(t), { max_tokens: 1500, signal, webSearch: t.search ? DELEGATE_SEARCHES : 0 });
             r.state = String(out || '').trim() ? 'ok' : 'bad';
-            r.out = r.state === 'ok' ? String(out) : 'The worker returned nothing.';
+            r.out = r.state === 'ok' ? String(out) : T('The worker returned nothing.');
           }catch(e){
             r.state = 'bad';
             r.out = (signal && signal.aborted) ? 'Stopped.' : _tf('Failed: {0}', String((e && e.message) || 'no answer'));
@@ -630,7 +630,7 @@ async function _delegateRun(input, onStatus, ctx){
       /* Nothing running and nothing can start: only possible if a loop slipped
          past the plan. Ended rather than left waiting for ever. */
       if(!running && ready() < 0 && !res.every((r, k) => ended(k))){
-        res.forEach(r => { if(r.state === 'wait'){ r.state = 'skip'; r.out = 'Did not run: what it waited for never finished.'; } });
+        res.forEach(r => { if(r.state === 'wait'){ r.state = 'skip'; r.out = T('Did not run: what it waited for never finished.'); } });
         resolveAll();
       }
     };

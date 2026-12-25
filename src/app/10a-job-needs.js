@@ -735,8 +735,9 @@ function _cwEverydayJob(raw, countryName, local){
        the direction people notice and distrust. */
     needs: String(raw.needs || ''),
     /* The instruction lives on the server with the job. Switching one on sends
-       the id, and the runner uses the real prompt - which is why this does not
-       invent one here and does not need to carry 525 of them in the page. */
+       the id (`srcId`), and the runner reads the real instruction by it
+       (`_jobRule`, 67-weekly-habits.js) - which is why this does not invent one
+       here and does not need to carry 525 of them in the page. */
     everydayId: String(raw.id || ''),
   };
 }

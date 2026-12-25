@@ -887,7 +887,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
              watch: acct.watch || null,
              usage: { input: 0, output: 0, webSearches: 0 }, commitIngest: acct.commit };
   }
-  let userTurn = item.detail;
+  let userTurn = _jobRule(item);
   /* WHERE THEY ARE, AND WHAT THAT MEANS FOR THIS JOB.
 
      "Find me a job", "renew my ID", "what's cheapest this week" have a
@@ -1052,7 +1052,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
         const fix = await _modelFetch(env, {
           model: body.model, max_tokens: body.max_tokens, system: systemAgent,
           messages: [
-            { role: 'user', content: 'The job: ' + String(item.detail || '').slice(0, 2000) },
+            { role: 'user', content: 'The job: ' + _jobRule(item).slice(0, 2000) },
             { role: 'assistant', content: text.slice(0, 60000) },
             { role: 'user', content: 'That answer does not have the form this agent must always give: ' + chk.problems.join('; ') + '.'
                 + _agentContractText(agent.contract)

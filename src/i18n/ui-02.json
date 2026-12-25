@@ -1,7 +1,7 @@
 {
  "A check-in, not a dashboard. Each one records where your investments stand and tells you what changed since the last one - the amount and the percentage, broken down by account.": {
   "es": "Un repaso, no un panel. Cada uno registra cómo están tus inversiones y te dice qué cambió desde el anterior: la cantidad y el porcentaje, desglosados por cuenta.",
-  "zh": "这是一次检查,而不是仪表盘。每次都会记录你的投资现状,并告诉你自上次以来的变化:金额和百分比,按账户细分。",
+  "zh": "这是一次检查,而不是仪表盘。每次都会记录您的投资现状,并告诉您自上次以来的变化:金额和百分比,按账户细分。",
   "hi": "यह डैशबोर्ड नहीं, एक जाँच है। हर बार यह दर्ज करता है कि आपके निवेश कहाँ खड़े हैं और पिछली बार से क्या बदला - रकम और प्रतिशत, खाते के हिसाब से।",
   "ar": "مراجعة لا لوحة معلومات. كل مراجعة تسجّل وضع استثماراتك وتخبرك بما تغيّر منذ السابقة: المبلغ والنسبة، موزعين حسب الحساب.",
   "pt": "Um check-in, não um painel. Cada um registra como estão seus investimentos e diz o que mudou desde o último: o valor e a porcentagem, por conta.",
@@ -39,7 +39,7 @@
  },
  "A competitor changing price, adding a tier, or quietly removing a limit is the single most useful thing to know in your market - and it is never announced.": {
   "es": "Que un competidor cambie su precio, añada un plan o quite un límite en silencio es lo más útil que puedes saber de tu mercado, y nunca se anuncia.",
-  "zh": "竞争对手调价、新增套餐或悄悄取消限制,是你市场上最有价值的信息,而且从不公开宣布。",
+  "zh": "竞争对手调价、新增套餐或悄悄取消限制,是您市场上最有价值的信息,而且从不公开宣布。",
   "hi": "किसी प्रतिस्पर्धी का कीमत बदलना, नया स्तर जोड़ना या चुपचाप कोई सीमा हटाना आपके बाज़ार में जानने लायक सबसे काम की बात है - और इसकी कभी घोषणा नहीं होती।",
   "ar": "أن يغيّر منافس سعره أو يضيف فئة أو يزيل حدًّا بصمت هو أهم ما يمكن معرفته في سوقك، ولا يُعلن عنه أبدًا.",
   "pt": "Um concorrente mudar o preço, criar um plano ou tirar um limite em silêncio é a coisa mais útil de saber no seu mercado, e nunca é anunciado.",
@@ -115,7 +115,7 @@
  },
  "A rule change in your industry, your visa category, your profession or your tax situation is expensive to learn late. AMV watches the sources that publish them and translates what it means for you.": {
   "es": "Enterarte tarde de un cambio de normas en tu sector, tu tipo de visado, tu profesión o tu situación fiscal sale caro. AMV vigila las fuentes que los publican y te explica qué significa para ti.",
-  "zh": "行业、签证类别、职业或税务方面的规则变化,知道得晚代价很高。AMV 关注发布这些信息的来源,并告诉你它对你意味着什么。",
+  "zh": "行业、签证类别、职业或税务方面的规则变化,知道得晚代价很高。AMV 关注发布这些信息的来源,并告诉您它对您意味着什么。",
   "hi": "आपके उद्योग, वीज़ा श्रेणी, पेशे या टैक्स स्थिति में नियम बदलाव देर से पता चलना महँगा पड़ता है। AMV इन्हें प्रकाशित करने वाले स्रोतों पर नज़र रखता है और बताता है कि आपके लिए इसका क्या मतलब है।",
   "ar": "معرفة تغيير القواعد في مجالك أو فئة تأشيرتك أو مهنتك أو وضعك الضريبي متأخرًا مكلفة. يراقب AMV المصادر التي تنشرها ويشرح لك ما تعنيه.",
   "pt": "Descobrir tarde uma mudança de regra no seu setor, categoria de visto, profissão ou situação fiscal sai caro. A AMV acompanha as fontes que as publicam e explica o que significa para você.",
@@ -134,7 +134,7 @@
  },
  "A running tally of the work AMV has handled and the time it’s saved you.": {
   "es": "Un recuento al día del trabajo que AMV ha hecho y del tiempo que te ha ahorrado.",
-  "zh": "实时统计 AMV 处理过的工作和为你节省的时间。",
+  "zh": "实时统计 AMV 处理过的工作和为您节省的时间。",
   "hi": "AMV ने कितना काम संभाला और आपका कितना समय बचाया, उसका चलता हिसाब।",
   "ar": "عدّاد مستمر للعمل الذي أنجزه AMV والوقت الذي وفّره لك.",
   "pt": "Uma contagem contínua do trabalho que a AMV fez e do tempo que ela te poupou.",
@@ -153,7 +153,7 @@
  },
  "A set of AMV prompts + an Excel workflow that builds {0}-statement models, forecasts, and valuation tabs from your raw numbers.": {
   "es": "Un conjunto de prompts de AMV + un flujo de Excel que crea modelos de {0} estados financieros, previsiones y pestañas de valoración a partir de tus datos.",
-  "zh": "一套 AMV 提示词 + Excel 工作流,用你的原始数据搭建 {0} 表模型、预测和估值表。",
+  "zh": "一套 AMV 提示词 + Excel 工作流,用您的原始数据搭建 {0} 表模型、预测和估值表。",
   "hi": "AMV प्रॉम्प्ट का सेट + एक Excel वर्कफ़्लो जो आपके कच्चे आँकड़ों से {0}-स्टेटमेंट मॉडल, पूर्वानुमान और मूल्यांकन टैब बनाता है।",
   "ar": "مجموعة أوامر من AMV + سير عمل في Excel يبني نماذج القوائم المالية الـ{0} والتوقعات وأوراق التقييم من أرقامك الأولية.",
   "pt": "Um conjunto de prompts da AMV + um fluxo no Excel que monta modelos de {0} demonstrações, previsões e abas de valuation a partir dos seus números.",
@@ -210,7 +210,7 @@
  },
  "A single morning read on everything moving: what progressed, what stalled, what is blocked on someone else, and what needs you today.": {
   "es": "Una sola lectura matinal de todo lo que se mueve: qué avanzó, qué se atascó, qué depende de otra persona y qué te necesita hoy.",
-  "zh": "每天早上一份简报,涵盖所有进展:什么推进了、什么停滞了、什么卡在别人那里、什么今天需要你。",
+  "zh": "每天早上一份简报,涵盖所有进展:什么推进了、什么停滞了、什么卡在别人那里、什么今天需要您。",
   "hi": "सुबह एक ही बार में सब कुछ पढ़ें: क्या आगे बढ़ा, क्या रुका, क्या किसी और पर अटका है और आज किसे आपकी ज़रूरत है।",
   "ar": "قراءة صباحية واحدة لكل ما يتحرك: ما تقدّم، وما توقّف، وما ينتظر غيرك، وما يحتاجك اليوم.",
   "pt": "Uma única leitura de manhã sobre tudo em andamento: o que avançou, o que travou, o que depende de outra pessoa e o que precisa de você hoje.",
@@ -248,7 +248,7 @@
  },
  "A soft two-note sound when a long reply finishes, or when one finishes while you are in another tab.": {
   "es": "Un sonido suave de dos notas cuando termina una respuesta larga, o cuando termina mientras estás en otra pestaña.",
-  "zh": "长回复完成时,或你在其他标签页时回复完成,会响起柔和的两声提示音。",
+  "zh": "长回复完成时,或您在其他标签页时回复完成,会响起柔和的两声提示音。",
   "hi": "लंबा जवाब पूरा होने पर, या जब आप दूसरे टैब में हों तब जवाब पूरा होने पर, दो सुरों वाली हल्की आवाज़।",
   "ar": "صوت ناعم من نغمتين عندما ينتهي رد طويل، أو عندما ينتهي رد وأنت في علامة تبويب أخرى.",
   "pt": "Um som suave de duas notas quando uma resposta longa termina, ou quando termina enquanto você está em outra aba.",
@@ -267,7 +267,7 @@
  },
  "A week of posts written for you from what is actually being talked about in your field this week - full copy, ready to publish, waiting for your approval rather than going out on their own.": {
   "es": "Una semana de publicaciones escritas para ti a partir de lo que de verdad se comenta en tu sector esta semana: textos completos, listos para publicar, esperando tu aprobación en lugar de salir solos.",
-  "zh": "根据本周你所在领域真正在讨论的话题,为你写好一周的帖子:完整文案,随时可发,等你批准,不会自行发布。",
+  "zh": "根据本周您所在领域真正在讨论的话题,为您写好一周的帖子:完整文案,随时可发,等您批准,不会自行发布。",
   "hi": "इस हफ़्ते आपके क्षेत्र में सच में जिन बातों की चर्चा है, उनसे आपके लिए लिखी हफ़्ते भर की पोस्ट - पूरी कॉपी, प्रकाशित करने को तैयार, अपने आप नहीं जातीं, आपकी मंज़ूरी का इंतज़ार करती हैं।",
   "ar": "منشورات أسبوع مكتوبة لك مما يُتداول فعلًا في مجالك هذا الأسبوع: نصوص كاملة جاهزة للنشر، تنتظر موافقتك بدلًا من أن تُنشر وحدها.",
   "pt": "Uma semana de posts escritos para você a partir do que realmente está em discussão na sua área nesta semana: texto completo, pronto para publicar, esperando sua aprovação em vez de sair sozinho.",
@@ -438,7 +438,7 @@
  },
  "AMV acts on your instructions. It does not guarantee results, prices, availability, delivery, or that an action can be undone.": {
   "es": "AMV actúa según tus instrucciones. No garantiza resultados, precios, disponibilidad, entregas ni que una acción se pueda deshacer.",
-  "zh": "AMV 按你的指示行事。它不保证结果、价格、库存、送达,也不保证操作可以撤销。",
+  "zh": "AMV 按您的指示行事。它不保证结果、价格、库存、送达,也不保证操作可以撤销。",
   "hi": "AMV आपके निर्देशों पर काम करता है। यह नतीजों, कीमतों, उपलब्धता, डिलीवरी या किसी कार्रवाई को पलटे जा सकने की गारंटी नहीं देता।",
   "ar": "يتصرف AMV وفق تعليماتك. لا يضمن النتائج أو الأسعار أو التوفر أو التسليم، ولا أن يمكن التراجع عن إجراء.",
   "pt": "A AMV age conforme suas instruções. Não garante resultados, preços, disponibilidade, entrega nem que uma ação possa ser desfeita.",
@@ -476,11 +476,11 @@
  },
  "AMV believes in transparent data practices. Here’s how your information is handled, and the controls you have over it.": {
   "es": "AMV cree en la transparencia con los datos. Así se trata tu información y estos son los controles que tienes sobre ella.",
-  "zh": "AMV 坚持透明的数据处理方式。以下是你的信息如何被处理,以及你能如何控制它。",
+  "zh": "AMV 坚持透明的数据处理方式。以下是您的信息如何被处理,以及您能如何控制它。",
   "hi": "AMV पारदर्शी डेटा व्यवहार में विश्वास करता है। यहाँ बताया गया है कि आपकी जानकारी कैसे संभाली जाती है और उस पर आपका क्या नियंत्रण है।",
   "ar": "يؤمن AMV بالشفافية في التعامل مع البيانات. إليك كيف تُعالج معلوماتك والضوابط المتاحة لك.",
   "pt": "A AMV acredita em práticas transparentes de dados. Veja como suas informações são tratadas e os controles que você tem sobre elas.",
-  "fr": "AMV croit en la transparence des données. Voici comment vos informations sont traitées et les réglages dont vous disposez.",
+  "fr": "AMV croit en la transparence des données. Voici comment vos informations sont traitées et les paramètres dont vous disposez.",
   "de": "AMV setzt auf transparenten Umgang mit Daten. So werden Ihre Informationen behandelt, und das können Sie selbst steuern.",
   "ja": "AMVは透明なデータの扱いを大切にしています。情報の扱われ方と、あなたが使える設定はこちらです。",
   "ru": "AMV придерживается прозрачной работы с данными. Вот как обрабатывается ваша информация и как вы можете ею управлять.",
@@ -495,7 +495,7 @@
  },
  "AMV finds roles matched to your resume and prepares a tailored application for each one, ready for you to review and send. If a posting asks something you have not specified, it asks you first. Submitting on its own is not switched on - nothing reaches an employer without you.": {
   "es": "AMV busca puestos que encajan con tu currículum y prepara una candidatura a medida para cada uno, lista para que la revises y la envíes. Si una oferta pregunta algo que no has indicado, te lo pregunta antes. El envío automático no está activado: nada llega a una empresa sin ti.",
-  "zh": "AMV 会找到与你简历匹配的职位,并为每个职位准备量身定制的申请,供你审阅后发送。如果招聘要求你未提供的信息,它会先问你。自动提交未开启:没有你的确认,什么都不会发给雇主。",
+  "zh": "AMV 会找到与您简历匹配的职位,并为每个职位准备量身定制的申请,供您审阅后发送。如果招聘要求您未提供的信息,它会先问您。自动提交未开启:没有您的确认,什么都不会发给雇主。",
   "hi": "AMV आपके रिज़्यूमे से मेल खाते पद ढूँढता है और हर एक के लिए अनुकूल आवेदन तैयार करता है, जिसे आप जाँचकर भेज सकें। अगर कोई विज्ञापन ऐसा कुछ पूछे जो आपने नहीं बताया, तो पहले आपसे पूछता है। खुद से जमा करना चालू नहीं है - आपके बिना कुछ भी नियोक्ता तक नहीं पहुँचता।",
   "ar": "يجد AMV وظائف تناسب سيرتك الذاتية ويُعد طلبًا مخصصًا لكل منها، جاهزًا لتراجعه وترسله. إذا سأل إعلان عن شيء لم تحدده، يسألك أولًا. الإرسال التلقائي غير مفعّل: لا يصل شيء إلى صاحب عمل بدونك.",
   "pt": "A AMV encontra vagas compatíveis com seu currículo e prepara uma candidatura sob medida para cada uma, pronta para você revisar e enviar. Se uma vaga pede algo que você não informou, ela pergunta antes. O envio automático não está ligado: nada chega a um empregador sem você.",

@@ -143,9 +143,7 @@ async function openJobBoards(){
     : '<span class="jb-prep">'+escH(T('AMV prepares it, you submit it'))+'</span>';
 
   b.innerHTML=
-    '<p class="mu ml-intro">'+escH(String(cat.boards.length))+' boards across '+escH(String(cat.countries))+' countries. '+
-      'Where a posting publishes an address, AMV writes the application and it goes from your own connected mailbox once you approve it. '+
-      'Where the board only takes applications through its own form, AMV prepares everything and you submit it there.</p>'+
+    '<p class="mu ml-intro">'+escH(_tf('{0} boards across {1} countries. Where a posting publishes an address, AMV writes the application and it goes from your own connected mailbox once you approve it. Where the board only takes applications through its own form, AMV prepares everything and you submit it there.', cat.boards.length, cat.countries))+'</p>'+
     '<div class="jb-list">'+codes.map(c=>{
       const list=byC[c];
       return '<div class="jb-c"><div class="jb-c-h">'+escH(list[0].flag+' '+c)+'</div>'+

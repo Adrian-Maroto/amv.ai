@@ -1,7 +1,7 @@
 {
  "Your AI workforce - it does the work, not just answers it. Chat, agents, builds, research and automation in one place.": {
   "es": "Tu equipo de IA: hace el trabajo, no solo responde. Chat, agentes, creación de apps, investigación y automatización en un solo lugar.",
-  "zh": "你的 AI 团队——它真正完成工作,而不只是回答。聊天、智能体、构建、研究和自动化尽在一处。",
+  "zh": "您的 AI 团队——它真正完成工作,而不只是回答。聊天、智能体、构建、研究和自动化尽在一处。",
   "hi": "आपकी AI टीम - यह सिर्फ़ जवाब नहीं देती, काम करती है। चैट, एजेंट, बिल्ड, रिसर्च और ऑटोमेशन एक ही जगह।",
   "ar": "فريق عملك بالذكاء الاصطناعي - ينجز العمل ولا يكتفي بالإجابة. المحادثة والوكلاء والبناء والبحث والأتمتة في مكان واحد.",
   "pt": "Sua equipe de IA - ela faz o trabalho, não só responde. Chat, agentes, criação, pesquisa e automação em um só lugar.",
@@ -77,7 +77,7 @@
  },
  "Reads your files and images · interactive 3D": {
   "es": "Lee tus archivos e imágenes · 3D interactivo",
-  "zh": "读取你的文件和图片 · 交互式 3D",
+  "zh": "读取您的文件和图片 · 交互式 3D",
   "hi": "आपकी फ़ाइलें और तस्वीरें पढ़ता है · इंटरैक्टिव 3D",
   "ar": "يقرأ ملفاتك وصورك · ثلاثي الأبعاد تفاعلي",
   "pt": "Lê seus arquivos e imagens · 3D interativo",
@@ -172,7 +172,7 @@
  },
  "to work on code you already have": {
   "es": "para trabajar con código que ya tienes",
-  "zh": "处理你已有的代码",
+  "zh": "处理您已有的代码",
   "hi": "अपने मौजूदा कोड पर काम करने के लिए",
   "ar": "للعمل على كود لديك بالفعل",
   "pt": "para trabalhar no código que você já tem",
@@ -191,7 +191,7 @@
  },
  "Don’t describe the work - hand over the work itself. Pull in a conversation, a Studio design, a Dev project or Lab code, or paste anything at all; your teammate or a Crew agent picks it up inside AMV with full context, makes the change, and hands it back.": {
   "es": "No describas el trabajo: entrega el trabajo en sí. Trae una conversación, un diseño de Studio, un proyecto de Dev o código del Laboratorio, o pega lo que quieras; tu compañero o un agente de Crew lo retoma dentro de AMV con todo el contexto, hace el cambio y te lo devuelve.",
-  "zh": "别描述工作——直接交出工作本身。导入一段对话、一个 Studio 设计、一个 Dev 项目或实验室代码,或粘贴任何内容;你的队友或 Crew 智能体会在 AMV 中带着完整上下文接手,完成修改并交还给你。",
+  "zh": "别描述工作——直接交出工作本身。导入一段对话、一个 Studio 设计、一个 Dev 项目或实验室代码,或粘贴任何内容;您的队友或 Crew 智能体会在 AMV 中带着完整上下文接手,完成修改并交还给您。",
   "hi": "काम का वर्णन मत कीजिए - काम ही सौंप दीजिए। कोई बातचीत, Studio डिज़ाइन, Dev प्रोजेक्ट या लैब कोड लाएँ, या कुछ भी चिपकाएँ; आपका साथी या Crew एजेंट पूरे संदर्भ के साथ AMV के अंदर उसे उठाता है, बदलाव करता है और वापस सौंपता है।",
   "ar": "لا تصف العمل - سلّم العمل نفسه. اجلب محادثة أو تصميمًا من Studio أو مشروع Dev أو كود المختبر، أو الصق أي شيء؛ يتسلّمه زميلك أو وكيل Crew داخل AMV بكامل السياق، ويُجري التغيير، ويعيده إليك.",
   "pt": "Não descreva o trabalho - entregue o próprio trabalho. Traga uma conversa, um design do Studio, um projeto do Dev ou código do Laboratório, ou cole qualquer coisa; seu colega ou um agente do Crew assume dentro da AMV com todo o contexto, faz a mudança e devolve.",
@@ -248,7 +248,7 @@
  },
  "Sending {0} is refused with {1} rather than silently ignored, so you find out immediately rather than from a parse error.": {
   "es": "Enviar {0} se rechaza con {1} en lugar de ignorarse en silencio, para que te enteres al momento y no por un error de análisis.",
-  "zh": "发送 {0} 会被拒绝并返回 {1},而不是被悄悄忽略,这样你能立刻发现问题,而不是从解析错误中才知道。",
+  "zh": "发送 {0} 会被拒绝并返回 {1},而不是被悄悄忽略,这样您能立刻发现问题,而不是从解析错误中才知道。",
   "hi": "{0} भेजने पर {1} के साथ मना किया जाता है, चुपचाप अनदेखा नहीं किया जाता, ताकि आपको तुरंत पता चले, पार्स त्रुटि से नहीं।",
   "ar": "يُرفض إرسال {0} مع {1} بدلًا من تجاهله بصمت، فتعرف فورًا لا من خطأ تحليل.",
   "pt": "Enviar {0} é recusado com {1} em vez de ser ignorado em silêncio, para você saber na hora e não por um erro de parsing.",
@@ -286,7 +286,7 @@
  },
  "Usage counts against this account’s plan, so the limits in {0} are the limits your integration has.": {
   "es": "El uso cuenta para el plan de esta cuenta, así que los límites de {0} son los que tiene tu integración.",
-  "zh": "用量计入此账户的套餐,所以 {0} 中的限额就是你的集成所受的限额。",
+  "zh": "用量计入此账户的套餐,所以 {0} 中的限额就是您的集成所受的限额。",
   "hi": "उपयोग इसी खाते के प्लान में गिना जाता है, इसलिए {0} की सीमाएँ ही आपके इंटीग्रेशन की सीमाएँ हैं।",
   "ar": "يُحتسب الاستخدام من خطة هذا الحساب، لذا فإن الحدود في {0} هي حدود تكاملك.",
   "pt": "O uso conta no plano desta conta, então os limites em {0} são os limites da sua integração.",
@@ -381,7 +381,7 @@
  },
  "{0} works on the files in the folder you start it in: it reads freely, but shows every change and every command and asks before each one, and offers to put everything back at the end.": {
   "es": "{0} trabaja con los archivos de la carpeta en la que lo inicias: lee libremente, pero muestra cada cambio y cada comando y pregunta antes de cada uno, y al final ofrece dejarlo todo como estaba.",
-  "zh": "{0} 处理你启动它所在文件夹中的文件:它可以自由读取,但会展示每处更改和每条命令并在执行前询问,最后还会提供全部还原的选项。",
+  "zh": "{0} 处理您启动它所在文件夹中的文件:它可以自由读取,但会展示每处更改和每条命令并在执行前询问,最后还会提供全部还原的选项。",
   "hi": "{0} उस फ़ोल्डर की फ़ाइलों पर काम करता है जिसमें आप इसे शुरू करते हैं: यह खुलकर पढ़ता है, पर हर बदलाव और हर कमांड दिखाता है और हर एक से पहले पूछता है, और अंत में सब वापस करने की पेशकश करता है।",
   "ar": "يعمل {0} على الملفات في المجلد الذي تشغّله فيه: يقرأ بحرية، لكنه يعرض كل تغيير وكل أمر ويسأل قبل كل واحد، ويعرض في النهاية إعادة كل شيء كما كان.",
   "pt": "{0} trabalha nos arquivos da pasta em que você o inicia: lê livremente, mas mostra cada mudança e cada comando e pergunta antes de cada um, e no fim oferece desfazer tudo.",

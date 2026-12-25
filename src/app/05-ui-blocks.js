@@ -891,9 +891,7 @@ async function _longAsk(text){
     toast(_tf('That message is {0} characters, which is read in parts - and that needs the AMV engine, which is not connected on this deployment. Nothing was sent.', chars), 'error', 9000);
     return false;
   }
-  return !!(await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
-    + 'AMV will read it in ' + n + ' parts, take faithful notes on each, and answer from those notes and the exact end of your message. '
-    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?'));
+  return !!(await showConfirmAsync(_tf('This message is {0} characters - more than an engine reads at once. AMV will read it in {1} parts, take faithful notes on each, and answer from those notes and the exact end of your message. It uses {2} messages of your allowance (one more for any part that has to be read again). Read it?', chars, n, n + 1)));
 }
 /* `asked`: the person said yes when it was put into what waits. */
 async function _readLongMessage(text, asked){
@@ -925,14 +923,14 @@ async function _readLongMessage(text, asked){
   _userStopped = false;
   for(let k = 0; k < n; k++){
     if(_userStopped){ toast('Stopped. Nothing was sent.', 'info', 4000); return null; }
-    toast('Reading your message: part ' + (k + 1) + ' of ' + n + '…', 'info', 4000);
+    toast(_tf('Reading your message: part {0} of {1}…', k + 1, n), 'info', 4000);
     try{
       let out = await ask(k);
-      if(!usable(out) && !_userStopped){ toast('Part ' + (k + 1) + ' came back empty - reading it again…', 'info', 4000); out = await ask(k); }
+      if(!usable(out) && !_userStopped){ toast(_tf('Part {0} came back empty - reading it again…', k + 1), 'info', 4000); out = await ask(k); }
       if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n' + String(out).trim());
       else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString('en-US') + '-' + ranges[k][1].toLocaleString('en-US') + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
     }catch(e){
-      toast('Part ' + (k + 1) + ' could not be read (' + String((e && e.message) || 'error').slice(0, 120) + '). Nothing was sent.', 'error', 9000);
+      toast(_tf('Part {0} could not be read. Nothing was sent.', k + 1) + ' ' + T(String((e && e.message) || '').slice(0, 160)), 'error', 9000);
       return null;
     }
   }
@@ -3528,7 +3526,7 @@ function _chip(kind, label, prompt){
     advice:'<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
     automate:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
   }[kind]||'<circle cx="12" cy="12" r="9"/>';
-  return '<button class="chome-chip" data-q="'+escH(prompt)+'" data-kind="'+escH(kind)+'">'+
+  return '<button class="chome-chip" data-q="'+escH(T(prompt))+'" data-kind="'+escH(kind)+'">'+
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ic+'</svg>'+
     escH(label)+'</button>';
 }
@@ -5561,7 +5559,7 @@ function _renderSbUsage(){
     '<div class="sb-usage-top"><span>'+(full?'Usage full':near?'Usage running low':'Usage')+'</span><span class="sb-usage-pct">'+pct+'%</span></div>'+
     '<div class="sb-usage-bar"><div class="sb-usage-fill" style="width:'+pct+'%;background:'+(full?'var(--red)':'var(--accent)')+'"></div></div>'+
     (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">Upgrade for more</button>'
-      : '<div class="sb-usage-reset">Resets in '+escH(AMVUsage.resetLabel())+'</div>');
+      : '<div class="sb-usage-reset">'+escH(_tf('Resets in {0}', AMVUsage.resetLabel()))+'</div>');
   const up=el.querySelector('[data-sb-upgrade]');
   if(up) up.addEventListener('click',()=>{ setTab('plans'); });
 }

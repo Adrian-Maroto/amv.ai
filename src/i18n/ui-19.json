@@ -39,7 +39,7 @@
  },
  "Separates the handful of messages that actually need you from the pile that does not, drafts the replies, and never sends anything without you.": {
   "es": "Separa los pocos mensajes que de verdad te necesitan del montón que no, redacta las respuestas y nunca envía nada sin ti.",
-  "zh": "把真正需要你处理的少数消息从一大堆无关消息中挑出来,起草回复,没有你的同意绝不发送任何内容。",
+  "zh": "把真正需要您处理的少数消息从一大堆无关消息中挑出来,起草回复,没有您的同意绝不发送任何内容。",
   "hi": "उन कुछ संदेशों को अलग करता है जिन्हें सच में आपकी ज़रूरत है, बाकी ढेर से, जवाबों का ड्राफ़्ट बनाता है, और आपके बिना कभी कुछ नहीं भेजता।",
   "ar": "يفصل القليل من الرسائل التي تحتاجك فعلًا عن الكومة التي لا تحتاجك، ويكتب مسودات الردود، ولا يرسل شيئًا دونك أبدًا.",
   "pt": "Separa as poucas mensagens que realmente precisam de você da pilha que não precisa, redige as respostas e nunca envia nada sem você.",
@@ -58,7 +58,7 @@
  },
  "Servers, voice and chat. Sign in at Discord; AMV asks you before each action.": {
   "es": "Servidores, voz y chat. Inicia sesión en Discord; AMV te pregunta antes de cada acción.",
-  "zh": "服务器、语音与聊天。在 Discord 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "服务器、语音与聊天。在 Discord 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "सर्वर, वॉइस और चैट। Discord पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "الخوادم والصوت والدردشة. سجّل الدخول في Discord؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Servidores, voz e chat. Entre no Discord; a AMV pergunta antes de cada ação.",
@@ -77,7 +77,7 @@
  },
  "Service intervals, inspection and tax dates, warranty expiry and open recalls for your actual vehicle - with enough warning to book rather than scramble.": {
   "es": "Revisiones, fechas de ITV e impuestos, fin de garantía y llamadas a revisión de tu vehículo concreto, con aviso suficiente para pedir cita en vez de ir con prisas.",
-  "zh": "你实际车辆的保养周期、年检和税费日期、保修到期以及未处理的召回——提前足够时间提醒,让你从容预约而不是手忙脚乱。",
+  "zh": "您实际车辆的保养周期、年检和税费日期、保修到期以及未处理的召回——提前足够时间提醒,让您从容预约而不是手忙脚乱。",
   "hi": "आपकी असली गाड़ी के सर्विस अंतराल, जाँच और टैक्स की तारीखें, वारंटी की समाप्ति और खुले रिकॉल - इतनी पहले चेतावनी के साथ कि आप हड़बड़ी के बजाय बुकिंग कर सकें।",
   "ar": "مواعيد الصيانة والفحص والضرائب وانتهاء الضمان وعمليات الاستدعاء المفتوحة لمركبتك الفعلية - مع تنبيه مبكر يكفي للحجز بدلًا من الاستعجال.",
   "pt": "Revisões, datas de inspeção e impostos, fim da garantia e recalls em aberto do seu veículo - com aviso suficiente para agendar em vez de correr.",
@@ -134,7 +134,7 @@
  },
  "Set your monthly budget. You get a guaranteed pool of usage for that price - all models included, hard-capped so there are never surprise charges.": {
   "es": "Fija tu presupuesto mensual. Por ese precio tienes un volumen de uso garantizado, con todos los modelos incluidos y un tope estricto para que nunca haya cargos inesperados.",
-  "zh": "设定你的月度预算。你会以该价格获得有保障的使用额度——包含所有模型,并设有硬上限,绝不会有意外扣费。",
+  "zh": "设定您的月度预算。您会以该价格获得有保障的使用额度——包含所有模型,并设有硬上限,绝不会有意外扣费。",
   "hi": "अपना मासिक बजट तय करें। उस कीमत पर आपको तय उपयोग मिलता है - सभी मॉडल शामिल, सख्त सीमा के साथ ताकि कभी अचानक शुल्क न लगे।",
   "ar": "حدد ميزانيتك الشهرية. تحصل مقابل ذلك السعر على رصيد استخدام مضمون - يشمل كل النماذج، بحد صارم فلا رسوم مفاجئة أبدًا.",
   "pt": "Defina seu orçamento mensal. Você recebe uma cota de uso garantida por esse preço - todos os modelos incluídos, com limite rígido para nunca haver cobranças surpresa.",
@@ -419,7 +419,7 @@
  },
  "Share AMV. When someone you invite actually uses it, you both get extra monthly capacity.": {
   "es": "Comparte AMV. Cuando alguien a quien invites lo use de verdad, ambos recibís capacidad mensual extra.",
-  "zh": "分享 AMV。当你邀请的人真正开始使用时,你们双方都会获得额外的月度容量。",
+  "zh": "分享 AMV。当您邀请的人真正开始使用时,您双方都会获得额外的月度容量。",
   "hi": "AMV साझा करें। जब आपका बुलाया व्यक्ति इसे सच में इस्तेमाल करता है, तो दोनों को हर महीने अतिरिक्त क्षमता मिलती है।",
   "ar": "شارك AMV. عندما يستخدمه فعلًا شخص دعوته، يحصل كلاكما على سعة شهرية إضافية.",
   "pt": "Compartilhe a AMV. Quando alguém que você convidar realmente usar, vocês dois ganham capacidade mensal extra.",
@@ -533,7 +533,7 @@
  },
  "Sharing is something you do on purpose, one item at a time. There is no setting that makes a conversation visible to the team, because there is no way for one to become visible by accident.": {
   "es": "Compartir es algo que haces a propósito, elemento a elemento. No hay ningún ajuste que haga visible una conversación al equipo, porque no hay forma de que una se vuelva visible por accidente.",
-  "zh": "分享是你有意为之的操作,一次一项。没有任何设置能让对话对团队可见,因为对话不可能意外变得可见。",
+  "zh": "分享是您有意为之的操作,一次一项。没有任何设置能让对话对团队可见,因为对话不可能意外变得可见。",
   "hi": "साझा करना आप जानबूझकर करते हैं, एक-एक चीज़। कोई सेटिंग नहीं जो बातचीत को टीम के लिए दिखाए, क्योंकि कोई बातचीत गलती से दिख ही नहीं सकती।",
   "ar": "المشاركة شيء تفعله عن قصد، عنصرًا بعنصر. لا يوجد إعداد يجعل محادثة مرئية للفريق، لأنه لا توجد طريقة لتصبح مرئية بالخطأ.",
   "pt": "Compartilhar é algo que você faz de propósito, um item por vez. Não existe configuração que torne uma conversa visível para a equipe, porque não há como uma ficar visível por acidente.",
@@ -685,7 +685,7 @@
  },
  "Signing out here leaves your other devices signed in.": {
   "es": "Cerrar sesión aquí mantiene la sesión abierta en tus otros dispositivos.",
-  "zh": "在此退出不会影响你在其他设备上的登录。",
+  "zh": "在此退出不会影响您在其他设备上的登录。",
   "hi": "यहाँ साइन आउट करने से आपके दूसरे डिवाइस साइन इन रहते हैं।",
   "ar": "تسجيل الخروج هنا يبقي أجهزتك الأخرى مسجّلة الدخول.",
   "pt": "Sair aqui mantém seus outros dispositivos conectados.",
@@ -704,7 +704,7 @@
  },
  "Simple automations. Sign in at IFTTT; AMV asks you before each action.": {
   "es": "Automatizaciones sencillas. Inicia sesión en IFTTT; AMV te pregunta antes de cada acción.",
-  "zh": "简单的自动化。在 IFTTT 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "简单的自动化。在 IFTTT 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "आसान ऑटोमेशन। IFTTT पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "أتمتة بسيطة. سجّل الدخول في IFTTT؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Automações simples. Entre no IFTTT; a AMV pergunta antes de cada ação.",
@@ -875,7 +875,7 @@
  },
  "So AMV can actually run your project instead of only writing it: install packages, run the tests, start the server, use git. Files stay in the folder you point it at; commands run there as you, the way they would if you typed them. It stops when you close it.": {
   "es": "Para que AMV pueda ejecutar tu proyecto de verdad y no solo escribirlo: instalar paquetes, pasar las pruebas, arrancar el servidor, usar git. Los archivos se quedan en la carpeta que le indiques; los comandos se ejecutan ahí como tú, igual que si los escribieras tú. Se detiene cuando lo cierras.",
-  "zh": "让 AMV 真正运行你的项目,而不只是写代码:安装依赖包、运行测试、启动服务器、使用 git。文件保留在你指定的文件夹中;命令以你的身份在那里运行,就像你亲自输入一样。关闭后即停止。",
+  "zh": "让 AMV 真正运行您的项目,而不只是写代码:安装依赖包、运行测试、启动服务器、使用 git。文件保留在您指定的文件夹中;命令以您的身份在那里运行,就像您亲自输入一样。关闭后即停止。",
   "hi": "ताकि AMV आपका प्रोजेक्ट सिर्फ़ लिखे नहीं, सच में चलाए: पैकेज इंस्टॉल करे, टेस्ट चलाए, सर्वर शुरू करे, git इस्तेमाल करे। फ़ाइलें उसी फ़ोल्डर में रहती हैं जो आप बताते हैं; कमांड वहीं आपकी तरह चलती हैं, जैसे आप खुद लिखते। बंद करने पर यह रुक जाता है।",
   "ar": "حتى يتمكن AMV من تشغيل مشروعك فعلًا لا كتابته فقط: تثبيت الحزم وتشغيل الاختبارات وتشغيل الخادم واستخدام git. تبقى الملفات في المجلد الذي تحدده؛ وتُنفَّذ الأوامر هناك باسمك كما لو كتبتها بنفسك. يتوقف عندما تغلقه.",
   "pt": "Para que a AMV realmente rode seu projeto em vez de só escrevê-lo: instalar pacotes, rodar os testes, iniciar o servidor, usar git. Os arquivos ficam na pasta que você indicar; os comandos rodam lá como você, do jeito que rodariam se você os digitasse. Para quando você fecha.",

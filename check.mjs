@@ -1091,6 +1091,29 @@ step('Every on-screen string in the code has a translation', () => {
       if (!Object.prototype.hasOwnProperty.call(es, key) && !missing.has(key)) missing.set(key, f);
     }
   }
+  /* ONE OF TWO SENTENCES (Dec 25). `T(on ? 'This' : 'That')` is as much a call as T('This'), and it was
+     not read: a sentence chosen on the spot could ship in English. Every literal that is an answer of the
+     choice - after its ? or its : - must be there. */
+  for (const f of files) {
+    const src = readFileSync(R(f), 'utf8');
+    for (const m of src.matchAll(/(?<![\w$.])T\((?!\s*['"])/g)) {
+      let depth = 1, box = 0, i = m.index + m[0].length, out = '', q = '';
+      for (; i < src.length && depth && i - m.index < 1500; i++) {
+        const c = src[i];
+        if (q) { if (c === '\\') { out += c + (src[++i] || ''); continue; } if (c === q) q = ''; }
+        else if (c === '\'' || c === '"') q = c; else if (c === '(') depth++; else if (c === ')') depth--;
+        if (!q && c === '[') box++;
+        if (depth && !box) out += c;
+        if (!q && c === ']') box--;
+      }
+      for (const x of out.matchAll(/[?:]\s*'((?:\\.|[^'\\\n])+)'\s*(?=:|$)/g)) {
+        const key = unescape(x[1]);
+        if (!/[A-Za-z]{2}/.test(key)) continue;
+        seen++;
+        if (!Object.prototype.hasOwnProperty.call(es, key) && !missing.has(key)) missing.set(key, f);
+      }
+    }
+  }
   /* STRINGS THAT REACH T() THROUGH A TABLE. The scan above reads literal
      calls, and a title held in a table is translated as T(row[0]) - which it
      cannot see. The country catalogue shipped thirty-three such strings with
@@ -1103,7 +1126,13 @@ step('Every on-screen string in the code has a translation', () => {
        title is on screen in the person's language. */
     ['src/country/country-catalog.js', /const CC_LEADS = \[[\s\S]*?\n\];/, /\[\s*"[^"]*",\s*"((?:\\.|[^"\\])+)"/g, 90],
     ['src/country/country-catalog.js', /const CC_CREW = \{[\s\S]*?\n\};/, /\[\s*'((?:\\.|[^'\\])+)'\s*,\s*'/g, 20],
-    ['src/integrations/integrations-view.js', /const TASK_EXTRA=\[[\s\S]*?\n\];/, /\["[^"]*","[^"]*","[^"]*","((?:\\.|[^"\\])+)"/g, 40],
+    /* What no screen walk shows, because it needs something to go wrong or a chat with nothing in it
+       (Dec 25): the five payment notices, the words the file picker's own window is given, the ready
+       prompts, and the five ways to start a chat - whose words go into the box, so they are the reader's. */
+    ['src/app/08-admin-fraud.js', /const _BILL_SAID = \{[\s\S]*?\};/, /:\s*'((?:\\.|[^'\\])+)'/g, 5],
+    ['src/app/13-integrations.js', /const _PICK_SAYS = \[[\s\S]*?\];/, /'((?:\\.|[^'\\])+)'/g, 9],
+    ['src/app/02-state.js', /function getDefaultPrompts\(\)[\s\S]*?\n\}/, /text:\s*'((?:\\.|[^'\\])+)'/g, 10],
+    ['src/app/05-ui-blocks.js', /_chip\('advice'[\s\S]*?_chip\('automate'[^\n]*/, /_chip\('\w+','[^']*','((?:\\.|[^'\\])+)'\)/g, 5],
     /* TASK_BY_FACT left with the advice and find-out groups (Nov 15, the
        owner: Tasks is the country's own tasks and nothing else). */
   ];

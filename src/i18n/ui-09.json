@@ -1,7 +1,7 @@
 {
  "Everyone keeps their own conversations. A team shares what you put in the shared library, never what anybody types into chat.": {
   "es": "Cada persona conserva sus propias conversaciones. Un equipo comparte lo que pones en la biblioteca compartida, nunca lo que alguien escribe en el chat.",
-  "zh": "每个人保留自己的对话。团队只共享你放进共享库的内容,绝不共享任何人在聊天中输入的内容。",
+  "zh": "每个人保留自己的对话。团队只共享您放进共享库的内容,绝不共享任何人在聊天中输入的内容。",
   "hi": "हर कोई अपनी बातचीत अपने पास रखता है। टीम वही साझा करती है जो आप साझा लाइब्रेरी में रखते हैं, कभी वह नहीं जो कोई चैट में लिखता है।",
   "ar": "يحتفظ كل شخص بمحادثاته. يتشارك الفريق ما تضعه في المكتبة المشتركة، لا ما يكتبه أحد في المحادثة.",
   "pt": "Cada pessoa mantém as próprias conversas. Uma equipe compartilha o que você coloca na biblioteca compartilhada, nunca o que alguém digita no chat.",
@@ -20,7 +20,7 @@
  },
  "Everyone on a team draws on the same monthly allowance, so one person having a heavy week is felt by everybody. You can see how much is left in": {
   "es": "Todo el equipo usa la misma asignación mensual, así que si alguien tiene una semana intensa lo notan todos. Puedes ver cuánto queda en",
-  "zh": "团队中每个人共用同一月度额度,所以一个人忙碌的一周会影响所有人。你可以在这里查看剩余额度:",
+  "zh": "团队中每个人共用同一月度额度,所以一个人忙碌的一周会影响所有人。您可以在这里查看剩余额度:",
   "hi": "टीम में हर कोई एक ही मासिक सीमा से इस्तेमाल करता है, इसलिए किसी एक का भारी हफ़्ता सबको महसूस होता है। आप देख सकते हैं कितना बचा है:",
   "ar": "يستخدم كل أعضاء الفريق الرصيد الشهري نفسه، فيشعر الجميع بأسبوع مزدحم لدى أحدهم. يمكنك رؤية المتبقي في",
   "pt": "Todos na equipe usam a mesma cota mensal, então a semana pesada de alguém é sentida por todos. Você pode ver quanto resta em",
@@ -58,8 +58,8 @@
  },
  "Everything each plan includes - pick what fits how you work.": {
   "es": "Todo lo que incluye cada plan: elige el que encaje con tu forma de trabajar.",
-  "zh": "每个套餐包含的全部内容,选择适合你工作方式的那个。",
-  "hi": "हर योजना में क्या-क्या है - जो आपके काम के तरीके से मेल खाए, उसे चुनें।",
+  "zh": "每个套餐包含的全部内容,选择适合您工作方式的那个。",
+  "hi": "हर प्लान में क्या-क्या है - जो आपके काम के तरीके से मेल खाए, उसे चुनें।",
   "ar": "كل ما تتضمنه كل خطة - اختر ما يناسب طريقة عملك.",
   "pt": "Tudo o que cada plano inclui: escolha o que combina com seu jeito de trabalhar.",
   "fr": "Tout ce que comprend chaque forfait - choisissez celui qui correspond à votre façon de travailler.",
@@ -134,7 +134,7 @@
  },
  "Everything moves over encrypted HTTPS. Your conversations are tied to your account, payment cards never touch our servers, and usage limits are enforced server-side so they can’t be bypassed.": {
   "es": "Todo viaja por HTTPS cifrado. Tus conversaciones están ligadas a tu cuenta, las tarjetas de pago nunca tocan nuestros servidores y los límites de uso se aplican en el servidor para que no se puedan saltar.",
-  "zh": "所有数据均通过加密的 HTTPS 传输。你的对话绑定在你的账户上,支付卡信息从不经过我们的服务器,使用限额在服务器端执行,无法绕过。",
+  "zh": "所有数据均通过加密的 HTTPS 传输。您的对话绑定在您的账户上,支付卡信息从不经过我们的服务器,使用限额在服务器端执行,无法绕过。",
   "hi": "सब कुछ एन्क्रिप्टेड HTTPS से जाता है। आपकी बातचीत आपके खाते से जुड़ी है, भुगतान कार्ड कभी हमारे सर्वर तक नहीं आते, और उपयोग सीमाएँ सर्वर पर लागू होती हैं ताकि उन्हें दरकिनार न किया जा सके।",
   "ar": "كل شيء ينتقل عبر HTTPS مشفّر. محادثاتك مرتبطة بحسابك، وبطاقات الدفع لا تمر بخوادمنا أبدًا، وحدود الاستخدام تُطبّق على الخادم فلا يمكن تجاوزها.",
   "pt": "Tudo trafega por HTTPS criptografado. Suas conversas ficam ligadas à sua conta, cartões nunca passam pelos nossos servidores e os limites de uso são aplicados no servidor, então não dá para burlar.",
@@ -418,16 +418,16 @@
   "ta": "தலைப்பு வாரியாக உதவியை வடிகட்டு"
  },
  "Filter jobs by category": {
-  "es": "Filtrar tareas por categoría",
+  "es": "Filtrar trabajos por categoría",
   "zh": "按类别筛选任务",
   "hi": "श्रेणी के हिसाब से काम छाँटें",
   "ar": "تصفية المهام حسب الفئة",
-  "pt": "Filtrar tarefas por categoria",
+  "pt": "Filtrar trabalhos por categoria",
   "fr": "Filtrer les tâches par catégorie",
-  "de": "Jobs nach Kategorie filtern",
+  "de": "Aufträge nach Kategorie filtern",
   "ja": "カテゴリでジョブを絞り込む",
   "ru": "Фильтр заданий по категории",
-  "id": "Saring tugas menurut kategori",
+  "id": "Saring pekerjaan menurut kategori",
   "bn": "বিভাগ অনুযায়ী কাজ ছাঁকুন",
   "ur": "زمرے کے لحاظ سے کام فلٹر کریں",
   "tr": "İşleri kategoriye göre filtrele",
@@ -514,7 +514,7 @@
  },
  "Finds and reads your files. Writes only to copies AMV makes.": {
   "es": "Encuentra y lee tus archivos. Solo escribe en copias que hace AMV.",
-  "zh": "查找并读取你的文件。只写入 AMV 自己创建的副本。",
+  "zh": "查找并读取您的文件。只写入 AMV 自己创建的副本。",
   "hi": "आपकी फ़ाइलें ढूँढता और पढ़ता है। सिर्फ़ AMV की बनाई कॉपियों में लिखता है।",
   "ar": "يعثر على ملفاتك ويقرؤها. ولا يكتب إلا في نسخ ينشئها AMV.",
   "pt": "Encontra e lê seus arquivos. Só escreve em cópias que a AMV faz.",
@@ -533,7 +533,7 @@
  },
  "Finds subscriptions, insurance, leases, warranties, domains and memberships heading for renewal, warns you BEFORE the auto-charge, and prepares the cancel-or-renegotiate message.": {
   "es": "Encuentra suscripciones, seguros, alquileres, garantías, dominios y membresías a punto de renovarse, te avisa ANTES del cobro automático y prepara el mensaje para cancelar o renegociar.",
-  "zh": "找出即将续期的订阅、保险、租约、保修、域名和会员资格,在自动扣费之前提醒你,并准备好取消或重新议价的消息。",
+  "zh": "找出即将续期的订阅、保险、租约、保修、域名和会员资格,在自动扣费之前提醒您,并准备好取消或重新议价的消息。",
   "hi": "नवीनीकरण की ओर बढ़ रही सदस्यताएँ, बीमा, किराये के अनुबंध, वारंटी, डोमेन और मेंबरशिप ढूँढता है, ऑटो-चार्ज से पहले चेतावनी देता है, और रद्द करने या दोबारा मोलभाव का संदेश तैयार करता है।",
   "ar": "يجد الاشتراكات والتأمينات وعقود الإيجار والضمانات والنطاقات والعضويات المقبلة على التجديد، وينبهك قبل الخصم التلقائي، ويُعد رسالة الإلغاء أو إعادة التفاوض.",
   "pt": "Encontra assinaturas, seguros, aluguéis, garantias, domínios e associações perto da renovação, avisa ANTES da cobrança automática e prepara a mensagem para cancelar ou renegociar.",
@@ -552,7 +552,7 @@
  },
  "Finds the bills where you are paying above the going rate - broadband, mobile, insurance, streaming - looks up what new customers are offered right now, and writes the script that actually gets the discount.": {
   "es": "Encuentra las facturas en las que pagas por encima del precio de mercado (fibra, móvil, seguros, streaming), mira qué ofrecen ahora a los clientes nuevos y escribe el guion que de verdad consigue el descuento.",
-  "zh": "找出你付得高于市场价的账单:宽带、手机、保险、流媒体,查看新客户现在能拿到的价格,并写好真正能拿到折扣的话术。",
+  "zh": "找出您付得高于市场价的账单:宽带、手机、保险、流媒体,查看新客户现在能拿到的价格,并写好真正能拿到折扣的话术。",
   "hi": "वे बिल ढूँढता है जिनमें आप बाज़ार भाव से ज़्यादा दे रहे हैं - ब्रॉडबैंड, मोबाइल, बीमा, स्ट्रीमिंग - देखता है नए ग्राहकों को अभी क्या दिया जा रहा है, और वह बातचीत लिखता है जिससे सच में छूट मिले।",
   "ar": "يجد الفواتير التي تدفع فيها فوق السعر السائد - الإنترنت والجوال والتأمين والبث - ويبحث عمّا يُعرض على العملاء الجدد الآن، ويكتب النص الذي يحصل فعلًا على الخصم.",
   "pt": "Encontra as contas em que você paga acima do preço de mercado (internet, celular, seguro, streaming), vê o que novos clientes estão recebendo agora e escreve o roteiro que realmente consegue o desconto.",
@@ -571,7 +571,7 @@
  },
  "Finds where your name or brand is being discussed, and catches fake accounts, copied sites and lookalike domains trading on it.": {
   "es": "Encuentra dónde se habla de tu nombre o tu marca, y detecta cuentas falsas, webs copiadas y dominios parecidos que se aprovechan de ella.",
-  "zh": "找出你的名字或品牌在哪里被讨论,并揪出借此牟利的假账户、抄袭网站和仿冒域名。",
+  "zh": "找出您的名字或品牌在哪里被讨论,并揪出借此牟利的假账户、抄袭网站和仿冒域名。",
   "hi": "पता करता है कि आपके नाम या ब्रांड की चर्चा कहाँ हो रही है, और उसका फ़ायदा उठाने वाले नकली खाते, कॉपी साइटें और मिलते-जुलते डोमेन पकड़ता है।",
   "ar": "يجد أين يُناقش اسمك أو علامتك التجارية، ويكشف الحسابات المزيفة والمواقع المنسوخة والنطاقات المشابهة التي تستغلها.",
   "pt": "Encontra onde seu nome ou marca está sendo discutido e pega contas falsas, sites copiados e domínios parecidos que se aproveitam dela.",
@@ -609,7 +609,7 @@
  },
  "Flight in {0} days. Two things need you.": {
   "es": "Vuelo en {0} días. Hay dos cosas que te necesitan.",
-  "zh": "{0} 天后起飞,有两件事需要你处理。",
+  "zh": "{0} 天后起飞,有两件事需要您处理。",
   "hi": "{0} दिन में उड़ान। दो चीज़ों को आपकी ज़रूरत है।",
   "ar": "رحلة بعد {0} أيام. أمران يحتاجانك.",
   "pt": "Voo em {0} dias. Duas coisas precisam de você.",
@@ -666,7 +666,7 @@
  },
  "Food delivery in India. Sign in at Zomato; AMV asks you before each action.": {
   "es": "Comida a domicilio en India. Inicia sesión en Zomato; AMV te pregunta antes de cada acción.",
-  "zh": "印度外卖服务。在 Zomato 登录;每次操作前 AMV 都会先问你。",
+  "zh": "印度外卖服务。在 Zomato 登录;每次操作前 AMV 都会先问您。",
   "hi": "भारत में फ़ूड डिलीवरी। Zomato पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "توصيل الطعام في الهند. سجّل الدخول في Zomato؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Delivery de comida na Índia. Entre no Zomato; a AMV pergunta antes de cada ação.",
@@ -704,7 +704,7 @@
  },
  "For your goal and your kit": {
   "es": "Para tu objetivo y tu equipo",
-  "zh": "为你的目标和装备量身定制",
+  "zh": "为您的目标和装备量身定制",
   "hi": "आपके लक्ष्य और आपके साधनों के लिए",
   "ar": "لهدفك ومعداتك",
   "pt": "Para seu objetivo e seu equipamento",
@@ -742,7 +742,7 @@
  },
  "Forms and surveys. Sign in at Typeform; AMV asks you before each action.": {
   "es": "Formularios y encuestas. Inicia sesión en Typeform; AMV te pregunta antes de cada acción.",
-  "zh": "表单与问卷。在 Typeform 登录;每次操作前 AMV 都会先问你。",
+  "zh": "表单与问卷。在 Typeform 登录;每次操作前 AMV 都会先问您。",
   "hi": "फ़ॉर्म और सर्वे। Typeform पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "نماذج واستبيانات. سجّل الدخول في Typeform؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Formulários e pesquisas. Entre no Typeform; a AMV pergunta antes de cada ação.",
@@ -780,7 +780,7 @@
  },
  "Found {0} things. Together they cost you {1} a year.": {
   "es": "Se encontraron {0} cosas. Juntas te cuestan {1} al año.",
-  "zh": "找到 {0} 项,加起来每年花掉你 {1}。",
+  "zh": "找到 {0} 项,加起来每年花掉您 {1}。",
   "hi": "{0} चीज़ें मिलीं। मिलाकर ये आपको सालाना {1} की पड़ती हैं।",
   "ar": "وُجدت {0} أشياء. تكلّفك معًا {1} سنويًا.",
   "pt": "Encontramos {0} coisas. Juntas, custam {1} por ano.",

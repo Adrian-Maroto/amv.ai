@@ -69,7 +69,7 @@ const AMVCompliance = {
       // Do NOT store data for a child. Record only the refusal.
       const r = this._rec(); r.blockedUnderAge = true; r.blockedAt = Date.now(); delete r.birthYear;
       this._save(r);
-      const e = new Error('AMV is not available under ' + this.MIN_AGE + '. We are not able to create an account.');
+      const e = new Error(_tf('AMV is not available under {0}. We are not able to create an account.', this.MIN_AGE));
       e.code = 'under_age'; throw e;
     }
     const r = this._rec(); r.birthYear = y; r.ageSetAt = Date.now(); delete r.blockedUnderAge;

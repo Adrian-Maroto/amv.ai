@@ -18698,3 +18698,8 @@ body:has(#snd.stop) #amv-working{ display:none; }
   .wq-x{ width:44px; height:44px; }
   #cib #snd-q{ width:44px; height:44px; margin-inline-end:52px; }
 }
+
+/* ===== LAYER A605 (Dec 25): the box in the chat on somebody else's website ===== */
+/* The app's own fields are painted with !important, so a white window had a black box to type in. */
+.emb-root .emb-input textarea{background:#fff!important;color:#1a1a2e!important;border:1px solid #d8dbe3!important}
+.emb-root .emb-input textarea:focus{border-color:var(--emb-accent)!important}

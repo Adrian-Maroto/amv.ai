@@ -21,6 +21,11 @@
 
   var cfg = {};
   try{ cfg = JSON.parse(decodeURIComponent(atob(location.hash.slice(1)))); }catch(e){}
+  /* Its words come with the settings, in the person's language and in the order
+     the app lists them (_PICK_SAYS, 13-integrations.js); without them, English. */
+  var W = Array.isArray(cfg.words) ? cfg.words : [], w = function(i, en){ return typeof W[i] === 'string' && W[i] ? W[i].slice(0, 300) : en; };
+  if(/^[a-z]{2}$/.test(String(cfg.lang || ''))){ document.documentElement.lang = cfg.lang; if(/^(ar|ur|he|fa)$/.test(cfg.lang)) document.documentElement.dir = 'rtl'; }
+  if(W[8]){ say(w(8, '')); document.title = w(5, document.title); }
   if(!cfg.clientId || !cfg.apiKey || !/^\d{6,20}$/.test(String(cfg.appId || ''))){
     say('This window needs to be opened from AMV.');
     return;
@@ -36,10 +41,10 @@
     if(done) return; done = true;
     say(t);
     var mk = function(label, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; document.body.appendChild(b); };
-    mk('Try again', function(){ again = true; location.reload(); });
-    mk('Close', function(){ finish(err ? { error: err } : { cancelled: true }); });
+    mk(w(6, 'Try again'), function(){ again = true; location.reload(); });
+    mk(w(7, 'Close'), function(){ finish(err ? { error: err } : { cancelled: true }); });
   };
-  var slow = setTimeout(function(){ stuck('Google has not answered yet.', 'load_failed'); }, 20000);
+  var slow = setTimeout(function(){ stuck(w(1, 'Google has not answered yet.'), 'load_failed'); }, 20000);
   window.addEventListener('beforeunload', function(){ if(!again) send({ cancelled: true }); });
 
   Promise.all([load('https://apis.google.com/js/api.js'), load('https://accounts.google.com/gsi/client')]).then(function(){
@@ -49,9 +54,9 @@
         client_id: cfg.clientId,
         scope: 'https://www.googleapis.com/auth/drive.file',
         login_hint: cfg.hint || undefined,
-        error_callback: function(){ stuck('Google\u2019s sign-in was closed, so no file was chosen.'); },
+        error_callback: function(){ stuck(w(2, 'Google\u2019s sign-in was closed, so no file was chosen.')); },
         callback: function(resp){
-          if(!resp || !resp.access_token){ stuck('Google did not sign you in, so no file was chosen.'); return; }
+          if(!resp || !resp.access_token){ stuck(w(3, 'Google did not sign you in, so no file was chosen.')); return; }
           var P = window.google.picker;
           var docs = new P.DocsView(P.ViewId.DOCUMENTS).setMode(P.DocsViewMode.LIST);
           var sheets = new P.DocsView(P.ViewId.SPREADSHEETS).setMode(P.DocsViewMode.LIST);
@@ -60,7 +65,7 @@
             .setOAuthToken(resp.access_token)
             .setDeveloperKey(cfg.apiKey)
             .setAppId(cfg.appId)
-            .setTitle('Choose one file for AMV')
+            .setTitle(w(5, 'Choose one file for AMV'))
             .setCallback(function(data){
               var a = data[P.Response.ACTION];
               if(a === P.Action.PICKED){
@@ -72,13 +77,13 @@
               }
             })
             .build().setVisible(true);
-          say('Choose the file in Google’s window.');
+          say(w(0, 'Choose the file in Google’s window.'));
         },
       });
       tc.requestAccessToken({ prompt: '' });
     });
   }, function(){
     clearTimeout(slow);
-    stuck('Google\u2019s file picker could not load. Check the connection and try again.', 'load_failed');
+    stuck(w(4, 'Google\u2019s file picker could not load. Check the connection and try again.'), 'load_failed');
   });
 })();

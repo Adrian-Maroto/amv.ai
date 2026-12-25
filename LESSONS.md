@@ -18050,3 +18050,31 @@ day after tomorrow, the page said so, and the complete check was red for it. The
 no longer counts: `gone.mjs` finds names that went, never words.
 **Rule:** a suite that puts something at "now plus some hours" works the day out the way a calendar does. When a sentence is
 rewritten, its old words are searched for in every suite, each distinctive piece of it by itself.
+
+## 822 (Dec 25) - a comment said the runner reads the instruction, and the runner did not
+
+Each country's own five jobs (535 of them) carry a full written instruction, and the note beside them said "the runner uses it".
+Nothing did: every run worked from the one-line description on the screen. The suites checked that the text was there, and that a
+job ran - never that one was given to the other.
+**Rule:** where a comment names what uses a thing, a suite follows the thing there: here, the words the engine is handed
+(`a-countrys-job-runs-on-its-own-instruction`).
+
+## 823 (Dec 25) - a walk through every screen cannot find a message that needs something to go wrong
+
+After every screen had been walked in another language and nothing English was left, the payment notices, the box on a customer's
+website, the window Google's files are chosen in and over a hundred messages were still English for everybody. They appear only
+after a failure, on a new account or on somebody else's page. Reading the sentences in the CODE found them; and the check that
+refuses an untranslated one now also reads a sentence chosen on the spot - `T(on ? 'This' : 'That')` - and four more lists.
+Read side by side, the same person was also called "du" and "Sie", 你 and 您, and one plan had two names.
+**Rule:** make each thing go wrong and read what is said (`what-goes-wrong-is-said-in-your-language`). How the reader is
+addressed and what a plan is called is one decision per language, held by a suite (`one-polite-form-in-every-language`).
+
+## 824 (Dec 25) - a check for the word "you" cannot see a request that leaves it out
+
+The check for one polite form looked for "du", "sen" and 你, passed, and a photo of two windows still read "Alle Aufträge",
+"944.533 Aufgaben" and "Schalte unten einen Job ein". In German and Turkish a request is familiar by its ending alone: about 45
+German and 180 Turkish sentences. And a Crew job had three names in German and two in seven other languages, about 600 sentences.
+**Rule:** look at a finished piece in another language as a page, not as a list of sentences. A rule about language reads the
+verbs as well as the pronouns, and the thing the product is about has one name in each language; the suite holds both.
+The same photo showed a black field in the white chat box on a customer's website: a surface that is not the app needs its own
+measured colours, because the app's fields are painted with `!important`.

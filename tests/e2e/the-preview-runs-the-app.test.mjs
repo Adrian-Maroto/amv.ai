@@ -281,14 +281,14 @@ section('If the preview document is not served, it degrades and says so');
      own load event (the product's grace is 1.5s, polled every 0.1s). The cap
      answering instead would show as the frame loading early and the note
      arriving ~8s after the send. */
-  ok(/not being served/i.test(light.note) && light.afterLoad >= 0 && light.afterLoad < 4000,
+  ok(/runs without scripts/i.test(light.note) && light.afterLoad >= 0 && light.afterLoad < 4000,
      'a small wrong document is spotted from its load, within seconds', { note: light.note.slice(0, 60), afterLoad: light.afterLoad, sinceSend: light.sinceSend });
 
   /* The heavy one: the host answers an unknown path with the whole app, whose
      load event waits on its subresources. This is the case the load-armed
      version sat blank through. */
   const heavy = await probe('no-such-preview-file.html', 12000);
-  ok(/not being served/i.test(heavy.note),
+  ok(/runs without scripts/i.test(heavy.note),
      'and a host that answers with the app itself does not leave it blank', heavy.note.slice(0, 60));
   ok(/JavaScript will not run/i.test(heavy.note),
      'it says exactly what is lost, so the page is not mistaken for a working one', heavy.note.slice(-60));

@@ -197,7 +197,7 @@ const CC_CREW = {
        ['New {n} offers','Each week, new plans and offers {n} publishes on {s}, with prices.','weekly'],
        ['{n} network upgrades','Each month, fiber and speed upgrades {n} announces, with the places.','monthly'],
        ['{n} customer service news','Each month, changes to {n}’s customer service, contracts or terms.','monthly']],
-  airline:[['{n} fare watch','Each day, check {n} fares from [A] to [B] for [dates] and tell me when the price drops.','daily'],
+  airline:[['{n} fare watch','Each day, check {n} fares from [departure city] to [destination] for [dates] and tell me when the price drops.','daily'],
            ['{n} sales and offers','Each week, new sales and offers {n} announces on {s}, with routes and dates.','weekly'],
            ['{n} strikes and disruption','Each day, any strike, cancellation wave or disruption announced for {n}, and tell me only if there is one.','daily'],
            ['{n} baggage and fee changes','Each month, any change to {n}’s baggage rules or fees published on {s}.','monthly'],
@@ -222,7 +222,7 @@ const CC_CREW = {
   rail:[['Disruptions on {n}','Each morning, check {n} for disruption on [my route] and tell me only if there is any.','daily'],
         ['{n} fare and ticket changes','Each month, new fares, passes or ticket rules {n} publishes on {s}.','monthly'],
         ['{n} planned works','Each week, planned engineering works on {n} affecting [my route] in the next month.','weekly'],
-        ['{n} cheap tickets','Each week, the cheapest {n} fares from [A] to [B] in the next month.','weekly'],
+        ['{n} cheap tickets','Each week, the cheapest {n} fares from [departure city] to [destination] in the next month.','weekly'],
         ['{n} timetable changes','Each month, timetable changes and new connections {n} announces on {s}.','monthly'],
         ['{n} strike watch','Each day, any strike announced on {n}, and tell me only if there is one.','daily'],
         ['{n} sales','Each week, ticket sales and offers {n} announces, with dates.','weekly'],
@@ -1151,7 +1151,7 @@ const _ccCrewMade = {};
    pack arriving after the first draw - makes them again. */
 const _ccCrewKey = () => { try{ const l = _lang(); return l + (_i18nPackHave(l) ? '+' : '-'); }catch(e){ return ''; } };
 const _ccAsks = (p) => { const b = [...new Set((p.match(/\[[^\]]*\]/g) || []).map(x => x.slice(1, -1)))];
-  return b.length ? { q: _en('This job needs: {0}.', b.join(', ')), ph: 'Type each one, in a sentence or a list.' } : null; };
+  return b.length ? { q: _tf('This job needs: {0}.', b.map(x => T(x)).join(', ')), ph: 'Type each one, in a sentence or a list.' } : null; };
 /* A job's id. A job about the entry alone is the same job in every country
    that lists it ("Microsoft results"), so its id has no country - and it is
    the id somebody's switched-on job was saved under, so it never changes. A
@@ -1171,13 +1171,18 @@ const CC_KIND_CONNECTS = { bank:'Bank connection', insurer:'Email', university:'
   rail:'Calendar', bus:'Calendar', hotel:'Calendar', hospital:'Calendar', agency:'Email, Calendar', ministry:'Email, Calendar',
   embassy:'Email, Calendar', employer:'Email', theatre:'Calendar', stadium:'Calendar', festival:'Calendar', sportsclub:'Calendar',
   museum:'Calendar', ecommerce:'Email', retail:'Email' };
+/* What a job says under its title. In English that is the instruction itself; in every other
+   language the title already says what is watched, in the reader's words, so the line under it
+   says where AMV looks and what comes back - not four hundred instructions left in English. */
+const _ccSays = (prompt, e) => /^(en|auto)$/.test(_lang()) ? prompt.replace(/\[([^\]]*)\]/g, '$1')
+  : _tf('AMV looks at {0} and the rest of the web each time, and tells you what it found and where.', e.s || e.n);
 function ccCrewJob(kind, e, i, cc){
   const t = CC_CREW[kind][i], prompt = _ccFill(t[1], e, true, cc);
   const id = _ccJobId(kind, e, i, cc);
   return {
     asks: _ccAsks(prompt),
     id, icon: (CC_KINDS[kind] || ['\u2022'])[0], title: _ccTitle(t[0], e, cc),
-    desc: prompt.replace(/\[([^\]]*)\]/g, '$1'), prompt, every: t[2], ...(_ccEvening(t[1]) ? { hour: 18 } : {}),
+    desc: _ccSays(prompt, e), prompt, every: t[2], ...(_ccEvening(t[1]) ? { hour: 18 } : {}),
     needs: 'Web research', cat: (CC_KINDS[kind] || ['', ''])[1], kind: 'research', ccKind: kind, site: e.s, src: e.q,
     ...(CC_KIND_CONNECTS[kind] ? { boost: CC_KIND_CONNECTS[kind] } : {}),
   };

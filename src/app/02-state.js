@@ -1322,13 +1322,13 @@ function _sectionModelSelect(section, id){
   const canRun=k=> k==='auto' || plan==='custom' || !tier || !Array.isArray(tier.models)
     || tier.models.indexOf(k)>=0;
   const PLAN_LABEL={free:'Free',pro:'Pro',elite:'Elite',ultra:'Ultra'};
-  return '<select id="'+id+'" class="sel secmodel-sel" aria-label="Engine for '+escH(section)+'">'+MODEL_ORDER.map(k=>{
+  return '<select id="'+id+'" class="sel secmodel-sel" aria-label="'+escH(T('Engine'))+'">'+MODEL_ORDER.map(k=>{
     const m=MODELS[k];
     const teamOn=_teamAllowsModel(k);
     const okk=canRun(k) && teamOn;
-    const tail=okk ? _modelOutcomeLabel(k)
-      : !teamOn ? 'off for your team'
-      : 'on '+(PLAN_LABEL[m.rec]||'a paid plan');
+    const tail=okk ? T(_modelOutcomeLabel(k))
+      : !teamOn ? T('off for your team')
+      : PLAN_LABEL[m.rec] ? _tf('on {0}', PLAN_LABEL[m.rec]) : T('on a paid plan');
     return '<option value="'+k+'"'+(k===cur?' selected':'')+(okk?'':' disabled')+'>'+
       m.label.replace('AMV ','')+' \u00b7 '+tail+'</option>';
   }).join('')+'</select>';
@@ -1527,15 +1527,13 @@ function aegisErrorMessage(status, raw){
      facts and only one of them is true at a time. */
   if(r.includes('at capacity')) return raw || 'AMV is at capacity right now. Please try again shortly.';
   if(status===401||r.includes('authentication')||r.includes('invalid x-api-key')||r.includes('sign in again'))
-    return 'Your sign-in on this device has ended - sign in again to continue. (If self-hosting, re-check your API key in Settings.)';
-  if(status===403) return 'Access forbidden (403). This key lacks permission for this model or endpoint.';
-  if(status===429||r.includes('rate')) return 'Too many requests right now (429). Give it a few seconds and try again.';
-  if(status===400||r.includes('invalid_request')) return 'The request was malformed (400). '+(raw||'').slice(0,140);
-  if(status===413||r.includes('too large')) return 'The conversation is too long for one request (413). Start a new chat or trim earlier messages.';
-  if(status===500||status===529||status===503) return 'The AI service had a temporary error ('+status+'). Please retry in a moment.';
+    return 'Your sign-in on this device has ended - sign in again to continue.';
+  if(status===429||r.includes('rate')) return 'Too many requests right now. Give it a few seconds and try again.';
+  if(status===413||r.includes('too large')) return 'This conversation is too long for one request. Start a new chat, or take out some earlier messages.';
+  if(status===500||status===529||status===503) return T('That is temporarily unavailable. Please try again in a moment.')+' ('+status+')';   // the status, so it can be reported
   if(status===0||r.includes('failed to fetch')||r.includes('networkerror'))
-    return 'Network error - could not reach the API. Check your connection, ad-blockers, or CORS/extension interference.';
-  if(status) return 'API error '+status+(raw?': '+raw.slice(0,160):'');
+    return 'AMV could not reach its server just now. Check your connection and try again.';
+  if(status) return _tf('The engine did not accept this request ({0}).', status+(raw?': '+raw.slice(0,160):''));
   return raw||'Unknown error.';
 }
 

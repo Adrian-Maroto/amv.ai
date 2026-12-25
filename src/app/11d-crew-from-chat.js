@@ -845,8 +845,7 @@ function _ctxRenderMeter(hostId, kind){
   if(degraded){
     host.innerHTML =
       '<div class="ctx-note-line ctx-degraded">'+
-        'Older messages in this chat are not being sent - AMV needs its engine connected '+
-        'to summarize them. Everything you can see is still here.'+
+        escH(T('Older messages in this chat are not being sent - AMV needs its engine connected to summarize them. Everything you can see is still here.'))+
       '</div>';
     return;
   }

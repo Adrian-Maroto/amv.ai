@@ -111,8 +111,7 @@ async function computerConsent(name, input){
     if(_CU.seeFor === _cuTurn()) return true;
     const ok = await _showModalAsync({
       title: T('Let AMV see your screen?'),
-      body: T('AMV will take pictures of your whole screen while it works on this request, and send them to its engine to read. '
-            + 'Close or hide anything private first. It asks again when you send something new.'),
+      body: T('AMV will take pictures of your whole screen while it works on this request, and send them to its engine to read. Close or hide anything private first. It asks again when you send something new.'),
       okText: T('Let it see'), cancelText: T('Not now'),
     });
     if(ok === true) _CU.seeFor = _cuTurn();
@@ -124,11 +123,10 @@ async function computerConsent(name, input){
     if(p.error) return true;                      // nothing will happen; the run says why
     figure = { src: _CU.src, x: p.x / _CU.w, y: p.y / _CU.h };
     if(name === 'computer_click'){
-      const how = (input.double ? 'double-' : '') + (input.button === 'right' ? 'right-' : input.button === 'middle' ? 'middle-' : '') + 'click';
-      title = T('Let AMV ' + how + ' here?');
+      title = T(input.button === 'right' ? 'Let AMV right-click here?' : input.button === 'middle' ? 'Let AMV middle-click here?' : input.double ? 'Let AMV double-click here?' : 'Let AMV click here?');
       body = T('The mark shows where, on the latest picture of your screen.');
     } else {
-      title = T('Let AMV scroll ' + String(input.direction || 'down') + ' here?');
+      title = T({ up:'Let AMV scroll up here?', left:'Let AMV scroll left here?', right:'Let AMV scroll right here?' }[input.direction] || 'Let AMV scroll down here?');
       body = T('The mark shows where, on the latest picture of your screen.');
     }
   } else if(name === 'computer_type'){

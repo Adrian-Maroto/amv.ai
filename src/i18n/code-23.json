@@ -1,7 +1,7 @@
 {
  "New roles that fit you on {0}, each with a tailored application drafted. Nothing reaches an employer without you.": {
   "es": "Puestos nuevos que encajan contigo en {0}, cada uno con una candidatura a medida ya redactada. Nada llega a una empresa sin ti.",
-  "zh": "{0} 上适合你的新职位，每个都附上量身拟好的申请。未经你同意，不会发给任何雇主。",
+  "zh": "{0} 上适合您的新职位，每个都附上量身拟好的申请。未经您同意，不会发给任何雇主。",
   "hi": "{0} पर आपके लायक नई नौकरियाँ, हर एक के साथ आपके हिसाब से लिखा आवेदन। आपके बिना किसी नियोक्ता तक कुछ नहीं जाता।",
   "ar": "وظائف جديدة تناسبك على {0}، ومع كل منها طلب مكتوب خصيصًا لها. لا يصل شيء إلى أي جهة عمل من دونك.",
   "pt": "Vagas novas que combinam com você em {0}, cada uma com uma candidatura sob medida já escrita. Nada chega a uma empresa sem você.",
@@ -39,7 +39,7 @@
  },
  "Compares this week’s prices and offers at {0} for the things you buy, and says where the basket is cheapest.": {
   "es": "Compara los precios y ofertas de esta semana en {0} para lo que compras y dice dónde sale más barata la cesta.",
-  "zh": "比较本周 {0} 上你常买商品的价格和优惠，告诉你在哪里买最便宜。",
+  "zh": "比较本周 {0} 上您常买商品的价格和优惠，告诉您在哪里买最便宜。",
   "hi": "आप जो चीज़ें खरीदते हैं, उनके लिए {0} में इस हफ़्ते के दाम और ऑफ़र मिलाता है और बताता है कि सबसे सस्ता कहाँ पड़ेगा।",
   "ar": "يقارن أسعار هذا الأسبوع وعروضه في {0} لما تشتريه، ويخبرك أين تكون السلة أرخص.",
   "pt": "Compara os preços e ofertas desta semana em {0} para o que você compra e diz onde a cesta sai mais barata.",
@@ -77,7 +77,7 @@
  },
  "Watches the things you want on {0} and tells you when the price genuinely drops - not a discount on an inflated price.": {
   "es": "Vigila lo que quieres en {0} y te avisa cuando el precio baja de verdad, no cuando es un descuento sobre un precio inflado.",
-  "zh": "关注你想在 {0} 买的东西，价格真正下降时告诉你，而不是先涨后降的假折扣。",
+  "zh": "关注您想在 {0} 买的东西，价格真正下降时告诉您，而不是先涨后降的假折扣。",
   "hi": "आप {0} पर जो चाहते हैं उस पर नज़र रखता है और बताता है जब दाम सचमुच घटे, बढ़ाए हुए दाम पर छूट नहीं।",
   "ar": "يراقب ما تريده على {0} ويخبرك عندما ينخفض السعر فعلًا، لا عند خصم على سعر مرفوع.",
   "pt": "Acompanha o que você quer em {0} e avisa quando o preço cai de verdade, não um desconto sobre preço inflado.",
@@ -115,7 +115,7 @@
  },
  "What {0} needs from you and by when - dates, forms and what changed this year - from the official pages, in time.": {
   "es": "Qué te pide {0} y para cuándo: fechas, formularios y lo que ha cambiado este año, de las páginas oficiales y a tiempo.",
-  "zh": "{0} 需要你提供什么、何时提供：日期、表格和今年的变化，来自官方页面并及时提醒。",
+  "zh": "{0} 需要您提供什么、何时提供：日期、表格和今年的变化，来自官方页面并及时提醒。",
   "hi": "{0} को आपसे क्या चाहिए और कब तक: तारीखें, फ़ॉर्म और इस साल क्या बदला, सरकारी पेजों से, समय पर।",
   "ar": "ما تطلبه {0} منك ومتى: المواعيد والنماذج وما تغيّر هذا العام، من الصفحات الرسمية وفي الوقت المناسب.",
   "pt": "O que {0} precisa de você e até quando: datas, formulários e o que mudou este ano, das páginas oficiais e a tempo.",
@@ -153,7 +153,7 @@
  },
  "Knows when your documents run out and what {0} needs to renew them - fees, photos, the booking step - before the queue gets long.": {
   "es": "Sabe cuándo caducan tus documentos y qué hace falta para renovarlos ({0}): tasas, fotos y la cita, antes de que haya cola.",
-  "zh": "知道你的证件何时到期，以及更新时需要什么（{0}）：费用、照片和预约步骤，赶在排长队之前提醒。",
+  "zh": "知道您的证件何时到期，以及更新时需要什么（{0}）：费用、照片和预约步骤，赶在排长队之前提醒。",
   "hi": "जानता है कि आपके दस्तावेज़ कब खत्म होते हैं और उन्हें बदलने के लिए क्या चाहिए ({0}): फ़ीस, फ़ोटो और बुकिंग, लंबी कतार लगने से पहले।",
   "ar": "يعرف متى تنتهي وثائقك وما يلزم لتجديدها ({0}): الرسوم والصور وخطوة الحجز، قبل أن يطول الانتظار.",
   "pt": "Sabe quando seus documentos vencem e o que é preciso para renovar ({0}): taxas, fotos e o agendamento, antes de a fila crescer.",
@@ -210,7 +210,7 @@
  },
  "Keeps the dates for {0} in view, with what to do and where, before anything lapses.": {
   "es": "Tiene a la vista las fechas ({0}), con qué hacer y dónde, antes de que caduque nada.",
-  "zh": "关注各项日期（{0}），告诉你要做什么、去哪里办，赶在到期之前。",
+  "zh": "关注各项日期（{0}），告诉您要做什么、去哪里办，赶在到期之前。",
   "hi": "तारीखों ({0}) पर नज़र रखता है और बताता है कि क्या करना है और कहाँ, कुछ भी खत्म होने से पहले।",
   "ar": "يتابع المواعيد ({0})، مع ما يجب فعله وأين، قبل أن ينتهي أي شيء.",
   "pt": "Mantém as datas à vista ({0}), com o que fazer e onde, antes que algo vença.",
@@ -248,7 +248,7 @@
  },
  "Watches fares on {0} for the trips you make, and warns you about strikes and disruption before you leave.": {
   "es": "Vigila los precios de {0} para tus viajes y te avisa de huelgas e incidencias antes de salir.",
-  "zh": "关注你常走行程在 {0} 的票价，并在出发前提醒罢工和停运。",
+  "zh": "关注您常走行程在 {0} 的票价，并在出发前提醒罢工和停运。",
   "hi": "आपके सफ़र के लिए {0} के किराए पर नज़र रखता है और निकलने से पहले हड़ताल और रुकावटों की चेतावनी देता है।",
   "ar": "يراقب الأسعار على {0} لرحلاتك، وينبّهك إلى الإضرابات والاضطرابات قبل أن تغادر.",
   "pt": "Acompanha os preços em {0} para as suas viagens e avisa sobre greves e interrupções antes de você sair.",
@@ -286,7 +286,7 @@
  },
  "New listings on {0} that fit your budget and area the day they appear, with the overpriced ones called out.": {
   "es": "Anuncios nuevos en {0} que encajan con tu presupuesto y zona el mismo día en que salen, señalando los que están caros.",
-  "zh": "{0} 上符合你预算和区域的新房源，当天就告诉你，并指出定价过高的。",
+  "zh": "{0} 上符合您预算和区域的新房源，当天就告诉您，并指出定价过高的。",
   "hi": "{0} पर आपके बजट और इलाके की नई लिस्टिंग, जिस दिन आएँ उसी दिन, और जो महँगी हैं उन्हें बताकर।",
   "ar": "إعلانات جديدة على {0} تناسب ميزانيتك ومنطقتك يوم ظهورها، مع الإشارة إلى المبالغ في سعرها.",
   "pt": "Anúncios novos em {0} que cabem no seu orçamento e região no dia em que aparecem, apontando os caros demais.",
@@ -324,7 +324,7 @@
  },
  "The real offers this week on {0} for what you like to eat - checked, not advertised.": {
   "es": "Las ofertas reales de esta semana en {0} para lo que te gusta comer: comprobadas, no anunciadas.",
-  "zh": "本周 {0} 上你爱吃的真实优惠：核实过的，不是广告。",
+  "zh": "本周 {0} 上您爱吃的真实优惠：核实过的，不是广告。",
   "hi": "इस हफ़्ते {0} पर आपकी पसंद के खाने के असली ऑफ़र: जाँचे हुए, विज्ञापन नहीं।",
   "ar": "العروض الحقيقية هذا الأسبوع على {0} لما تحب أكله: مُتحقَّق منها، لا مجرد إعلانات.",
   "pt": "As ofertas reais desta semana em {0} para o que você gosta de comer: conferidas, não anunciadas.",
@@ -362,7 +362,7 @@
  },
  "Compares what you pay with the current plans from {0} and the budget brands, and says when switching saves real money.": {
   "es": "Compara lo que pagas con las tarifas actuales de {0} y las marcas baratas, y dice cuándo cambiar ahorra dinero de verdad.",
-  "zh": "将你现在的花费与 {0} 及廉价品牌的现有套餐比较，换套餐真能省钱时告诉你。",
+  "zh": "将您现在的花费与 {0} 及廉价品牌的现有套餐比较，换套餐真能省钱时告诉您。",
   "hi": "आप जो देते हैं उसे {0} और सस्ते ब्रांड के मौजूदा प्लान से मिलाता है और बताता है कि बदलने से सचमुच पैसे कब बचेंगे।",
   "ar": "يقارن ما تدفعه بالخطط الحالية لدى {0} والعلامات الاقتصادية، ويخبرك متى يوفّر التغيير مالًا حقيقيًا.",
   "pt": "Compara o que você paga com os planos atuais de {0} e das marcas econômicas, e diz quando trocar economiza de verdade.",
@@ -400,7 +400,7 @@
  },
  "Compares savings and deposit rates at {0} and the online banks, and tells you when yours is beaten.": {
   "es": "Compara los intereses de cuentas y depósitos en {0} y los bancos en línea, y te avisa cuando superan al tuyo.",
-  "zh": "比较 {0} 和网上银行的储蓄与定期利率，有更高的就告诉你。",
+  "zh": "比较 {0} 和网上银行的储蓄与定期利率，有更高的就告诉您。",
   "hi": "{0} और ऑनलाइन बैंकों की बचत और जमा दरें मिलाता है और बताता है जब आपकी दर से बेहतर मिले।",
   "ar": "يقارن عوائد الادخار والودائع لدى {0} والبنوك الإلكترونية، ويخبرك عندما يوجد أفضل من عائدك.",
   "pt": "Compara as taxas de poupança e depósito em {0} e nos bancos digitais, e avisa quando a sua é superada.",
@@ -476,7 +476,7 @@
  },
  "A daily revision plan for {0} with the real exam dates, adjusted to what you keep getting wrong.": {
   "es": "Un plan de repaso diario para {0} con las fechas reales de examen, ajustado a lo que más fallas.",
-  "zh": "{0} 每日复习计划，按真实考试日期安排，并根据你常错的内容调整。",
+  "zh": "{0} 每日复习计划，按真实考试日期安排，并根据您常错的内容调整。",
   "hi": "{0} के लिए रोज़ की तैयारी का प्लान, असली परीक्षा तारीखों के साथ, आपकी बार-बार की गलतियों के हिसाब से।",
   "ar": "خطة مراجعة يومية ({0}) بمواعيد الامتحانات الحقيقية، ومعدّلة وفق ما تخطئ فيه.",
   "pt": "Um plano diário de revisão para {0} com as datas reais das provas, ajustado ao que você mais erra.",
@@ -590,7 +590,7 @@
  },
  "Official warnings for where you are, and what to do about them - only when there is one.": {
   "es": "Avisos oficiales para donde estás y qué hacer, solo cuando los haya.",
-  "zh": "你所在地的官方预警以及应对方法，只在有预警时才发。",
+  "zh": "您所在地的官方预警以及应对方法，只在有预警时才发。",
   "hi": "आप जहाँ हैं वहाँ की सरकारी चेतावनियाँ और क्या करना है, सिर्फ़ तब जब कोई हो।",
   "ar": "التحذيرات الرسمية لمكانك وما يجب فعله، فقط عند وجود تحذير.",
   "pt": "Alertas oficiais para onde você está e o que fazer, só quando houver.",
@@ -628,7 +628,7 @@
  },
  "What the authorities in {0} need from you and by when, explained - using {1} when you do it yourself. AMV never signs in for you.": {
   "es": "Qué te pide la administración ({0}) y para cuándo, explicado, con {1} cuando lo hagas tú. AMV nunca inicia sesión por ti.",
-  "zh": "说明 {0} 的机关需要你做什么、何时完成；自己办理时使用 {1}。AMV 绝不会替你登录。",
+  "zh": "说明 {0} 的机关需要您做什么、何时完成；自己办理时使用 {1}。AMV 绝不会替您登录。",
   "hi": "{0} के अधिकारियों को आपसे क्या और कब तक चाहिए, समझाकर; खुद करते समय {1} से। AMV आपकी ओर से कभी साइन इन नहीं करता।",
   "ar": "ما تطلبه الجهات الرسمية في {0} منك ومتى، مشروحًا، عبر {1} عندما تنجزه بنفسك. لا يسجّل AMV الدخول نيابة عنك أبدًا.",
   "pt": "O que os órgãos públicos ({0}) precisam de você e até quando, explicado, usando {1} quando você mesmo fizer. O AMV nunca faz login por você.",
@@ -647,7 +647,7 @@
  },
  "Your {0} inbox, sorted every evening": {
   "es": "Tu bandeja de {0}, ordenada cada tarde",
-  "zh": "每晚整理你的 {0} 收件箱",
+  "zh": "每晚整理您的 {0} 收件箱",
   "hi": "आपका {0} इनबॉक्स, हर शाम छाँटा हुआ",
   "ar": "بريدك في {0} مرتّبًا كل مساء",
   "pt": "Sua caixa de entrada do {0}, organizada toda noite",
@@ -666,7 +666,7 @@
  },
  "Connect {0} and each evening AMV lists the emails that actually need you, with a reply drafted for each. Nothing is sent without you.": {
   "es": "Conecta {0} y cada tarde AMV te lista los correos que de verdad te necesitan, con una respuesta redactada para cada uno. No se envía nada sin ti.",
-  "zh": "连接 {0}，AMV 每晚会列出真正需要你处理的邮件，并为每封拟好回复。未经你同意不会发送。",
+  "zh": "连接 {0}，AMV 每晚会列出真正需要您处理的邮件，并为每封拟好回复。未经您同意不会发送。",
   "hi": "{0} जोड़ें और हर शाम AMV वे ईमेल बताएगा जिनमें सचमुच आपकी ज़रूरत है, हर एक के लिए लिखे जवाब के साथ। आपके बिना कुछ नहीं भेजा जाता।",
   "ar": "اربط {0} وسيعرض AMV كل مساء الرسائل التي تحتاجك فعلًا، مع رد مكتوب لكل منها. لا يُرسل شيء من دونك.",
   "pt": "Conecte {0} e toda noite o AMV lista os e-mails que realmente precisam de você, com uma resposta escrita para cada um. Nada é enviado sem você.",
@@ -685,7 +685,7 @@
  },
  "Your {0} accounts, watched daily": {
   "es": "Tus cuentas de {0}, vigiladas a diario",
-  "zh": "每天关注你的 {0} 账户",
+  "zh": "每天关注您的 {0} 账户",
   "hi": "आपके {0} खातों पर रोज़ नज़र",
   "ar": "حساباتك في {0} تحت المتابعة يوميًا",
   "pt": "Suas contas {0}, acompanhadas todo dia",
@@ -723,7 +723,7 @@
  },
  "Bills and payments, from your {0}": {
   "es": "Recibos y pagos, desde tu {0}",
-  "zh": "来自你 {0} 的账单和付款",
+  "zh": "来自您 {0} 的账单和付款",
   "hi": "आपके {0} से बिल और भुगतान",
   "ar": "الفواتير والمدفوعات من {0} لديك",
   "pt": "Contas e pagamentos, do seu {0}",
@@ -780,7 +780,7 @@
  },
  "Tomorrow, from your {0}": {
   "es": "Mañana, según tu {0}",
-  "zh": "明天的安排，来自你的 {0}",
+  "zh": "明天的安排，来自您的 {0}",
   "hi": "कल का दिन, आपके {0} से",
   "ar": "غدًا، من {0} لديك",
   "pt": "Amanhã, no seu {0}",
@@ -799,7 +799,7 @@
  },
  "Every evening: what is on tomorrow, what clashes, and what to prepare - read from {0}, never changed.": {
   "es": "Cada tarde: qué hay mañana, qué se solapa y qué preparar. Se lee de {0}, nunca se cambia.",
-  "zh": "每晚告诉你：明天有什么、哪些冲突、要准备什么。只读取 {0}，绝不更改。",
+  "zh": "每晚告诉您：明天有什么、哪些冲突、要准备什么。只读取 {0}，绝不更改。",
   "hi": "हर शाम: कल क्या है, क्या टकरा रहा है और क्या तैयार करना है। {0} से सिर्फ़ पढ़ा जाता है, कभी बदला नहीं जाता।",
   "ar": "كل مساء: ما لديك غدًا، وما يتعارض، وما يجب تحضيره. يُقرأ من {0} ولا يُغيَّر أبدًا.",
   "pt": "Toda noite: o que há amanhã, o que se sobrepõe e o que preparar. Lido do {0}, nunca alterado.",
@@ -818,7 +818,7 @@
  },
  "New roles that fit you on {0}, each with a tailored application drafted. Nothing reaches an employer without you. People here work in {1}.": {
   "es": "Puestos nuevos que encajan contigo en {0}, cada uno con una candidatura a medida ya redactada. Nada llega a una empresa sin ti. Aquí se trabaja con {1}.",
-  "zh": "{0} 上适合你的新职位，每个都附上量身拟好的申请。未经你同意，不会发给任何雇主。这里的公司常用 {1}。",
+  "zh": "{0} 上适合您的新职位，每个都附上量身拟好的申请。未经您同意，不会发给任何雇主。这里的公司常用 {1}。",
   "hi": "{0} पर आपके लायक नई नौकरियाँ, हर एक के साथ आपके हिसाब से लिखा आवेदन। आपके बिना किसी नियोक्ता तक कुछ नहीं जाता। यहाँ लोग {1} में काम करते हैं।",
   "ar": "وظائف جديدة تناسبك على {0}، ومع كل منها طلب مكتوب خصيصًا لها. لا يصل شيء إلى أي جهة عمل من دونك. يعمل الناس هنا على {1}.",
   "pt": "Vagas novas que combinam com você em {0}, cada uma com uma candidatura sob medida já escrita. Nada chega a uma empresa sem você. Aqui se trabalha com {1}.",
@@ -837,7 +837,7 @@
  },
  "Every bill sitting in your mail with a date on it, in one list, before the date rather than after it.": {
   "es": "Todos los recibos de tu correo que tienen fecha, en una sola lista, antes de la fecha y no después.",
-  "zh": "把你邮箱中所有带日期的账单列成一份清单，赶在到期之前，而不是之后。",
+  "zh": "把您邮箱中所有带日期的账单列成一份清单，赶在到期之前，而不是之后。",
   "hi": "आपके मेल में तारीख वाले सारे बिल एक सूची में, तारीख से पहले, बाद में नहीं।",
   "ar": "كل فاتورة في بريدك لها تاريخ، في قائمة واحدة، قبل موعدها لا بعده.",
   "pt": "Todas as contas com data no seu e-mail, em uma só lista, antes da data e não depois.",
@@ -875,7 +875,7 @@
  },
  "Reads the renewal notices in your mail for passport, license, insurance, visa, registration and tenancy - the things that cost a great deal of trouble when they lapse and give no warning when they do.": {
   "es": "Lee en tu correo los avisos de renovación de pasaporte, carné, seguro, visado, matrícula y alquiler: lo que da muchos problemas cuando caduca y no avisa.",
-  "zh": "读取你邮件中护照、驾照、保险、签证、登记和租约的续期通知：这些一旦过期就很麻烦，而且不会提醒你。",
+  "zh": "读取您邮件中护照、驾照、保险、签证、登记和租约的续期通知：这些一旦过期就很麻烦，而且不会提醒您。",
   "hi": "आपके मेल में पासपोर्ट, लाइसेंस, बीमा, वीज़ा, रजिस्ट्रेशन और किराएदारी के नवीनीकरण की सूचनाएँ पढ़ता है: जो चीज़ें खत्म होने पर बड़ी परेशानी देती हैं और पहले से नहीं बतातीं।",
   "ar": "يقرأ في بريدك إشعارات تجديد جواز السفر والرخصة والتأمين والتأشيرة والتسجيل والإيجار: الأشياء التي تسبب متاعب كبيرة إذا انتهت ولا تنبّهك قبلها.",
   "pt": "Lê no seu e-mail os avisos de renovação de passaporte, carteira, seguro, visto, registro e aluguel: o que dá muito trabalho quando vence e não avisa.",
@@ -913,7 +913,7 @@
  },
  "Finds the trial-ending emails in your mail and tells you before one becomes a payment, while there is still time to decide.": {
   "es": "Encuentra en tu correo los avisos de fin de prueba y te lo dice antes de que se conviertan en un pago, cuando aún puedes decidir.",
-  "zh": "在你的邮件中找出试用即将结束的通知，在变成付款之前告诉你，让你还来得及决定。",
+  "zh": "在您的邮件中找出试用即将结束的通知，在变成付款之前告诉您，让您还来得及决定。",
   "hi": "आपके मेल में ट्रायल खत्म होने वाले ईमेल ढूँढता है और भुगतान बनने से पहले बताता है, जब तक फ़ैसले का समय है।",
   "ar": "يعثر في بريدك على رسائل انتهاء التجربة ويخبرك قبل أن تتحول إلى دفعة، بينما لا يزال لديك وقت لتقرر.",
   "pt": "Encontra no seu e-mail os avisos de fim de teste e conta antes que virem cobrança, enquanto ainda dá tempo de decidir.",
@@ -951,7 +951,7 @@
  },
  "Reads your shipping confirmation emails so everything in transit is in one place - and specifically the ones that have stopped moving.": {
   "es": "Lee tus correos de envío para tener todo lo que está en camino en un solo sitio, y sobre todo lo que se ha quedado parado.",
-  "zh": "读取你的发货确认邮件，把所有在途包裹放在一处，尤其是那些停滞不动的。",
+  "zh": "读取您的发货确认邮件，把所有在途包裹放在一处，尤其是那些停滞不动的。",
   "hi": "आपके शिपिंग ईमेल पढ़ता है ताकि रास्ते में मौजूद सब कुछ एक जगह हो, खासकर वे जो अटक गए हैं।",
   "ar": "يقرأ رسائل تأكيد الشحن ليجمع كل ما في الطريق في مكان واحد، وخصوصًا ما توقف عن الحركة.",
   "pt": "Lê seus e-mails de envio para reunir tudo o que está a caminho em um lugar, principalmente o que parou de andar.",
@@ -989,7 +989,7 @@
  },
  "The last day you can send something back or claim on it, which is never mentioned again after the receipt.": {
   "es": "El último día para devolver algo o reclamar, que no se vuelve a mencionar después del recibo.",
-  "zh": "可以退货或申请保修的最后一天，收据之后就再也没人提醒你。",
+  "zh": "可以退货或申请保修的最后一天，收据之后就再也没人提醒您。",
   "hi": "किसी चीज़ को लौटाने या दावा करने का आखिरी दिन, जिसकी रसीद के बाद कोई याद नहीं दिलाता।",
   "ar": "آخر يوم يمكنك فيه إرجاع شيء أو المطالبة بضمانه، ولا يذكره أحد بعد الإيصال.",
   "pt": "O último dia para devolver algo ou acionar a garantia, que ninguém menciona de novo depois do recibo.",
@@ -1008,7 +1008,7 @@
  },
  "Official letters you have not answered": {
   "es": "Cartas oficiales sin contestar",
-  "zh": "你还没回复的官方信函",
+  "zh": "您还没回复的官方信函",
   "hi": "सरकारी चिट्ठियाँ जिनका जवाब बाकी है",
   "ar": "رسائل رسمية لم تُجب عنها",
   "pt": "Cartas oficiais sem resposta",
@@ -1027,7 +1027,7 @@
  },
  "Anything from a tax office, council, ministry, court, bank or school that asked for something and has not had a reply.": {
   "es": "Todo lo de Hacienda, ayuntamiento, ministerio, juzgado, banco o centro escolar que pedía algo y no ha tenido respuesta.",
-  "zh": "来自税务、市政、部委、法院、银行或学校、要求你做某事却还没得到回复的一切。",
+  "zh": "来自税务、市政、部委、法院、银行或学校、要求您做某事却还没得到回复的一切。",
   "hi": "टैक्स दफ़्तर, नगर पालिका, मंत्रालय, अदालत, बैंक या स्कूल से आई हर वह चिट्ठी जिसमें कुछ माँगा गया और जवाब नहीं गया।",
   "ar": "كل ما طلبته منك دائرة الضرائب أو البلدية أو الوزارة أو المحكمة أو البنك أو المدرسة ولم يُجب عنه.",
   "pt": "Tudo da receita, prefeitura, ministério, justiça, banco ou escola que pediu algo e ficou sem resposta.",
@@ -1065,7 +1065,7 @@
  },
  "Reads the utility bills in your mail and compares this month against the months before it, so a quiet price rise or a broken meter does not go unnoticed for a year.": {
   "es": "Lee en tu correo las facturas de luz, gas y agua y compara este mes con los anteriores, para que una subida silenciosa o un contador roto no pasen un año sin verse.",
-  "zh": "读取你邮件中的水电燃气账单，将本月与前几个月比较，悄悄涨价或表具故障不会拖上一年才被发现。",
+  "zh": "读取您邮件中的水电燃气账单，将本月与前几个月比较，悄悄涨价或表具故障不会拖上一年才被发现。",
   "hi": "आपके मेल में बिजली, गैस और पानी के बिल पढ़कर इस महीने को पिछले महीनों से मिलाता है, ताकि चुपचाप बढ़ा दाम या खराब मीटर साल भर अनदेखा न रहे।",
   "ar": "يقرأ فواتير الخدمات في بريدك ويقارن هذا الشهر بما قبله، حتى لا تمر زيادة صامتة أو عداد معطوب عامًا كاملًا دون ملاحظة.",
   "pt": "Lê no seu e-mail as contas de luz, gás e água e compara este mês com os anteriores, para que um aumento discreto ou um medidor quebrado não passe um ano despercebido.",
@@ -1160,7 +1160,7 @@
  },
  "One message before the week begins: what is scheduled, what is due, what is waiting on you, and where the week is over-committed.": {
   "es": "Un solo mensaje antes de que empiece la semana: qué hay previsto, qué vence, qué espera por ti y dónde va demasiado cargada.",
-  "zh": "一周开始前的一条消息：有什么安排、什么到期、什么在等你，以及哪里排得太满。",
+  "zh": "一周开始前的一条消息：有什么安排、什么到期、什么在等您，以及哪里排得太满。",
   "hi": "हफ़्ता शुरू होने से पहले एक संदेश: क्या तय है, क्या बाकी है, क्या आपका इंतज़ार कर रहा है और कहाँ हफ़्ता ज़्यादा भरा है।",
   "ar": "رسالة واحدة قبل بداية الأسبوع: ما هو مجدول، وما يستحق، وما ينتظرك، وأين الأسبوع مزدحم أكثر من اللازم.",
   "pt": "Uma mensagem antes de a semana começar: o que está marcado, o que vence, o que espera por você e onde a semana está cheia demais.",
@@ -1198,7 +1198,7 @@
  },
  "Every day: what is due, what is late and what to start first, read from Google Classroom. AMV cannot hand anything in.": {
   "es": "Cada día: qué hay que entregar, qué va tarde y por dónde empezar, leído de Google Classroom. AMV no puede entregar nada.",
-  "zh": "每天告诉你：该交什么、什么迟了、先做什么，读取自 Google Classroom。AMV 无法替你提交。",
+  "zh": "每天告诉您：该交什么、什么迟了、先做什么，读取自 Google Classroom。AMV 无法替您提交。",
   "hi": "हर दिन: क्या जमा करना है, क्या देर हो गई और पहले क्या शुरू करें, Google Classroom से पढ़कर। AMV कुछ जमा नहीं कर सकता।",
   "ar": "كل يوم: ما يستحق، وما تأخر، وبماذا تبدأ، مقروءًا من Google Classroom. لا يمكن لـ AMV تسليم أي شيء.",
   "pt": "Todo dia: o que entregar, o que está atrasado e por onde começar, lido do Google Classroom. O AMV não pode entregar nada.",
@@ -1217,7 +1217,7 @@
  },
  "No games yet. A Crew job can make one, or you can from a chat.": {
   "es": "Aún no hay juegos. Puede crear uno un trabajo de Crew, o tú desde un chat.",
-  "zh": "还没有游戏。Crew 任务可以做一个，你也可以在聊天中做。",
+  "zh": "还没有游戏。Crew 任务可以做一个，您也可以在聊天中做。",
   "hi": "अभी कोई गेम नहीं। Crew का कोई काम एक बना सकता है, या आप चैट से।",
   "ar": "لا توجد ألعاب بعد. يمكن لمهمة في Crew إنشاء واحدة، أو يمكنك ذلك من محادثة.",
   "pt": "Nenhum jogo ainda. Um trabalho do Crew pode criar um, ou você, em um chat.",
@@ -1274,7 +1274,7 @@
  },
  "The page you’re looking for doesn’t exist or may have moved.": {
   "es": "La página que buscas no existe o se ha movido.",
-  "zh": "你要找的页面不存在或已移动。",
+  "zh": "您要找的页面不存在或已移动。",
   "hi": "आप जो पेज ढूँढ रहे हैं वह मौजूद नहीं है या कहीं और चला गया है।",
   "ar": "الصفحة التي تبحث عنها غير موجودة أو نُقلت.",
   "pt": "A página que você procura não existe ou mudou de lugar.",
@@ -1483,7 +1483,7 @@
  },
  "Tells you plainly when something is wrong.": {
   "es": "Te dice claramente cuando algo está mal.",
-  "zh": "有问题就直接告诉你。",
+  "zh": "有问题就直接告诉您。",
   "hi": "कुछ गलत हो तो साफ़ बता देता है।",
   "ar": "يخبرك بوضوح عندما يكون هناك خطأ.",
   "pt": "Diz com clareza quando algo está errado.",
@@ -1540,7 +1540,7 @@
  },
  "Price rises on your staples at {2}": {
   "es": "Subidas de precio de lo que más compras en {2}",
-  "zh": "你常买的东西在 {2} 涨价了吗",
+  "zh": "您常买的东西在 {2} 涨价了吗",
   "hi": "{2} पर आपकी रोज़ की चीज़ों के बढ़े दाम",
   "ar": "ارتفاع أسعار مشترياتك الأساسية في {2}",
   "pt": "Aumento de preço do que você mais compra em {2}",
@@ -1559,7 +1559,7 @@
  },
  "Tells you when the things you buy every week get more expensive at {2}, and where they did not.": {
   "es": "Te avisa cuando lo que compras cada semana sube en {2}, y dónde no ha subido.",
-  "zh": "你每周买的东西在 {2} 涨价时告诉你，也告诉你哪里没涨。",
+  "zh": "您每周买的东西在 {2} 涨价时告诉您，也告诉您哪里没涨。",
   "hi": "आप हर हफ़्ते जो खरीदते हैं, वह {2} पर महँगा होते ही बताता है, और यह भी कि कहाँ नहीं हुआ।",
   "ar": "يخبرك عندما يرتفع سعر ما تشتريه كل أسبوع في {2}، وأين لم يرتفع.",
   "pt": "Avisa quando o que você compra toda semana fica mais caro em {2}, e onde não ficou.",
@@ -1597,7 +1597,7 @@
  },
  "Planned strikes, engineering works and closures on {2} that affect your routes.": {
   "es": "Huelgas previstas, obras y cortes en {2} que afectan a tus trayectos.",
-  "zh": "{2} 上影响你路线的计划罢工、施工和停运。",
+  "zh": "{2} 上影响您路线的计划罢工、施工和停运。",
   "hi": "{2} पर तय हड़तालें, मरम्मत और बंदी, जो आपके रास्तों पर असर डालती हैं।",
   "ar": "الإضرابات المقررة وأعمال الصيانة والإغلاقات على {2} التي تمس رحلاتك.",
   "pt": "Greves previstas, obras e interrupções em {2} que afetam os seus trajetos.",
@@ -1616,7 +1616,7 @@
  },
  "What rent costs in your area ({2})": {
   "es": "Cuánto cuesta alquilar en tu zona ({2})",
-  "zh": "你所在区域的租金水平（{2}）",
+  "zh": "您所在区域的租金水平（{2}）",
   "hi": "आपके इलाके में किराया कितना है ({2})",
   "ar": "كم يبلغ الإيجار في منطقتك ({2})",
   "pt": "Quanto custa o aluguel na sua região ({2})",
@@ -1635,7 +1635,7 @@
  },
  "Current asking rents on {2} for your area and size, and whether yours is high.": {
   "es": "Alquileres que se piden ahora en {2} para tu zona y tamaño, y si el tuyo es alto.",
-  "zh": "{2} 上你所在区域、同等面积的当前挂牌租金，以及你的是否偏高。",
+  "zh": "{2} 上您所在区域、同等面积的当前挂牌租金，以及您的是否偏高。",
   "hi": "{2} पर आपके इलाके और साइज़ के मौजूदा किराए, और क्या आपका ज़्यादा है।",
   "ar": "الإيجارات المعروضة الآن على {2} لمنطقتك ومساحتك، وهل إيجارك مرتفع.",
   "pt": "Aluguéis pedidos agora em {2} para a sua região e tamanho, e se o seu está alto.",
@@ -1730,7 +1730,7 @@
  },
  "Deductions you can claim in {C}": {
   "es": "Deducciones que puedes aplicar en {C}",
-  "zh": "你在 {C} 可以申报的抵扣",
+  "zh": "您在 {C} 可以申报的抵扣",
   "hi": "{C} में आप जो टैक्स छूट ले सकते हैं",
   "ar": "الخصومات الضريبية المتاحة لك في {C}",
   "pt": "Deduções a que você tem direito em {C}",
@@ -1749,7 +1749,7 @@
  },
  "The deductions and credits most people in {C} miss, checked against your situation.": {
   "es": "Las deducciones que más gente olvida en {C}, comparadas con tu situación.",
-  "zh": "{C} 大多数人会漏掉的抵扣和减免，对照你的情况逐项核对。",
+  "zh": "{C} 大多数人会漏掉的抵扣和减免，对照您的情况逐项核对。",
   "hi": "{C} में ज़्यादातर लोग जो छूट और क्रेडिट भूल जाते हैं, आपकी स्थिति से मिलाकर।",
   "ar": "الخصومات والإعفاءات التي يغفلها معظم الناس في {C}، بعد مطابقتها مع وضعك.",
   "pt": "As deduções e créditos que mais gente esquece em {C}, conferidos com a sua situação.",
@@ -1768,7 +1768,7 @@
  },
  "Your tax refund, tracked ({s})": {
   "es": "Tu devolución de impuestos, seguida ({s})",
-  "zh": "跟进你的退税（{s}）",
+  "zh": "跟进您的退税（{s}）",
   "hi": "आपका टैक्स रिफ़ंड कहाँ पहुँचा ({s})",
   "ar": "متابعة استرداد ضريبتك ({s})",
   "pt": "Sua restituição de imposto, acompanhada ({s})",
@@ -1787,7 +1787,7 @@
  },
  "Where your refund is with {s} and what to do if it is late.": {
   "es": "En qué punto está tu devolución con {s} y qué hacer si se retrasa.",
-  "zh": "你的退税在 {s} 进行到哪一步，晚到了该怎么办。",
+  "zh": "您的退税在 {s} 进行到哪一步，晚到了该怎么办。",
   "hi": "{s} में आपका रिफ़ंड कहाँ है, और देर हो तो क्या करें।",
   "ar": "أين وصل استردادك لدى {s}، وماذا تفعل إن تأخر.",
   "pt": "Em que ponto está a sua restituição com {s} e o que fazer se atrasar.",
@@ -1825,7 +1825,7 @@
  },
  "Advance payments, contributions and filings due to {s} if you work for yourself.": {
   "es": "Pagos a cuenta, cotizaciones y declaraciones ante {s} si trabajas por tu cuenta.",
-  "zh": "如果你是自雇者：要向 {s} 预缴的税款、缴费和申报。",
+  "zh": "如果您是自雇者：要向 {s} 预缴的税款、缴费和申报。",
   "hi": "अगर आप अपना काम करते हैं: {s} को देय अग्रिम भुगतान, योगदान और रिटर्न।",
   "ar": "الدفعات المقدمة والاشتراكات والإقرارات المستحقة لدى {s} إذا كنت تعمل لحسابك.",
   "pt": "Pagamentos antecipados, contribuições e declarações para {s} se você trabalha por conta própria.",
@@ -1863,7 +1863,7 @@
  },
  "Whether your passport, visa and ID are valid for where you are going, in time to fix it.": {
   "es": "Si tu pasaporte, visado y documento valen para tu destino, con tiempo para arreglarlo.",
-  "zh": "你的护照、签证和证件在目的地是否有效，留出补办的时间。",
+  "zh": "您的护照、签证和证件在目的地是否有效，留出补办的时间。",
   "hi": "आप जहाँ जा रहे हैं, वहाँ आपका पासपोर्ट, वीज़ा और पहचान पत्र मान्य है या नहीं, समय रहते।",
   "ar": "هل جوازك وتأشيرتك وهويتك صالحة لوجهتك، قبل أن يفوت وقت التصحيح.",
   "pt": "Se passaporte, visto e identidade valem para o seu destino, a tempo de resolver.",
@@ -1958,7 +1958,7 @@
  },
  "Watches for appointment slots at the office you need - the ones that vanish in minutes.": {
   "es": "Vigila las citas libres de la oficina que necesitas, esas que desaparecen en minutos.",
-  "zh": "盯着你要去的办事处放出的预约名额，那种几分钟就没了的。",
+  "zh": "盯着您要去的办事处放出的预约名额，那种几分钟就没了的。",
   "hi": "आपको जिस दफ़्तर की ज़रूरत है, वहाँ के खाली समय पर नज़र रखता है, जो मिनटों में भर जाते हैं।",
   "ar": "يراقب المواعيد الشاغرة في الدائرة التي تحتاجها، تلك التي تختفي خلال دقائق.",
   "pt": "Vigia as vagas no órgão de que você precisa, aquelas que somem em minutos.",
@@ -1977,7 +1977,7 @@
  },
  "Benefits and support you may qualify for in {C}": {
   "es": "Ayudas a las que quizá tengas derecho en {C}",
-  "zh": "你在 {C} 可能符合条件的补助",
+  "zh": "您在 {C} 可能符合条件的补助",
   "hi": "{C} में आपको मिल सकने वाली सरकारी मदद",
   "ar": "إعانات ودعم قد تستحقه في {C}",
   "pt": "Benefícios a que você pode ter direito em {C}",
@@ -1996,7 +1996,7 @@
  },
  "Support in {C} people in your situation often do not claim, and how to apply.": {
   "es": "Ayudas en {C} que la gente en tu situación no suele pedir, y cómo solicitarlas.",
-  "zh": "{C} 那些和你情况相似的人常常没去申请的补助，以及如何申请。",
+  "zh": "{C} 那些和您情况相似的人常常没去申请的补助，以及如何申请。",
   "hi": "{C} में आपकी जैसी स्थिति वाले लोग अक्सर जो मदद नहीं माँगते, और उसके लिए आवेदन कैसे करें।",
   "ar": "دعم في {C} لا يطالب به كثيرون ممن هم في وضعك، وكيف تتقدم له.",
   "pt": "Apoio em {C} que pessoas na sua situação muitas vezes não pedem, e como solicitar.",
@@ -2053,7 +2053,7 @@
  },
  "What is on this weekend near you in {C}": {
   "es": "Qué hacer este fin de semana cerca de ti en {C}",
-  "zh": "{C} 本周末你附近的活动",
+  "zh": "{C} 本周末您附近的活动",
   "hi": "{C} में इस वीकेंड आपके पास क्या हो रहा है",
   "ar": "ما الذي يجري قربك في عطلة نهاية الأسبوع في {C}",
   "pt": "O que fazer perto de você neste fim de semana em {C}",
@@ -2072,7 +2072,7 @@
  },
  "Concerts, markets, exhibitions and events near you this weekend.": {
   "es": "Conciertos, mercados, exposiciones y planes cerca de ti este fin de semana.",
-  "zh": "本周末你附近的音乐会、市集、展览和活动。",
+  "zh": "本周末您附近的音乐会、市集、展览和活动。",
   "hi": "इस वीकेंड आपके पास के संगीत कार्यक्रम, बाज़ार, प्रदर्शनियाँ और आयोजन।",
   "ar": "حفلات وأسواق ومعارض وفعاليات قربك في عطلة نهاية الأسبوع.",
   "pt": "Shows, feiras, exposições e eventos perto de você neste fim de semana.",
@@ -2129,7 +2129,7 @@
  },
  "Where fuel is cheapest near you in {C}": {
   "es": "Dónde está más barata la gasolina cerca de ti en {C}",
-  "zh": "{C} 你附近哪里加油最便宜",
+  "zh": "{C} 您附近哪里加油最便宜",
   "hi": "{C} में आपके पास सबसे सस्ता ईंधन कहाँ है",
   "ar": "أين الوقود الأرخص قربك في {C}",
   "pt": "Onde o combustível está mais barato perto de você em {C}",
@@ -2148,7 +2148,7 @@
  },
  "Today’s cheapest fuel near you, from published prices.": {
   "es": "La gasolina más barata de hoy cerca de ti, según los precios publicados.",
-  "zh": "根据公布的价格，今天你附近最便宜的油价。",
+  "zh": "根据公布的价格，今天您附近最便宜的油价。",
   "hi": "आज आपके पास का सबसे सस्ता ईंधन, प्रकाशित दामों से।",
   "ar": "أرخص وقود قربك اليوم، حسب الأسعار المنشورة.",
   "pt": "O combustível mais barato de hoje perto de você, pelos preços publicados.",
@@ -2186,7 +2186,7 @@
  },
  "Changes to minimum wage, holidays, overtime and contracts in {C}, and what they mean for you.": {
   "es": "Cambios en salario mínimo, vacaciones, horas extra y contratos en {C}, y qué suponen para ti.",
-  "zh": "{C} 在最低工资、假期、加班和合同方面的变化，以及对你意味着什么。",
+  "zh": "{C} 在最低工资、假期、加班和合同方面的变化，以及对您意味着什么。",
   "hi": "{C} में न्यूनतम वेतन, छुट्टी, ओवरटाइम और अनुबंध में बदलाव, और आपके लिए उनका मतलब।",
   "ar": "تغييرات الحد الأدنى للأجور والإجازات والعمل الإضافي والعقود في {C}، وما تعنيه لك.",
   "pt": "Mudanças no salário mínimo, férias, horas extras e contratos em {C}, e o que significam para você.",
@@ -2224,7 +2224,7 @@
  },
  "Tells you when the currency you need hits a good rate.": {
   "es": "Te avisa cuando la moneda que necesitas está a buen precio.",
-  "zh": "你需要的货币到了好汇率时告诉你。",
+  "zh": "您需要的货币到了好汇率时告诉您。",
   "hi": "आपको जो मुद्रा चाहिए, उसका अच्छा रेट मिलते ही बताता है।",
   "ar": "يخبرك عندما يصل سعر العملة التي تحتاجها إلى مستوى جيد.",
   "pt": "Avisa quando a moeda de que você precisa chega a uma boa cotação.",
@@ -2262,7 +2262,7 @@
  },
  "Term dates and school holidays where you live, so you can book before prices jump.": {
   "es": "Fechas del curso y vacaciones donde vives, para reservar antes de que suban los precios.",
-  "zh": "你所在地的学期和假期日期，好在涨价前订好行程。",
+  "zh": "您所在地的学期和假期日期，好在涨价前订好行程。",
   "hi": "जहाँ आप रहते हैं, वहाँ के सत्र और छुट्टियों की तारीखें, ताकि दाम बढ़ने से पहले बुक कर सकें।",
   "ar": "مواعيد الفصول والعطل المدرسية حيث تسكن، لتحجز قبل ارتفاع الأسعار.",
   "pt": "Datas do ano letivo e férias onde você mora, para reservar antes de os preços subirem.",
@@ -2300,7 +2300,7 @@
  },
  "Transport, school and public-service strikes announced in {C} that could affect your week.": {
   "es": "Huelgas de transporte, colegios y servicios públicos anunciadas en {C} que pueden afectar a tu semana.",
-  "zh": "{C} 已宣布的、可能影响你这一周的交通、学校和公共服务罢工。",
+  "zh": "{C} 已宣布的、可能影响您这一周的交通、学校和公共服务罢工。",
   "hi": "{C} में घोषित परिवहन, स्कूल और सार्वजनिक सेवाओं की हड़तालें, जो आपके हफ़्ते पर असर डाल सकती हैं।",
   "ar": "إضرابات النقل والمدارس والخدمات العامة المعلنة في {C} والتي قد تؤثر على أسبوعك.",
   "pt": "Greves de transporte, escolas e serviços públicos anunciadas em {C} que podem afetar a sua semana.",
@@ -2338,7 +2338,7 @@
  },
  "Rules that change this month in {C} and whether they touch you.": {
   "es": "Normas que cambian este mes en {C} y si te afectan.",
-  "zh": "{C} 本月变更的规定，以及是否与你有关。",
+  "zh": "{C} 本月变更的规定，以及是否与您有关。",
   "hi": "{C} में इस महीने बदलने वाले नियम, और क्या वे आप पर लागू होते हैं।",
   "ar": "القواعد التي تتغير هذا الشهر في {C}، وهل تمسك.",
   "pt": "Regras que mudam neste mês em {C} e se elas afetam você.",
@@ -2376,7 +2376,7 @@
  },
  "Free entry days, open-air events and free things to do near you.": {
   "es": "Días de entrada gratis, actos al aire libre y planes sin coste cerca de ti.",
-  "zh": "你附近的免费入场日、露天活动和不花钱的去处。",
+  "zh": "您附近的免费入场日、露天活动和不花钱的去处。",
   "hi": "मुफ़्त प्रवेश के दिन, खुले में होने वाले कार्यक्रम और आपके पास की मुफ़्त चीज़ें।",
   "ar": "أيام الدخول المجاني والفعاليات في الهواء الطلق وما يمكنك فعله مجانًا قربك.",
   "pt": "Dias de entrada grátis, eventos ao ar livre e o que fazer de graça perto de você.",
@@ -2414,7 +2414,7 @@
  },
  "Announced price rises in {C} - transport, utilities, subscriptions, postage - before they hit.": {
   "es": "Subidas anunciadas en {C} de transporte, suministros, suscripciones y correos, antes de que lleguen.",
-  "zh": "{C} 已宣布的涨价：交通、水电、订阅、邮资，在生效前告诉你。",
+  "zh": "{C} 已宣布的涨价：交通、水电、订阅、邮资，在生效前告诉您。",
   "hi": "{C} में घोषित बढ़ोतरी: यातायात, बिजली-पानी, सदस्यताएँ, डाक, लागू होने से पहले।",
   "ar": "الزيادات المعلنة في {C} في النقل والخدمات والاشتراكات والبريد، قبل أن تبدأ.",
   "pt": "Aumentos anunciados em {C} de transporte, contas de casa, assinaturas e correio, antes de chegarem.",
@@ -2452,7 +2452,7 @@
  },
  "Food, toy and product recalls in {C}, in case something in your home is on the list.": {
   "es": "Alimentos, juguetes y productos retirados en {C}, por si algo de tu casa está en la lista.",
-  "zh": "{C} 的食品、玩具和产品召回，看看你家里有没有在名单上的。",
+  "zh": "{C} 的食品、玩具和产品召回，看看您家里有没有在名单上的。",
   "hi": "{C} में वापस मँगाए गए खाने, खिलौने और सामान, कहीं आपके घर की कोई चीज़ सूची में न हो।",
   "ar": "الأطعمة والألعاب والمنتجات المسحوبة في {C}، فقد يكون في بيتك ما هو في القائمة.",
   "pt": "Alimentos, brinquedos e produtos recolhidos em {C}, caso algo da sua casa esteja na lista.",
@@ -2471,7 +2471,7 @@
  },
  "Roadworks and closures on your commute in {C}": {
   "es": "Obras y cortes en tu trayecto en {C}",
-  "zh": "{C} 你上下班路上的施工和封路",
+  "zh": "{C} 您上下班路上的施工和封路",
   "hi": "{C} में आपके रोज़ के रास्ते पर सड़क का काम और बंदी",
   "ar": "أعمال الطرق والإغلاقات على طريقك اليومي في {C}",
   "pt": "Obras e interdições no seu trajeto em {C}",
@@ -2490,7 +2490,7 @@
  },
  "Planned roadworks and closures on your route, before you leave.": {
   "es": "Obras y cortes previstos en tu ruta, antes de salir.",
-  "zh": "出门前告诉你路线上的计划施工和封路。",
+  "zh": "出门前告诉您路线上的计划施工和封路。",
   "hi": "आपके रास्ते पर तय सड़क का काम और बंदी, निकलने से पहले।",
   "ar": "أعمال الطرق والإغلاقات المقررة على طريقك، قبل أن تغادر.",
   "pt": "Obras e interdições previstas na sua rota, antes de você sair.",
@@ -2528,7 +2528,7 @@
  },
  "Property, waste and municipal charges where you live - how much and by when.": {
   "es": "Vivienda, basuras y tasas municipales donde vives: cuánto y para cuándo.",
-  "zh": "你所在地的房产、垃圾和市政费用：交多少，何时交。",
+  "zh": "您所在地的房产、垃圾和市政费用：交多少，何时交。",
   "hi": "जहाँ आप रहते हैं, वहाँ के संपत्ति, कूड़ा और नगर शुल्क: कितना और कब तक।",
   "ar": "رسوم العقار والنفايات والبلدية حيث تسكن: كم، وحتى متى.",
   "pt": "Imóvel, lixo e taxas municipais onde você mora: quanto e até quando.",
@@ -2547,7 +2547,7 @@
  },
  "Your rights as a tenant in {C}": {
   "es": "Tus derechos como inquilino en {C}",
-  "zh": "你在 {C} 作为租客的权利",
+  "zh": "您在 {C} 作为租客的权利",
   "hi": "{C} में किरायेदार के रूप में आपके अधिकार",
   "ar": "حقوقك كمستأجر في {C}",
   "pt": "Seus direitos como inquilino em {C}",
@@ -2566,7 +2566,7 @@
  },
  "Rent increases, deposits and repairs: what the rules in {C} say about your situation.": {
   "es": "Subidas, fianza y reparaciones: qué dicen las normas en {C} sobre tu caso.",
-  "zh": "涨租、押金和维修：{C} 的规定对你的情况怎么说。",
+  "zh": "涨租、押金和维修：{C} 的规定对您的情况怎么说。",
   "hi": "किराया बढ़ना, जमा राशि और मरम्मत: आपकी स्थिति पर {C} के नियम क्या कहते हैं।",
   "ar": "زيادة الإيجار والتأمين والإصلاحات: ماذا تقول القواعد في {C} عن وضعك.",
   "pt": "Aumento de aluguel, caução e reparos: o que as regras em {C} dizem sobre o seu caso.",
@@ -2585,7 +2585,7 @@
  },
  "Refunds and your consumer rights in {C}": {
   "es": "Reembolsos y tus derechos como consumidor en {C}",
-  "zh": "{C} 的退款和你的消费者权益",
+  "zh": "{C} 的退款和您的消费者权益",
   "hi": "{C} में रिफ़ंड और आपके उपभोक्ता अधिकार",
   "ar": "استرداد المال وحقوقك كمستهلك في {C}",
   "pt": "Reembolsos e seus direitos de consumidor em {C}",
@@ -2604,7 +2604,7 @@
  },
  "When a company owes you a refund in {C}, and how to get it.": {
   "es": "Cuándo una empresa te debe un reembolso en {C}, y cómo conseguirlo.",
-  "zh": "在 {C} 什么情况下商家该退款给你，以及怎么拿到。",
+  "zh": "在 {C} 什么情况下商家该退款给您，以及怎么拿到。",
   "hi": "{C} में कंपनी को आपका पैसा कब लौटाना होता है, और उसे कैसे पाएँ।",
   "ar": "متى تكون الشركة مدينة لك باسترداد في {C}، وكيف تحصل عليه.",
   "pt": "Quando uma empresa deve um reembolso a você em {C}, e como conseguir.",
@@ -2623,7 +2623,7 @@
  },
  "Power and water cuts in your area in {C}": {
   "es": "Cortes de luz y agua en tu zona en {C}",
-  "zh": "{C} 你所在区域的停电停水",
+  "zh": "{C} 您所在区域的停电停水",
   "hi": "{C} में आपके इलाके की बिजली-पानी कटौती",
   "ar": "انقطاع الكهرباء والماء في منطقتك في {C}",
   "pt": "Cortes de luz e água na sua região em {C}",
@@ -2642,7 +2642,7 @@
  },
  "Scheduled electricity and water cuts where you live, before they happen.": {
   "es": "Cortes programados de luz y agua donde vives, antes de que ocurran.",
-  "zh": "在你所在地停电停水之前，提前告诉你计划。",
+  "zh": "在您所在地停电停水之前，提前告诉您计划。",
   "hi": "जहाँ आप रहते हैं, वहाँ की तय बिजली-पानी कटौती, होने से पहले।",
   "ar": "انقطاعات الكهرباء والماء المجدولة حيث تسكن، قبل حدوثها.",
   "pt": "Cortes programados de luz e água onde você mora, antes de acontecerem.",
@@ -2718,7 +2718,7 @@
  },
  "Which transfer app, bank or agent gets the most {0} to you here, after the fee and the exchange rate - and how fast it lands.": {
   "es": "Qué app, banco o agencia te hace llegar más {0}, contando la comisión y el cambio, y cuánto tarda.",
-  "zh": "扣除手续费和汇率后，哪个转账应用、银行或代办点能让你收到最多 {0}，以及多快到账。",
+  "zh": "扣除手续费和汇率后，哪个转账应用、银行或代办点能让您收到最多 {0}，以及多快到账。",
   "hi": "फ़ीस और विनिमय दर के बाद कौन सा ऐप, बैंक या एजेंट आप तक सबसे ज़्यादा {0} पहुँचाता है, और कितनी जल्दी।",
   "ar": "أي تطبيق أو بنك أو وكيل يوصل إليك أكبر قدر من {0} بعد الرسوم وسعر الصرف، وبأي سرعة.",
   "pt": "Qual app, banco ou agência faz chegar mais {0} até você, já com a taxa e o câmbio, e em quanto tempo.",
@@ -2832,7 +2832,7 @@
  },
  "Where you are in getting a license in {C}, the next step, and test slots.": {
   "es": "En qué punto estás para sacar la licencia en {C}, el siguiente paso y las fechas de examen.",
-  "zh": "你在 {C} 考驾照走到哪一步，下一步是什么，以及考试名额。",
+  "zh": "您在 {C} 考驾照走到哪一步，下一步是什么，以及考试名额。",
   "hi": "{C} में लाइसेंस बनवाने में आप कहाँ हैं, अगला कदम, और टेस्ट की तारीखें।",
   "ar": "أين وصلت في استخراج الرخصة في {C}، والخطوة التالية، ومواعيد الاختبار.",
   "pt": "Em que etapa você está para tirar a carteira em {C}, o próximo passo e as datas de prova.",
@@ -2851,7 +2851,7 @@
  },
  "Government tenders for your business in {C}": {
   "es": "Licitaciones públicas para tu negocio en {C}",
-  "zh": "{C} 适合你企业的政府招标",
+  "zh": "{C} 适合您企业的政府招标",
   "hi": "{C} में आपके कारोबार के लिए सरकारी टेंडर",
   "ar": "مناقصات حكومية لعملك في {C}",
   "pt": "Licitações públicas para o seu negócio em {C}",
@@ -2870,7 +2870,7 @@
  },
  "New public tenders and contracts in {C} that fit what your business does.": {
   "es": "Licitaciones y contratos públicos nuevos en {C} que encajan con lo que hace tu negocio.",
-  "zh": "{C} 新发布的、符合你业务的公共招标和合同。",
+  "zh": "{C} 新发布的、符合您业务的公共招标和合同。",
   "hi": "{C} में नए सरकारी टेंडर और ठेके, जो आपके काम से मेल खाते हैं।",
   "ar": "مناقصات وعقود عامة جديدة في {C} تناسب ما يقوم به عملك.",
   "pt": "Novas licitações e contratos públicos em {C} que combinam com o que o seu negócio faz.",
@@ -2908,7 +2908,7 @@
  },
  "Each morning, how long your commute will take today and anything blocking it.": {
   "es": "Cada mañana, cuánto tardarás hoy en llegar y qué lo puede complicar.",
-  "zh": "每天早上告诉你今天通勤要多久，路上有什么堵点。",
+  "zh": "每天早上告诉您今天通勤要多久，路上有什么堵点。",
   "hi": "हर सुबह, आज आपको पहुँचने में कितना समय लगेगा और रास्ते में क्या रुकावट है।",
   "ar": "كل صباح: كم سيستغرق طريقك اليوم وما الذي يعيقه.",
   "pt": "Toda manhã, quanto tempo vai levar o seu trajeto hoje e o que pode atrapalhar.",
@@ -2927,7 +2927,7 @@
  },
  "Public transport passes where you live in {C}": {
   "es": "Abonos de transporte donde vives en {C}",
-  "zh": "{C} 你所在地的公交月票",
+  "zh": "{C} 您所在地的公交月票",
   "hi": "{C} में आप जहाँ रहते हैं, वहाँ के परिवहन पास",
   "ar": "اشتراكات النقل العام حيث تسكن في {C}",
   "pt": "Passes de transporte onde você mora em {C}",
@@ -2946,7 +2946,7 @@
  },
  "The monthly passes, discounts and fare changes on buses, trams and metro where you live - and which one fits how you travel.": {
   "es": "Abonos, descuentos y cambios de tarifa en autobús, tranvía y metro donde vives, y cuál encaja con cómo te mueves.",
-  "zh": "你所在地公交、电车和地铁的月票、折扣和票价变化，以及哪种适合你的出行。",
+  "zh": "您所在地公交、电车和地铁的月票、折扣和票价变化，以及哪种适合您的出行。",
   "hi": "जहाँ आप रहते हैं, वहाँ बस, ट्राम और मेट्रो के मासिक पास, छूट और किराए के बदलाव, और कौन सा आपके सफ़र के लिए सही है।",
   "ar": "الاشتراكات الشهرية والخصومات وتغيرات الأسعار في الحافلات والترام والمترو حيث تسكن، وأيها يناسب تنقلك.",
   "pt": "Passes mensais, descontos e mudanças de tarifa em ônibus, bonde e metrô onde você mora, e qual combina com o seu jeito de andar.",
@@ -2984,7 +2984,7 @@
  },
  "Today’s prayer times where you are, and the Ramadan, Eid and holiday dates as the official bodies in {C} announce them.": {
   "es": "Los horarios de oración de hoy donde estás, y las fechas de Ramadán, Eid y festivos según las anuncian los organismos oficiales en {C}.",
-  "zh": "你所在地今天的礼拜时间，以及 {C} 官方公布的斋月、开斋节和节日日期。",
+  "zh": "您所在地今天的礼拜时间，以及 {C} 官方公布的斋月、开斋节和节日日期。",
   "hi": "आज आपके यहाँ नमाज़ का समय, और रमज़ान, ईद और छुट्टियों की तारीखें, जैसे {C} की आधिकारिक संस्थाएँ घोषित करती हैं।",
   "ar": "مواقيت الصلاة اليوم حيث أنت، ومواعيد رمضان والعيد والعطل كما تعلنها الجهات الرسمية في {C}.",
   "pt": "Os horários de oração de hoje onde você está, e as datas do Ramadã, do Eid e dos feriados como os órgãos oficiais em {C} anunciam.",
@@ -3022,7 +3022,7 @@
  },
  "The published load-shedding stage and cut times for your area today and tomorrow, from the utility in {C}.": {
   "es": "La fase de racionamiento y los horarios de corte publicados para tu zona hoy y mañana, de la compañía eléctrica en {C}.",
-  "zh": "{C} 电力公司公布的你所在区域今明两天的限电级别和停电时段。",
+  "zh": "{C} 电力公司公布的您所在区域今明两天的限电级别和停电时段。",
   "hi": "{C} की बिजली कंपनी द्वारा प्रकाशित, आज और कल आपके इलाके की लोड-शेडिंग और कटौती का समय।",
   "ar": "مرحلة تخفيف الأحمال ومواعيد القطع المنشورة لمنطقتك اليوم وغدًا، من شركة الكهرباء في {C}.",
   "pt": "A fase de racionamento e os horários de corte publicados para a sua região hoje e amanhã, pela companhia elétrica em {C}.",
@@ -3079,7 +3079,7 @@
  },
  "The best-value prepaid data and airtime bundles from the networks in {C}, for how much you actually use.": {
   "es": "Los paquetes prepago de datos y saldo que más compensan en {C}, según lo que usas de verdad.",
-  "zh": "按你的实际用量，{C} 各运营商最划算的预付流量和话费套餐。",
+  "zh": "按您的实际用量，{C} 各运营商最划算的预付流量和话费套餐。",
   "hi": "{C} के नेटवर्क के सबसे किफ़ायती प्रीपेड डेटा और टॉकटाइम पैक, आपके असली इस्तेमाल के हिसाब से।",
   "ar": "أفضل باقات البيانات والرصيد المسبقة الدفع من الشركات في {C}، وفق استخدامك الفعلي.",
   "pt": "Os pacotes pré-pagos de dados e créditos que mais compensam em {C}, pelo que você usa de verdade.",
@@ -3402,7 +3402,7 @@
  },
  "Registration renewals, permits and filings your business owes in {C}, before they lapse.": {
   "es": "Renovaciones, permisos y trámites que tu negocio debe presentar en {C}, antes de que venzan.",
-  "zh": "你的企业在 {C} 要办的登记更新、许可和申报，赶在过期之前。",
+  "zh": "您的企业在 {C} 要办的登记更新、许可和申报，赶在过期之前。",
   "hi": "{C} में आपके कारोबार के पंजीकरण नवीनीकरण, परमिट और फ़ाइलिंग, समाप्त होने से पहले।",
   "ar": "تجديدات التسجيل والتصاريح والإقرارات المطلوبة من عملك في {C}، قبل انتهائها.",
   "pt": "Renovações, alvarás e declarações que o seu negócio deve em {C}, antes de vencerem.",
@@ -3744,7 +3744,7 @@
  },
  "Your week.": {
   "es": "Tu semana.",
-  "zh": "你的一周安排。",
+  "zh": "您的一周安排。",
   "hi": "आपका हफ़्ता।",
   "ar": "أسبوعك.",
   "pt": "Sua semana.",
@@ -3820,7 +3820,7 @@
  },
  "Your documents.": {
   "es": "Tus documentos.",
-  "zh": "你的文档。",
+  "zh": "您的文档。",
   "hi": "आपके दस्तावेज़।",
   "ar": "مستنداتك.",
   "pt": "Seus documentos.",
@@ -3839,7 +3839,7 @@
  },
  "Your spreadsheets.": {
   "es": "Tus hojas de cálculo.",
-  "zh": "你的表格。",
+  "zh": "您的表格。",
   "hi": "आपकी स्प्रेडशीट।",
   "ar": "جداولك.",
   "pt": "Suas planilhas.",
@@ -3858,7 +3858,7 @@
  },
  "Your presentations.": {
   "es": "Tus presentaciones.",
-  "zh": "你的演示文稿。",
+  "zh": "您的演示文稿。",
   "hi": "आपकी प्रस्तुतियाँ।",
   "ar": "عروضك التقديمية.",
   "pt": "Suas apresentações.",
@@ -3915,7 +3915,7 @@
  },
  "Your coursework.": {
   "es": "Tus tareas de clase.",
-  "zh": "你的课程作业。",
+  "zh": "您的课程作业。",
   "hi": "आपका कोर्सवर्क।",
   "ar": "واجباتك الدراسية.",
   "pt": "Seus trabalhos escolares.",
@@ -4162,7 +4162,7 @@
  },
  "{0} runs this connection itself. AMV has not used it, so connect it only if you know {0}.": {
   "es": "{0} gestiona esta conexión por su cuenta. AMV no la ha usado, así que conéctala solo si conoces {0}.",
-  "zh": "此连接由 {0} 自行运营。AMV 没有使用过，请仅在你了解 {0} 时连接。",
+  "zh": "此连接由 {0} 自行运营。AMV 没有使用过，请仅在您了解 {0} 时连接。",
   "hi": "यह कनेक्शन {0} खुद चलाता है। AMV ने इसे इस्तेमाल नहीं किया है, इसलिए इसे तभी कनेक्ट करें जब आप {0} को जानते हों।",
   "ar": "يدير {0} هذا الربط بنفسه. لم تستخدمه AMV، لذا لا تربطه إلا إذا كنت تعرف {0}.",
   "pt": "{0} administra esta conexão por conta própria. A AMV não a usou, então conecte somente se você conhece {0}.",
@@ -4200,7 +4200,7 @@
  },
  "The password is encrypted on AMV’s server and never sent back to this browser. You can disconnect at any time.": {
   "es": "La contraseña se guarda cifrada en el servidor de AMV y nunca se devuelve a este navegador. Puedes desconectar cuando quieras.",
-  "zh": "密码会加密保存在 AMV 的服务器上，绝不会发回此浏览器。你可以随时断开连接。",
+  "zh": "密码会加密保存在 AMV 的服务器上，绝不会发回此浏览器。您可以随时断开连接。",
   "hi": "पासवर्ड AMV के सर्वर पर एन्क्रिप्ट होकर रहता है और कभी इस ब्राउज़र को वापस नहीं भेजा जाता। आप कभी भी डिस्कनेक्ट कर सकते हैं।",
   "ar": "تُحفظ كلمة المرور مشفّرة على خادم AMV ولا تُعاد أبدًا إلى هذا المتصفح. يمكنك قطع الربط في أي وقت.",
   "pt": "A senha fica criptografada no servidor da AMV e nunca é enviada de volta a este navegador. Você pode desconectar quando quiser.",
@@ -4219,7 +4219,7 @@
  },
  "The mailbox is disconnected and its password is deleted here. You can delete the app password at your mail provider too.": {
   "es": "El buzón está desconectado y su contraseña se ha borrado aquí. También puedes borrar la contraseña de aplicación en tu proveedor de correo.",
-  "zh": "邮箱已断开连接，其密码已在此处删除。你也可以在邮箱服务商处删除该应用专用密码。",
+  "zh": "邮箱已断开连接，其密码已在此处删除。您也可以在邮箱服务商处删除该应用专用密码。",
   "hi": "मेलबॉक्स डिस्कनेक्ट हो गया है और उसका पासवर्ड यहाँ से मिटा दिया गया है। आप अपनी मेल सेवा में भी ऐप पासवर्ड मिटा सकते हैं।",
   "ar": "تم قطع ربط صندوق البريد وحُذفت كلمة مروره من هنا. يمكنك أيضًا حذف كلمة مرور التطبيق لدى مزوّد بريدك.",
   "pt": "A caixa de correio foi desconectada e a senha dela foi apagada aqui. Você também pode apagar a senha de app no seu provedor de e-mail.",
@@ -4276,7 +4276,7 @@
  },
  "Create a free account to connect your mail, calendar, files and the apps you use.": {
   "es": "Crea una cuenta gratis para conectar tu correo, calendario, archivos y las apps que usas.",
-  "zh": "创建免费账户，连接你的邮箱、日历、文件和常用应用。",
+  "zh": "创建免费账户，连接您的邮箱、日历、文件和常用应用。",
   "hi": "अपनी मेल, कैलेंडर, फ़ाइलें और इस्तेमाल के ऐप कनेक्ट करने के लिए मुफ़्त खाता बनाएँ।",
   "ar": "أنشئ حسابًا مجانيًا لربط بريدك وتقويمك وملفاتك والتطبيقات التي تستخدمها.",
   "pt": "Crie uma conta grátis para conectar seu e-mail, calendário, arquivos e os apps que você usa.",
@@ -4409,7 +4409,7 @@
  },
  "{0} is connected. Ask for it in chat - AMV asks you before each action it takes there.": {
   "es": "{0} está conectado. Pídelo en el chat: AMV te pregunta antes de cada acción que hace allí.",
-  "zh": "{0} 已连接。在聊天中提出需求即可 - AMV 在那里执行每个操作前都会先问你。",
+  "zh": "{0} 已连接。在聊天中提出需求即可 - AMV 在那里执行每个操作前都会先问您。",
   "hi": "{0} कनेक्ट है। चैट में कहें - AMV वहाँ हर काम से पहले आपसे पूछता है।",
   "ar": "تم ربط {0}. اطلب ما تريد في الدردشة، وستسألك AMV قبل كل إجراء تقوم به هناك.",
   "pt": "{0} está conectado. Peça no chat: a AMV pergunta a você antes de cada ação que faz lá.",
@@ -4428,7 +4428,7 @@
  },
  "AMV does not send text messages. It can email you, or show a notification on your phone or computer: Settings, Notifications.": {
   "es": "AMV no envía mensajes de texto. Puede escribirte por correo o mostrar una notificación en tu teléfono u ordenador: Ajustes, Notificaciones.",
-  "zh": "AMV 不发送短信。它可以给你发邮件，或在手机或电脑上显示通知：设置 > 通知。",
+  "zh": "AMV 不发送短信。它可以给您发邮件，或在手机或电脑上显示通知：设置 > 通知。",
   "hi": "AMV टेक्स्ट संदेश नहीं भेजता। यह आपको ईमेल कर सकता है, या आपके फ़ोन या कंप्यूटर पर सूचना दिखा सकता है: सेटिंग, सूचनाएँ।",
   "ar": "لا ترسل AMV رسائل نصية. يمكنها مراسلتك بالبريد الإلكتروني أو إظهار إشعار على هاتفك أو حاسوبك: الإعدادات، الإشعارات.",
   "pt": "A AMV não envia mensagens de texto. Ela pode mandar e-mail ou mostrar uma notificação no seu celular ou computador: Configurações, Notificações.",
@@ -4466,7 +4466,7 @@
  },
  "That code has already been used. If you just changed your password, sign in with the new one.": {
   "es": "Ese código ya se usó. Si acabas de cambiar tu contraseña, inicia sesión con la nueva.",
-  "zh": "该验证码已被使用。如果你刚刚更改了密码，请使用新密码登录。",
+  "zh": "该验证码已被使用。如果您刚刚更改了密码，请使用新密码登录。",
   "hi": "यह कोड पहले ही इस्तेमाल हो चुका है। अगर आपने अभी-अभी पासवर्ड बदला है, तो नए पासवर्ड से साइन इन करें।",
   "ar": "سبق استخدام هذا الرمز. إذا غيّرت كلمة مرورك للتو، فسجّل الدخول بكلمة المرور الجديدة.",
   "pt": "Esse código já foi usado. Se você acabou de trocar a senha, entre com a nova.",
@@ -4504,7 +4504,7 @@
  },
  "Cancellations you sent": {
   "es": "Cancelaciones que enviaste",
-  "zh": "你已发送的取消请求",
+  "zh": "您已发送的取消请求",
   "hi": "आपके भेजे गए रद्दीकरण अनुरोध",
   "ar": "طلبات الإلغاء التي أرسلتها",
   "pt": "Cancelamentos que você enviou",
@@ -4523,7 +4523,7 @@
  },
  "You read the whole letter first, and it goes out only when you press send. It comes from your own address, so the company can see it is you, and it is in your Sent folder.": {
   "es": "Primero lees la carta entera, y solo sale cuando pulsas enviar. Sale desde tu propia dirección, así que la empresa ve que eres tú, y queda en tu carpeta de enviados.",
-  "zh": "你会先读到完整的信，只有在你按下发送时才会发出。它从你自己的地址寄出，对方公司能看到是你本人，并会保存在你的“已发送”文件夹中。",
+  "zh": "您会先读到完整的信，只有在您按下发送时才会发出。它从您自己的地址寄出，对方公司能看到是您本人，并会保存在您的“已发送”文件夹中。",
   "hi": "पहले आप पूरा पत्र पढ़ते हैं, और यह तभी जाता है जब आप भेजें दबाते हैं। यह आपके अपने पते से जाता है, इसलिए कंपनी देख सकती है कि यह आप ही हैं, और यह आपके भेजे गए फ़ोल्डर में रहता है।",
   "ar": "تقرأ الرسالة كاملة أولًا، ولا تُرسل إلا عندما تضغط على إرسال. تخرج من عنوانك أنت، فترى الشركة أنك المرسل، وتبقى في مجلد البريد المرسل لديك.",
   "pt": "Você lê a carta inteira primeiro, e ela só sai quando você toca em enviar. Ela sai do seu próprio endereço, então a empresa vê que é você, e fica na sua pasta de enviados.",
@@ -6613,7 +6613,7 @@
  },
  "The page asked “{0}”, and AMV answered No. To answer Yes, do this step in your own browser.": {
   "es": "La página preguntó “{0}” y AMV respondió que no. Para responder que sí, haz este paso en tu propio navegador.",
-  "zh": "页面询问“{0}”，AMV 回答了“否”。如要回答“是”，请在你自己的浏览器中完成这一步。",
+  "zh": "页面询问“{0}”，AMV 回答了“否”。如要回答“是”，请在您自己的浏览器中完成这一步。",
   "hi": "पेज ने पूछा “{0}” और AMV ने “नहीं” में जवाब दिया। “हाँ” कहने के लिए यह चरण अपने ब्राउज़र में करें।",
   "ar": "سألت الصفحة “{0}” فأجاب AMV بـ“لا”. للإجابة بـ“نعم”، نفّذ هذه الخطوة في متصفحك.",
   "pt": "A página perguntou “{0}” e o AMV respondeu que não. Para responder que sim, faça esta etapa no seu próprio navegador.",
@@ -6708,7 +6708,7 @@
  },
  "Asks you first": {
   "es": "Te pregunta antes",
-  "zh": "会先征求你的同意",
+  "zh": "会先征求您的同意",
   "hi": "पहले आपसे पूछता है",
   "ar": "يسألك أولًا",
   "pt": "Pergunta antes",
@@ -6784,7 +6784,7 @@
  },
  "Sent to your email {0}": {
   "es": "Enviado a tu correo {0}",
-  "zh": "{0}已发送到你的邮箱",
+  "zh": "{0}已发送到您的邮箱",
   "hi": "आपके ईमेल पर भेजा गया: {0}",
   "ar": "أُرسل إلى بريدك {0}",
   "pt": "Enviado ao seu e-mail {0}",
@@ -6879,12 +6879,12 @@
  },
  "Your plan runs {0} jobs at a time, and {1} are on. The others wait.": {
   "es": "Tu plan ejecuta {0} trabajos a la vez y hay {1} activados. Los demás esperan.",
-  "zh": "你的方案可同时运行 {0} 个任务，目前已开启 {1} 个。其余的在等待。",
+  "zh": "您的套餐可同时运行 {0} 个任务，目前已开启 {1} 个。其余的在等待。",
   "hi": "आपके प्लान में एक साथ {0} काम चलते हैं और {1} चालू हैं। बाकी इंतज़ार करते हैं।",
   "ar": "تشغّل خطتك {0} من المهام في الوقت نفسه، والمفعّل منها {1}. البقية تنتظر.",
   "pt": "Seu plano executa {0} trabalhos por vez, e {1} estão ativados. Os outros esperam.",
   "fr": "Votre forfait exécute {0} tâches à la fois, et {1} sont activées. Les autres attendent.",
-  "de": "Ihr Plan führt {0} Aufträge gleichzeitig aus, {1} sind eingeschaltet. Die übrigen warten.",
+  "de": "Ihr Tarif führt {0} Aufträge gleichzeitig aus, {1} sind eingeschaltet. Die übrigen warten.",
   "ja": "ご利用のプランで同時に動くジョブは {0} 件までで、現在 {1} 件がオンです。残りは待機します。",
   "ru": "Ваш тариф выполняет до {0} заданий одновременно, а включено {1}. Остальные ждут.",
   "id": "Paket Anda menjalankan {0} pekerjaan sekaligus, dan {1} sedang aktif. Yang lain menunggu.",
@@ -6894,7 +6894,7 @@
   "vi": "Gói của bạn chạy {0} công việc cùng lúc, và {1} đang bật. Các công việc còn lại phải chờ.",
   "it": "Il tuo piano esegue {0} lavori alla volta e {1} sono attivi. Gli altri aspettano.",
   "ko": "요금제에서 동시에 {0}개의 작업이 실행되며 현재 {1}개가 켜져 있습니다. 나머지는 기다립니다.",
-  "ta": "உங்கள் திட்டத்தில் ஒரே நேரத்தில் {0} வேலைகள் இயங்கும், {1} இயக்கத்தில் உள்ளன. மற்றவை காத்திருக்கின்றன."
+  "ta": "உங்கள் திட்டத்தில் ஒரே நேரத்தில் {0} பணிகள் இயங்கும், {1} இயக்கத்தில் உள்ளன. மற்றவை காத்திருக்கின்றன."
  },
  "It was switched off after five tries that did not finish.": {
   "es": "Se desactivó tras cinco intentos que no terminaron.",
@@ -6936,12 +6936,12 @@
  },
  "Waiting - more jobs are on than your plan runs": {
   "es": "En espera: hay más trabajos activados de los que tu plan ejecuta",
-  "zh": "等待中 - 已开启的任务多于你的方案可运行的数量",
+  "zh": "等待中 - 已开启的任务多于您的套餐可运行的数量",
   "hi": "इंतज़ार में - आपके प्लान से ज़्यादा काम चालू हैं",
   "ar": "في الانتظار - المهام المفعّلة أكثر مما تشغّله خطتك",
   "pt": "Aguardando - há mais trabalhos ativados do que seu plano executa",
   "fr": "En attente - plus de tâches sont activées que votre forfait n’en exécute",
-  "de": "Wartet - es sind mehr Aufträge eingeschaltet, als Ihr Plan ausführt",
+  "de": "Wartet - es sind mehr Aufträge eingeschaltet, als Ihr Tarif ausführt",
   "ja": "待機中 - オンのジョブがプランの上限を超えています",
   "ru": "Ожидает - включено больше заданий, чем выполняет ваш тариф",
   "id": "Menunggu - pekerjaan yang aktif melebihi batas paket Anda",
@@ -6951,7 +6951,7 @@
   "vi": "Đang chờ - số công việc đang bật nhiều hơn mức gói của bạn chạy",
   "it": "In attesa - sono attivi più lavori di quanti ne esegua il tuo piano",
   "ko": "대기 중 - 켜진 작업이 요금제에서 실행되는 수보다 많습니다",
-  "ta": "காத்திருக்கிறது - உங்கள் திட்டம் இயக்குவதை விட அதிக வேலைகள் இயக்கத்தில் உள்ளன"
+  "ta": "காத்திருக்கிறது - உங்கள் திட்டம் இயக்குவதை விட அதிக பணிகள் இயக்கத்தில் உள்ளன"
  },
  "Waiting - AMV is full for today, it runs tomorrow": {
   "es": "En espera: AMV está completo por hoy, se ejecuta mañana",
@@ -7183,7 +7183,7 @@
  },
  "Named workers that keep going: each has its own instructions and its own jobs, and you can pause it at any time.": {
   "es": "Trabajadores con nombre que siguen en marcha: cada uno tiene sus propias instrucciones y sus propios trabajos, y puedes pausarlo cuando quieras.",
-  "zh": "有名字、持续工作的助手：每个都有自己的说明和任务，你可以随时暂停它。",
+  "zh": "有名字、持续工作的助手：每个都有自己的说明和任务，您可以随时暂停它。",
   "hi": "नाम वाले सहायक जो लगातार काम करते हैं: हर एक के अपने निर्देश और अपने काम होते हैं, और आप उसे कभी भी रोक सकते हैं।",
   "ar": "مساعدون بأسماء يواصلون العمل: لكل منهم تعليماته ومهامه، ويمكنك إيقافه مؤقتًا في أي وقت.",
   "pt": "Assistentes com nome que continuam trabalhando: cada um tem suas próprias instruções e seus próprios trabalhos, e você pode pausá-lo quando quiser.",
@@ -7198,16 +7198,16 @@
   "vi": "Những trợ thủ có tên luôn làm việc: mỗi trợ thủ có hướng dẫn và công việc riêng, và bạn có thể tạm dừng bất cứ lúc nào.",
   "it": "Aiutanti con un nome che continuano a lavorare: ognuno ha le proprie istruzioni e i propri lavori, e puoi metterlo in pausa in qualsiasi momento.",
   "ko": "이름이 있고 계속 일하는 담당자입니다. 저마다 고유한 지침과 작업이 있으며 언제든지 일시 중지할 수 있습니다.",
-  "ta": "தொடர்ந்து வேலை செய்யும், பெயருள்ள உதவியாளர்கள்: ஒவ்வொன்றுக்கும் தனி அறிவுறுத்தல்களும் வேலைகளும் உண்டு, எப்போது வேண்டுமானாலும் இடைநிறுத்தலாம்."
+  "ta": "தொடர்ந்து வேலை செய்யும், பெயருள்ள உதவியாளர்கள்: ஒவ்வொன்றுக்கும் தனி அறிவுறுத்தல்களும் பணிகளும் உண்டு, எப்போது வேண்டுமானாலும் இடைநிறுத்தலாம்."
  },
  "A heavier engine uses more of your plan in every run.": {
   "es": "Un motor más potente gasta más de tu plan en cada ejecución.",
-  "zh": "引擎越强，每次运行占用的方案用量越多。",
+  "zh": "引擎越强，每次运行占用的套餐用量越多。",
   "hi": "भारी इंजन हर बार चलने पर आपके प्लान का ज़्यादा उपयोग करता है।",
   "ar": "المحرّك الأقوى يستهلك قدرًا أكبر من خطتك في كل تشغيل.",
   "pt": "Um motor mais potente usa mais do seu plano a cada execução.",
   "fr": "Un moteur plus puissant consomme davantage de votre forfait à chaque exécution.",
-  "de": "Eine stärkere Engine verbraucht bei jedem Lauf mehr von Ihrem Plan.",
+  "de": "Eine stärkere Engine verbraucht bei jedem Lauf mehr von Ihrem Tarif.",
   "ja": "性能の高いエンジンほど、実行のたびにプランの利用枠を多く使います。",
   "ru": "Более мощный движок расходует больше вашего тарифа при каждом запуске.",
   "id": "Mesin yang lebih berat memakai lebih banyak dari paket Anda setiap kali berjalan.",
@@ -7221,7 +7221,7 @@
  },
  "It gets a name, keeps doing this job, and you can give it more or pause it.": {
   "es": "Recibe un nombre, sigue haciendo este trabajo, y puedes darle más o pausarlo.",
-  "zh": "它会有自己的名字，继续做这个任务，你也可以给它更多任务或暂停它。",
+  "zh": "它会有自己的名字，继续做这个任务，您也可以给它更多任务或暂停它。",
   "hi": "इसे एक नाम मिलता है, यह यही काम करता रहता है, और आप इसे और काम दे सकते हैं या रोक सकते हैं।",
   "ar": "يحصل على اسم ويواصل هذا العمل، ويمكنك أن تعطيه المزيد أو توقفه مؤقتًا.",
   "pt": "Ele ganha um nome, continua fazendo este trabalho, e você pode dar mais a ele ou pausá-lo.",
@@ -7229,18 +7229,18 @@
   "de": "Er bekommt einen Namen, macht diesen Auftrag weiter, und Sie können ihm mehr geben oder ihn pausieren.",
   "ja": "名前が付き、このジョブを続けます。ほかのジョブを任せたり、一時停止したりできます。",
   "ru": "Он получает имя и продолжает это задание, а вы можете дать ему ещё или приостановить его.",
-  "id": "Agen ini diberi nama, terus mengerjakan pekerjaan ini, dan Anda bisa menambah tugas atau menjedanya.",
+  "id": "Agen ini diberi nama, terus mengerjakan pekerjaan ini, dan Anda bisa menambah pekerjaan atau menjedanya.",
   "bn": "এটি একটি নাম পায়, এই কাজ চালিয়ে যায়, আর আপনি একে আরও কাজ দিতে বা থামাতে পারেন।",
   "ur": "اسے ایک نام ملتا ہے، یہ کام جاری رکھتا ہے، اور آپ اسے مزید کام دے سکتے ہیں یا روک سکتے ہیں۔",
   "tr": "Bir adı olur, bu işi yapmayı sürdürür; ona daha fazla iş verebilir veya onu duraklatabilirsiniz.",
   "vi": "Nó có tên, tiếp tục làm công việc này, và bạn có thể giao thêm hoặc tạm dừng nó.",
   "it": "Riceve un nome, continua a fare questo lavoro e puoi dargliene altri o metterlo in pausa.",
   "ko": "이름이 생기고 이 작업을 계속합니다. 작업을 더 맡기거나 일시 중지할 수 있습니다.",
-  "ta": "இதற்கு ஒரு பெயர் கிடைக்கும், இந்த வேலையைத் தொடரும், மேலும் வேலை தரலாம் அல்லது இடைநிறுத்தலாம்."
+  "ta": "இதற்கு ஒரு பெயர் கிடைக்கும், இந்த பணியைத் தொடரும், மேலும் பணி தரலாம் அல்லது இடைநிறுத்தலாம்."
  },
  "Done - it is on. {0}, and AMV tells you {1}. You can see it under Always on.": {
   "es": "Hecho: está activado. {0}, y AMV te avisa {1}. Puedes verlo en Siempre activo.",
-  "zh": "完成 - 已开启。{0}，AMV 会{1}告诉你。你可以在“始终开启”中看到它。",
+  "zh": "完成 - 已开启。{0}，AMV 会{1}告诉您。您可以在“始终开启”中看到它。",
   "hi": "हो गया - यह चालू है। {0}, और AMV आपको {1} बताएगा। आप इसे “हमेशा चालू” में देख सकते हैं।",
   "ar": "تم - إنه مفعّل. {0}، وسيخبرك AMV {1}. يمكنك رؤيته ضمن “قيد التشغيل دائمًا”.",
   "pt": "Pronto - está ativado. {0}, e o AMV avisa você {1}. Você pode vê-lo em Sempre ativo.",
@@ -7259,11 +7259,11 @@
  },
  "This job works without asking now. You can change that in Crew settings or in the job itself.": {
   "es": "Este trabajo ya no pregunta antes. Puedes cambiarlo en los Ajustes de Crew o en el propio trabajo.",
-  "zh": "此任务现在无需询问即可运行。你可以在 Crew 设置或任务本身中更改。",
+  "zh": "此任务现在无需询问即可运行。您可以在 Crew 设置或任务本身中更改。",
   "hi": "यह काम अब बिना पूछे चलता है। आप इसे Crew सेटिंग्स में या काम के अंदर बदल सकते हैं।",
   "ar": "يعمل هذا الآن من دون أن يسأل. يمكنك تغيير ذلك في إعدادات Crew أو في العمل نفسه.",
   "pt": "Este trabalho agora roda sem perguntar. Você pode mudar isso nas Configurações do Crew ou no próprio trabalho.",
-  "fr": "Cette tâche s’exécute maintenant sans demander. Vous pouvez changer cela dans les réglages de Crew ou dans la tâche elle-même.",
+  "fr": "Cette tâche s’exécute maintenant sans demander. Vous pouvez changer cela dans les paramètres de Crew ou dans la tâche elle-même.",
   "de": "Dieser Auftrag arbeitet jetzt, ohne zu fragen. Sie können das in den Crew-Einstellungen oder im Auftrag selbst ändern.",
   "ja": "このジョブは確認なしで動くようになりました。Crew の設定、またはジョブ自体で変更できます。",
   "ru": "Теперь это задание работает, не спрашивая. Изменить это можно в настройках Crew или в самом задании.",
@@ -7274,11 +7274,11 @@
   "vi": "Công việc này giờ chạy mà không cần hỏi. Bạn có thể đổi điều đó trong Cài đặt Crew hoặc ngay trong công việc.",
   "it": "Ora questo lavoro procede senza chiedere. Puoi cambiarlo nelle Impostazioni di Crew o nel lavoro stesso.",
   "ko": "이제 이 작업은 묻지 않고 실행됩니다. Crew 설정이나 작업 자체에서 바꿀 수 있습니다.",
-  "ta": "இந்த வேலை இப்போது கேட்காமலேயே இயங்கும். இதை Crew அமைப்புகளில் அல்லது வேலையிலேயே மாற்றலாம்."
+  "ta": "இந்த பணி இப்போது கேட்காமலேயே இயங்கும். இதை Crew அமைப்புகளில் அல்லது பணியிலேயே மாற்றலாம்."
  },
  "Paused. It does not run until you switch it on again.": {
   "es": "En pausa. No se ejecuta hasta que lo actives de nuevo.",
-  "zh": "已暂停。在你重新开启之前不会运行。",
+  "zh": "已暂停。在您重新开启之前不会运行。",
   "hi": "रुका हुआ। जब तक आप इसे फिर चालू नहीं करते, यह नहीं चलेगा।",
   "ar": "متوقف مؤقتًا. لن يعمل حتى تفعّله من جديد.",
   "pt": "Pausado. Não roda até você ativá-lo de novo.",
@@ -7297,7 +7297,7 @@
  },
  "Scheduled. It runs on its own, and the result will be waiting in Crew.": {
   "es": "Programado. Se ejecuta solo y el resultado te esperará en Crew.",
-  "zh": "已安排。它会自动运行，结果会在 Crew 中等你。",
+  "zh": "已安排。它会自动运行，结果会在 Crew 中等您。",
   "hi": "शेड्यूल हो गया। यह अपने आप चलेगा और नतीजा Crew में आपका इंतज़ार करेगा।",
   "ar": "تمت الجدولة. سيعمل من تلقاء نفسه، وستنتظرك النتيجة في Crew.",
   "pt": "Agendado. Roda sozinho, e o resultado estará esperando no Crew.",
@@ -7373,7 +7373,7 @@
  },
  "Work handed to you": {
   "es": "Trabajo que te pasaron",
-  "zh": "交给你的工作",
+  "zh": "交给您的工作",
   "hi": "आपको सौंपा गया काम",
   "ar": "عمل سُلّم إليك",
   "pt": "Trabalho passado para você",
@@ -7392,7 +7392,7 @@
  },
  "Inbox, {0} waiting for you": {
   "es": "Bandeja de entrada, {0} te esperan",
-  "zh": "收件箱，{0} 项等你处理",
+  "zh": "收件箱，{0} 项等您处理",
   "hi": "इनबॉक्स, {0} आपका इंतज़ार कर रहे हैं",
   "ar": "الوارد، {0} بانتظارك",
   "pt": "Caixa de entrada, {0} aguardando você",
@@ -7430,7 +7430,7 @@
  },
  "What your jobs make to be read in AMV arrives here, and so does everything that waits for you.": {
   "es": "Aquí llega lo que tus trabajos preparan para leer en AMV, y también todo lo que te espera.",
-  "zh": "你的任务做好的、供你在 AMV 中阅读的内容会送到这里，等你处理的事情也会在这里。",
+  "zh": "您的任务做好的、供您在 AMV 中阅读的内容会送到这里，等您处理的事情也会在这里。",
   "hi": "आपके काम AMV में पढ़ने के लिए जो बनाते हैं वह यहाँ आता है, और जो भी आपका इंतज़ार कर रहा है वह भी।",
   "ar": "يصل إلى هنا ما تُعدّه مهامك لقراءته في AMV، وكذلك كل ما ينتظرك.",
   "pt": "Aqui chega o que seus trabalhos fazem para ler no AMV, e também tudo o que espera por você.",
@@ -7445,11 +7445,11 @@
   "vi": "Những gì công việc của bạn làm ra để đọc trong AMV sẽ đến đây, cùng mọi thứ đang chờ bạn.",
   "it": "Qui arriva ciò che i tuoi lavori preparano da leggere in AMV, e anche tutto ciò che ti aspetta.",
   "ko": "작업이 AMV에서 읽도록 만든 내용과 확인을 기다리는 모든 것이 여기로 옵니다.",
-  "ta": "உங்கள் வேலைகள் AMV-இல் படிக்க உருவாக்குபவை இங்கே வரும், உங்களுக்காகக் காத்திருக்கும் அனைத்தும் கூட."
+  "ta": "உங்கள் பணிகள் AMV-இல் படிக்க உருவாக்குபவை இங்கே வரும், உங்களுக்காகக் காத்திருக்கும் அனைத்தும் கூட."
  },
  "While you were away, AMV finished “{0}”.": {
   "es": "Mientras no estabas, AMV terminó “{0}”.",
-  "zh": "你不在时，AMV 完成了“{0}”。",
+  "zh": "您不在时，AMV 完成了“{0}”。",
   "hi": "जब आप नहीं थे, AMV ने “{0}” पूरा किया।",
   "ar": "أثناء غيابك، أنهى AMV “{0}”.",
   "pt": "Enquanto você estava fora, o AMV terminou “{0}”.",
@@ -7468,7 +7468,7 @@
  },
  "While you were away, AMV finished {0} things for you to read.": {
   "es": "Mientras no estabas, AMV terminó {0} cosas para que las leas.",
-  "zh": "你不在时，AMV 完成了 {0} 项可供阅读的内容。",
+  "zh": "您不在时，AMV 完成了 {0} 项可供阅读的内容。",
   "hi": "जब आप नहीं थे, AMV ने आपके पढ़ने के लिए {0} चीज़ें पूरी कीं।",
   "ar": "أثناء غيابك، أنهى AMV {0} من الأشياء لتقرأها.",
   "pt": "Enquanto você estava fora, o AMV terminou {0} coisas para você ler.",
@@ -7563,7 +7563,7 @@
  },
  "Worth telling you about?": {
   "es": "¿Merecía la pena avisarte?",
-  "zh": "值得告诉你吗？",
+  "zh": "值得告诉您吗？",
   "hi": "क्या यह आपको बताने लायक था?",
   "ar": "هل كان الأمر يستحق إخبارك؟",
   "pt": "Valeu a pena avisar você?",
@@ -7601,7 +7601,7 @@
  },
  "Do not put passwords, card numbers or security codes here. What you write is kept on the server and read on every run.": {
   "es": "No pongas aquí contraseñas, números de tarjeta ni códigos de seguridad. Lo que escribas queda en el servidor y se lee en cada ejecución.",
-  "zh": "请不要在此填写密码、银行卡号或安全码。你写的内容会保存在服务器上，并在每次运行时读取。",
+  "zh": "请不要在此填写密码、银行卡号或安全码。您写的内容会保存在服务器上，并在每次运行时读取。",
   "hi": "यहाँ पासवर्ड, कार्ड नंबर या सुरक्षा कोड न लिखें। आप जो लिखते हैं वह सर्वर पर रहता है और हर बार पढ़ा जाता है।",
   "ar": "لا تضع هنا كلمات مرور أو أرقام بطاقات أو رموز أمان. ما تكتبه يُحفظ على الخادم ويُقرأ في كل تشغيل.",
   "pt": "Não coloque aqui senhas, números de cartão nem códigos de segurança. O que você escreve fica no servidor e é lido a cada execução.",
@@ -7620,7 +7620,7 @@
  },
  "It works through the accounts you connect, with only the access you give.": {
   "es": "Trabaja con las cuentas que conectes, solo con el acceso que les des.",
-  "zh": "它通过你连接的账户工作，只使用你授予的权限。",
+  "zh": "它通过您连接的账户工作，只使用您授予的权限。",
   "hi": "यह आपके जोड़े गए खातों के ज़रिए, सिर्फ़ आपकी दी गई पहुँच से काम करता है।",
   "ar": "يعمل عبر الحسابات التي تربطها، بالصلاحيات التي تمنحها فقط.",
   "pt": "Trabalha pelas contas que você conectar, só com o acesso que você der.",
@@ -7639,7 +7639,7 @@
  },
  "It searches the web and sends you what it finds. Connect an account and it works from yours too.": {
   "es": "Busca en la web y te envía lo que encuentra. Conecta una cuenta y también trabajará con la tuya.",
-  "zh": "它会搜索网络并把结果发给你。连接账户后，它也会基于你的账户工作。",
+  "zh": "它会搜索网络并把结果发给您。连接账户后，它也会基于您的账户工作。",
   "hi": "यह वेब पर खोजता है और जो मिलता है वह आपको भेजता है। कोई खाता जोड़ें तो यह आपके खाते से भी काम करेगा।",
   "ar": "يبحث في الويب ويرسل إليك ما يجده. اربط حسابًا ليعمل من حسابك أيضًا.",
   "pt": "Pesquisa na web e envia o que encontrar. Conecte uma conta e ele também trabalha com a sua.",
@@ -7791,7 +7791,7 @@
  },
  "Here it is. Nothing happens until you press the button.": {
   "es": "Aquí está. No pasa nada hasta que pulses el botón.",
-  "zh": "已经准备好了。在你按下按钮之前，什么都不会发生。",
+  "zh": "已经准备好了。在您按下按钮之前，什么都不会发生。",
   "hi": "यह रहा। जब तक आप बटन नहीं दबाते, कुछ नहीं होगा।",
   "ar": "ها هو. لن يحدث شيء حتى تضغط على الزر.",
   "pt": "Aqui está. Nada acontece até você tocar no botão.",
@@ -7867,7 +7867,7 @@
  },
  "Done - it is planned. {0}, and AMV tells you {1}.": {
   "es": "Hecho: está programado. {0}, y AMV te avisa {1}.",
-  "zh": "完成 - 已安排好。{0}，AMV 会{1}告诉你。",
+  "zh": "完成 - 已安排好。{0}，AMV 会{1}告诉您。",
   "hi": "हो गया - यह तय हो गया है। {0}, और AMV आपको {1} बताएगा।",
   "ar": "تم - إنه مجدول. {0}، وسيخبرك AMV {1}.",
   "pt": "Pronto - está programado. {0}, e o AMV avisa você {1}.",
@@ -7943,7 +7943,7 @@
  },
  "Examples to start from - not every job AMV can do. Say what you want in the box above.": {
   "es": "Ejemplos para empezar, no todo lo que AMV puede hacer. Di lo que quieres en el cuadro de arriba.",
-  "zh": "这些只是入门示例，并非 AMV 能做的全部。在上方输入框中说出你想要的即可。",
+  "zh": "这些只是入门示例，并非 AMV 能做的全部。在上方输入框中说出您想要的即可。",
   "hi": "ये शुरुआत के लिए उदाहरण हैं, AMV जो कुछ कर सकता है वह सब नहीं। ऊपर वाले बॉक्स में बताएँ कि आप क्या चाहते हैं।",
   "ar": "هذه أمثلة للبدء، وليست كل ما يستطيع AMV فعله. اكتب ما تريده في المربع أعلاه.",
   "pt": "Exemplos para começar, não tudo o que o AMV pode fazer. Diga o que você quer na caixa acima.",
@@ -8418,7 +8418,7 @@
  },
  "Parking changes in your city": {
   "es": "Cambios de aparcamiento en tu ciudad",
-  "zh": "你所在城市的停车变化",
+  "zh": "您所在城市的停车变化",
   "hi": "आपके शहर में पार्किंग के बदलाव",
   "ar": "تغييرات مواقف السيارات في مدينتك",
   "pt": "Mudanças no estacionamento da sua cidade",
@@ -8437,7 +8437,7 @@
  },
  "Parking changes where you live in {C}": {
   "es": "Cambios de aparcamiento donde vives en {C}",
-  "zh": "{C} 你所在地的停车变化",
+  "zh": "{C} 您所在地的停车变化",
   "hi": "{C} में आपके इलाके के पार्किंग बदलाव",
   "ar": "تغييرات مواقف السيارات حيث تسكن في {C}",
   "pt": "Mudanças no estacionamento onde você mora em {C}",
@@ -8456,7 +8456,7 @@
  },
  "Fare changes on public transport in your city": {
   "es": "Cambios de tarifas del transporte público en tu ciudad",
-  "zh": "你所在城市的公共交通票价变动",
+  "zh": "您所在城市的公共交通票价变动",
   "hi": "आपके शहर के सार्वजनिक परिवहन के किराए में बदलाव",
   "ar": "تغييرات أجرة النقل العام في مدينتك",
   "pt": "Mudanças de tarifa no transporte público da sua cidade",
@@ -8475,7 +8475,7 @@
  },
  "Fare changes on public transport where you live in {C}": {
   "es": "Cambios de tarifas del transporte público donde vives en {C}",
-  "zh": "{C} 你所在地的公共交通票价变动",
+  "zh": "{C} 您所在地的公共交通票价变动",
   "hi": "{C} में आपके इलाके के सार्वजनिक परिवहन के किराए में बदलाव",
   "ar": "تغييرات أجرة النقل العام حيث تسكن في {C}",
   "pt": "Mudanças de tarifa no transporte público onde você mora em {C}",
@@ -8551,7 +8551,7 @@
  },
  "What employers in {C} ask for in your field": {
   "es": "Lo que piden las empresas de {C} en tu sector",
-  "zh": "{C} 雇主在你的领域看重什么",
+  "zh": "{C} 雇主在您的领域看重什么",
   "hi": "{C} में आपके क्षेत्र के नियोक्ता क्या माँगते हैं",
   "ar": "ما يطلبه أصحاب العمل في مجالك في {C}",
   "pt": "O que as empresas em {C} pedem na sua área",
@@ -8722,7 +8722,7 @@
  },
  "Free health checks near you in {C}": {
   "es": "Chequeos gratis cerca de ti en {C}",
-  "zh": "{C} 你附近的免费健康检查",
+  "zh": "{C} 您附近的免费健康检查",
   "hi": "{C} में आपके पास मुफ़्त स्वास्थ्य जाँच",
   "ar": "فحوص صحية مجانية قربك في {C}",
   "pt": "Exames de saúde gratuitos perto de você em {C}",
@@ -8741,7 +8741,7 @@
  },
  "Free workouts near you this week in {C}": {
   "es": "Entrenamientos gratis cerca de ti esta semana en {C}",
-  "zh": "{C} 本周你附近的免费锻炼活动",
+  "zh": "{C} 本周您附近的免费锻炼活动",
   "hi": "इस हफ़्ते {C} में आपके पास मुफ़्त वर्कआउट",
   "ar": "تمارين مجانية قربك هذا الأسبوع في {C}",
   "pt": "Treinos gratuitos perto de você esta semana em {C}",
@@ -8760,7 +8760,7 @@
  },
  "Your pet’s care this month in {C}": {
   "es": "Los cuidados de tu mascota este mes en {C}",
-  "zh": "本月你的宠物护理（{C}）",
+  "zh": "本月您的宠物护理（{C}）",
   "hi": "इस महीने आपके पालतू की देखभाल ({C})",
   "ar": "رعاية حيوانك الأليف هذا الشهر في {C}",
   "pt": "Os cuidados do seu pet neste mês em {C}",
@@ -8779,7 +8779,7 @@
  },
  "Wellbeing groups and talks near you in {C}": {
   "es": "Grupos y charlas de bienestar cerca de ti en {C}",
-  "zh": "{C} 你附近的心理健康小组与讲座",
+  "zh": "{C} 您附近的心理健康小组与讲座",
   "hi": "{C} में आपके पास मन की सेहत के समूह और चर्चाएँ",
   "ar": "مجموعات ولقاءات للصحة النفسية قربك في {C}",
   "pt": "Grupos e palestras de bem-estar perto de você em {C}",
@@ -8931,7 +8931,7 @@
  },
  "New zones, permit prices and parking rules in your city, and from when.": {
   "es": "Nuevas zonas, precios de permisos y normas de aparcamiento en tu ciudad, y desde cuándo.",
-  "zh": "你所在城市的新停车区、许可证价格和停车规定，以及生效时间。",
+  "zh": "您所在城市的新停车区、许可证价格和停车规定，以及生效时间。",
   "hi": "आपके शहर में पार्किंग के नए ज़ोन, परमिट की कीमतें और नियम, और वे कब से लागू हैं।",
   "ar": "المناطق الجديدة وأسعار التصاريح وقواعد الوقوف في مدينتك، ومتى تبدأ.",
   "pt": "Novas zonas, preços de credencial e regras de estacionamento na sua cidade, e a partir de quando.",
@@ -8950,7 +8950,7 @@
  },
  "New prices, passes and discounts on the buses, trams and metro where you live, and from when.": {
   "es": "Nuevos precios, abonos y descuentos en los autobuses, tranvías y metro de donde vives, y desde cuándo.",
-  "zh": "你所在地公交、有轨电车和地铁的新票价、通票和折扣，以及生效时间。",
+  "zh": "您所在地公交、有轨电车和地铁的新票价、通票和折扣，以及生效时间。",
   "hi": "आपके इलाके की बसों, ट्राम और मेट्रो के नए किराए, पास और छूट, और वे कब से लागू हैं।",
   "ar": "الأسعار والاشتراكات والخصومات الجديدة على الحافلات والترام والمترو حيث تسكن، ومتى تبدأ.",
   "pt": "Novos preços, passes e descontos nos ônibus, bondes e metrô onde você mora, e a partir de quando.",
@@ -8988,7 +8988,7 @@
  },
  "What new listings offer for your role and city, and whether it moved since last month.": {
   "es": "Lo que ofrecen las nuevas ofertas para tu puesto y ciudad, y si ha cambiado desde el mes pasado.",
-  "zh": "新职位为你的岗位和城市开出多少薪酬，与上月相比有没有变化。",
+  "zh": "新职位为您的岗位和城市开出多少薪酬，与上月相比有没有变化。",
   "hi": "नई नौकरियाँ आपके काम और शहर के लिए कितना देती हैं, और पिछले महीने से कुछ बदला या नहीं।",
   "ar": "ما تعرضه الإعلانات الجديدة لوظيفتك ومدينتك، وهل تغيّر منذ الشهر الماضي.",
   "pt": "O que as novas vagas oferecem para o seu cargo e cidade, e se mudou desde o mês passado.",
@@ -9007,7 +9007,7 @@
  },
  "One question employers in {C} really ask for your kind of job, what they listen for, and a strong answer to learn from.": {
   "es": "Una pregunta que las empresas de {C} hacen de verdad para tu tipo de trabajo, qué quieren oír y una buena respuesta de la que aprender.",
-  "zh": "{C} 雇主对你这类工作真正会问的一道题、他们想听什么，以及一个值得学习的好回答。",
+  "zh": "{C} 雇主对您这类工作真正会问的一道题、他们想听什么，以及一个值得学习的好回答。",
   "hi": "आपके जैसे काम के लिए {C} के नियोक्ता सच में पूछते हैं ऐसा एक सवाल, वे क्या सुनना चाहते हैं, और सीखने लायक एक मज़बूत जवाब।",
   "ar": "سؤال يطرحه أصحاب العمل في {C} فعلًا لنوع وظيفتك، وما يبحثون عنه، وإجابة قوية تتعلم منها.",
   "pt": "Uma pergunta que as empresas em {C} realmente fazem para o seu tipo de trabalho, o que querem ouvir e uma boa resposta para aprender.",
@@ -9102,7 +9102,7 @@
  },
  "New dates, rules and formats announced for {s}, and what they mean for you.": {
   "es": "Nuevas fechas, normas y formatos anunciados para {s}, y qué significan para ti.",
-  "zh": "{s} 公布的新日期、新规则和新形式，以及对你意味着什么。",
+  "zh": "{s} 公布的新日期、新规则和新形式，以及对您意味着什么。",
   "hi": "{s} के लिए घोषित नई तारीख़ें, नियम और प्रारूप, और आपके लिए उनका मतलब।",
   "ar": "المواعيد والقواعد والصيغ الجديدة المعلنة لـ {s}، وماذا تعني لك.",
   "pt": "Novas datas, regras e formatos anunciados ({s}), e o que significam para você.",
@@ -9121,7 +9121,7 @@
  },
  "What {3} changed this month - prices, plans and roaming - and whether it touches you.": {
   "es": "Lo que {3} cambió este mes - precios, tarifas y roaming - y si te afecta.",
-  "zh": "{3} 本月的变动 - 价格、套餐和漫游 - 以及是否影响到你。",
+  "zh": "{3} 本月的变动 - 价格、套餐和漫游 - 以及是否影响到您。",
   "hi": "{3} ने इस महीने क्या बदला - कीमतें, प्लान और रोमिंग - और क्या इसका असर आप पर है।",
   "ar": "ما غيّرته {3} هذا الشهر - الأسعار والباقات والتجوال - وهل يمسّك ذلك.",
   "pt": "O que mudou neste mês ({3}) - preços, planos e roaming - e se isso afeta você.",
@@ -9140,7 +9140,7 @@
  },
  "New limits on rent rises, deposits and contracts in {C}, from when, and what they mean for you.": {
   "es": "Nuevos límites a las subidas de alquiler, fianzas y contratos en {C}, desde cuándo y qué significan para ti.",
-  "zh": "{C} 对涨租、押金和合同的新限制，何时生效，对你意味着什么。",
+  "zh": "{C} 对涨租、押金和合同的新限制，何时生效，对您意味着什么。",
   "hi": "{C} में किराया बढ़ाने, जमा राशि और अनुबंध पर नई सीमाएँ, कब से, और आपके लिए उनका मतलब।",
   "ar": "الحدود الجديدة على زيادات الإيجار والتأمين والعقود في {C}، ومتى تبدأ، وماذا تعني لك.",
   "pt": "Novos limites para reajustes, cauções e contratos de aluguel em {C}, a partir de quando e o que significam para você.",
@@ -9178,7 +9178,7 @@
  },
  "Which cards, apps and loyalty programs in {C} pay back most this month on what you buy.": {
   "es": "Qué tarjetas, apps y programas de fidelidad de {C} devuelven más este mes por lo que compras.",
-  "zh": "{C} 本月哪些银行卡、应用和会员计划对你买的东西返利最多。",
+  "zh": "{C} 本月哪些银行卡、应用和会员计划对您买的东西返利最多。",
   "hi": "इस महीने {C} में कौन से कार्ड, ऐप और लॉयल्टी प्रोग्राम आपकी ख़रीदारी पर सबसे ज़्यादा लौटाते हैं।",
   "ar": "أي البطاقات والتطبيقات وبرامج الولاء في {C} تعيد إليك أكثر هذا الشهر على مشترياتك.",
   "pt": "Quais cartões, apps e programas de fidelidade em {C} devolvem mais neste mês no que você compra.",
@@ -9197,7 +9197,7 @@
  },
  "Screening days, blood-pressure checks and vaccination days near you this month, free ones first.": {
   "es": "Jornadas de cribado, controles de tensión y días de vacunación cerca de ti este mes, primero los gratuitos.",
-  "zh": "本月你附近的筛查日、血压测量和疫苗接种日，免费的排在前面。",
+  "zh": "本月您附近的筛查日、血压测量和疫苗接种日，免费的排在前面。",
   "hi": "इस महीने आपके पास जाँच शिविर, ब्लड प्रेशर जाँच और टीकाकरण के दिन, मुफ़्त वाले पहले।",
   "ar": "أيام الفحص وقياس الضغط والتطعيم قربك هذا الشهر، المجانية أولًا.",
   "pt": "Dias de exames preventivos, medição de pressão e vacinação perto de você neste mês, os gratuitos primeiro.",
@@ -9216,7 +9216,7 @@
  },
  "Runs, open classes and trial days near you this week.": {
   "es": "Carreras, clases abiertas y días de prueba cerca de ti esta semana.",
-  "zh": "本周你附近的跑步活动、公开课和体验日。",
+  "zh": "本周您附近的跑步活动、公开课和体验日。",
   "hi": "इस हफ़्ते आपके पास दौड़, खुली क्लास और ट्रायल के दिन।",
   "ar": "جولات جري وحصص مفتوحة وأيام تجربة قربك هذا الأسبوع.",
   "pt": "Corridas, aulas abertas e dias de teste perto de você esta semana.",
@@ -9235,7 +9235,7 @@
  },
  "What is due for your pet this month - vaccines, parasite treatment, food - and pet-health warnings in {C}.": {
   "es": "Lo que le toca a tu mascota este mes - vacunas, antiparasitarios, comida - y los avisos de salud animal en {C}.",
-  "zh": "你的宠物本月该做的事 - 疫苗、驱虫、饮食 - 以及 {C} 的宠物健康警示。",
+  "zh": "您的宠物本月该做的事 - 疫苗、驱虫、饮食 - 以及 {C} 的宠物健康警示。",
   "hi": "इस महीने आपके पालतू के लिए क्या ज़रूरी है - टीके, परजीवी से बचाव, खाना - और {C} में पालतू स्वास्थ्य चेतावनियाँ।",
   "ar": "ما يحتاجه حيوانك هذا الشهر - اللقاحات وعلاج الطفيليات والطعام - وتحذيرات صحة الحيوانات في {C}.",
   "pt": "O que seu pet precisa neste mês - vacinas, antiparasitário, comida - e alertas de saúde animal em {C}.",
@@ -9254,7 +9254,7 @@
  },
  "Free talks, groups and walks for mental wellbeing near you this week, and who to call at any hour in {C}.": {
   "es": "Charlas, grupos y paseos gratuitos para el bienestar emocional cerca de ti esta semana, y a quién llamar a cualquier hora en {C}.",
-  "zh": "本周你附近关于心理健康的免费讲座、小组和散步活动，以及在 {C} 任何时候都能拨打的求助电话。",
+  "zh": "本周您附近关于心理健康的免费讲座、小组和散步活动，以及在 {C} 任何时候都能拨打的求助电话。",
   "hi": "इस हफ़्ते आपके पास मन की सेहत के लिए मुफ़्त चर्चाएँ, समूह और सैर, और {C} में किसी भी समय किसे फ़ोन करें।",
   "ar": "لقاءات ومجموعات ونزهات مجانية للصحة النفسية قربك هذا الأسبوع، وبمن تتصل في أي ساعة في {C}.",
   "pt": "Palestras, grupos e caminhadas gratuitos de bem-estar mental perto de você esta semana, e para quem ligar a qualquer hora em {C}.",
@@ -9311,7 +9311,7 @@
  },
  "When the next school holiday where you live starts, what is on for children, and what to book early.": {
   "es": "Cuándo empiezan las próximas vacaciones escolares donde vives, qué hay para niños y qué conviene reservar pronto.",
-  "zh": "你所在地的下一个学校假期何时开始、有哪些儿童活动，以及哪些需要提前预订。",
+  "zh": "您所在地的下一个学校假期何时开始、有哪些儿童活动，以及哪些需要提前预订。",
   "hi": "आपके यहाँ स्कूल की अगली छुट्टियाँ कब शुरू होती हैं, बच्चों के लिए क्या है, और क्या पहले से बुक करना चाहिए।",
   "ar": "متى تبدأ العطلة المدرسية القادمة حيث تسكن، وما المتاح للأطفال، وما الذي يُحجز مبكرًا.",
   "pt": "Quando começam as próximas férias escolares onde você mora, o que há para crianças e o que reservar cedo.",
@@ -9349,7 +9349,7 @@
  },
  "New warnings and entry rules for the countries you name, as {C}’s foreign ministry and the countries themselves publish them.": {
   "es": "Nuevas advertencias y normas de entrada de los países que indiques, según las publican el ministerio de Exteriores de {C} y los propios países.",
-  "zh": "你指定国家的最新警示和入境规定，以 {C} 外交部及各国官方发布为准。",
+  "zh": "您指定国家的最新警示和入境规定，以 {C} 外交部及各国官方发布为准。",
   "hi": "आपके बताए देशों की नई चेतावनियाँ और प्रवेश नियम, जैसे {C} का विदेश मंत्रालय और वे देश ख़ुद प्रकाशित करते हैं।",
   "ar": "التحذيرات وقواعد الدخول الجديدة للبلدان التي تذكرها، كما تنشرها وزارة خارجية {C} والبلدان نفسها.",
   "pt": "Novos alertas e regras de entrada dos países que você indicar, como publicam o ministério das Relações Exteriores de {C} e os próprios países.",
@@ -9387,7 +9387,7 @@
  },
  "Your city and neighborhood?": {
   "es": "¿Tu ciudad y barrio?",
-  "zh": "你所在的城市和街区？",
+  "zh": "您所在的城市和街区？",
   "hi": "आपका शहर और इलाका?",
   "ar": "ما مدينتك وحيّك؟",
   "pt": "Sua cidade e seu bairro?",
@@ -9406,7 +9406,7 @@
  },
  "Your city, and how often you ride?": {
   "es": "¿Tu ciudad, y con qué frecuencia viajas?",
-  "zh": "你所在的城市，多久乘坐一次？",
+  "zh": "您所在的城市，多久乘坐一次？",
   "hi": "आपका शहर, और आप कितनी बार सफ़र करते हैं?",
   "ar": "ما مدينتك، وكم مرة تركب؟",
   "pt": "Sua cidade, e com que frequência você usa?",
@@ -9425,7 +9425,7 @@
  },
  "Your situation?": {
   "es": "¿Tu situación?",
-  "zh": "你的情况是？",
+  "zh": "您的情况是？",
   "hi": "आपकी स्थिति?",
   "ar": "ما وضعك؟",
   "pt": "Sua situação?",
@@ -9463,7 +9463,7 @@
  },
  "Which role, and what is your background?": {
   "es": "¿Qué puesto, y cuál es tu experiencia?",
-  "zh": "什么岗位，你有什么经历？",
+  "zh": "什么岗位，您有什么经历？",
   "hi": "कौन सा पद, और आपका अनुभव क्या है?",
   "ar": "أي وظيفة، وما خبرتك؟",
   "pt": "Qual cargo, e qual é a sua experiência?",
@@ -9520,7 +9520,7 @@
  },
  "Which routes do you travel, and how often?": {
   "es": "¿Qué rutas haces, y con qué frecuencia?",
-  "zh": "你常走哪些路线，多久一次？",
+  "zh": "您常走哪些路线，多久一次？",
   "hi": "आप किन रूट पर, और कितनी बार सफ़र करते हैं?",
   "ar": "ما الخطوط التي تسافر عليها، وكم مرة؟",
   "pt": "Quais trajetos você faz, e com que frequência?",
@@ -9539,7 +9539,7 @@
  },
  "Your network and plan?": {
   "es": "¿Tu operador y tu tarifa?",
-  "zh": "你的运营商和套餐？",
+  "zh": "您的运营商和套餐？",
   "hi": "आपका नेटवर्क और प्लान?",
   "ar": "ما شبكتك وباقتك؟",
   "pt": "Sua operadora e seu plano?",
@@ -9558,7 +9558,7 @@
  },
  "Do you rent or let, and where?": {
   "es": "¿Alquilas como inquilino o como dueño, y dónde?",
-  "zh": "你是租客还是房东，在哪里？",
+  "zh": "您是租客还是房东，在哪里？",
   "hi": "आप किराएदार हैं या मकान मालिक, और कहाँ?",
   "ar": "هل أنت مستأجر أم مؤجر، وأين؟",
   "pt": "Você aluga como inquilino ou proprietário, e onde?",
@@ -9577,7 +9577,7 @@
  },
  "Anything you think you are owed for?": {
   "es": "¿Hay algo que creas que te deben?",
-  "zh": "有没有你觉得该拿回的钱？",
+  "zh": "有没有您觉得该拿回的钱？",
   "hi": "कुछ जिसका पैसा आपको मिलना चाहिए?",
   "ar": "هل هناك ما تظن أنه مستحق لك؟",
   "pt": "Há algo que você acha que lhe devem?",
@@ -9596,7 +9596,7 @@
  },
  "Where do you shop most?": {
   "es": "¿Dónde compras más?",
-  "zh": "你最常在哪里购物？",
+  "zh": "您最常在哪里购物？",
   "hi": "आप सबसे ज़्यादा कहाँ ख़रीदारी करते हैं?",
   "ar": "أين تتسوق أكثر؟",
   "pt": "Onde você mais compra?",
@@ -9615,7 +9615,7 @@
  },
  "Your area and age?": {
   "es": "¿Tu zona y tu edad?",
-  "zh": "你所在的地区和年龄？",
+  "zh": "您所在的地区和年龄？",
   "hi": "आपका इलाका और उम्र?",
   "ar": "ما منطقتك وعمرك؟",
   "pt": "Sua região e sua idade?",
@@ -9634,7 +9634,7 @@
  },
  "Your area and what you like?": {
   "es": "¿Tu zona y lo que te gusta?",
-  "zh": "你所在的地区，以及你喜欢什么？",
+  "zh": "您所在的地区，以及您喜欢什么？",
   "hi": "आपका इलाका और आपकी पसंद?",
   "ar": "ما منطقتك وماذا تحب؟",
   "pt": "Sua região e do que você gosta?",
@@ -9653,7 +9653,7 @@
  },
  "Your area and pet?": {
   "es": "¿Tu zona y tu mascota?",
-  "zh": "你所在的地区和你的宠物？",
+  "zh": "您所在的地区和您的宠物？",
   "hi": "आपका इलाका और पालतू?",
   "ar": "ما منطقتك وما حيوانك؟",
   "pt": "Sua região e seu pet?",
@@ -9672,7 +9672,7 @@
  },
  "Your area, and anything specific?": {
   "es": "¿Tu zona, y algo en concreto?",
-  "zh": "你所在的地区，有没有特别的需求？",
+  "zh": "您所在的地区，有没有特别的需求？",
   "hi": "आपका इलाका, और कुछ ख़ास?",
   "ar": "ما منطقتك، وهل من شيء محدد؟",
   "pt": "Sua região, e algo específico?",
@@ -9748,7 +9748,7 @@
  },
  "Which countries do you travel to?": {
   "es": "¿A qué países viajas?",
-  "zh": "你会去哪些国家？",
+  "zh": "您会去哪些国家？",
   "hi": "आप किन देशों में जाते हैं?",
   "ar": "إلى أي بلدان تسافر؟",
   "pt": "Para quais países você viaja?",
@@ -9767,7 +9767,7 @@
  },
  "What do you study, and where?": {
   "es": "¿Qué estudias, y dónde?",
-  "zh": "你学什么，在哪里？",
+  "zh": "您学什么，在哪里？",
   "hi": "आप क्या पढ़ते हैं, और कहाँ?",
   "ar": "ماذا تدرس، وأين؟",
   "pt": "O que você estuda, e onde?",
@@ -10223,7 +10223,7 @@
  },
  "Opens on your computer": {
   "es": "Se abre en tu ordenador",
-  "zh": "在你的电脑上打开",
+  "zh": "在您的电脑上打开",
   "hi": "आपके कंप्यूटर पर खुलता है",
   "ar": "يُفتح على جهاز الكمبيوتر لديك",
   "pt": "Abre no seu computador",
@@ -10242,7 +10242,7 @@
  },
  "Opened on your computer": {
   "es": "Abierto en tu ordenador",
-  "zh": "已在你的电脑上打开",
+  "zh": "已在您的电脑上打开",
   "hi": "आपके कंप्यूटर पर खोला गया",
   "ar": "فُتح على جهاز الكمبيوتر لديك",
   "pt": "Aberto no seu computador",
@@ -10337,7 +10337,7 @@
  },
  "Opens in a browser window on your computer, where you sign in yourself.": {
   "es": "Se abre en una ventana del navegador en tu ordenador, donde inicias sesión tú mismo.",
-  "zh": "在你电脑上的浏览器窗口中打开，由你自己登录。",
+  "zh": "在您电脑上的浏览器窗口中打开，由您自己登录。",
   "hi": "आपके कंप्यूटर पर ब्राउज़र की एक विंडो में खुलता है, जहाँ आप खुद साइन इन करते हैं।",
   "ar": "يُفتح في نافذة متصفح على جهاز الكمبيوتر لديك، وهناك تسجّل الدخول بنفسك.",
   "pt": "Abre em uma janela do navegador no seu computador, onde você mesmo faz login.",
@@ -10356,7 +10356,7 @@
  },
  "{0} is open on your computer": {
   "es": "{0} está abierto en tu ordenador",
-  "zh": "{0} 已在你的电脑上打开",
+  "zh": "{0} 已在您的电脑上打开",
   "hi": "{0} आपके कंप्यूटर पर खुला है",
   "ar": "{0} مفتوح على جهاز الكمبيوتر لديك",
   "pt": "{0} está aberto no seu computador",
@@ -10413,7 +10413,7 @@
  },
  "When you are in, tell AMV what you need. It works in that window and asks you before each step.": {
   "es": "Cuando hayas entrado, dile a AMV qué necesitas. Trabaja en esa ventana y te pregunta antes de cada paso.",
-  "zh": "登录后，告诉 AMV 你需要什么。它会在该窗口中操作，每一步之前都会先问你。",
+  "zh": "登录后，告诉 AMV 您需要什么。它会在该窗口中操作，每一步之前都会先问您。",
   "hi": "साइन इन हो जाने पर AMV को बताएँ कि आपको क्या चाहिए। वह उसी विंडो में काम करता है और हर कदम से पहले आपसे पूछता है।",
   "ar": "بعد أن تدخل، أخبر AMV بما تحتاج إليه. يعمل في تلك النافذة ويسألك قبل كل خطوة.",
   "pt": "Depois de entrar, diga à AMV do que você precisa. Ela trabalha nessa janela e pergunta antes de cada passo.",
@@ -10432,7 +10432,7 @@
  },
  "AMV opens {0} in a browser window on your own computer. You sign in there yourself, so your password never reaches AMV.": {
   "es": "AMV abre {0} en una ventana del navegador en tu propio ordenador. Allí inicias sesión tú mismo, así que tu contraseña nunca llega a AMV.",
-  "zh": "AMV 会在你自己电脑上的浏览器窗口中打开 {0}。由你自己在那里登录，因此你的密码绝不会传到 AMV。",
+  "zh": "AMV 会在您自己电脑上的浏览器窗口中打开 {0}。由您自己在那里登录，因此您的密码绝不会传到 AMV。",
   "hi": "AMV आपके अपने कंप्यूटर पर ब्राउज़र की एक विंडो में {0} खोलता है। वहाँ आप खुद साइन इन करते हैं, इसलिए आपका पासवर्ड AMV तक कभी नहीं पहुँचता।",
   "ar": "يفتح AMV ‏{0} في نافذة متصفح على جهاز الكمبيوتر الخاص بك. تسجّل الدخول هناك بنفسك، لذلك لا تصل كلمة مرورك إلى AMV أبدًا.",
   "pt": "A AMV abre {0} em uma janela do navegador no seu próprio computador. Você mesmo faz login lá, então sua senha nunca chega à AMV.",
@@ -10451,7 +10451,7 @@
  },
  "AMV opens {0} in a browser window on this computer. You sign in there yourself, so your password never reaches AMV.": {
   "es": "AMV abre {0} en una ventana del navegador en este ordenador. Allí inicias sesión tú mismo, así que tu contraseña nunca llega a AMV.",
-  "zh": "AMV 会在这台电脑上的浏览器窗口中打开 {0}。由你自己在那里登录，因此你的密码绝不会传到 AMV。",
+  "zh": "AMV 会在这台电脑上的浏览器窗口中打开 {0}。由您自己在那里登录，因此您的密码绝不会传到 AMV。",
   "hi": "AMV इस कंप्यूटर पर ब्राउज़र की एक विंडो में {0} खोलता है। वहाँ आप खुद साइन इन करते हैं, इसलिए आपका पासवर्ड AMV तक कभी नहीं पहुँचता।",
   "ar": "يفتح AMV ‏{0} في نافذة متصفح على هذا الكمبيوتر. تسجّل الدخول هناك بنفسك، لذلك لا تصل كلمة مرورك إلى AMV أبدًا.",
   "pt": "A AMV abre {0} em uma janela do navegador neste computador. Você mesmo faz login lá, então sua senha nunca chega à AMV.",
@@ -10489,7 +10489,7 @@
  },
  "AMV is using its cloud workspace just now. Connect your own computer instead for this.": {
   "es": "AMV está usando ahora su espacio en la nube. Para esto, conecta en su lugar tu propio ordenador.",
-  "zh": "AMV 目前正在使用它的云端工作区。要做这件事，请改为连接你自己的电脑。",
+  "zh": "AMV 目前正在使用它的云端工作区。要做这件事，请改为连接您自己的电脑。",
   "hi": "AMV अभी अपने क्लाउड वर्कस्पेस का इस्तेमाल कर रहा है। इसके लिए उसकी जगह अपना कंप्यूटर कनेक्ट करें।",
   "ar": "يستخدم AMV الآن مساحة العمل السحابية الخاصة به. لهذا، وصّل جهاز الكمبيوتر الخاص بك بدلًا منها.",
   "pt": "A AMV está usando agora o espaço na nuvem. Para isto, conecte o seu próprio computador no lugar dele.",
@@ -10508,7 +10508,7 @@
  },
  "For that, a small program of AMV’s runs on your computer. Setting it up takes a few minutes, once.": {
   "es": "Para eso, un pequeño programa de AMV funciona en tu ordenador. Configurarlo lleva unos minutos, una sola vez.",
-  "zh": "为此，需要在你的电脑上运行 AMV 的一个小程序。设置只需几分钟，而且只做一次。",
+  "zh": "为此，需要在您的电脑上运行 AMV 的一个小程序。设置只需几分钟，而且只做一次。",
   "hi": "इसके लिए AMV का एक छोटा प्रोग्राम आपके कंप्यूटर पर चलता है। इसे सेट करने में कुछ मिनट लगते हैं, बस एक बार।",
   "ar": "لذلك يعمل برنامج صغير من AMV على جهاز الكمبيوتر لديك. يستغرق إعداده بضع دقائق، ولمرة واحدة فقط.",
   "pt": "Para isso, um pequeno programa da AMV roda no seu computador. Configurar leva alguns minutos, uma única vez.",
@@ -10527,7 +10527,7 @@
  },
  "Set up your computer": {
   "es": "Configurar tu ordenador",
-  "zh": "设置你的电脑",
+  "zh": "设置您的电脑",
   "hi": "अपना कंप्यूटर सेट करें",
   "ar": "إعداد جهاز الكمبيوتر",
   "pt": "Configurar seu computador",
@@ -10546,7 +10546,7 @@
  },
  "AMV then works in that window until you close it, and asks you before each step.": {
   "es": "Después AMV trabaja en esa ventana hasta que la cierres, y te pregunta antes de cada paso.",
-  "zh": "之后 AMV 会在该窗口中操作，直到你将其关闭，并且每一步之前都会先问你。",
+  "zh": "之后 AMV 会在该窗口中操作，直到您将其关闭，并且每一步之前都会先问您。",
   "hi": "इसके बाद AMV उस विंडो में तब तक काम करता है जब तक आप उसे बंद न कर दें, और हर कदम से पहले आपसे पूछता है।",
   "ar": "بعد ذلك يعمل AMV في تلك النافذة إلى أن تغلقها، ويسألك قبل كل خطوة.",
   "pt": "Depois a AMV trabalha nessa janela até você fechá-la, e pergunta antes de cada passo.",
@@ -10565,7 +10565,7 @@
  },
  "The site may ask you to show that you are a person.": {
   "es": "Puede que el sitio te pida demostrar que eres una persona.",
-  "zh": "该网站可能会要求你证明自己是真人。",
+  "zh": "该网站可能会要求您证明自己是真人。",
   "hi": "साइट आपसे यह दिखाने को कह सकती है कि आप इंसान हैं।",
   "ar": "قد يطلب منك الموقع إثبات أنك إنسان.",
   "pt": "O site pode pedir que você mostre que é uma pessoa.",
@@ -10584,7 +10584,7 @@
  },
  "Opening a browser on your computer. The first time can take a minute.": {
   "es": "Abriendo un navegador en tu ordenador. La primera vez puede tardar un minuto.",
-  "zh": "正在你的电脑上打开浏览器。第一次可能需要一分钟。",
+  "zh": "正在您的电脑上打开浏览器。第一次可能需要一分钟。",
   "hi": "आपके कंप्यूटर पर ब्राउज़र खुल रहा है। पहली बार में एक मिनट लग सकता है।",
   "ar": "يجري فتح متصفح على جهاز الكمبيوتر لديك. قد يستغرق الأمر دقيقة في المرة الأولى.",
   "pt": "Abrindo um navegador no seu computador. Na primeira vez pode levar um minuto.",
@@ -10622,7 +10622,7 @@
  },
  "A browser is already being opened on your computer. Give it a moment.": {
   "es": "Ya se está abriendo un navegador en tu ordenador. Dale un momento.",
-  "zh": "你的电脑上已经在打开浏览器，请稍等片刻。",
+  "zh": "您的电脑上已经在打开浏览器，请稍等片刻。",
   "hi": "आपके कंप्यूटर पर ब्राउज़र पहले से खुल रहा है। थोड़ा रुकें।",
   "ar": "يجري بالفعل فتح متصفح على جهاز الكمبيوتر لديك. انتظر لحظة.",
   "pt": "Um navegador já está sendo aberto no seu computador. Aguarde um momento.",
@@ -10660,7 +10660,7 @@
  },
  "Using AMV’s browser, open {0} ({1}). I will sign in myself if it asks. Then help me [what you want to do there].": {
   "es": "Con el navegador de AMV, abre {0} ({1}). Si pide iniciar sesión, lo haré yo mismo. Después ayúdame a [lo que quieres hacer allí].",
-  "zh": "用 AMV 的浏览器打开 {0}（{1}）。如果需要登录，我会自己登录。然后帮我[你想在那里做的事]。",
+  "zh": "用 AMV 的浏览器打开 {0}（{1}）。如果需要登录，我会自己登录。然后帮我[您想在那里做的事]。",
   "hi": "AMV के ब्राउज़र में {0} ({1}) खोलो। साइन इन माँगे तो मैं खुद करूँगा। फिर [वहाँ आप जो करना चाहते हैं] में मेरी मदद करो।",
   "ar": "باستخدام متصفح AMV، افتح {0} ({1}). سأسجّل الدخول بنفسي إذا طلب ذلك. ثم ساعدني في [ما تريد فعله هناك].",
   "pt": "Usando o navegador da AMV, abra {0} ({1}). Se pedir login, eu mesmo faço. Depois me ajude a [o que você quer fazer lá].",
@@ -10679,7 +10679,7 @@
  },
  "This needs AMV connected to your computer - the browser opens there, so your password never leaves it.": {
   "es": "Para esto, AMV tiene que estar conectado a tu ordenador: el navegador se abre allí, así que tu contraseña nunca sale de él.",
-  "zh": "这需要 AMV 连接到你的电脑：浏览器在那里打开，因此你的密码不会离开它。",
+  "zh": "这需要 AMV 连接到您的电脑：浏览器在那里打开，因此您的密码不会离开它。",
   "hi": "इसके लिए AMV का आपके कंप्यूटर से जुड़ा होना ज़रूरी है: ब्राउज़र वहीं खुलता है, इसलिए आपका पासवर्ड उससे बाहर कभी नहीं जाता।",
   "ar": "يحتاج هذا إلى أن يكون AMV متصلًا بجهاز الكمبيوتر لديك: المتصفح يُفتح هناك، لذلك لا تغادره كلمة مرورك أبدًا.",
   "pt": "Isto precisa da AMV conectada ao seu computador: o navegador abre lá, então sua senha nunca sai dele.",
@@ -10774,7 +10774,7 @@
  },
  "Signing in to a website and the screen run on your own computer, and AMV is using its cloud workspace right now. Disconnect it under Connections › Your computer, then connect this one.": {
   "es": "Iniciar sesión en un sitio web y la pantalla funcionan en tu propio ordenador, y ahora AMV está usando su espacio en la nube. Desconéctalo en Conexiones › Tu ordenador y conecta este.",
-  "zh": "登录网站和屏幕操作都在你自己的电脑上运行，而 AMV 目前正在使用它的云端工作区。请在“连接 › 你的电脑”中断开它，然后连接这台电脑。",
+  "zh": "登录网站和屏幕操作都在您自己的电脑上运行，而 AMV 目前正在使用它的云端工作区。请在“连接 › 您的电脑”中断开它，然后连接这台电脑。",
   "hi": "वेबसाइट में साइन इन करना और स्क्रीन, दोनों आपके अपने कंप्यूटर पर चलते हैं, और AMV अभी अपने क्लाउड वर्कस्पेस का इस्तेमाल कर रहा है। उसे कनेक्शन › आपका कंप्यूटर में डिस्कनेक्ट करें, फिर इस कंप्यूटर को कनेक्ट करें।",
   "ar": "تسجيل الدخول إلى موقع والشاشة يعملان على جهاز الكمبيوتر الخاص بك، بينما يستخدم AMV الآن مساحة العمل السحابية. افصلها من الاتصالات › جهازك، ثم وصّل هذا الجهاز.",
   "pt": "O login em um site e a tela funcionam no seu próprio computador, e agora a AMV está usando o espaço na nuvem. Desconecte-o em Conexões › Seu computador e conecte este.",
@@ -10793,7 +10793,7 @@
  },
  "Sign in to {0} on your computer": {
   "es": "Iniciar sesión en {0} en tu ordenador",
-  "zh": "在你的电脑上登录 {0}",
+  "zh": "在您的电脑上登录 {0}",
   "hi": "अपने कंप्यूटर पर {0} में साइन इन करें",
   "ar": "تسجيل الدخول إلى {0} على جهاز الكمبيوتر",
   "pt": "Entrar em {0} no seu computador",

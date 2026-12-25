@@ -1,7 +1,7 @@
 {
  "Any provider that speaks IMAP, in 24 countries. Pick yours from the list.": {
   "es": "Cualquier proveedor con IMAP, en 24 países. Elige el tuyo en la lista.",
-  "zh": "支持 IMAP 的任何服务商，覆盖 24 个国家。从列表中选择你的服务商。",
+  "zh": "支持 IMAP 的任何服务商，覆盖 24 个国家。从列表中选择您的服务商。",
   "hi": "IMAP वाला कोई भी प्रदाता, 24 देशों में। सूची से अपना चुनें।",
   "ar": "أي مزوّد يدعم IMAP في 24 دولة. اختر مزوّدك من القائمة.",
   "pt": "Qualquer provedor com IMAP, em 24 países. Escolha o seu na lista.",
@@ -666,7 +666,7 @@
  },
  "Notes in plain files on your own computer.": {
   "es": "Notas en archivos simples en tu propio ordenador.",
-  "zh": "以纯文本文件保存在你自己电脑上的笔记。",
+  "zh": "以纯文本文件保存在您自己电脑上的笔记。",
   "hi": "आपके अपने कंप्यूटर पर सादी फ़ाइलों में नोट्स।",
   "ar": "ملاحظات في ملفات بسيطة على حاسوبك.",
   "pt": "Notas em arquivos simples no seu próprio computador.",
@@ -2300,7 +2300,7 @@
  },
  "Your car, from your phone.": {
   "es": "Tu coche, desde el móvil.",
-  "zh": "用手机掌控你的汽车。",
+  "zh": "用手机掌控您的汽车。",
   "hi": "आपकी कार, आपके फ़ोन से।",
   "ar": "سيارتك من هاتفك.",
   "pt": "Seu carro, pelo celular.",
@@ -3307,7 +3307,7 @@
  },
  "Your media library.": {
   "es": "Tu biblioteca multimedia.",
-  "zh": "你的媒体库。",
+  "zh": "您的媒体库。",
   "hi": "आपकी मीडिया लाइब्रेरी।",
   "ar": "مكتبة الوسائط الخاصة بك.",
   "pt": "Sua biblioteca de mídia.",
@@ -3611,7 +3611,7 @@
  },
  "Your listening history.": {
   "es": "Tu historial de escucha.",
-  "zh": "你的收听记录。",
+  "zh": "您的收听记录。",
   "hi": "आपका सुनने का इतिहास।",
   "ar": "سجل استماعك.",
   "pt": "Seu histórico de audição.",
@@ -3820,7 +3820,7 @@
  },
  "Your neighbourhood.": {
   "es": "Tu barrio.",
-  "zh": "你的社区。",
+  "zh": "您的社区。",
   "hi": "आपका पड़ोस।",
   "ar": "حيّك.",
   "pt": "Seu bairro.",
@@ -5169,7 +5169,7 @@
  },
  "Books you read.": {
   "es": "Los libros que lees.",
-  "zh": "你读过的书。",
+  "zh": "您读过的书。",
   "hi": "आपके पढ़े हुए किताबें।",
   "ar": "الكتب التي تقرؤها.",
   "pt": "Os livros que você lê.",
@@ -6746,7 +6746,7 @@
  },
  "Check if your email was in a breach.": {
   "es": "Comprueba si tu correo apareció en una filtración.",
-  "zh": "检查你的邮箱是否出现在数据泄露中。",
+  "zh": "检查您的邮箱是否出现在数据泄露中。",
   "hi": "जाँचें कि आपका ईमेल किसी डेटा लीक में था या नहीं।",
   "ar": "تحقّق مما إذا كان بريدك ضمن تسريب بيانات.",
   "pt": "Verifique se seu e-mail apareceu em um vazamento.",

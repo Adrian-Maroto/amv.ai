@@ -172,7 +172,7 @@
  },
  "Updates & advisories for your tools": {
   "es": "Actualizaciones y avisos de tus herramientas",
-  "zh": "你所用工具的更新与公告",
+  "zh": "您所用工具的更新与公告",
   "hi": "आपके टूल्स के अपडेट और सलाह",
   "ar": "تحديثات وتنبيهات أدواتك",
   "pt": "Atualizações e avisos das suas ferramentas",
@@ -229,7 +229,7 @@
  },
  "Uptime monitoring. Sign in at UptimeRobot; AMV asks you before each action.": {
   "es": "Supervisión de disponibilidad. Inicia sesión en UptimeRobot; AMV te pregunta antes de cada acción.",
-  "zh": "正常运行时间监测。在 UptimeRobot 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "正常运行时间监测。在 UptimeRobot 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "अपटाइम निगरानी। UptimeRobot पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "مراقبة وقت التشغيل. سجّل الدخول في UptimeRobot؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Monitoramento de disponibilidade. Entre no UptimeRobot; a AMV pergunta antes de cada ação.",
@@ -286,7 +286,7 @@
  },
  "Usage is capped at your plan size. The message window resets every {0} hours and the token allowance monthly; unused usage doesn’t roll over. Cancel or resize anytime.": {
   "es": "El uso tiene un límite según el tamaño de tu plan. El periodo de mensajes se renueva cada {0} horas y la asignación de tokens cada mes; lo que no uses no se acumula. Cancela o cambia de tamaño cuando quieras.",
-  "zh": "用量以你的套餐大小为上限。消息时间窗口每 {0} 小时重置,令牌额度每月重置;未用完的额度不会累积。可随时取消或调整。",
+  "zh": "用量以您的套餐大小为上限。消息时间窗口每 {0} 小时重置,令牌额度每月重置;未用完的额度不会累积。可随时取消或调整。",
   "hi": "उपयोग आपके प्लान के आकार तक सीमित है। संदेश अवधि हर {0} घंटे और टोकन सीमा हर महीने रीसेट होती है; बचा हुआ उपयोग आगे नहीं जाता। कभी भी रद्द करें या आकार बदलें।",
   "ar": "الاستخدام محدود بحجم خطتك. تتجدد فترة الرسائل كل {0} ساعات ورصيد الرموز شهريًا؛ ولا يُرحَّل الاستخدام غير المستغل. ألغِ أو غيّر الحجم في أي وقت.",
   "pt": "O uso é limitado ao tamanho do seu plano. A janela de mensagens renova a cada {0} horas e a cota de tokens todo mês; o que não for usado não acumula. Cancele ou ajuste quando quiser.",
@@ -305,7 +305,7 @@
  },
  "Usage is metered as credits - faster models use fewer, the most powerful use more. Mix and match however you like; your pool is yours.": {
   "es": "El uso se mide en créditos: los modelos más rápidos gastan menos y los más potentes, más. Combínalos como quieras; tu saldo es tuyo.",
-  "zh": "用量以积分计量——更快的模型消耗更少,最强大的消耗更多。随意搭配;额度归你所有。",
+  "zh": "用量以积分计量——更快的模型消耗更少,最强大的消耗更多。随意搭配;额度归您所有。",
   "hi": "उपयोग क्रेडिट में मापा जाता है - तेज़ मॉडल कम लेते हैं, सबसे शक्तिशाली ज़्यादा। जैसे चाहें मिलाएँ; आपका पूल आपका है।",
   "ar": "يُقاس الاستخدام بالأرصدة - النماذج الأسرع تستهلك أقل، والأقوى تستهلك أكثر. امزج كما تشاء؛ رصيدك ملكك.",
   "pt": "O uso é medido em créditos - modelos mais rápidos gastam menos, os mais poderosos gastam mais. Combine como quiser; o saldo é seu.",
@@ -324,7 +324,7 @@
  },
  "Use AMV from your own code. A key spends this account’s plan - the same limits, the same monthly ceiling, the same protections. Nothing separate to watch.": {
   "es": "Usa AMV desde tu propio código. Una clave gasta el plan de esta cuenta: los mismos límites, el mismo tope mensual, las mismas protecciones. Nada aparte que vigilar.",
-  "zh": "在你自己的代码中使用 AMV。密钥消耗的是此账户的套餐——相同的限额、相同的月度上限、相同的保护。无需另外关注。",
+  "zh": "在您自己的代码中使用 AMV。密钥消耗的是此账户的套餐——相同的限额、相同的月度上限、相同的保护。无需另外关注。",
   "hi": "अपने कोड से AMV इस्तेमाल करें। कुंजी इसी खाते का प्लान खर्च करती है - वही सीमाएँ, वही मासिक सीमा, वही सुरक्षा। अलग से कुछ देखने की ज़रूरत नहीं।",
   "ar": "استخدم AMV من الكود الخاص بك. المفتاح يستهلك خطة هذا الحساب - نفس الحدود ونفس السقف الشهري ونفس الحمايات. لا شيء منفصل لتراقبه.",
   "pt": "Use a AMV a partir do seu próprio código. Uma chave consome o plano desta conta - os mesmos limites, o mesmo teto mensal, as mesmas proteções. Nada separado para acompanhar.",
@@ -373,7 +373,7 @@
   "id": "Gunakan tombol pasang di ujung kanan bilah alamat, atau menu browser Anda: Instal AMV.",
   "bn": "ঠিকানা বারের ডান প্রান্তের ইনস্টল বোতাম, অথবা ব্রাউজারের মেনু: AMV ইনস্টল করুন।",
   "ur": "ایڈریس بار کے دائیں سرے پر انسٹال بٹن، یا اپنے براؤزر کا مینو استعمال کریں: AMV انسٹال کریں۔",
-  "tr": "Adres çubuğunun sağ ucundaki yükle düğmesini veya tarayıcı menüsünü kullanın: AMV’yi yükle.",
+  "tr": "Adres çubuğunun sağ ucundaki yükle düğmesini veya tarayıcı menüsünü kullanın: “AMV’yi yükle”.",
   "vi": "Dùng nút cài đặt ở đầu bên phải thanh địa chỉ, hoặc menu trình duyệt: Cài đặt AMV.",
   "it": "Usa il pulsante di installazione a destra della barra degli indirizzi o il menu del browser: Installa AMV.",
   "ko": "주소창 오른쪽 끝의 설치 버튼이나 브라우저 메뉴의 \"AMV 설치\"를 사용하세요.",
@@ -457,7 +457,7 @@
  },
  "Video meetings and chat. Sign in at Zoom; AMV asks you before each action.": {
   "es": "Videollamadas y chat. Inicia sesión en Zoom; AMV te pregunta antes de cada acción.",
-  "zh": "视频会议与聊天。在 Zoom 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "视频会议与聊天。在 Zoom 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "वीडियो मीटिंग और चैट। Zoom पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "اجتماعات الفيديو والدردشة. سجّل الدخول في Zoom؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Videochamadas e chat. Entre no Zoom; a AMV pergunta antes de cada ação.",
@@ -571,7 +571,7 @@
  },
  "Visual automations. Sign in at Make; AMV asks you before each action.": {
   "es": "Automatizaciones visuales. Inicia sesión en Make; AMV te pregunta antes de cada acción.",
-  "zh": "可视化自动化。在 Make 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "可视化自动化。在 Make 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "विज़ुअल ऑटोमेशन। Make पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "أتمتة مرئية. سجّل الدخول في Make؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Automações visuais. Entre no Make; a AMV pergunta antes de cada ação.",
@@ -609,7 +609,7 @@
  },
  "Walks you into an appointment with the timeline written down and the questions you meant to ask - because you always remember them in the car afterwards.": {
   "es": "Te lleva a la cita con la cronología por escrito y las preguntas que querías hacer, porque siempre te acuerdas de ellas en el coche, después.",
-  "zh": "让你带着写好的时间线和想问的问题去赴约——因为那些问题你总是在回去的车上才想起来。",
+  "zh": "让您带着写好的时间线和想问的问题去赴约——因为那些问题您总是在回去的车上才想起来。",
   "hi": "आपको अपॉइंटमेंट में लिखी हुई समय-रेखा और पूछने वाले सवालों के साथ भेजता है - क्योंकि वे आपको हमेशा बाद में गाड़ी में याद आते हैं।",
   "ar": "يُدخلك الموعد ومعك التسلسل الزمني مكتوبًا والأسئلة التي نويت طرحها - لأنك تتذكرها دائمًا في السيارة بعد ذلك.",
   "pt": "Leva você à consulta com a linha do tempo escrita e as perguntas que queria fazer - porque você sempre lembra delas no carro, depois.",
@@ -628,7 +628,7 @@
  },
  "Warns you before a balance gets tight - accounting for payments already scheduled - so you move money in time instead of paying an overdraft fee.": {
   "es": "Te avisa antes de que el saldo se quede justo, teniendo en cuenta los pagos ya programados, para que muevas dinero a tiempo en vez de pagar una comisión por descubierto.",
-  "zh": "在余额紧张之前提醒你——已计入已安排的付款——让你及时调拨资金,而不是支付透支费。",
+  "zh": "在余额紧张之前提醒您——已计入已安排的付款——让您及时调拨资金,而不是支付透支费。",
   "hi": "बैलेंस तंग होने से पहले चेतावनी देता है - पहले से तय भुगतानों को गिनकर - ताकि आप ओवरड्राफ़्ट शुल्क देने के बजाय समय पर पैसे ट्रांसफ़र करें।",
   "ar": "ينبهك قبل أن يضيق الرصيد - مع احتساب المدفوعات المجدولة - لتحوّل المال في الوقت المناسب بدلًا من دفع رسوم السحب على المكشوف.",
   "pt": "Avisa antes que o saldo fique apertado - considerando pagamentos já agendados - para você transferir dinheiro a tempo em vez de pagar tarifa de cheque especial.",
@@ -647,7 +647,7 @@
  },
  "Warns you far enough ahead to do something good rather than something panicked, with ideas built from what that person has actually said they like, and the delivery cut-off.": {
   "es": "Te avisa con tiempo suficiente para hacer algo bonito y no algo a la desesperada, con ideas basadas en lo que esa persona ha dicho que le gusta y la fecha límite de envío.",
-  "zh": "提前足够时间提醒你,让你从容准备而不是手忙脚乱,并根据对方真正说过喜欢的东西给出点子,还附上最晚下单时间。",
+  "zh": "提前足够时间提醒您,让您从容准备而不是手忙脚乱,并根据对方真正说过喜欢的东西给出点子,还附上最晚下单时间。",
   "hi": "इतना पहले चेतावनी देता है कि आप हड़बड़ी के बजाय कुछ अच्छा कर सकें, उस व्यक्ति की बताई पसंद के आधार पर आइडिया और डिलीवरी की आखिरी तारीख के साथ।",
   "ar": "ينبهك مبكرًا بما يكفي لتفعل شيئًا جميلًا لا شيئًا مذعورًا، مع أفكار مبنية على ما قاله ذلك الشخص إنه يحبه، وآخر موعد للتوصيل.",
   "pt": "Avisa com antecedência para você fazer algo bacana em vez de algo às pressas, com ideias baseadas no que a pessoa disse que gosta e no prazo de entrega.",
@@ -685,7 +685,7 @@
  },
  "Watches every place people rate you - app stores, Google, Trustpilot, forums - and tells you the moment something needs a response, with the response drafted.": {
   "es": "Vigila todos los sitios donde te valoran (tiendas de apps, Google, Trustpilot, foros) y te avisa en cuanto algo necesita respuesta, con la respuesta redactada.",
-  "zh": "监测所有人们评价你的地方——应用商店、Google、Trustpilot、论坛——一旦有需要回应的内容就立即告诉你,并附上起草好的回复。",
+  "zh": "监测所有人们评价您的地方——应用商店、Google、Trustpilot、论坛——一旦有需要回应的内容就立即告诉您,并附上起草好的回复。",
   "hi": "हर उस जगह पर नज़र रखता है जहाँ लोग आपको रेट करते हैं - ऐप स्टोर, Google, Trustpilot, फ़ोरम - और जवाब की ज़रूरत होते ही बताता है, जवाब का ड्राफ़्ट तैयार करके।",
   "ar": "يراقب كل مكان يقيّمك فيه الناس - متاجر التطبيقات وGoogle وTrustpilot والمنتديات - ويخبرك فور حاجة شيء إلى رد، مع مسودة الرد.",
   "pt": "Monitora todos os lugares onde avaliam você - lojas de apps, Google, Trustpilot, fóruns - e avisa no momento em que algo precisa de resposta, com a resposta redigida.",
@@ -704,7 +704,7 @@
  },
  "Watches pages that matter - application portals, government pages, waitlists, admissions, job boards - and tells you the moment something opens or changes.": {
   "es": "Vigila las páginas que importan (portales de solicitudes, webs oficiales, listas de espera, admisiones, portales de empleo) y te avisa en cuanto algo se abre o cambia.",
-  "zh": "监测重要的页面——申请门户、政府网页、候补名单、招生、招聘网站——一旦有内容开放或变化就立即告诉你。",
+  "zh": "监测重要的页面——申请门户、政府网页、候补名单、招生、招聘网站——一旦有内容开放或变化就立即告诉您。",
   "hi": "ज़रूरी पेजों पर नज़र रखता है - आवेदन पोर्टल, सरकारी पेज, वेटलिस्ट, दाखिले, जॉब बोर्ड - और कुछ खुलते या बदलते ही बताता है।",
   "ar": "يراقب الصفحات المهمة - بوابات التقديم والصفحات الحكومية وقوائم الانتظار والقبول ومواقع التوظيف - ويخبرك فور فتح شيء أو تغيّره.",
   "pt": "Monitora as páginas que importam - portais de inscrição, páginas do governo, listas de espera, admissões, sites de vagas - e avisa no momento em que algo abre ou muda.",
@@ -723,7 +723,7 @@
  },
  "Watches subreddits, forums and communities for the topics, products or names you care about - and surfaces the threads actually worth reading.": {
   "es": "Vigila subreddits, foros y comunidades en busca de los temas, productos o nombres que te importan, y te muestra los hilos que de verdad merece la pena leer.",
-  "zh": "监测 subreddit、论坛和社区中你关心的话题、产品或名字——并挑出真正值得读的帖子。",
+  "zh": "监测 subreddit、论坛和社区中您关心的话题、产品或名字——并挑出真正值得读的帖子。",
   "hi": "सबरेडिट, फ़ोरम और समुदायों में आपके पसंदीदा विषयों, उत्पादों या नामों पर नज़र रखता है - और सच में पढ़ने लायक थ्रेड सामने लाता है।",
   "ar": "يراقب منتديات Reddit والمنتديات والمجتمعات بحثًا عن المواضيع أو المنتجات أو الأسماء التي تهمك - ويُبرز السلاسل التي تستحق القراءة فعلًا.",
   "pt": "Monitora subreddits, fóruns e comunidades pelos temas, produtos ou nomes que importam a você - e destaca as discussões que realmente valem a leitura.",
@@ -742,7 +742,7 @@
  },
  "Watches the companies you compete with and tells you what actually changed - pricing, launches, hiring, positioning - and what it means for you, not just that it happened.": {
   "es": "Vigila a las empresas con las que compites y te dice qué ha cambiado de verdad (precios, lanzamientos, contrataciones, posicionamiento) y qué significa para ti, no solo que ha pasado.",
-  "zh": "监测你的竞争对手,告诉你实际发生了哪些变化——定价、发布、招聘、定位——以及这对你意味着什么,而不只是告诉你发生了。",
+  "zh": "监测您的竞争对手,告诉您实际发生了哪些变化——定价、发布、招聘、定位——以及这对您意味着什么,而不只是告诉您发生了。",
   "hi": "आपके प्रतिस्पर्धियों पर नज़र रखता है और बताता है कि असल में क्या बदला - कीमत, लॉन्च, भर्ती, पोज़िशनिंग - और आपके लिए इसका क्या मतलब है, सिर्फ़ यह नहीं कि हुआ।",
   "ar": "يراقب الشركات المنافسة ويخبرك بما تغيّر فعلًا - الأسعار والإطلاقات والتوظيف والتموضع - وماذا يعني ذلك لك، لا مجرد أنه حدث.",
   "pt": "Monitora as empresas com quem você compete e diz o que realmente mudou - preços, lançamentos, contratações, posicionamento - e o que isso significa para você, não só que aconteceu.",
@@ -799,7 +799,7 @@
  },
  "We use your data to run the product and, only if you allow it, to improve our AI. Analytics are opt-in and off by default. We never sell your data.": {
   "es": "Usamos tus datos para que el producto funcione y, solo si lo permites, para mejorar nuestra IA. La analítica es opcional y está desactivada por defecto. Nunca vendemos tus datos.",
-  "zh": "我们使用你的数据来运行产品,并且仅在你允许时用于改进我们的 AI。分析功能需要你主动开启,默认关闭。我们绝不出售你的数据。",
+  "zh": "我们使用您的数据来运行产品,并且仅在您允许时用于改进我们的 AI。分析功能需要您主动开启,默认关闭。我们绝不出售您的数据。",
   "hi": "हम आपके डेटा का उपयोग प्रोडक्ट चलाने के लिए करते हैं और, सिर्फ़ आपकी अनुमति से, अपने AI को बेहतर बनाने के लिए। एनालिटिक्स वैकल्पिक है और डिफ़ॉल्ट रूप से बंद है। हम आपका डेटा कभी नहीं बेचते।",
   "ar": "نستخدم بياناتك لتشغيل المنتج، ولتحسين ذكائنا الاصطناعي فقط إذا سمحت بذلك. التحليلات اختيارية ومعطّلة افتراضيًا. لا نبيع بياناتك أبدًا.",
   "pt": "Usamos seus dados para operar o produto e, só se você permitir, para melhorar nossa IA. A análise é opcional e vem desligada. Nunca vendemos seus dados.",
@@ -837,7 +837,7 @@
  },
  "Website builder. Sign in at Wix; AMV asks you before each action.": {
   "es": "Creador de sitios web. Inicia sesión en Wix; AMV te pregunta antes de cada acción.",
-  "zh": "网站搭建工具。在 Wix 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "网站搭建工具。在 Wix 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "वेबसाइट बिल्डर। Wix पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "منشئ المواقع. سجّل الدخول في Wix؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Criador de sites. Entre no Wix; a AMV pergunta antes de cada ação.",

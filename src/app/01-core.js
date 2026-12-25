@@ -300,7 +300,7 @@ function _notifyStorageFull(){
   if(_quotaNotified) return; _quotaNotified=true;
   try{
     if(typeof toast==='function'){
-      toast('This device\u2019s storage is full - new changes may not be saved. Connect your backend in Settings to sync, or remove some old chats.','error',7000);
+      toast('This device\u2019s storage is full, so new work may not be kept here. Remove some old chats or files to make room.','error',7000);
     }
   }catch(e){}
 }
@@ -560,9 +560,11 @@ function _quoteText(q, div, times){
 /* An amount in US dollars the way the person's language writes it: "$20", "20 US$", "20 $". Whole when
    it is whole, or with its cents where cents are being counted. One function for every price AMV
    writes: the team card said "20 US$" in Spanish while the plan page beside it said "$20" (Dec 22). */
+/* In a line that runs from the right the sign of "US$" came loose from its letters - "$US 20" (Dec 25). */
+function _curOut(s){ return s.replace(/^(\u200f.*)US\$$/, '$1\u200eUS$$\u200e'); }
 function _usd(n, cents){
   const v = +n || 0, d = cents || v % 1 ? 2 : 0;
-  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return _curOut(new Intl.NumberFormat(_loc(), { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }).format(v)); }
   catch (e) { return '$' + v.toFixed(d); }
 }
 /* What n Team seats cost a month: the processor's seat price when it gave
@@ -1575,7 +1577,7 @@ const AMV_API = {
          and stops the newer ones speaking in codes. */
       /* One with a name in it comes with its pattern, or no other language could
          say it (_refusalText). */
-      const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That could not be completed.'));
+      const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That did not go through. Try again.'));
       e.code = d.code || (r.status===429 ? 'rate_limited' : 'failed');
       e.status = r.status; e.is = typeof d.error === 'string' ? d.error : '';
       throw e;
@@ -1618,7 +1620,7 @@ const AMV_API = {
     catch(e){
       const m=String((e&&e.message)||'');
       if(/session expired|sign in again/i.test(m)) throw Object.assign(new Error('your sign-in on this device has ended - sign in to continue'), { code:'unauthorized' });
-      throw new Error('AMV\u2019s server could not be reached'+(m?' ('+m.slice(0,80)+')':''));
+      throw new Error('AMV could not reach its server just now. Check your connection and try again.');
     }
     const d=await r.json().catch(()=>null);
     if(r.status===401) throw Object.assign(new Error('your sign-in on this device has ended - sign in to continue'), { code:'unauthorized' });
@@ -1697,12 +1699,12 @@ const AMV_API = {
     const r = await this._fetch('/v1/audio/transcribe' + q, { method:'POST', body: blob, noRetry: true,
       headers: { 'Content-Type': String(blob.type || 'audio/webm').split(';')[0] }, timeout: 180000, bodyTimeout: 60000 });
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || d.error){ const e = new Error(_refusalText(d, 'AMV could not hear that recording.')); e.status = r.status; e.code = d.code || ''; throw e; }
+    if(!r.ok || d.error){ const e = new Error(_refusalText(d, 'That did not go through. Try again.')); e.status = r.status; e.code = d.code || ''; throw e; }
     return d;
   },
   async speakText(text, signal){
     const r = await this._fetch('/v1/audio/speak', { method:'POST', body: JSON.stringify({ text }), noRetry: true, stream: true, signal, timeout: 30000 });
-    if(!r.ok){ const d = await r.json().catch(()=>({})); const e = new Error(_refusalText(d, 'AMV could not speak that.')); e.status = r.status; e.code = d.code || ''; throw e; }
+    if(!r.ok){ const d = await r.json().catch(()=>({})); const e = new Error(_refusalText(d, 'That did not go through. Try again.')); e.status = r.status; e.code = d.code || ''; throw e; }
     return r;
   },
   async createHandoff(h){ return this._wrote('/api/handoff',h,'That handoff was not accepted.'); },
@@ -1768,7 +1770,7 @@ const AMV_API = {
     const r = await this._fetch('/v1/support', {method:'POST',
       body: JSON.stringify(Object.assign({ kind, text }, ctx||{}))});
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || !d.ok) throw new Error(_refusalText(d, 'That could not be sent.'));
+    if(!r.ok || !d.ok) throw new Error(_refusalText(d, 'That did not go through. Try again.'));
     return d;
   },
   async entitlement(email){ const r=await this._fetch('/v1/entitlement?email='+encodeURIComponent(email||'')); return await r.json(); },
@@ -1802,8 +1804,8 @@ const AMV_API = {
      rather than five calls. */
   /* The country this visitor is in, as the network edge reports it - country
      level only, no prompt. Empty when the edge does not know. */
-  async where(){ const r=await this._fetch('/v1/where'); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not tell where you are.')); return { country:String(d.country||''), name:String(d.name||'') }; },
-  async everyday(country){ const r=await this._fetch('/v1/everyday?country='+encodeURIComponent(country||'')); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load these.')); return d; },
+  async where(){ const r=await this._fetch('/v1/where'); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return { country:String(d.country||''), name:String(d.name||'') }; },
+  async everyday(country){ const r=await this._fetch('/v1/everyday?country='+encodeURIComponent(country||'')); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
   /* The public connector directory. The whole query is in the URL because the
      answer is a catalogue rather than anything of this account's - which is
      what lets the edge cache it and what makes it readable without an account
@@ -1819,52 +1821,52 @@ const AMV_API = {
        is not this server falling over, so the route answers 200 and says what
        happened. Both shapes are still refused here, because a caller that only
        checked the status would render "nothing matches" over an outage. */
-    if(!r.ok || (d && d.ok === false)) throw new Error(_refusalText(d, 'The connector directory could not be reached.'));
+    if(!r.ok || (d && d.ok === false)) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.'));
     return d;
   },
   /* WHAT AMV DOES, PER COUNTRY. Computed on the server from the same
      registries the features use, so this can never claim more than exists. */
-  async coverage(){ const r=await this._fetch('/v1/coverage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load coverage.')); return d; },
+  async coverage(){ const r=await this._fetch('/v1/coverage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
   async telegramStatus(){ const r=await this._fetch('/v1/telegram/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
-  async telegramConnect(b){ const r=await this._fetch('/v1/telegram/connect',{method:'POST',body:JSON.stringify(b)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
+  async telegramConnect(b){ const r=await this._fetch('/v1/telegram/connect',{method:'POST',body:JSON.stringify(b)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   async telegramDisconnect(){ return this._wrote('/v1/telegram/disconnect', {}, 'Telegram could not be disconnected.'); },
-  async telegramSend(text){ const r=await this._fetch('/v1/telegram/send',{method:'POST',body:JSON.stringify({text})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
+  async telegramSend(text){ const r=await this._fetch('/v1/telegram/send',{method:'POST',body:JSON.stringify({text})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* GLOBAL JOB BOARDS. The apply call is the one that was missing entirely:
      the job hunt has always described an email application as something AMV
      submits end to end, and there was no route behind it. */
-  async jobBoards(){ const r=await this._fetch('/v1/jobs/boards',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load job boards.')); return d; },
-  async jobApply(body){ const r=await this._fetch('/v1/jobs/apply',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send the application.')),{code:d.code}); return d; },
+  async jobBoards(){ const r=await this._fetch('/v1/jobs/boards',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
+  async jobApply(body){ const r=await this._fetch('/v1/jobs/apply',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* GLOBAL MAIL - the same shape as every other call here.
 
      `password` goes up and never comes back: the server encrypts it, stores
      the ciphertext and returns only what a person needs to see. Nothing in
      this file keeps a copy, so a person's mailbox password never sits in
      localStorage the way an integration token does. */
-  async mailProviders(){ const r=await this._fetch('/v1/mail/providers',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'Could not load providers.')); return d; },
+  async mailProviders(){ const r=await this._fetch('/v1/mail/providers',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d; },
   async mailStatus(){ const r=await this._fetch('/v1/mail/status',{method:'POST',body:'{}'}); return await r.json().catch(()=>({})); },
-  async mailConnect(body){ const r=await this._fetch('/v1/mail/connect',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not connect.')),{code:d.code}); return d; },
+  async mailConnect(body){ const r=await this._fetch('/v1/mail/connect',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   async mailDisconnect(){ return this._wrote('/v1/mail/disconnect', {}, 'The mailbox could not be disconnected.'); },
-  async mailInbox(limit){ const r=await this._fetch('/v1/mail/inbox',{method:'POST',body:JSON.stringify({limit:limit||20})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read the mailbox.')),{code:d.code}); return d; },
-  async mailMessage(uid){ const r=await this._fetch('/v1/mail/message',{method:'POST',body:JSON.stringify({uid})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read that message.')),{code:d.code}); return d; },
-  async mailSend(body){ const r=await this._fetch('/v1/mail/send',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not send.')),{code:d.code}); return d; },
+  async mailInbox(limit){ const r=await this._fetch('/v1/mail/inbox',{method:'POST',body:JSON.stringify({limit:limit||20})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
+  async mailMessage(uid){ const r=await this._fetch('/v1/mail/message',{method:'POST',body:JSON.stringify({uid})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
+  async mailSend(body){ const r=await this._fetch('/v1/mail/send',{method:'POST',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* Turn auto-renew off, or back on. One boolean, and the server answers with
      what the subscription IS afterwards - not with what was asked - so the
      screen can only ever show a state that was read back. */
   /* Refunds (68-refunds.js). The state is the server's decision - whether
      this charge can be refunded in one press, and why not - never the page's. */
-  async refundState(){ const r=await this._fetch('/v1/billing/refund',{method:'GET'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not check for a refund.')),{code:d.code}); return d; },
+  async refundState(){ const r=await this._fetch('/v1/billing/refund',{method:'GET'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
   async refund(body){ const r=await this._fetch('/v1/billing/refund',{method:'POST',body:JSON.stringify(body||{})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'The refund did not go through.')),{code:d.code,why:d.why}); return d; },
-  async autoRenew(on){ const r=await this._fetch('/v1/stripe/auto-renew',{method:'POST',body:JSON.stringify({on:!!on})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not change auto-renew.')),{code:d.code}); return d; },
+  async autoRenew(on){ const r=await this._fetch('/v1/stripe/auto-renew',{method:'POST',body:JSON.stringify({on:!!on})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That did not go through. Try again.')),{code:d.code}); return d; },
   /* Calendars that are not Google or Outlook - a subscription, not a login.
      The link is never returned by the server after it is stored, so nothing
      here ever holds one. */
-  async calFeeds(){ const r=await this._fetch('/v1/cal/feeds',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your calendars.')),{code:d.code}); return d; },
+  async calFeeds(){ const r=await this._fetch('/v1/cal/feeds',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
   async calFeedAdd(url,label){ const r=await this._fetch('/v1/cal/feeds/add',{method:'POST',body:JSON.stringify({url,label})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not add that calendar.')),{code:d.code}); return d; },
   async calFeedRemove(id){ const r=await this._fetch('/v1/cal/feeds/remove',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not remove that calendar.')),{code:d.code}); return d; },
-  async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your week.')),{code:d.code}); return d; },
+  async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')),{code:d.code}); return d; },
   /* Ends what this account pays for, whoever takes the payment (50c-cancelling.js). */
   async cancelPlan(){ const r=await this._fetch('/v1/billing/cancel',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw Object.assign(new Error(_refusalText(d)),{code:d.code}); return d; },
-  async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'Could not open billing.')); return d.url; },
+  async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'That is temporarily unavailable. Please try again in a moment.')); return d.url; },
 };
 window.AMV_API = AMV_API;
 
@@ -3428,8 +3430,7 @@ function findSecrets(text){
 function refuseSecrets(text, whereFor){
   const found = findSecrets(text);
   if(!found.length) return true;
-  const what = found.length === 1 ? found[0]
-    : found.slice(0, -1).join(', ') + ' and ' + found[found.length - 1];
+  let what = found.map(k => T(k)); try{ what = new Intl.ListFormat(_loc()).format(what); }catch(e){ what = what.join(', '); }
   try{
     /* Recorded as a COUNT and a KIND. Never the text, never a fragment of it. */
     if(typeof AEGIS !== 'undefined' && AEGIS.log)
@@ -3458,19 +3459,11 @@ function refuseSecrets(text, whereFor){
          who came here to get a job done leaves with it moving instead of with
          a paragraph telling them where to look. */
       _showModalAsync({ title:'AMV will not store that',
-        okText: service ? ('Connect ' + service) : 'Connect an account',
+        okText: service ? _tf('Connect {0}', service) : 'Connect an account',
         cancelText:'Not now', body:
-        'That looks like it contains ' + what + '. AMV does not keep passwords, card numbers or '+
-        'security codes - not encrypted, not briefly, not at all. A standing job keeps its '+
-        'instructions on the server and reads them on every run, so anything in this box would be '+
-        'stored and read for as long as the job is on.\n\n'+
-        'Nothing was saved and nothing was sent.\n\n'+
-        'What works instead: connect the account, which is a real sign-in you control and can '+
-        'revoke at any time. AMV gets a token scoped to what you allow, the password never '+
-        'reaches AMV, and you can take the access back without changing it. Where there is no '+
-        'way to connect one, describe the task without the credential - AMV will do everything '+
-        'up to the sign-in and hand that one step back to you.\n\n'+
-        'Remove that part and try again.' })
+        _tf('That looks like it contains {0}. AMV does not keep passwords, card numbers or security codes. A job\u2019s instructions stay on the server and are read on every run, so anything written here would be stored with them.', what)+'\n\n'+
+        T('Nothing was saved and nothing was sent.')+'\n\n'+
+        T('Connect the account instead: a real sign-in that you control and can take back at any time, and the password never reaches AMV. Where there is nothing to connect, describe the task without it - AMV does everything up to the sign-in and hands that one step to you.') })
         .then(go => { if(go && typeof _mcGoConnect === 'function') _mcGoConnect(); })
         .catch(() => {});
     } else if(typeof toast === 'function'){

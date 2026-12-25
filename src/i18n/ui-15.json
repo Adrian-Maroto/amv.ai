@@ -1,7 +1,7 @@
 {
  "Off until you turn it on. Nothing is bought outside these limits.": {
   "es": "Desactivado hasta que lo actives. No se compra nada fuera de estos límites.",
-  "zh": "在你打开之前保持关闭。不会在这些限额之外购买任何东西。",
+  "zh": "在您打开之前保持关闭。不会在这些限额之外购买任何东西。",
   "hi": "जब तक आप चालू न करें, बंद रहता है। इन सीमाओं के बाहर कुछ भी नहीं खरीदा जाता।",
   "ar": "متوقف حتى تشغّله. لا يُشترى شيء خارج هذه الحدود.",
   "pt": "Desligado até você ativar. Nada é comprado fora destes limites.",
@@ -96,7 +96,7 @@
  },
  "One file, nothing to install - it needs Node {0} or newer. It downloads with this AMV’s address already in it. Your key goes in an environment variable, never on the command line, where it would be saved in your shell history.": {
   "es": "Un solo archivo, nada que instalar; necesita Node {0} o posterior. Se descarga con la dirección de este AMV ya incluida. Tu clave va en una variable de entorno, nunca en la línea de comandos, donde quedaría guardada en el historial del shell.",
-  "zh": "只有一个文件,无需安装——需要 Node {0} 或更高版本。下载时已内置此 AMV 的地址。你的密钥放在环境变量中,绝不放在命令行里,否则会被保存在 shell 历史记录中。",
+  "zh": "只有一个文件,无需安装——需要 Node {0} 或更高版本。下载时已内置此 AMV 的地址。您的密钥放在环境变量中,绝不放在命令行里,否则会被保存在 shell 历史记录中。",
   "hi": "एक ही फ़ाइल, कुछ इंस्टॉल नहीं करना - इसे Node {0} या नया चाहिए। यह इस AMV का पता पहले से भरकर डाउनलोड होती है। आपकी कुंजी एनवायरनमेंट वेरिएबल में जाती है, कमांड लाइन पर कभी नहीं, जहाँ वह शेल इतिहास में सहेजी जाती।",
   "ar": "ملف واحد بلا تثبيت - يحتاج Node {0} أو أحدث. يُنزَّل وفيه عنوان AMV هذا مسبقًا. يوضع مفتاحك في متغير بيئة، لا في سطر الأوامر أبدًا، حيث سيُحفظ في سجل الطرفية.",
   "pt": "Um único arquivo, nada para instalar - precisa do Node {0} ou mais recente. Ele já vem com o endereço desta AMV. Sua chave vai numa variável de ambiente, nunca na linha de comando, onde ficaria salva no histórico do shell.",
@@ -191,7 +191,7 @@
  },
  "One seat per person, billed monthly. Each seat brings its own full allowance into one shared pool, so five people have five plans’ worth of capacity and you get one bill.": {
   "es": "Una plaza por persona, con facturación mensual. Cada plaza aporta su asignación completa a un fondo compartido, así que cinco personas tienen la capacidad de cinco planes y recibes una sola factura.",
-  "zh": "每人一个席位,按月计费。每个席位都会把完整额度加入一个共享池,所以五个人就有五个套餐的容量,而你只收到一张账单。",
+  "zh": "每人一个席位,按月计费。每个席位都会把完整额度加入一个共享池,所以五个人就有五个套餐的容量,而您只收到一张账单。",
   "hi": "हर व्यक्ति के लिए एक सीट, मासिक बिलिंग। हर सीट अपनी पूरी सीमा एक साझा पूल में लाती है, इसलिए पाँच लोगों के पास पाँच प्लान जितनी क्षमता होती है और आपको एक बिल मिलता है।",
   "ar": "مقعد لكل شخص، بفوترة شهرية. يضيف كل مقعد رصيده الكامل إلى رصيد مشترك واحد، فيحصل خمسة أشخاص على سعة خمس خطط وتتلقى فاتورة واحدة.",
   "pt": "Uma vaga por pessoa, cobrada mensalmente. Cada vaga traz sua cota completa para um saldo compartilhado, então cinco pessoas têm a capacidade de cinco planos e você recebe uma fatura.",
@@ -215,13 +215,13 @@
   "ar": "شيء قصير تقرؤه قبل أن تخرج: ما المستحق اليوم، وما عليك إحضاره، وما الذي سيأتي لاحقًا، وأنفع شيء واحد يمكنك فعله في حصة الفراغ.",
   "pt": "Algo curto para ler antes de sair: o que vence hoje, o que você precisa levar, o que vem depois e a coisa mais útil que você poderia fazer no seu horário livre.",
   "fr": "Une courte lecture avant de partir : ce qui est à rendre aujourd’hui, ce qu’il faut apporter, ce qui vient plus tard et la chose la plus utile à faire pendant votre heure libre.",
-  "de": "Etwas Kurzes zum Lesen, bevor du gehst: was heute fällig ist, was du mitbringen musst, was später ansteht und das Nützlichste, was du in deiner Freistunde tun könntest.",
+  "de": "Etwas Kurzes zum Lesen, bevor Sie gehen: was heute fällig ist, was Sie mitbringen müssen, was später ansteht und das Nützlichste, was Sie in Ihrer Freistunde tun könnten.",
   "ja": "出かける前に読む短いまとめ:今日の提出物、持ち物、このあとの予定、そして空き時間にできる一番役立つことを一つ。",
   "ru": "Короткая сводка перед выходом: что сдать сегодня, что взять с собой, что будет позже и самое полезное, что можно сделать в свободный урок.",
   "id": "Satu bacaan singkat sebelum berangkat: apa yang jatuh tempo hari ini, apa yang perlu dibawa, apa yang ada nanti, dan satu hal paling berguna untuk jam kosong Anda.",
   "bn": "বেরোনোর আগে পড়ার মতো ছোট একটি জিনিস: আজ কী জমা দিতে হবে, কী নিয়ে যেতে হবে, পরে কী আছে, আর ফাঁকা পিরিয়ডে সবচেয়ে কাজের একটি জিনিস।",
   "ur": "نکلنے سے پہلے پڑھنے کے لیے ایک مختصر چیز: آج کیا جمع کرانا ہے، کیا ساتھ لے جانا ہے، بعد میں کیا ہے، اور فارغ پیریڈ میں سب سے مفید ایک کام۔",
-  "tr": "Çıkmadan önce okunacak kısa bir şey: bugün ne teslim edilecek, ne götürmen gerekiyor, sonra ne var ve boş dersinde yapabileceğin en faydalı tek şey.",
+  "tr": "Çıkmadan önce okunacak kısa bir şey: bugün ne teslim edilecek, ne götürmeniz gerekiyor, sonra ne var ve boş dersinizde yapabileceğiniz en faydalı tek şey.",
   "vi": "Một bản ngắn để đọc trước khi đi: hôm nay hạn nộp gì, cần mang gì, lát nữa có gì, và việc hữu ích nhất bạn có thể làm trong tiết trống.",
   "it": "Una breve lettura prima di uscire: cosa scade oggi, cosa devi portare, cosa c’è più tardi e la cosa più utile da fare nell’ora libera.",
   "ko": "나가기 전에 읽을 짧은 요약: 오늘 마감, 챙길 것, 이후 일정, 그리고 빈 시간에 할 수 있는 가장 유용한 한 가지.",
@@ -229,7 +229,7 @@
  },
  "One thing you already made is usually five. Finds the section that stands alone, the line better than your title, and the posts hiding inside it - written out, not described.": {
   "es": "Algo que ya hiciste suele dar para cinco. Encuentra la parte que se sostiene sola, la frase mejor que tu título y las publicaciones escondidas dentro, ya escritas, no descritas.",
-  "zh": "你已经做好的一件作品通常能变成五件。它会找出能独立成篇的部分、比你的标题更好的句子,以及藏在其中的帖子——直接写好,而不是描述。",
+  "zh": "您已经做好的一件作品通常能变成五件。它会找出能独立成篇的部分、比您的标题更好的句子,以及藏在其中的帖子——直接写好,而不是描述。",
   "hi": "आपकी बनाई एक चीज़ अक्सर पाँच बन सकती है। यह अपने आप में पूरा हिस्सा, आपके शीर्षक से बेहतर पंक्ति और उसके अंदर छिपी पोस्ट ढूँढता है - लिखकर, सिर्फ़ बताकर नहीं।",
   "ar": "الشيء الواحد الذي صنعته غالبًا ما يصبح خمسة. يجد الجزء الذي يقف وحده، والسطر الأفضل من عنوانك، والمنشورات المخبأة داخله - مكتوبة لا موصوفة.",
   "pt": "Uma coisa que você já fez geralmente rende cinco. Encontra o trecho que se sustenta sozinho, a frase melhor que o seu título e os posts escondidos ali - escritos, não descritos.",
@@ -248,7 +248,7 @@
  },
  "One workspace for everyone you work with: each person signs in with their own account, gets AMV’s top models, and you get one bill.": {
   "es": "Un espacio de trabajo para todas las personas con las que trabajas: cada una entra con su propia cuenta, tiene los mejores modelos de AMV y tú recibes una sola factura.",
-  "zh": "为所有共事的人提供一个工作区:每个人用自己的账户登录,使用 AMV 的顶级模型,而你只收到一张账单。",
+  "zh": "为所有共事的人提供一个工作区:每个人用自己的账户登录,使用 AMV 的顶级模型,而您只收到一张账单。",
   "hi": "आपके साथ काम करने वाले सभी लोगों के लिए एक वर्कस्पेस: हर व्यक्ति अपने खाते से साइन इन करता है, AMV के शीर्ष मॉडल पाता है, और आपको एक बिल मिलता है।",
   "ar": "مساحة عمل واحدة لكل من تعمل معهم: يدخل كل شخص بحسابه الخاص، ويحصل على أفضل نماذج AMV، وتتلقى فاتورة واحدة.",
   "pt": "Um espaço de trabalho para todos com quem você trabalha: cada pessoa entra com a própria conta, tem os melhores modelos da AMV e você recebe uma fatura.",
@@ -305,7 +305,7 @@
  },
  "Online forms. Sign in at Jotform; AMV asks you before each action.": {
   "es": "Formularios en línea. Inicia sesión en Jotform; AMV te pregunta antes de cada acción.",
-  "zh": "在线表单。在 Jotform 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "在线表单。在 Jotform 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "ऑनलाइन फ़ॉर्म। Jotform पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "نماذج إلكترونية. سجّل الدخول في Jotform؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Formulários on-line. Entre no Jotform; a AMV pergunta antes de cada ação.",
@@ -324,7 +324,7 @@
  },
  "Online whiteboard. Sign in at Miro; AMV asks you before each action.": {
   "es": "Pizarra en línea. Inicia sesión en Miro; AMV te pregunta antes de cada acción.",
-  "zh": "在线白板。在 Miro 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "在线白板。在 Miro 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "ऑनलाइन व्हाइटबोर्ड। Miro पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "سبورة إلكترونية. سجّل الدخول في Miro؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Quadro branco on-line. Entre no Miro; a AMV pergunta antes de cada ação.",
@@ -685,7 +685,7 @@
  },
  "Owner, admin and member roles - you decide who manages the team": {
   "es": "Funciones de propietario, administrador y miembro: tú decides quién gestiona el equipo",
-  "zh": "所有者、管理员和成员角色——由你决定谁来管理团队",
+  "zh": "所有者、管理员和成员角色——由您决定谁来管理团队",
   "hi": "मालिक, एडमिन और सदस्य की भूमिकाएँ - आप तय करते हैं कि टीम कौन संभाले",
   "ar": "أدوار المالك والمسؤول والعضو - أنت تقرر من يدير الفريق",
   "pt": "Funções de proprietário, administrador e membro - você decide quem gerencia a equipe",
@@ -723,7 +723,7 @@
  },
  "Passport, license, insurance, registration, medical checks, home and car maintenance - AMV tracks the dates and reminds you far enough ahead that renewing is easy.": {
   "es": "Pasaporte, carné, seguros, matriculación, revisiones médicas, mantenimiento de casa y coche: AMV sigue las fechas y te avisa con tiempo suficiente para que renovar sea fácil.",
-  "zh": "护照、驾照、保险、登记、体检、房屋和汽车保养——AMV 跟踪各种日期,并提前足够时间提醒你,让续办变得轻松。",
+  "zh": "护照、驾照、保险、登记、体检、房屋和汽车保养——AMV 跟踪各种日期,并提前足够时间提醒您,让续办变得轻松。",
   "hi": "पासपोर्ट, लाइसेंस, बीमा, पंजीकरण, मेडिकल जाँच, घर और गाड़ी का रखरखाव - AMV तारीखों पर नज़र रखता है और इतना पहले याद दिलाता है कि नवीनीकरण आसान रहे।",
   "ar": "جواز السفر والرخصة والتأمين والتسجيل والفحوص الطبية وصيانة المنزل والسيارة - يتابع AMV المواعيد ويذكّرك مبكرًا بما يكفي ليكون التجديد سهلًا.",
   "pt": "Passaporte, habilitação, seguro, licenciamento, exames médicos, manutenção da casa e do carro - a AMV acompanha as datas e avisa com antecedência suficiente para renovar sem dor de cabeça.",
@@ -837,7 +837,7 @@
  },
  "Paste or type your code here…": {
   "es": "Pega o escribe tu código aquí…",
-  "zh": "在这里粘贴或输入你的代码…",
+  "zh": "在这里粘贴或输入您的代码…",
   "hi": "अपना कोड यहाँ चिपकाएँ या लिखें…",
   "ar": "الصق الكود أو اكتبه هنا…",
   "pt": "Cole ou digite seu código aqui…",
@@ -875,7 +875,7 @@
  },
  "Paste what you are about to post and get the response an honest friend who knows the platform would give: what the first three seconds do, what is genuinely good, and whether this is a strong piece or an ordinary one.": {
   "es": "Pega lo que vas a publicar y recibe la respuesta que te daría un amigo sincero que conoce la plataforma: qué hacen los tres primeros segundos, qué es bueno de verdad y si es una pieza fuerte o una del montón.",
-  "zh": "粘贴你准备发布的内容,得到一位懂平台的诚实朋友会给的反馈:前三秒效果如何、真正好的地方在哪,以及这是出色的作品还是普通的作品。",
+  "zh": "粘贴您准备发布的内容,得到一位懂平台的诚实朋友会给的反馈:前三秒效果如何、真正好的地方在哪,以及这是出色的作品还是普通的作品。",
   "hi": "जो आप पोस्ट करने वाले हैं उसे चिपकाएँ और वैसी राय पाएँ जैसी प्लेटफ़ॉर्म को जानने वाला एक ईमानदार दोस्त देता: पहले तीन सेकंड क्या करते हैं, असल में क्या अच्छा है, और यह दमदार है या साधारण।",
   "ar": "الصق ما أنت على وشك نشره واحصل على الرد الذي يقدمه صديق صادق يعرف المنصة: ماذا تفعل الثواني الثلاث الأولى، وما الجيد حقًا، وهل هذا عمل قوي أم عادي.",
   "pt": "Cole o que você vai postar e receba a resposta que um amigo sincero que conhece a plataforma daria: o que os três primeiros segundos fazem, o que é bom de verdade e se é uma peça forte ou comum.",

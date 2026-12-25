@@ -77,7 +77,7 @@ function _mcpAdd(id, command, args, env){
   /* Reserved for apps connected by signing in, so a connector on the computer
      can never be mistaken for one - or take one's tool names. */
   if(/^(app|api|amv)-/.test(id)) throw new Error('Names starting with "app-", "api-" or "amv-" are reserved for connectors AMV provides itself. Pick another.');
-  if(MCP.servers.some(s => s.id === id)) throw new Error('There is already a server called "' + id + '".');
+  if(MCP.servers.some(s => s.id === id)) throw new Error(_tf('There is already a server called "{0}".', id));
   if(MCP.servers.length >= MCP_MAX_SERVERS) throw new Error('That is as many servers as AMV will run at once.');
   command = String(command || '').trim();
   if(!command) throw new Error('Give the command that starts the server.');
@@ -535,8 +535,7 @@ function mcpConsentLine(){
   const ids = Object.keys(MCP.live).filter(id => (MCP.live[id].tools || []).length);
   if(!ids.length) return '';
   const n = mcpTools().length;
-  return 'Connected services: ' + ids.join(', ') + ' (' + n + ' tool' + (n === 1 ? '' : 's') + '). '
-       + 'AMV can use these to act on those accounts.';
+  return _tf('Connected services: {0} (tools: {1}). AMV can use these to act on those accounts.', ids.join(', '), n);
 }
 try{ window.mcpConsentLine=mcpConsentLine; }catch(e){}
 

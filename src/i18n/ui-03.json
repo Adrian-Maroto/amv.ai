@@ -1,7 +1,7 @@
 {
  "AMV finds subscriptions you stopped using, duplicate charges, silent price rises and avoidable fees - then tells you what to cancel and how much you would save. It reads your receipts, and where a bank is linked it reads the real charges instead.": {
   "es": "AMV encuentra suscripciones que ya no usas, cobros duplicados, subidas de precio silenciosas y comisiones evitables, y te dice qué cancelar y cuánto ahorrarías. Lee tus recibos y, si hay un banco vinculado, lee los cargos reales.",
-  "zh": "AMV 会找出你不再使用的订阅、重复扣费、悄悄涨价和可避免的费用,并告诉你该取消什么、能省多少。它读取你的收据;如果连接了银行,则读取真实扣款记录。",
+  "zh": "AMV 会找出您不再使用的订阅、重复扣费、悄悄涨价和可避免的费用,并告诉您该取消什么、能省多少。它读取您的收据;如果连接了银行,则读取真实扣款记录。",
   "hi": "AMV उन सदस्यताओं को ढूँढता है जिन्हें आप अब इस्तेमाल नहीं करते, दोहरे शुल्क, चुपचाप बढ़ी कीमतें और टाली जा सकने वाली फ़ीस - फिर बताता है क्या रद्द करें और कितना बचेगा। यह आपकी रसीदें पढ़ता है, और बैंक जुड़ा हो तो असली शुल्क पढ़ता है।",
   "ar": "يجد AMV الاشتراكات التي توقفت عن استخدامها والرسوم المكررة وارتفاعات الأسعار الصامتة والرسوم التي يمكن تجنبها، ثم يخبرك بما تلغيه وكم ستوفر. يقرأ إيصالاتك، وإذا رُبط بنك يقرأ الرسوم الحقيقية.",
   "pt": "A AMV encontra assinaturas que você não usa mais, cobranças duplicadas, aumentos de preço silenciosos e taxas evitáveis, e diz o que cancelar e quanto você economizaria. Ela lê seus recibos e, onde há um banco conectado, lê as cobranças reais.",
@@ -20,7 +20,7 @@
  },
  "AMV has not bought anything for you. When it does, every purchase is listed here with the rule that allowed it.": {
   "es": "AMV no ha comprado nada por ti. Cuando lo haga, cada compra aparecerá aquí con la regla que la permitió.",
-  "zh": "AMV 还没有替你买过任何东西。以后每笔购买都会列在这里,并附上允许它的规则。",
+  "zh": "AMV 还没有替您买过任何东西。以后每笔购买都会列在这里,并附上允许它的规则。",
   "hi": "AMV ने आपके लिए अभी कुछ नहीं खरीदा है। जब खरीदेगा, हर खरीद यहाँ उस नियम के साथ दिखेगी जिसने उसे अनुमति दी।",
   "ar": "لم يشترِ AMV أي شيء لك. عندما يفعل، ستظهر كل عملية شراء هنا مع القاعدة التي سمحت بها.",
   "pt": "A AMV não comprou nada para você. Quando comprar, cada compra aparecerá aqui com a regra que a permitiu.",
@@ -77,7 +77,7 @@
  },
  "AMV keeps these in mind across every chat and agent. Great for your role, preferences, and how you like answers.": {
   "es": "AMV tiene esto en cuenta en cada chat y agente. Ideal para tu puesto, tus preferencias y cómo te gustan las respuestas.",
-  "zh": "AMV 会在每个对话和智能体中记住这些。适合记录你的角色、偏好和你喜欢的回答方式。",
+  "zh": "AMV 会在每个对话和智能体中记住这些。适合记录您的角色、偏好和您喜欢的回答方式。",
   "hi": "AMV हर चैट और एजेंट में इन्हें ध्यान में रखता है। आपकी भूमिका, पसंद और जवाब के तरीके के लिए बढ़िया।",
   "ar": "يتذكر AMV هذا في كل محادثة ووكيل. مثالي لدورك وتفضيلاتك وطريقة الإجابة التي تحبها.",
   "pt": "A AMV considera isso em cada conversa e agente. Ótimo para seu cargo, preferências e o jeito que você gosta das respostas.",
@@ -153,7 +153,7 @@
  },
  "AMV remembers facts about you to personalize every response. These memories are included with every AI request.": {
   "es": "AMV recuerda datos sobre ti para personalizar cada respuesta. Estos recuerdos se incluyen en cada solicitud a la IA.",
-  "zh": "AMV 会记住关于你的事实,以便个性化每次回答。这些记忆会随每次 AI 请求一起发送。",
+  "zh": "AMV 会记住关于您的事实,以便个性化每次回答。这些记忆会随每次 AI 请求一起发送。",
   "hi": "AMV हर जवाब को आपके हिसाब से बनाने के लिए आपके बारे में बातें याद रखता है। ये यादें हर AI अनुरोध के साथ जाती हैं।",
   "ar": "يتذكر AMV معلومات عنك ليخصّص كل إجابة. تُرسل هذه الذكريات مع كل طلب للذكاء الاصطناعي.",
   "pt": "A AMV guarda fatos sobre você para personalizar cada resposta. Essas memórias vão junto em cada pedido à IA.",
@@ -172,7 +172,7 @@
  },
  "AMV spending on your behalf": {
   "es": "AMV gastando por ti",
-  "zh": "AMV 代你消费",
+  "zh": "AMV 代您消费",
   "hi": "आपकी ओर से AMV का खर्च",
   "ar": "إنفاق AMV نيابةً عنك",
   "pt": "A AMV gastando por você",
@@ -191,7 +191,7 @@
  },
  "AMV watches how you actually work and proposes automations you did not think to ask for: the report you rebuild every Monday, the reply you always send, the thing you check daily. You approve the ones you want.": {
   "es": "AMV observa cómo trabajas de verdad y te propone automatizaciones que no se te ocurrió pedir: el informe que rehaces cada lunes, la respuesta que siempre envías, lo que revisas a diario. Tú apruebas las que quieras.",
-  "zh": "AMV 观察你的实际工作方式,提出你没想到要的自动化:每周一都要重做的报告、你总在发的回复、你每天都查看的东西。你只批准想要的。",
+  "zh": "AMV 观察您的实际工作方式,提出您没想到要的自动化:每周一都要重做的报告、您总在发的回复、您每天都查看的东西。您只批准想要的。",
   "hi": "AMV देखता है कि आप असल में कैसे काम करते हैं और ऐसे ऑटोमेशन सुझाता है जो आपने माँगे नहीं: हर सोमवार दोबारा बनने वाली रिपोर्ट, हमेशा भेजा जाने वाला जवाब, रोज़ जाँची जाने वाली चीज़। आप जिन्हें चाहें उन्हें मंज़ूर करें।",
   "ar": "يراقب AMV طريقة عملك الفعلية ويقترح أتمتة لم تفكر في طلبها: التقرير الذي تعيد إعداده كل اثنين، والرد الذي ترسله دائمًا، والشيء الذي تتحقق منه يوميًا. توافق على ما تريده.",
   "pt": "A AMV observa como você realmente trabalha e propõe automações que você não pensou em pedir: o relatório que refaz toda segunda, a resposta que sempre envia, o que você confere todo dia. Você aprova as que quiser.",
@@ -210,7 +210,7 @@
  },
  "AMV working while you are not": {
   "es": "AMV trabaja mientras tú no",
-  "zh": "你休息时 AMV 在工作",
+  "zh": "您休息时 AMV 在工作",
   "hi": "जब आप काम नहीं कर रहे, AMV कर रहा है",
   "ar": "AMV يعمل وأنت مرتاح",
   "pt": "A AMV trabalhando enquanto você não está",
@@ -229,7 +229,7 @@
  },
  "AMV works in the background across your accounts and only sends after you approve.": {
   "es": "AMV trabaja en segundo plano en tus cuentas y solo envía cuando lo apruebas.",
-  "zh": "AMV 在后台跨账户工作,只有在你批准后才会发送。",
+  "zh": "AMV 在后台跨账户工作,只有在您批准后才会发送。",
   "hi": "AMV आपके खातों में बैकग्राउंड में काम करता है और आपकी मंज़ूरी के बाद ही भेजता है।",
   "ar": "يعمل AMV في الخلفية عبر حساباتك ولا يرسل إلا بعد موافقتك.",
   "pt": "A AMV trabalha em segundo plano nas suas contas e só envia depois que você aprova.",
@@ -248,7 +248,7 @@
  },
  "AMV’s replies will be in your language straight away. Translating": {
   "es": "Las respuestas de AMV estarán en tu idioma desde ya. Traduciendo",
-  "zh": "AMV 的回复会立即使用你的语言。正在翻译",
+  "zh": "AMV 的回复会立即使用您的语言。正在翻译",
   "hi": "AMV के जवाब तुरंत आपकी भाषा में होंगे। अनुवाद हो रहा है",
   "ar": "ستكون ردود AMV بلغتك فورًا. جارٍ ترجمة",
   "pt": "As respostas da AMV estarão no seu idioma na hora. Traduzindo",
@@ -305,7 +305,7 @@
  },
  "API keys live on your AMV account. Sign in and they appear here.": {
   "es": "Las claves de API están en tu cuenta de AMV. Inicia sesión y aparecerán aquí.",
-  "zh": "API 密钥保存在你的 AMV 账户中。登录后会显示在这里。",
+  "zh": "API 密钥保存在您的 AMV 账户中。登录后会显示在这里。",
   "hi": "API कुंजियाँ आपके AMV खाते में रहती हैं। साइन इन करें, वे यहाँ दिखेंगी।",
   "ar": "مفاتيح API محفوظة في حسابك على AMV. سجّل الدخول لتظهر هنا.",
   "pt": "As chaves de API ficam na sua conta AMV. Entre e elas aparecem aqui.",
@@ -400,7 +400,7 @@
  },
  "Account activity is recorded on the server. Sign in to your AMV account to see where and when it has been used.": {
   "es": "La actividad de la cuenta se registra en el servidor. Inicia sesión en tu cuenta de AMV para ver dónde y cuándo se ha usado.",
-  "zh": "账户活动记录在服务器上。登录你的 AMV 账户,即可查看它在何时何地被使用。",
+  "zh": "账户活动记录在服务器上。登录您的 AMV 账户,即可查看它在何时何地被使用。",
   "hi": "खाता गतिविधि सर्वर पर दर्ज होती है। यह देखने के लिए कि इसका कहाँ और कब इस्तेमाल हुआ, अपने AMV खाते में साइन इन करें।",
   "ar": "يُسجَّل نشاط الحساب على الخادم. سجّل الدخول إلى حسابك على AMV لترى أين ومتى استُخدم.",
   "pt": "A atividade da conta fica registrada no servidor. Entre na sua conta AMV para ver onde e quando ela foi usada.",
@@ -419,7 +419,7 @@
  },
  "Act on your real accounts": {
   "es": "Actúa en tus cuentas reales",
-  "zh": "在你的真实账户上执行操作",
+  "zh": "在您的真实账户上执行操作",
   "hi": "अपने असली खातों पर काम करें",
   "ar": "تصرّف في حساباتك الحقيقية",
   "pt": "Aja nas suas contas reais",
@@ -552,7 +552,7 @@
  },
  "Add someone to your family": {
   "es": "Añade a alguien a tu familia",
-  "zh": "把某人加入你的家庭",
+  "zh": "把某人加入您的家庭",
   "hi": "अपने परिवार में किसी को जोड़ें",
   "ar": "أضف شخصًا إلى عائلتك",
   "pt": "Adicione alguém à sua família",
@@ -571,7 +571,7 @@
  },
  "Add your first memory": {
   "es": "Añade tu primer recuerdo",
-  "zh": "添加你的第一条记忆",
+  "zh": "添加您的第一条记忆",
   "hi": "अपनी पहली याद जोड़ें",
   "ar": "أضف أول ذكرى",
   "pt": "Adicione sua primeira memória",
@@ -647,7 +647,7 @@
  },
  "Against the rubric you gave me, this is around a B.": {
   "es": "Según la rúbrica que me diste, esto sería más o menos un notable.",
-  "zh": "按照你给我的评分标准,这大约是 B。",
+  "zh": "按照您给我的评分标准,这大约是 B。",
   "hi": "आपकी दी गई रूब्रिक के हिसाब से यह लगभग B है।",
   "ar": "وفق معايير التقييم التي أعطيتني إياها، هذا بمستوى B تقريبًا.",
   "pt": "Pela rubrica que você me deu, isso fica por volta de um B.",

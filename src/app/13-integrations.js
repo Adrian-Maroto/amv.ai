@@ -90,6 +90,10 @@ function _actOfferUndo(action, undo, words){
    Asked first, in a dialog, because a browser opens a window only from a
    click - and because choosing a file for AMV is a decision, not a step. */
 const _gFileNames = {};   /* a chosen file's name, for the question asked before it is changed */
+/* What the picker's own window says, in this order (src/picker/picker.js). It has
+   no dictionary, so the words travel with its settings. */
+const _PICK_SAYS = ['Choose the file in Google\u2019s window.', 'Google has not answered yet.', 'Google\u2019s sign-in was closed, so no file was chosen.',
+  'Google did not sign you in, so no file was chosen.', 'Google\u2019s file picker could not load. Check the connection and try again.', 'Choose one file for AMV', 'Try again', 'Close', 'Opening\u2026'];
 async function _gPickFile(){
   if(!(window.AMV_API && AMV_API.live)) throw new Error('AMV is not connected to its engine, so it cannot open Google\u2019s file picker.');
   let cfg = null;
@@ -103,7 +107,7 @@ async function _gPickFile(){
   });
   if(go !== true) throw new Error('No file was chosen.');
   const frag = btoa(encodeURIComponent(JSON.stringify({ clientId: cfg.clientId, apiKey: cfg.apiKey, appId: cfg.appId,
-                                                       hint: (S.user && S.user.email) || '' })));
+                                                       hint: (S.user && S.user.email) || '', lang: _lang(), words: _PICK_SAYS.map(w => T(w)) })));
   const open = () => window.open('/picker.html#' + frag, 'amv-picker', 'popup,width=780,height=640');
   let w = open();
   if(!w) throw new Error('Your browser blocked Google\u2019s file picker window. Allow pop-ups for AMV and try again.');
@@ -975,7 +979,7 @@ async function _disconnectSaying(pending, said){
     if(said) toast(said, 'success', 6000);
     else toast((r && r.message) || 'Disconnected.', (r && r.revoked) ? 'success' : 'info', (r && r.revoked) ? 4000 : 9000);
   }catch(e){
-    toast(String((e&&e.message)||'That could not be disconnected.'),'error',7000);
+    toast(String((e&&e.message)||'That did not go through. Try again.'),'error',7000);
   }
 }
 try{ window._connGoBack=_connGoBack; window._disconnectSaying=_disconnectSaying; }catch(e){}
@@ -1491,7 +1495,7 @@ async function openMailConnect(preset, back){
 }
 
 async function disconnectMail(){
-  if(!await showConfirmAsync('Disconnect this mailbox?\n\nAMV stops reading it and forgets the password. Any job that needs it will say so instead of running.')) return;
+  if(!await showConfirmAsync(T('Disconnect this mailbox?')+'\n\n'+T('AMV stops reading it and forgets the password. Any job that needs it will say so instead of running.'))) return;
   /* It said "disconnected" whatever the server answered, with the password still held there. */
   await _disconnectSaying(AMV_API.mailDisconnect(), T('The mailbox is disconnected and its password is deleted here. You can delete the app password at your mail provider too.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
@@ -1640,7 +1644,7 @@ async function openTelegramConnect(){
 }
 window.openTelegramConnect = openTelegramConnect;
 async function disconnectTelegram(){
-  if(!await showConfirmAsync('Disconnect Telegram?\n\nAMV forgets the bot token. Messages will stop arriving until you connect it again.')) return;
+  if(!await showConfirmAsync(_tf('Disconnect {0}?', 'Telegram')+'\n\n'+T('AMV forgets the bot token. Messages will stop arriving until you connect it again.'))) return;
   await _disconnectSaying(AMV_API.telegramDisconnect(), T('Telegram is disconnected and the bot token is deleted here.'));
   try{ _refreshIntegrationsUI(); }catch(e){}
 }

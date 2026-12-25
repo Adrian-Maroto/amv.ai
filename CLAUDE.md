@@ -444,6 +444,11 @@ Companion docs (do not duplicate them here - read them):
   `document` click handler. Buttons inside a modal that calls
   `event.stopPropagation()` are DEAD for this delegation - guard the backdrop
   with `if(e.target===e.currentTarget)` instead (see LESSONS.md #5).
+- **How the reader is addressed is one decision per language** (owner, Dec 23: German says "Sie" everywhere): German Sie, Chinese 您,
+  Turkish siz, Indonesian Anda, Russian вы, French vous, Portuguese você; Spanish and Italian informal. A plan has one name in each
+  language, and so has a Crew job: Auftrag, trabajo, trabalho, lavoro, задание, pekerjaan, công việc, iş (work somebody is paid for
+  is another word). `one-polite-form-in-every-language` holds it, in the packs and in the emails, verbs included. A request that is spoken TO AMV (a ready
+  prompt, a starter) keeps the form people use for it.
 - i18n: `T()` + the `I18N` dictionary with an AI-cache fallback (needs a key,
   AND somebody signed in - so the words of signing in, resetting, inviting and
   deleting an account are written by hand in all seventeen, and
@@ -485,12 +490,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,308
-  suites (526 Worker, 782 browser; Dec 24) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,313
+  suites (528 Worker, 785 browser; Dec 25) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1308]` counter on stderr is for (it counts whatever was
+  is what the `[n/1313]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

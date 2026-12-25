@@ -50,7 +50,7 @@ export function legalPages(root = '.') {
   const day = (n) => { const m = new RegExp('const ' + n + " = '(\\d{4}-\\d{2}-\\d{2})'").exec(setup); if (!m) throw new Error('legal pages: ' + n + ' has no date'); return m[1]; };
   const LEGAL_EFFECTIVE = day('LEGAL_EFFECTIVE'), PRIVACY_EFFECTIVE = day('PRIVACY_EFFECTIVE');
   const shown = { innerHTML: '' }, nothing = () => ({ textContent: '', appendChild() {} });
-  const app = vm.createContext({ PRIVACY_EFFECTIVE, LEGAL_EFFECTIVE, window: {}, T: (s) => s, escH: esc, $: nothing, onBackdrop() {}, closeOvr() {},
+  const app = vm.createContext({ PRIVACY_EFFECTIVE, LEGAL_EFFECTIVE, window: {}, T: (s) => s, _tf: (s, ...v) => s.replace(/\{(\d+)\}/g, (m, n) => v[n]), escH: esc, $: nothing, onBackdrop() {}, closeOvr() {},
     /* The address of support is a setting of the running server; these say where to find it instead. */
     _supportEmail: () => '',
     _legalEffective: (d) => new Date((d || LEGAL_EFFECTIVE) + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }),
@@ -62,7 +62,7 @@ export function legalPages(root = '.') {
     shown.innerHTML = ''; app[fn]();
     const h = shown.innerHTML, one = (re, what) => { const m = re.exec(h); if (!m) throw new Error('legal pages: ' + name + ' has no ' + what); return m[1]; };
     const title = one(/<h2>([^<]+)<\/h2>/, 'title'), when = one(/<p class="ob-sub">([\s\S]*?)<\/p>/, 'date');
-    const body = one(/<div class="ts">([\s\S]*)<\/div><div style="display:flex/, 'text')
+    const body = one(/<div class="ts"[^>]*>([\s\S]*)<\/div><div style="display:flex/, 'text')
       .replace(/<(\/?)h4>/g, '<$1h2>')
       .replace(/<button class="lnk-inline" data-dact="(\w+)">([^<]*)<\/button>/g, (all, to, words) => GOES[to] ? '<a href="' + GOES[to] + '">' + words + '</a>' : all)
       .replace(/the Help Center in the app/g, '<a href="./">the Help Center in the app</a>');

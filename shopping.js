@@ -250,7 +250,7 @@ async function _shopPropose(input){
     catch(e){ r = await AMV_API._fetch('/v1/spend/hold', { method:'POST', body: JSON.stringify({ amount: total, currency, store, item, key }) }); }
     d = await r.json().catch(() => ({}));
     if(!r.ok || !d.ok){
-      const why = [d.need, d.message].filter(Boolean).join(' ') || d.error || 'The purchase could not be held.';
+      const why = [d.need, d.message].filter(Boolean).join(' ') || d.error || 'That did not go through. Try again.';
       return { ok:false, text:'Not bought: ' + why + ' Tell the person exactly this; do not ask them to press the final button.',
         render:'<div class="chat-buy bad"><b>' + escH(T('Not bought')) + '</b> ' + escH(why) + '</div>' };
     }

@@ -2037,6 +2037,23 @@ function whereFrom(request) {
               { 'Cache-Control': 'private, no-store' });
 }
 
+/* THE INSTRUCTION WRITTEN FOR A JOB, AT THE RUN (Dec 25).
+
+   Each of these jobs has an instruction of its own - what to look for, what to compare, what
+   to leave out - and the page said the runner used it. Nothing did: a job switched on in Crew
+   was stored under its one-line description, and that line was all the engine was given. So
+   "Renta" ran on "The draft is usually accepted unchecked", and never looked for a certificate.
+
+   Read here rather than stored, so a job that is already on gets it too and a better wording
+   reaches everybody. Only while the job still says what it said when it was switched on: words
+   somebody changed are what they want. What they told AMV about themselves stays after it. */
+function _jobRule(item) {
+  const said = String((item && item.detail) || ''), src = String((item && item.src) || '');
+  if (src.slice(0, 3) !== 'ev_') return said;
+  const j = EVERYDAY_UNIVERSAL.find((x) => x.id === src.slice(3))
+    || (EVERYDAY_BY_COUNTRY[src.slice(3, 5).toUpperCase()] || []).find((x) => x.id === src.slice(6));
+  return j && (said === j.desc || said.startsWith(j.desc + '\n')) ? j.prompt + said.slice(j.desc.length) : said;
+}
 async function everydayJobs(request, env) {
   /* PUBLIC, ON PURPOSE, AND SIGNED OFF BY THE OWNER.
 

@@ -518,8 +518,7 @@ function _previewSend(frame, html, extra){
       const host = frame.parentNode; if(!host) return;
       const note = document.createElement('div');
       note.className = 'prev-degraded';
-      note.textContent = 'Showing this without scripts: ' + PREVIEW_DOC + ' is not being served, '
-        + 'so anything the page builds or does in JavaScript will not run here.';
+      note.textContent = T('This preview runs without scripts, so anything the page builds or does in JavaScript will not run here.');
       /* Both hosts are flex ROWS, so a plain sibling lands beside the frame
          rather than above it. The class lets them wrap for as long as they
          are degraded; the note claims a whole line. */

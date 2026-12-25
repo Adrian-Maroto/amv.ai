@@ -3,18 +3,21 @@
    Moved out of the page on Dec 8; unchanged. A classic script, so it shares
    the page's helpers (md, escH, T, _embedApiBase). */
 function _renderEmbedView(key){
-  document.title='Chat';
+  /* The visitor's own language, as every page of somebody without an account
+     reads - the business's title and greeting stay its own. */
+  if(!_i18nPackHere()){ _i18nLoadPack(_lang()).catch(()=>{}).then(()=>_renderEmbedView(key)); return; }
+  document.title=T('Chat');
   document.body.className='';
   document.body.innerHTML=
     '<div class="emb-root">'+
       '<div class="emb-head">'+
-        '<div class="emb-title" id="emb-title">Chat with us</div>'+
-        '<button class="emb-x" id="emb-x" aria-label="Close">\u2715</button>'+
+        '<div class="emb-title" id="emb-title">'+escH(T('Chat with us'))+'</div>'+
+        '<button class="emb-x" id="emb-x" aria-label="'+escH(T('Close'))+'">\u2715</button>'+
       '</div>'+
       '<div class="emb-msgs" id="emb-msgs"></div>'+
       '<div class="emb-input">'+
-        '<textarea id="emb-ta" rows="1" placeholder="Type your message\u2026" aria-label="Message"></textarea>'+
-        '<button class="emb-send" id="emb-send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>'+
+        '<textarea id="emb-ta" rows="1" placeholder="'+escH(T('Type your message\u2026'))+'" aria-label="'+escH(T('Message'))+'"></textarea>'+
+        '<button class="emb-send" id="emb-send" aria-label="'+escH(T('Send'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>'+
       '</div>'+
       '<div class="emb-foot">Powered by <b>AMV.AI</b></div>'+
     '</div>';
@@ -49,7 +52,7 @@ function _renderEmbedView(key){
         if(d.config.greeting){ addMsg('assistant', d.config.greeting); return; }
       }}
     }catch(e){}
-    addMsg('assistant','Hi! How can I help you today?');
+    addMsg('assistant',T('Hi! How can I help you today?'));
   })();
 
   ta.addEventListener('input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; });
@@ -59,7 +62,7 @@ function _renderEmbedView(key){
   async function send(){
     const text=ta.value.trim();
     if(!text||busy) return;
-    if(!key){ addMsg('assistant','This chat widget isn\u2019t configured correctly.'); return; }
+    if(!key){ addMsg('assistant',T('This chat widget isn\u2019t configured correctly.')); return; }
     ta.value=''; ta.style.height='auto';
     addMsg('user', text);
     history.push({role:'user', content:text});
@@ -77,8 +80,8 @@ function _renderEmbedView(key){
         stream:true
       },45000);
       if(!res.ok){
-        let em='The assistant is unavailable right now.';
-        try{ const ed=await res.json(); if(ed&&ed.error) em=ed.error; }catch(e){}
+        let em=T('The assistant is unavailable right now.');
+        try{ const ed=await res.json(); if(ed&&ed.error) em=T(ed.error); }catch(e){}
         bub.innerHTML=md(em); busy=false; sendBtn.disabled=false; return;
       }
       const reader=res.body.getReader();
@@ -102,10 +105,10 @@ function _renderEmbedView(key){
           }catch(e){}
         }
       }
-      if(!acc) bub.innerHTML=md('Sorry, I didn\u2019t catch that. Could you try again?');
+      if(!acc) bub.innerHTML=md(T('Sorry, I didn\u2019t catch that. Could you try again?'));
       else history.push({role:'assistant', content:acc});
     }catch(e){
-      bub.innerHTML=md('Something went wrong. Please try again.');
+      bub.innerHTML=md(T('Something went wrong. Please try again.'));
     }
     busy=false; sendBtn.disabled=false; ta.focus();
   }

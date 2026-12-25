@@ -559,8 +559,9 @@ payments are off on the live site.
     is open is now told so and the screen draws itself again, and the small buttons
     (remove a shared item, move or delete a task) are there only for whoever may use
     them. Settings no longer says a team shares "AMV's memory of your work": it does not.
-11. **German mixes formal and informal** ("Sie" and "du") across the product; about 470
-    sentences say "du". One of the two should go.
+11. **(Done Dec 25.) German mixes formal and informal** ("Sie" and "du") across the product. It says "Sie" everywhere now,
+    the emails and notices included. Chinese (1,616 sentences), Indonesian (144) and Turkish (68) mixed two forms as well and
+    have one now, and a plan and a Crew job have one name in each language. A check holds all of it.
 12. **(Done Dec 22.) Everything that can go wrong while signing in is said in the person's
     language**: company sign-in, codes, passwords, passkeys, the join link, everything a team
     can be refused, and deleting an account - about 250 sentences in seventeen languages, and a
@@ -619,7 +620,11 @@ payments are off on the live site.
 27. **(Done Dec 23.) The emailed reset link is gone.** A password is changed with the 6-digit code,
     inside AMV and in every language. The link, its email and its page were English only. Somebody
     who opens an old one is told so and gets a button that asks for a code.
-28. **What is still only in English, everywhere else.** A chat's own answers are in the person's
+28. **(Done Dec 25.) What is still only in English, everywhere else.** About 1,350 more sentences in seventeen languages: the
+    Help center's answers, what a job asks, the country's own name, memory, checkout, the payment notices, the chat on somebody
+    else's website, the window a Google file is chosen in, and what is said when something goes wrong. In English on purpose: the
+    legal documents (the English text is the binding one, and they say so in the reader's language), the owner's own settings,
+    and what a job's example answer looks like, which only English readers are shown. A chat's own answers are in the person's
     language already. The rest of the app is mostly translated, and what is not is put into their
     language by AMV itself once the AI key is there - a moment late the first time, and unread by
     anybody. The words that decide something came first, by hand (Dec 22): signing in, money, the
@@ -857,6 +862,11 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     bank except through certain sentences. It has now, asks before anything is sent or changed, and says itself when an
     account did not confirm. Pressing Send while a file was still being read could send what stood in another chat's box: no
     longer.
+
+72. **(Done Dec 25.) Everything still only in English, in the 17 languages, and one polite form in each** (items 11 and 28).
+    **What came out of it.** Each country's own jobs (535) worked from the one line on the screen, never from the full
+    instruction written for them; they do now, also the ones already on. A third of the Help center described an older Crew.
+    About a hundred old ready-made tasks nothing opened any more are out of the code.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

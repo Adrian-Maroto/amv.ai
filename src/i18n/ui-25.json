@@ -1,7 +1,7 @@
 {
  "You are not in a team": {
   "es": "No estás en ningún equipo",
-  "zh": "你不在任何团队中",
+  "zh": "您不在任何团队中",
   "hi": "आप किसी टीम में नहीं हैं",
   "ar": "لست ضمن فريق",
   "pt": "Você não está em uma equipe",
@@ -20,7 +20,7 @@
  },
  "You are not paying for anything. Nothing is on file and nothing renews.": {
   "es": "No estás pagando nada. No hay nada guardado y nada se renueva.",
-  "zh": "你没有为任何东西付费。没有保存的付款方式,也没有自动续费。",
+  "zh": "您没有为任何东西付费。没有保存的付款方式,也没有自动续费。",
   "hi": "आप किसी चीज़ का भुगतान नहीं कर रहे। कुछ भी सहेजा नहीं है और कुछ नवीनीकृत नहीं होता।",
   "ar": "أنت لا تدفع مقابل أي شيء. لا شيء محفوظ ولا شيء يتجدد.",
   "pt": "Você não está pagando nada. Nada está salvo e nada é renovado.",
@@ -39,7 +39,7 @@
  },
  "You are responsible for what you ask AMV to do, and for actions taken from your account, including by anyone else using your device.": {
   "es": "Eres responsable de lo que pides a AMV y de las acciones hechas desde tu cuenta, incluidas las de cualquier otra persona que use tu dispositivo.",
-  "zh": "你需要对你让 AMV 做的事负责,也要对从你的账户执行的操作负责,包括其他使用你设备的人所做的操作。",
+  "zh": "您需要对您让 AMV 做的事负责,也要对从您的账户执行的操作负责,包括其他使用您设备的人所做的操作。",
   "hi": "आप AMV से जो करवाते हैं उसके लिए और अपने खाते से हुए कामों के लिए ज़िम्मेदार हैं, आपके डिवाइस का इस्तेमाल करने वाले किसी और के कामों समेत।",
   "ar": "أنت مسؤول عمّا تطلبه من AMV، وعن الإجراءات المتخذة من حسابك، بما فيها ما يفعله أي شخص آخر يستخدم جهازك.",
   "pt": "Você é responsável pelo que pede à AMV e pelas ações feitas na sua conta, inclusive por qualquer outra pessoa que use seu dispositivo.",
@@ -58,7 +58,7 @@
  },
  "You can export or delete your data at any time.": {
   "es": "Puedes exportar o borrar tus datos cuando quieras.",
-  "zh": "你可以随时导出或删除你的数据。",
+  "zh": "您可以随时导出或删除您的数据。",
   "hi": "आप कभी भी अपना डेटा एक्सपोर्ट या डिलीट कर सकते हैं।",
   "ar": "يمكنك تصدير بياناتك أو حذفها في أي وقت.",
   "pt": "Você pode exportar ou excluir seus dados quando quiser.",
@@ -77,7 +77,7 @@
  },
  "You can sign back in any time. Your chats and settings will be waiting.": {
   "es": "Puedes volver a iniciar sesión cuando quieras. Tus chats y ajustes te estarán esperando.",
-  "zh": "你可以随时重新登录。你的聊天和设置都会保留。",
+  "zh": "您可以随时重新登录。您的聊天和设置都会保留。",
   "hi": "आप कभी भी फिर से साइन इन कर सकते हैं। आपकी चैट और सेटिंग इंतज़ार करेंगी।",
   "ar": "يمكنك تسجيل الدخول مجددًا في أي وقت. ستكون محادثاتك وإعداداتك بانتظارك.",
   "pt": "Você pode entrar de novo quando quiser. Seus chats e configurações estarão esperando.",
@@ -96,7 +96,7 @@
  },
  "You choose": {
   "es": "Tú eliges",
-  "zh": "由你选择",
+  "zh": "由您选择",
   "hi": "आप चुनें",
   "ar": "أنت تختار",
   "pt": "Você escolhe",
@@ -115,7 +115,7 @@
  },
  "You have a flight booked. Your passport is a problem.": {
   "es": "Tienes un vuelo reservado. Tu pasaporte es un problema.",
-  "zh": "你订了航班,但你的护照有问题。",
+  "zh": "您订了航班,但您的护照有问题。",
   "hi": "आपकी उड़ान बुक है। आपका पासपोर्ट एक समस्या है।",
   "ar": "لديك رحلة محجوزة. جواز سفرك فيه مشكلة.",
   "pt": "Você tem um voo reservado. Seu passaporte é um problema.",
@@ -134,12 +134,12 @@
  },
  "You have now missed {0} questions on the same idea: which reactant runs out first.": {
   "es": "Ya has fallado {0} preguntas sobre la misma idea: qué reactivo se agota primero.",
-  "zh": "你已经在同一个知识点上错了 {0} 道题:哪种反应物先耗尽。",
+  "zh": "您已经在同一个知识点上错了 {0} 道题:哪种反应物先耗尽。",
   "hi": "आप एक ही विचार पर {0} सवाल गलत कर चुके हैं: कौन-सा अभिकारक पहले खत्म होता है।",
   "ar": "أخطأت الآن في {0} أسئلة حول الفكرة نفسها: أي متفاعل ينفد أولًا.",
   "pt": "Você já errou {0} questões sobre a mesma ideia: qual reagente acaba primeiro.",
   "fr": "Vous avez maintenant raté {0} questions sur la même idée : quel réactif s’épuise en premier.",
-  "de": "Du hast jetzt {0} Fragen zur selben Idee falsch: welcher Reaktant zuerst verbraucht ist.",
+  "de": "Sie haben jetzt {0} Fragen zur selben Idee falsch: welcher Reaktant zuerst verbraucht ist.",
   "ja": "同じ考え方の問題をもう {0} 問間違えています:どの反応物が先になくなるか。",
   "ru": "Вы уже ошиблись в {0} вопросах на одну тему: какой реагент заканчивается первым.",
   "id": "Anda sudah salah {0} soal tentang ide yang sama: pereaksi mana yang habis lebih dulu.",
@@ -153,7 +153,7 @@
  },
  "You haven’t handed anything off yet.": {
   "es": "Aún no has traspasado nada.",
-  "zh": "你还没有交接任何内容。",
+  "zh": "您还没有交接任何内容。",
   "hi": "आपने अभी तक कुछ नहीं सौंपा है।",
   "ar": "لم تسلّم أي شيء بعد.",
   "pt": "Você ainda não passou nada adiante.",
@@ -172,12 +172,12 @@
  },
  "You paste in what you wrote; AMV marks it the way your teacher would - what is weak, what is missing against the rubric, what would lose marks - and explains each one so the next piece is better.": {
   "es": "Pegas lo que escribiste; AMV lo corrige como lo haría tu profesor (qué flojea, qué falta según la rúbrica, qué restaría puntos) y explica cada cosa para que el próximo trabajo salga mejor.",
-  "zh": "你粘贴自己写的内容;AMV 像老师一样批改——哪里薄弱、对照评分标准缺了什么、哪里会扣分——并逐条解释,让下一篇写得更好。",
+  "zh": "您粘贴自己写的内容;AMV 像老师一样批改——哪里薄弱、对照评分标准缺了什么、哪里会扣分——并逐条解释,让下一篇写得更好。",
   "hi": "आप अपना लिखा चिपकाते हैं; AMV उसे आपके शिक्षक की तरह जाँचता है - क्या कमज़ोर है, रूब्रिक के हिसाब से क्या छूटा है, कहाँ अंक कटेंगे - और हर बात समझाता है ताकि अगला काम बेहतर हो।",
   "ar": "تلصق ما كتبته؛ فيصححه AMV كما يفعل معلمك - ما الضعيف، وما الناقص وفق معايير التقييم، وما سيخسرك درجات - ويشرح كل نقطة ليكون العمل التالي أفضل.",
   "pt": "Você cola o que escreveu; a AMV corrige como seu professor faria - o que está fraco, o que falta segundo a rubrica, o que perderia pontos - e explica cada item para o próximo ficar melhor.",
   "fr": "Vous collez ce que vous avez écrit ; AMV le corrige comme votre professeur - ce qui est faible, ce qui manque par rapport à la grille, ce qui ferait perdre des points - et explique chaque point pour que le prochain soit meilleur.",
-  "de": "Du fügst ein, was du geschrieben hast; AMV bewertet es wie deine Lehrkraft - was schwach ist, was laut Bewertungsraster fehlt, was Punkte kosten würde - und erklärt jedes, damit die nächste Arbeit besser wird.",
+  "de": "Sie fügen ein, was Sie geschrieben haben; AMV bewertet es wie Ihre Lehrkraft - was schwach ist, was laut Bewertungsraster fehlt, was Punkte kosten würde - und erklärt jedes, damit die nächste Arbeit besser wird.",
   "ja": "書いたものを貼り付けると、AMV が先生のように採点します。弱いところ、評価基準に照らして足りないところ、減点されるところを示し、次がもっと良くなるよう一つずつ説明します。",
   "ru": "Вы вставляете написанное; AMV проверяет как учитель - что слабо, чего не хватает по критериям, за что снимут баллы, - и объясняет каждое, чтобы следующая работа была лучше.",
   "id": "Anda menempelkan tulisan Anda; AMV menilainya seperti guru - apa yang lemah, apa yang kurang menurut rubrik, apa yang mengurangi nilai - dan menjelaskan masing-masing agar karya berikutnya lebih baik.",
@@ -191,12 +191,12 @@
  },
  "You paste the work": {
   "es": "Tú pegas el trabajo",
-  "zh": "你粘贴作业",
+  "zh": "您粘贴作业",
   "hi": "आप काम चिपकाते हैं",
   "ar": "أنت تلصق العمل",
   "pt": "Você cola o trabalho",
   "fr": "Vous collez le travail",
-  "de": "Du fügst die Arbeit ein",
+  "de": "Sie fügen die Arbeit ein",
   "ja": "作業を貼り付ける",
   "ru": "Вы вставляете работу",
   "id": "Anda menempelkan tugasnya",
@@ -210,7 +210,7 @@
  },
  "You set these limits and you are responsible for purchases made within them, including purchases made by anyone using your account or device. AMV acts on your instructions and does not guarantee price, availability, delivery, or that a purchase can be cancelled or refunded. Refunds and returns are between you and the seller. Keep your limits at a level you are comfortable with, and keep your account secure.": {
   "es": "Tú fijas estos límites y eres responsable de las compras hechas dentro de ellos, incluidas las de cualquier persona que use tu cuenta o dispositivo. AMV actúa según tus instrucciones y no garantiza el precio, la disponibilidad, la entrega ni que una compra se pueda cancelar o reembolsar. Los reembolsos y devoluciones son entre tú y el vendedor. Mantén tus límites en un nivel con el que te sientas cómodo y protege tu cuenta.",
-  "zh": "这些限额由你设定,你需对在限额内进行的购买负责,包括任何使用你的账户或设备的人所做的购买。AMV 按你的指示行事,不保证价格、库存、配送,也不保证购买可以取消或退款。退款和退货由你与卖家处理。请把限额设在你放心的水平,并保护好你的账户。",
+  "zh": "这些限额由您设定,您需对在限额内进行的购买负责,包括任何使用您的账户或设备的人所做的购买。AMV 按您的指示行事,不保证价格、库存、配送,也不保证购买可以取消或退款。退款和退货由您与卖家处理。请把限额设在您放心的水平,并保护好您的账户。",
   "hi": "ये सीमाएँ आप तय करते हैं और इनके भीतर हुई खरीदारी के लिए ज़िम्मेदार हैं, आपके खाते या डिवाइस का इस्तेमाल करने वाले किसी की भी खरीदारी समेत। AMV आपके निर्देशों पर काम करता है और कीमत, उपलब्धता, डिलीवरी, या खरीदारी रद्द या रिफ़ंड होने की गारंटी नहीं देता। रिफ़ंड और वापसी आपके और विक्रेता के बीच हैं। सीमाएँ उतनी रखें जितने में आप सहज हों, और अपना खाता सुरक्षित रखें।",
   "ar": "أنت من يحدد هذه الحدود وأنت مسؤول عن المشتريات التي تتم ضمنها، بما فيها مشتريات أي شخص يستخدم حسابك أو جهازك. يتصرف AMV وفق تعليماتك ولا يضمن السعر أو التوفر أو التسليم أو إمكانية إلغاء الشراء أو استرداده. الاسترداد والإرجاع بينك وبين البائع. اجعل حدودك عند مستوى تطمئن إليه، وحافظ على أمان حسابك.",
   "pt": "Você define esses limites e é responsável pelas compras feitas dentro deles, inclusive por qualquer pessoa que use sua conta ou dispositivo. A AMV age conforme suas instruções e não garante preço, disponibilidade, entrega nem que uma compra possa ser cancelada ou reembolsada. Reembolsos e devoluções são entre você e o vendedor. Mantenha seus limites num nível confortável e sua conta segura.",
@@ -229,7 +229,7 @@
  },
  "You sign in with your institution through their own flow; AMV only ever holds a read token, and it stays on the server.": {
   "es": "Inicias sesión con tu entidad a través de su propio proceso; AMV solo guarda un token de lectura, y se queda en el servidor.",
-  "zh": "你通过机构自己的流程登录;AMV 只持有一个只读令牌,并且它保存在服务器上。",
+  "zh": "您通过机构自己的流程登录;AMV 只持有一个只读令牌,并且它保存在服务器上。",
   "hi": "आप अपनी संस्था के अपने तरीके से साइन इन करते हैं; AMV के पास सिर्फ़ पढ़ने का टोकन होता है, और वह सर्वर पर रहता है।",
   "ar": "تسجّل الدخول لدى مؤسستك عبر إجراءاتها الخاصة؛ ولا يحتفظ AMV إلا برمز قراءة، ويبقى على الخادم.",
   "pt": "Você entra na sua instituição pelo fluxo dela; a AMV só guarda um token de leitura, e ele fica no servidor.",
@@ -267,7 +267,7 @@
  },
  "You. Pays the bill, changes seat count, can promote or remove anyone. Cannot be removed - there is always exactly one.": {
   "es": "Tú. Paga la factura, cambia el número de plazas y puede ascender o quitar a cualquiera. No se puede quitar: siempre hay exactamente uno.",
-  "zh": "你。支付账单、调整席位数量,可以提升或移除任何人。不能被移除——始终只有一位。",
+  "zh": "您。支付账单、调整席位数量,可以提升或移除任何人。不能被移除——始终只有一位。",
   "hi": "आप। बिल चुकाते हैं, सीटों की संख्या बदलते हैं, किसी को भी बढ़ावा दे या हटा सकते हैं। हटाए नहीं जा सकते - हमेशा ठीक एक होता है।",
   "ar": "أنت. يدفع الفاتورة، ويغيّر عدد المقاعد، ويمكنه ترقية أي شخص أو إزالته. لا يمكن إزالته - هناك دائمًا واحد بالضبط.",
   "pt": "Você. Paga a fatura, muda o número de vagas, pode promover ou remover qualquer pessoa. Não pode ser removido - sempre há exatamente um.",
@@ -286,7 +286,7 @@
  },
  "Your Microsoft calendar, read and arranged.": {
   "es": "Tu calendario de Microsoft, leído y organizado.",
-  "zh": "读取并安排你的 Microsoft 日历。",
+  "zh": "读取并安排您的 Microsoft 日历。",
   "hi": "आपका Microsoft कैलेंडर, पढ़ा और व्यवस्थित किया गया।",
   "ar": "تقويم Microsoft الخاص بك، مقروءًا ومنظّمًا.",
   "pt": "Sua agenda Microsoft, lida e organizada.",
@@ -305,7 +305,7 @@
  },
  "Your best work disappears because you update your CV once every three years. AMV notices what you actually shipped and drafts the line for it while you still remember the numbers.": {
   "es": "Tu mejor trabajo se pierde porque actualizas el CV una vez cada tres años. AMV se fija en lo que de verdad entregaste y redacta la línea mientras aún recuerdas las cifras.",
-  "zh": "你最好的成果会被遗忘,因为你三年才更新一次简历。AMV 会注意你真正交付的成果,并趁你还记得数字时写好那一行。",
+  "zh": "您最好的成果会被遗忘,因为您三年才更新一次简历。AMV 会注意您真正交付的成果,并趁您还记得数字时写好那一行。",
   "hi": "आपका सबसे अच्छा काम गायब हो जाता है क्योंकि आप CV तीन साल में एक बार अपडेट करते हैं। AMV देखता है कि आपने असल में क्या पूरा किया और जब तक आपको आँकड़े याद हैं, उसकी लाइन लिख देता है।",
   "ar": "يضيع أفضل عملك لأنك تحدّث سيرتك الذاتية مرة كل ثلاث سنوات. يلاحظ AMV ما أنجزته فعلًا ويكتب سطره بينما لا تزال تتذكر الأرقام.",
   "pt": "Seu melhor trabalho some porque você atualiza o currículo a cada três anos. A AMV percebe o que você realmente entregou e escreve a linha enquanto você ainda lembra os números.",
@@ -324,7 +324,7 @@
  },
  "Your chats - not the questions, not the answers": {
   "es": "Tus chats: ni las preguntas ni las respuestas",
-  "zh": "你的聊天——无论问题还是回答",
+  "zh": "您的聊天——无论问题还是回答",
   "hi": "आपकी चैट - न सवाल, न जवाब",
   "ar": "محادثاتك - لا الأسئلة ولا الإجابات",
   "pt": "Seus chats - nem as perguntas, nem as respostas",
@@ -343,7 +343,7 @@
  },
  "Your computer": {
   "es": "Tu ordenador",
-  "zh": "你的电脑",
+  "zh": "您的电脑",
   "hi": "आपका कंप्यूटर",
   "ar": "حاسوبك",
   "pt": "Seu computador",
@@ -362,7 +362,7 @@
  },
  "Your connected accounts, or anything AMV reads from them": {
   "es": "Tus cuentas conectadas, ni nada de lo que AMV lee de ellas",
-  "zh": "你连接的账户,以及 AMV 从中读取的任何内容",
+  "zh": "您连接的账户,以及 AMV 从中读取的任何内容",
   "hi": "आपके जुड़े खाते, या AMV उनसे जो कुछ पढ़ता है",
   "ar": "حساباتك المتصلة، أو أي شيء يقرؤه AMV منها",
   "pt": "Suas contas conectadas, nem nada que a AMV leia delas",
@@ -381,7 +381,7 @@
  },
  "Your current usage this window, activity, and the impact AMV has had for you.": {
   "es": "Tu uso actual en este periodo, tu actividad y lo que AMV ha logrado para ti.",
-  "zh": "你在本时间窗口的当前用量、活动,以及 AMV 为你带来的成果。",
+  "zh": "您在本时间窗口的当前用量、活动,以及 AMV 为您带来的成果。",
   "hi": "इस अवधि में आपका मौजूदा उपयोग, गतिविधि, और AMV का आपके लिए असर।",
   "ar": "استخدامك الحالي في هذه الفترة ونشاطك والأثر الذي حققه AMV لك.",
   "pt": "Seu uso atual nesta janela, sua atividade e o impacto que a AMV teve para você.",
@@ -400,7 +400,7 @@
  },
  "Your data remains saved and will be restored on next sign in.": {
   "es": "Tus datos siguen guardados y se restaurarán al volver a iniciar sesión.",
-  "zh": "你的数据会保留,下次登录时会恢复。",
+  "zh": "您的数据会保留,下次登录时会恢复。",
   "hi": "आपका डेटा सहेजा रहता है और अगली बार साइन इन करने पर वापस आ जाएगा।",
   "ar": "تبقى بياناتك محفوظة وستُستعاد عند تسجيل الدخول التالي.",
   "pt": "Seus dados continuam salvos e serão restaurados no próximo login.",
@@ -419,7 +419,7 @@
  },
  "Your day in one message before it starts: every meeting, travel time between them, what needs prep, where the free blocks are, and the one thing you should protect time for.": {
   "es": "Tu día en un solo mensaje antes de empezar: cada reunión, el tiempo de desplazamiento entre ellas, qué hay que preparar, dónde hay huecos libres y la única cosa para la que deberías reservar tiempo.",
-  "zh": "一天开始前用一条消息概括你的一天:每个会议、会议之间的路程时间、需要准备的事项、空闲时段在哪里,以及你最应该留出时间的那件事。",
+  "zh": "一天开始前用一条消息概括您的一天:每个会议、会议之间的路程时间、需要准备的事项、空闲时段在哪里,以及您最应该留出时间的那件事。",
   "hi": "दिन शुरू होने से पहले एक संदेश में आपका पूरा दिन: हर मीटिंग, उनके बीच आने-जाने का समय, किसकी तैयारी चाहिए, खाली समय कहाँ है, और वह एक चीज़ जिसके लिए समय बचाना चाहिए।",
   "ar": "يومك في رسالة واحدة قبل أن يبدأ: كل اجتماع، ووقت التنقل بينها، وما يحتاج تحضيرًا، وأين الفترات الفارغة، والأمر الوحيد الذي يجب أن تحمي وقته.",
   "pt": "Seu dia em uma mensagem antes de começar: cada reunião, o tempo de deslocamento entre elas, o que precisa de preparo, onde estão os horários livres e a única coisa para a qual você deve proteger tempo.",
@@ -438,7 +438,7 @@
  },
  "Your family": {
   "es": "Tu familia",
-  "zh": "你的家庭",
+  "zh": "您的家庭",
   "hi": "आपका परिवार",
   "ar": "عائلتك",
   "pt": "Sua família",
@@ -457,7 +457,7 @@
  },
  "Your files, unless you share them yourself": {
   "es": "Tus archivos, salvo que los compartas tú",
-  "zh": "你的文件,除非你自己分享",
+  "zh": "您的文件,除非您自己分享",
   "hi": "आपकी फ़ाइलें, जब तक आप खुद साझा न करें",
   "ar": "ملفاتك، ما لم تشاركها بنفسك",
   "pt": "Seus arquivos, a menos que você mesmo os compartilhe",
@@ -476,7 +476,7 @@
  },
  "Your last {0} days · {1} tasks total": {
   "es": "Tus últimos {0} días · {1} tareas en total",
-  "zh": "你最近 {0} 天 · 共 {1} 项任务",
+  "zh": "您最近 {0} 天 · 共 {1} 项任务",
   "hi": "आपके पिछले {0} दिन · कुल {1} काम",
   "ar": "آخر {0} أيام · {1} مهمة إجمالًا",
   "pt": "Seus últimos {0} dias · {1} tarefas no total",
@@ -495,7 +495,7 @@
  },
  "Your login never touches AMV.": {
   "es": "Tus credenciales nunca pasan por AMV.",
-  "zh": "你的登录信息绝不会经过 AMV。",
+  "zh": "您的登录信息绝不会经过 AMV。",
   "hi": "आपका लॉगिन कभी AMV तक नहीं पहुँचता।",
   "ar": "بيانات دخولك لا تمر عبر AMV أبدًا.",
   "pt": "Seu login nunca passa pela AMV.",
@@ -514,7 +514,7 @@
  },
  "Your plan": {
   "es": "Tu plan",
-  "zh": "你的套餐",
+  "zh": "您的套餐",
   "hi": "आपका प्लान",
   "ar": "خطتك",
   "pt": "Seu plano",
@@ -533,7 +533,7 @@
  },
  "Your responsibility": {
   "es": "Tu responsabilidad",
-  "zh": "你的责任",
+  "zh": "您的责任",
   "hi": "आपकी ज़िम्मेदारी",
   "ar": "مسؤوليتك",
   "pt": "Sua responsabilidade",
@@ -552,7 +552,7 @@
  },
  "Your reusable style guide - set it once and everything AMV designs follows it. Optional.": {
   "es": "Tu guía de estilo reutilizable: configúrala una vez y todo lo que diseñe AMV la seguirá. Opcional.",
-  "zh": "你的可复用样式指南——设置一次,AMV 设计的所有内容都会遵循。可选。",
+  "zh": "您的可复用样式指南——设置一次,AMV 设计的所有内容都会遵循。可选。",
   "hi": "आपकी दोबारा इस्तेमाल होने वाली स्टाइल गाइड - एक बार सेट करें और AMV का हर डिज़ाइन उसका पालन करेगा। वैकल्पिक।",
   "ar": "دليل أسلوبك القابل لإعادة الاستخدام - اضبطه مرة واحدة وسيتبعه كل ما يصممه AMV. اختياري.",
   "pt": "Seu guia de estilo reutilizável - defina uma vez e tudo o que a AMV criar vai segui-lo. Opcional.",
@@ -571,7 +571,7 @@
  },
  "Your sister's birthday is in {0} weeks. Long enough to do something good.": {
   "es": "El cumpleaños de tu hermana es dentro de {0} semanas. Tiempo suficiente para hacer algo bonito.",
-  "zh": "你姐妹的生日还有 {0} 周。时间足够准备点好东西。",
+  "zh": "您姐妹的生日还有 {0} 周。时间足够准备点好东西。",
   "hi": "आपकी बहन का जन्मदिन {0} हफ़्ते में है। कुछ अच्छा करने के लिए काफ़ी समय।",
   "ar": "عيد ميلاد أختك بعد {0} أسابيع. وقت كافٍ لفعل شيء جميل.",
   "pt": "O aniversário da sua irmã é daqui a {0} semanas. Tempo suficiente para fazer algo bacana.",
@@ -590,7 +590,7 @@
  },
  "Your usage refreshes on a rolling {0}-hour window - no daily lockout. Heavier plans get a bigger allowance per window.": {
   "es": "Tu uso se renueva en un periodo móvil de {0} horas, sin bloqueo diario. Los planes superiores tienen más asignación por periodo.",
-  "zh": "你的用量按滚动的 {0} 小时窗口刷新——不会被每日锁定。更高的套餐每个窗口额度更大。",
+  "zh": "您的用量按滚动的 {0} 小时窗口刷新——不会被每日锁定。更高的套餐每个窗口额度更大。",
   "hi": "आपका उपयोग {0} घंटे की चलती अवधि पर नया होता है - कोई दैनिक रोक नहीं। बड़े प्लान को हर अवधि में ज़्यादा सीमा मिलती है।",
   "ar": "يتجدد استخدامك على فترة متحركة مدتها {0} ساعات - بلا قفل يومي. تحصل الخطط الأكبر على رصيد أكبر لكل فترة.",
   "pt": "Seu uso renova numa janela móvel de {0} horas - sem bloqueio diário. Planos maiores têm uma cota maior por janela.",
@@ -609,7 +609,7 @@
  },
  "Your week, read and arranged. Events are added only when you allow it.": {
   "es": "Tu semana, leída y organizada. Solo se añaden eventos cuando tú lo permites.",
-  "zh": "读取并安排你的一周。只有在你允许时才会添加日程。",
+  "zh": "读取并安排您的一周。只有在您允许时才会添加日程。",
   "hi": "आपका हफ़्ता, पढ़ा और व्यवस्थित। इवेंट सिर्फ़ आपकी अनुमति से जुड़ते हैं।",
   "ar": "أسبوعك، مقروءًا ومنظّمًا. لا تُضاف أحداث إلا بإذنك.",
   "pt": "Sua semana, lida e organizada. Eventos só são adicionados quando você permite.",

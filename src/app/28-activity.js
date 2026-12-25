@@ -99,7 +99,7 @@ function _actLabel(ev){
   if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
   return { text, tone: m ? m[1] : '' };
 }
-function _actMoney(n, c){ try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n); }catch(e){ return n + ' ' + (c || ''); } }
+function _actMoney(n, c){ try{ return _curOut(new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n)); }catch(e){ return n + ' ' + (c || ''); } }
 /* "Chrome on Mac", as the server keeps it. */
 function _devSay(d){ const m = /^(.+?) on (.+)$/.exec(String(d || '')); return m ? _tf('{0} on {1}', m[1], m[2]) : String(d || ''); }
 function _actWhen(ts){
@@ -213,8 +213,7 @@ function _actSignOutEverywhere(sayId){
      somebody reaches for while panicking, on a phone, with a thumb. */
   try{
     confirmDestructive('Sign out of all devices?',
-      'Every device signed in to this account is signed out immediately, including this one and your phone. '+
-      'Your data is untouched. Do this if you think someone else has access.',
+      'Every device signed in to this account is signed out immediately, including this one and your phone. Your data is untouched. Do this if you think someone else has access.',
       go, { confirm:'Sign out everywhere' });
     return;
   }catch(e){}

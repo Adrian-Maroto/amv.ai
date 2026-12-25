@@ -579,7 +579,7 @@ function _pluginsPane(host){
   const mode = s => s.mode === 'auto' ? T('When relevant') : T('Always on');
   const row = p => '<div class="pl-row" data-pl="' + escH(p.id) + '">'
     + '<div class="pl-row-h"><div class="skill-info"><div class="skill-name">' + escH(p.name) + (p.on !== false ? ' <span class="skill-on">' + escH(T('On')) + '</span>' : '') + '</div>'
-      + '<div class="skill-desc">' + escH((p.third ? T('By') + ' ' + (p.author || T('someone else')) : T('By AMV')) + ' · ' + p.skills.length + ' ' + T(p.skills.length === 1 ? 'skill' : 'skills') + ' · ' + p.prompts.length + ' ' + T(p.prompts.length === 1 ? 'prompt' : 'prompts')
+      + '<div class="skill-desc">' + escH((p.third ? T('By') + ' ' + (p.author || T('someone else')) : T('By AMV')) + ' · ' + (p.skills.length === 1 ? _tf('{0} skill', 1) : _tf('{0} skills', p.skills.length)) + ' · ' + (p.prompts.length === 1 ? _tf('{0} prompt', 1) : _tf('{0} prompts', p.prompts.length))
         + ((p.jobs || []).length ? ' · ' + p.jobs.length + ' ' + T(p.jobs.length === 1 ? 'job' : 'jobs') : '')) + '</div></div>'
       + '<label class="sw"><input type="checkbox" data-pl-on="' + escH(p.id) + '" aria-label="' + escH(p.name) + '"' + (p.on !== false ? ' checked' : '') + (p.takenDown ? ' disabled' : '') + '><span class="sw-sl"></span></label></div>'
     + (p.takenDown ? '<div class="skill-desc pl-down" role="status">' + escH(T('Taken down by AMV and switched off.') + (p.takenDown.reason ? ' ' + p.takenDown.reason : '')) + '</div>' : '')

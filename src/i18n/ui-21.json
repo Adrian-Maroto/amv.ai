@@ -1,7 +1,7 @@
 {
  "Tells you who is waiting on you and who you have gone quiet on - clients, recruiters, mentors, friends - with the context of your last exchange and a ready-to-send message.": {
   "es": "Te dice quién está esperando tu respuesta y con quién has dejado de hablar (clientes, reclutadores, mentores, amigos), con el contexto de vuestro último intercambio y un mensaje listo para enviar.",
-  "zh": "告诉你谁在等你回复、你和谁断了联系——客户、招聘者、导师、朋友——附上你们上次交流的背景和一条可直接发送的消息。",
+  "zh": "告诉您谁在等您回复、您和谁断了联系——客户、招聘者、导师、朋友——附上您上次交流的背景和一条可直接发送的消息。",
   "hi": "बताता है कि कौन आपके जवाब का इंतज़ार कर रहा है और किससे आपकी बात बंद हो गई है - क्लाइंट, रिक्रूटर, मेंटर, दोस्त - पिछली बातचीत के संदर्भ और भेजने के लिए तैयार संदेश के साथ।",
   "ar": "يخبرك بمن ينتظر ردك ومن انقطعت عنه - عملاء ومسؤولو توظيف وموجّهون وأصدقاء - مع سياق آخر تواصل ورسالة جاهزة للإرسال.",
   "pt": "Diz quem está esperando por você e com quem você sumiu - clientes, recrutadores, mentores, amigos - com o contexto da última conversa e uma mensagem pronta para enviar.",
@@ -96,7 +96,7 @@
  },
  "The articles you saved and never read, condensed into one briefing with the actual argument of each - so the reading list stops being a guilt pile.": {
   "es": "Los artículos que guardaste y nunca leíste, condensados en un único resumen con el argumento real de cada uno, para que la lista de lectura deje de ser un montón de culpa.",
-  "zh": "把你收藏却从未读过的文章浓缩成一份简报,提炼每篇的核心论点——让阅读清单不再是一堆负担。",
+  "zh": "把您收藏却从未读过的文章浓缩成一份简报,提炼每篇的核心论点——让阅读清单不再是一堆负担。",
   "hi": "जो लेख आपने सहेजे और कभी नहीं पढ़े, उन्हें एक ब्रीफ़िंग में समेटता है, हर एक का असली तर्क लेकर - ताकि पढ़ने की सूची अपराधबोध का ढेर न रहे।",
   "ar": "المقالات التي حفظتها ولم تقرأها، مكثّفة في موجز واحد بالحجة الفعلية لكل منها - فلا تبقى قائمة القراءة كومة من تأنيب الضمير.",
   "pt": "Os artigos que você salvou e nunca leu, condensados em um único resumo com o argumento real de cada um - para a lista de leitura deixar de ser uma pilha de culpa.",
@@ -134,7 +134,7 @@
  },
  "The handful of genuinely new papers, releases and findings in your field each week, explained in plain language, with why each one matters and whether it is worth your time.": {
   "es": "Cada semana, los pocos artículos, lanzamientos y hallazgos realmente nuevos de tu campo, explicados en lenguaje sencillo, con por qué importa cada uno y si merece tu tiempo.",
-  "zh": "每周你所在领域里真正新的少数论文、发布和发现,用通俗语言解释,说明每一项为何重要、是否值得你花时间。",
+  "zh": "每周您所在领域里真正新的少数论文、发布和发现,用通俗语言解释,说明每一项为何重要、是否值得您花时间。",
   "hi": "हर हफ़्ते आपके क्षेत्र के कुछ सच में नए शोधपत्र, रिलीज़ और खोजें, आसान भाषा में समझाए गए, साथ में यह कि हर एक क्यों अहम है और क्या आपके समय के लायक है।",
   "ar": "حفنة الأوراق والإصدارات والنتائج الجديدة حقًا في مجالك كل أسبوع، مشروحة بلغة بسيطة، مع سبب أهمية كل منها وهل تستحق وقتك.",
   "pt": "Os poucos artigos, lançamentos e descobertas realmente novos da sua área a cada semana, explicados em linguagem simples, com o porquê de cada um importar e se vale seu tempo.",
@@ -152,27 +152,27 @@
   "ta": "ஒவ்வொரு வாரமும் உங்கள் துறையில் உண்மையிலேயே புதிய சில ஆய்வுக் கட்டுரைகள், வெளியீடுகள், கண்டுபிடிப்புகள் - எளிய மொழியில், ஒவ்வொன்றும் ஏன் முக்கியம், உங்கள் நேரத்துக்குத் தகுதியானதா என்பதுடன்."
  },
  "The jobs below run on a schedule. These are one-offs - AMV opens a chat with the request written out, you fill in the one blank, and it looks it up live.": {
-  "es": "Las tareas de abajo se ejecutan con un horario. Estas son puntuales: AMV abre un chat con la petición ya escrita, rellenas el único hueco y lo busca en directo.",
-  "zh": "下方的任务按计划运行。这些是一次性的——AMV 会打开一个写好请求的聊天,你只需填一个空,它就会实时查找。",
+  "es": "Los trabajos de abajo se ejecutan con un horario. Estos son puntuales: AMV abre un chat con la petición ya escrita, rellenas el único hueco y lo busca en directo.",
+  "zh": "下方的任务按计划运行。这些是一次性的——AMV 会打开一个写好请求的聊天,您只需填一个空,它就会实时查找。",
   "hi": "नीचे के काम शेड्यूल पर चलते हैं। ये एक बार के हैं - AMV लिखे हुए अनुरोध के साथ चैट खोलता है, आप एक खाली जगह भरते हैं, और यह लाइव खोजता है।",
   "ar": "المهام أدناه تعمل وفق جدول. هذه لمرة واحدة - يفتح AMV محادثة بالطلب مكتوبًا، تملأ الفراغ الوحيد، ويبحث عنه مباشرة.",
-  "pt": "As tarefas abaixo rodam em horário programado. Estas são avulsas - a AMV abre um chat com o pedido escrito, você preenche a única lacuna e ela pesquisa ao vivo.",
+  "pt": "Os trabalhos abaixo rodam em horário programado. Estes são avulsos - a AMV abre um chat com o pedido escrito, você preenche a única lacuna e ela pesquisa ao vivo.",
   "fr": "Les tâches ci-dessous tournent selon un calendrier. Celles-ci sont ponctuelles - AMV ouvre un chat avec la demande rédigée, vous remplissez le seul blanc, et il cherche en direct.",
-  "de": "Die Aufgaben unten laufen nach Zeitplan. Diese hier sind einmalig - AMV öffnet einen Chat mit der ausformulierten Anfrage, Sie füllen die eine Lücke aus, und es sucht live.",
+  "de": "Die Aufträge unten laufen nach Zeitplan. Diese hier sind einmalig - AMV öffnet einen Chat mit der ausformulierten Anfrage, Sie füllen die eine Lücke aus, und es sucht live.",
   "ja": "下のジョブはスケジュールで動きます。こちらは単発です。AMV が依頼文入りのチャットを開くので、空欄を 1 つ埋めればライブで調べます。",
-  "ru": "Задачи ниже работают по расписанию. Эти - разовые: AMV открывает чат с готовым запросом, вы заполняете одно поле, и он ищет в реальном времени.",
-  "id": "Tugas di bawah berjalan sesuai jadwal. Yang ini sekali jalan - AMV membuka chat dengan permintaan tertulis, Anda isi satu bagian kosong, lalu ia mencarinya secara langsung.",
+  "ru": "Задания ниже работают по расписанию. Эти - разовые: AMV открывает чат с готовым запросом, вы заполняете одно поле, и он ищет в реальном времени.",
+  "id": "Pekerjaan di bawah berjalan sesuai jadwal. Yang ini sekali jalan - AMV membuka chat dengan permintaan tertulis, Anda isi satu bagian kosong, lalu ia mencarinya secara langsung.",
   "bn": "নিচের কাজগুলো সময়সূচি মেনে চলে। এগুলো একবারের - AMV লেখা অনুরোধসহ একটি চ্যাট খোলে, আপনি একটি ফাঁকা জায়গা পূরণ করেন, আর এটি সরাসরি খুঁজে দেখে।",
   "ur": "نیچے کے کام شیڈول پر چلتے ہیں۔ یہ ایک بار کے ہیں - AMV لکھی ہوئی درخواست کے ساتھ چیٹ کھولتا ہے، آپ ایک خالی جگہ بھرتے ہیں، اور یہ براہ راست تلاش کرتا ہے۔",
   "tr": "Aşağıdaki işler bir takvime göre çalışır. Bunlar tek seferlik - AMV isteği yazılmış bir sohbet açar, tek boşluğu doldurursunuz ve canlı olarak araştırır.",
   "vi": "Các việc bên dưới chạy theo lịch. Đây là việc làm một lần - AMV mở cuộc trò chuyện với yêu cầu đã viết sẵn, bạn điền một chỗ trống, và nó tra cứu trực tiếp.",
-  "it": "Le attività qui sotto girano secondo una pianificazione. Queste sono una tantum - AMV apre una chat con la richiesta già scritta, compili l’unico spazio vuoto e cerca in tempo reale.",
+  "it": "I lavori qui sotto girano secondo una pianificazione. Questi sono una tantum - AMV apre una chat con la richiesta già scritta, compili l’unico spazio vuoto e cerca in tempo reale.",
   "ko": "아래 작업은 일정에 따라 실행됩니다. 이것들은 일회성입니다. AMV가 요청이 적힌 채팅을 열면 빈칸 하나만 채우세요. 실시간으로 찾아봅니다.",
   "ta": "கீழுள்ள பணிகள் அட்டவணைப்படி இயங்கும். இவை ஒருமுறை மட்டும் - AMV கோரிக்கை எழுதப்பட்ட அரட்டையைத் திறக்கும், நீங்கள் ஒரு வெற்றிடத்தை நிரப்புங்கள், அது நேரலையில் தேடும்."
  },
  "The jobs that cost thousands when skipped - boiler, gutters, filters, damp checks, roof, drains - scheduled at the right time of year for where you actually live.": {
   "es": "Las tareas que cuestan miles si se dejan pasar (caldera, canalones, filtros, humedades, tejado, desagües), programadas en la época del año adecuada para donde vives.",
-  "zh": "那些一旦忽略就要花上几千的事——锅炉、排水槽、滤网、防潮检查、屋顶、下水道——按你实际居住地的合适季节安排。",
+  "zh": "那些一旦忽略就要花上几千的事——锅炉、排水槽、滤网、防潮检查、屋顶、下水道——按您实际居住地的合适季节安排。",
   "hi": "वे काम जिन्हें छोड़ने पर हज़ारों का खर्च आता है - बॉयलर, नालियाँ, फ़िल्टर, सीलन की जाँच, छत, ड्रेन - आपके असली रहने की जगह के हिसाब से साल के सही समय पर।",
   "ar": "المهام التي تكلّف الآلاف إذا أُهملت - الغلاية والمزاريب والفلاتر وفحص الرطوبة والسقف والمصارف - مجدولة في الوقت المناسب من السنة لمكان سكنك الفعلي.",
   "pt": "As tarefas que custam caro quando esquecidas - aquecedor, calhas, filtros, umidade, telhado, ralos - agendadas na época certa do ano para onde você mora.",
@@ -248,7 +248,7 @@
  },
  "The paperwork, the shops, the deadlines and the weather where you live - written for {0} countries, not translated from one.": {
   "es": "Los trámites, las tiendas, los plazos y el tiempo de donde vives, escritos para {0} países, no traducidos de uno.",
-  "zh": "你所在地的手续、商店、截止日期和天气——为 {0} 个国家分别撰写,而不是从一个国家翻译过来。",
+  "zh": "您所在地的手续、商店、截止日期和天气——为 {0} 个国家分别撰写,而不是从一个国家翻译过来。",
   "hi": "आप जहाँ रहते हैं वहाँ के कागज़ात, दुकानें, समय सीमाएँ और मौसम - {0} देशों के लिए लिखे गए, किसी एक से अनुवाद नहीं।",
   "ar": "الأوراق الرسمية والمتاجر والمواعيد النهائية والطقس حيث تعيش - مكتوبة لـ {0} دولة، لا مترجمة من دولة واحدة.",
   "pt": "A burocracia, as lojas, os prazos e o clima de onde você mora - escritos para {0} países, não traduzidos de um só.",
@@ -286,7 +286,7 @@
  },
  "The same endpoint the app uses. Your key goes in the Authorization header - never in a query string, where it would end up in logs and browser history.": {
   "es": "El mismo endpoint que usa la app. Tu clave va en la cabecera Authorization, nunca en la query string, donde acabaría en los registros y en el historial del navegador.",
-  "zh": "与应用使用的端点相同。你的密钥放在 Authorization 请求头中——绝不放在查询字符串里,否则会出现在日志和浏览器历史中。",
+  "zh": "与应用使用的端点相同。您的密钥放在 Authorization 请求头中——绝不放在查询字符串里,否则会出现在日志和浏览器历史中。",
   "hi": "वही एंडपॉइंट जो ऐप इस्तेमाल करता है। आपकी कुंजी Authorization हेडर में जाती है - क्वेरी स्ट्रिंग में कभी नहीं, जहाँ वह लॉग और ब्राउज़र इतिहास में पहुँच जाती।",
   "ar": "نقطة النهاية نفسها التي يستخدمها التطبيق. يوضع مفتاحك في ترويسة Authorization - لا في سلسلة الاستعلام أبدًا، حيث سينتهي في السجلات وسجل المتصفح.",
   "pt": "O mesmo endpoint que o app usa. Sua chave vai no cabeçalho Authorization - nunca na query string, onde acabaria em logs e no histórico do navegador.",
@@ -305,7 +305,7 @@
  },
  "The signals before a bad quarter are public - hiring freezes, funding news, exec departures, layoff reports, customer losses. AMV watches them for your employer and your industry so you are early rather than surprised.": {
   "es": "Las señales que anticipan un mal trimestre son públicas: congelación de contrataciones, noticias de financiación, salidas de directivos, despidos, pérdida de clientes. AMV las vigila para tu empresa y tu sector, para que te enteres antes y no te pille por sorpresa.",
-  "zh": "坏季度到来前的信号都是公开的——招聘冻结、融资消息、高管离职、裁员报道、客户流失。AMV 会为你的雇主和行业监测这些信号,让你提早知道,而不是措手不及。",
+  "zh": "坏季度到来前的信号都是公开的——招聘冻结、融资消息、高管离职、裁员报道、客户流失。AMV 会为您的雇主和行业监测这些信号,让您提早知道,而不是措手不及。",
   "hi": "खराब तिमाही से पहले के संकेत सार्वजनिक होते हैं - भर्ती पर रोक, फ़ंडिंग की ख़बरें, अधिकारियों का जाना, छँटनी की रिपोर्ट, ग्राहकों का छूटना। AMV आपकी कंपनी और उद्योग के लिए इन पर नज़र रखता है ताकि आप पहले जानें, चौंकें नहीं।",
   "ar": "إشارات الربع السيئ علنية - تجميد التوظيف، أخبار التمويل، رحيل المديرين، تقارير التسريح، خسارة العملاء. يراقبها AMV لجهة عملك وقطاعك لتكون سبّاقًا لا متفاجئًا.",
   "pt": "Os sinais de um trimestre ruim são públicos - congelamento de contratações, notícias de investimento, saída de executivos, demissões, perda de clientes. A AMV acompanha isso para seu empregador e seu setor, para você saber antes em vez de ser pego de surpresa.",
@@ -419,7 +419,7 @@
  },
  "They get a link, sign in, and they are in your workspace - no admin console, no seat keys to hand out.": {
   "es": "Reciben un enlace, inician sesión y ya están en tu espacio de trabajo: sin consola de administración ni claves de plaza que repartir.",
-  "zh": "对方收到链接、登录后就进入你的工作区——无需管理控制台,也无需分发席位密钥。",
+  "zh": "对方收到链接、登录后就进入您的工作区——无需管理控制台,也无需分发席位密钥。",
   "hi": "उन्हें एक लिंक मिलता है, वे साइन इन करते हैं, और आपके वर्कस्पेस में होते हैं - न एडमिन कंसोल, न बाँटने के लिए सीट कुंजियाँ।",
   "ar": "يحصلون على رابط ويسجّلون الدخول فيصبحون في مساحة عملك - بلا لوحة إدارة ولا مفاتيح مقاعد لتوزيعها.",
   "pt": "A pessoa recebe um link, entra e já está no seu espaço de trabalho - sem console de administração, sem chaves de vaga para distribuir.",
@@ -571,7 +571,7 @@
  },
  "This week has {0} deadlines, {1} evening commitments and you have said you are getting under {2} hours.": {
   "es": "Esta semana tiene {0} plazos, {1} compromisos por la tarde y has dicho que duermes menos de {2} horas.",
-  "zh": "本周有 {0} 个截止日期、{1} 个晚间安排,而你说你的睡眠不到 {2} 小时。",
+  "zh": "本周有 {0} 个截止日期、{1} 个晚间安排,而您说您的睡眠不到 {2} 小时。",
   "hi": "इस हफ़्ते {0} समय सीमाएँ हैं, {1} शाम के काम हैं, और आपने कहा है कि आप {2} घंटे से कम सो रहे हैं।",
   "ar": "في هذا الأسبوع {0} مواعيد نهائية و{1} التزامات مسائية، وقد قلت إنك تنام أقل من {2} ساعات.",
   "pt": "Esta semana tem {0} prazos, {1} compromissos à noite e você disse que está dormindo menos de {2} horas.",
@@ -609,7 +609,7 @@
  },
  "Three specific things worth making this week, from what is genuinely landing in your corner right now - each with the angle and the opening line, and an honest note on which is the risky one.": {
   "es": "Tres cosas concretas que merece la pena crear esta semana, a partir de lo que de verdad está funcionando en tu nicho ahora mismo, cada una con su enfoque y su frase inicial, y una nota sincera sobre cuál es la arriesgada.",
-  "zh": "根据你所在领域当下真正受欢迎的内容,本周值得做的三件具体事情——每件都附上切入角度和开场白,并坦诚说明哪一个有风险。",
+  "zh": "根据您所在领域当下真正受欢迎的内容,本周值得做的三件具体事情——每件都附上切入角度和开场白,并坦诚说明哪一个有风险。",
   "hi": "इस हफ़्ते बनाने लायक तीन ठोस चीज़ें, जो अभी सच में आपके क्षेत्र में चल रहा है उसके आधार पर - हर एक का नज़रिया और शुरुआती लाइन के साथ, और साफ़ बताते हुए कि कौन-सी जोखिम वाली है।",
   "ar": "ثلاثة أشياء محددة تستحق الصنع هذا الأسبوع، مما يلقى صدى فعليًا في مجالك الآن - لكل منها زاوية وجملة افتتاحية، مع ملاحظة صادقة عن أيها المجازِف.",
   "pt": "Três coisas específicas que valem a pena fazer esta semana, a partir do que realmente está funcionando no seu nicho agora - cada uma com o ângulo e a frase de abertura, e uma nota honesta sobre qual é a arriscada.",
@@ -666,7 +666,7 @@
  },
  "To-do lists. Sign in at Todoist; AMV asks you before each action.": {
   "es": "Listas de tareas. Inicia sesión en Todoist; AMV te pregunta antes de cada acción.",
-  "zh": "待办清单。在 Todoist 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "待办清单。在 Todoist 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "टू-डू सूचियाँ। Todoist पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "قوائم المهام. سجّل الدخول في Todoist؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Listas de tarefas. Entre no Todoist; a AMV pergunta antes de cada ação.",
@@ -761,7 +761,7 @@
  },
  "Track the public output of the people who move your field - founders, researchers, investors, analysts - so you read the important post the day it lands rather than a month later.": {
   "es": "Sigue lo que publican las personas que mueven tu campo (fundadores, investigadores, inversores, analistas) para leer lo importante el día que sale y no un mes después.",
-  "zh": "跟踪推动你所在领域的人的公开内容——创始人、研究者、投资人、分析师——让你在重要文章发布当天就读到,而不是一个月后。",
+  "zh": "跟踪推动您所在领域的人的公开内容——创始人、研究者、投资人、分析师——让您在重要文章发布当天就读到,而不是一个月后。",
   "hi": "अपने क्षेत्र को आगे बढ़ाने वालों - संस्थापक, शोधकर्ता, निवेशक, विश्लेषक - की सार्वजनिक सामग्री पर नज़र रखें, ताकि ज़रूरी पोस्ट उसी दिन पढ़ें, महीने भर बाद नहीं।",
   "ar": "تابع ما ينشره علنًا من يحرّكون مجالك - المؤسسون والباحثون والمستثمرون والمحللون - لتقرأ المنشور المهم يوم صدوره لا بعد شهر.",
   "pt": "Acompanhe o que publicam as pessoas que movem sua área - fundadores, pesquisadores, investidores, analistas - para ler o post importante no dia em que sai, não um mês depois.",
@@ -780,7 +780,7 @@
  },
  "Tracks the questions you keep missing and builds each session around exactly those - with practice questions, worked answers, and a plain explanation of the thing you actually misunderstood.": {
   "es": "Lleva la cuenta de las preguntas que sigues fallando y organiza cada sesión en torno a ellas, con preguntas de práctica, respuestas resueltas y una explicación sencilla de lo que realmente no entendiste.",
-  "zh": "追踪你总是答错的题目,并围绕这些题目安排每次学习——提供练习题、详细解答,以及对你真正误解之处的通俗解释。",
+  "zh": "追踪您总是答错的题目,并围绕这些题目安排每次学习——提供练习题、详细解答,以及对您真正误解之处的通俗解释。",
   "hi": "उन सवालों पर नज़र रखता है जो आप बार-बार गलत करते हैं और हर सत्र उन्हीं पर बनाता है - अभ्यास प्रश्न, हल किए उत्तर, और जो बात आपने सच में गलत समझी उसकी आसान व्याख्या के साथ।",
   "ar": "يتتبّع الأسئلة التي تخطئ فيها باستمرار ويبني كل جلسة حولها بالضبط - مع أسئلة تدريب وإجابات محلولة وشرح بسيط لما أسأت فهمه فعلًا.",
   "pt": "Acompanha as questões que você sempre erra e monta cada sessão em torno delas - com exercícios, respostas resolvidas e uma explicação simples do que você realmente entendeu errado.",

@@ -75,9 +75,7 @@ async function _agentConsent(msg){
   const folder = (BRIDGE && BRIDGE.folder) || 'your project folder';
   const ok = await _showModalAsync({
     title: _tf('Let AMV work in {0}?', folder),
-    body: 'AMV will work on this by itself until it is done: reading your files, '
-        + 'writing changes, and running commands like builds, tests and git inside '
-        + folder + ' on this computer.\n\n'
+    body: _tf('AMV will work on this by itself until it is done: reading your files, writing changes, and running commands like builds, tests and git inside {0} on this computer.', folder) + '\n\n'
         /* SAID SMALLER THAN IT WAS, BECAUSE THE BIG VERSION WAS FALSE.
 
            This read "It cannot touch anything outside that folder, and your
@@ -94,13 +92,8 @@ async function _agentConsent(msg){
            dialog where somebody hands an autonomous multi-round agent their
            machine for a whole turn with no further prompts. It has to be the
            weaker true one. */
-        + 'Files it writes stay inside that folder. Commands run there as you, so - '
-        + 'like anything you would type yourself - a command can reach the rest of '
-        + 'your computer. Your bridge refuses the obvious catastrophes on its own '
-        + '(recursive deletes, sudo, force pushes) and prints every command it runs '
-        + 'in its own window.\n\n'
-        + 'You can stop it at any moment, and every file it changes is listed at the '
-        + 'end with an Undo.\n\n'
+        + T('Files it writes stay inside that folder. Commands run there as you, so - like anything you would type yourself - a command can reach the rest of your computer. Your bridge refuses the obvious catastrophes on its own (recursive deletes, sudo, force pushes) and prints every command it runs in its own window.') + '\n\n'
+        + T('You can stop it at any moment, and every file it changes is listed at the end with an Undo.') + '\n\n'
         /* If connectors are running, this turn can reach out of the folder and
            into real accounts. Consent that does not say so is consent to the
            wrong thing. */
@@ -108,8 +101,7 @@ async function _agentConsent(msg){
             ? mcpConsentLine() + '\n\n' : '')
         + (function(){ const r = _agentRules(), n = neverRunRules().length + r.teamBlock.length + r.ask.length + r.protect.length + r.afterWrite.length + r.onFinish.length;
             return n ? _tf('Your rules for this computer apply ({0}) - see Settings, Skills.', n)+'\n\n' : ''; })()
-        + 'This is for this one request: '
-        + String(msg || '').slice(0, 140),
+        + _tf('This is for this one request: {0}', String(msg || '').slice(0, 140)),
     okText: 'Let it work', cancelText: 'Not now',
   });
   return ok === true;
@@ -132,7 +124,7 @@ async function _agentRunTool(name, input, step){
     const hit = _nrMatch(input.command, rules.ask);
     if(hit && !neverRunHit(input.command)){
       const yes = await _showModalAsync({ title: 'Run this command?', okText: 'Run it', cancelText: 'Don\u2019t run it',
-        body: 'Your rule "' + hit + '" says to ask before AMV runs:\n\n' + String(input.command || '').slice(0, 600) });
+        body: _tf('Your rule "{0}" says to ask before AMV runs:', hit) + '\n\n' + String(input.command || '').slice(0, 600) });
       if(yes !== true) return { ok:false, text:'The person chose not to run that command (their rule "' + hit + '" asks first). Do not run it; carry on without it or say what you need.' };
     }
   }

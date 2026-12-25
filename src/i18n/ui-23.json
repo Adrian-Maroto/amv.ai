@@ -20,7 +20,7 @@
  },
  "What AMV has done for you": {
   "es": "Lo que AMV ha hecho por ti",
-  "zh": "AMV 为你做了什么",
+  "zh": "AMV 为您做了什么",
   "hi": "AMV ने आपके लिए क्या किया",
   "ar": "ما فعله AMV من أجلك",
   "pt": "O que a AMV fez por você",
@@ -58,7 +58,7 @@
  },
  "What AMV may spend for you": {
   "es": "Lo que AMV puede gastar por ti",
-  "zh": "AMV 可以替你花多少钱",
+  "zh": "AMV 可以替您花多少钱",
   "hi": "AMV आपके लिए कितना खर्च कर सकता है",
   "ar": "ما يمكن أن ينفقه AMV نيابةً عنك",
   "pt": "Quanto a AMV pode gastar por você",
@@ -77,7 +77,7 @@
  },
  "What AMV may spend for you, and what it has spent. Every limit is checked on the server first.": {
   "es": "Lo que AMV puede gastar por ti y lo que ha gastado. Cada límite se comprueba primero en el servidor.",
-  "zh": "AMV 可以替你花多少、已经花了多少。每个限额都会先在服务器上检查。",
+  "zh": "AMV 可以替您花多少、已经花了多少。每个限额都会先在服务器上检查。",
   "hi": "AMV आपके लिए कितना खर्च कर सकता है और कितना कर चुका है। हर सीमा पहले सर्वर पर जाँची जाती है।",
   "ar": "ما يمكن أن ينفقه AMV نيابةً عنك وما أنفقه. يُتحقق من كل حد على الخادم أولًا.",
   "pt": "Quanto a AMV pode gastar por você e quanto já gastou. Todo limite é conferido primeiro no servidor.",
@@ -115,7 +115,7 @@
  },
  "What AMV must never do, or must ask about, when it works on your computer - in chat and in Build. A rule matches a command as AMV writes it: it is a guardrail on AMV, not a sandbox, and every command still shows in the bridge’s own window.": {
   "es": "Lo que AMV nunca debe hacer, o debe preguntar antes, cuando trabaja en tu ordenador, en el chat y en Build. Una regla se compara con el comando tal como AMV lo escribe: es un límite para AMV, no un entorno aislado, y cada comando sigue apareciendo en la ventana del propio puente.",
-  "zh": "AMV 在你的电脑上工作时(聊天和 Build 中)绝不能做或必须先询问的事。规则会与 AMV 写出的命令匹配:它是对 AMV 的护栏,而不是沙盒,每条命令仍会显示在桥接程序自己的窗口中。",
+  "zh": "AMV 在您的电脑上工作时(聊天和 Build 中)绝不能做或必须先询问的事。规则会与 AMV 写出的命令匹配:它是对 AMV 的护栏,而不是沙盒,每条命令仍会显示在桥接程序自己的窗口中。",
   "hi": "आपके कंप्यूटर पर काम करते समय - चैट और Build में - AMV को क्या कभी नहीं करना चाहिए या किसके लिए पूछना चाहिए। नियम कमांड से वैसे ही मिलाया जाता है जैसे AMV उसे लिखता है: यह AMV पर रोक है, सैंडबॉक्स नहीं, और हर कमांड फिर भी ब्रिज की अपनी विंडो में दिखती है।",
   "ar": "ما يجب ألا يفعله AMV أبدًا، أو يجب أن يسأل عنه، عند عمله على حاسوبك - في المحادثة وفي Build. تُطابَق القاعدة مع الأمر كما يكتبه AMV: إنها حاجز على AMV، لا بيئة معزولة، ويظل كل أمر ظاهرًا في نافذة الجسر نفسها.",
   "pt": "O que a AMV nunca deve fazer, ou deve perguntar antes, quando trabalha no seu computador - no chat e no Build. Uma regra é comparada ao comando como a AMV o escreve: é uma proteção sobre a AMV, não um sandbox, e todo comando continua aparecendo na janela da própria ponte.",
@@ -172,7 +172,7 @@
  },
  "What are you handing off?": {
   "es": "¿Qué vas a traspasar?",
-  "zh": "你要交接什么?",
+  "zh": "您要交接什么?",
   "hi": "आप क्या सौंप रहे हैं?",
   "ar": "ما الذي تسلّمه؟",
   "pt": "O que você está passando adiante?",
@@ -191,7 +191,7 @@
  },
  "What best describes your work": {
   "es": "Qué describe mejor tu trabajo",
-  "zh": "哪项最能描述你的工作",
+  "zh": "哪项最能描述您的工作",
   "hi": "आपके काम का सबसे अच्छा वर्णन",
   "ar": "ما يصف عملك أفضل وصف",
   "pt": "O que melhor descreve seu trabalho",
@@ -210,7 +210,7 @@
  },
  "What best describes your work?": {
   "es": "¿Qué describe mejor tu trabajo?",
-  "zh": "哪项最能描述你的工作?",
+  "zh": "哪项最能描述您的工作?",
   "hi": "आपके काम का सबसे अच्छा वर्णन क्या है?",
   "ar": "ما الذي يصف عملك أفضل وصف؟",
   "pt": "O que melhor descreve seu trabalho?",
@@ -305,7 +305,7 @@
  },
  "What do you want to end up with?": {
   "es": "¿Con qué quieres acabar?",
-  "zh": "你最终想得到什么?",
+  "zh": "您最终想得到什么?",
   "hi": "आखिर में आपको क्या चाहिए?",
   "ar": "ما الذي تريد الحصول عليه في النهاية؟",
   "pt": "O que você quer ter no final?",
@@ -438,7 +438,7 @@
  },
  "What is due, read-only. AMV cannot hand anything in.": {
   "es": "Lo que hay que entregar, solo lectura. AMV no puede entregar nada.",
-  "zh": "待交内容,只读。AMV 无法替你提交任何东西。",
+  "zh": "待交内容,只读。AMV 无法替您提交任何东西。",
   "hi": "क्या जमा करना है, सिर्फ़ पढ़ने के लिए। AMV कुछ भी जमा नहीं कर सकता।",
   "ar": "المستحقات، للقراءة فقط. لا يمكن لـ AMV تسليم أي شيء.",
   "pt": "O que vence, somente leitura. A AMV não pode entregar nada.",
@@ -571,7 +571,7 @@
  },
  "What should AMV call you?": {
   "es": "¿Cómo quieres que te llame AMV?",
-  "zh": "AMV 该怎么称呼你?",
+  "zh": "AMV 该怎么称呼您?",
   "hi": "AMV आपको क्या बुलाए?",
   "ar": "بماذا يناديك AMV؟",
   "pt": "Como a AMV deve chamar você?",
@@ -666,7 +666,7 @@
  },
  "What this browser has done in this session. Your real allowance is above, counted by AMV’s servers.": {
   "es": "Lo que este navegador ha hecho en esta sesión. Tu asignación real está arriba, contada por los servidores de AMV.",
-  "zh": "此浏览器在本次会话中的活动。你的真实额度在上方,由 AMV 的服务器计算。",
+  "zh": "此浏览器在本次会话中的活动。您的真实额度在上方,由 AMV 的服务器计算。",
   "hi": "इस ब्राउज़र ने इस सत्र में क्या किया। आपकी असली सीमा ऊपर है, जिसे AMV के सर्वर गिनते हैं।",
   "ar": "ما فعله هذا المتصفح في هذه الجلسة. رصيدك الحقيقي في الأعلى، تحسبه خوادم AMV.",
   "pt": "O que este navegador fez nesta sessão. Sua cota real está acima, contada pelos servidores da AMV.",
@@ -704,7 +704,7 @@
  },
  "What you’ve used": {
   "es": "Lo que has usado",
-  "zh": "你已用的量",
+  "zh": "您已用的量",
   "hi": "आपने कितना इस्तेमाल किया",
   "ar": "ما استخدمته",
   "pt": "O que você usou",
@@ -742,7 +742,7 @@
  },
  "Whatever your country actually needs": {
   "es": "Lo que de verdad necesita tu país",
-  "zh": "你所在国家真正需要的",
+  "zh": "您所在国家真正需要的",
   "hi": "आपके देश में असल में जो चाहिए",
   "ar": "كل ما يحتاجه بلدك فعلًا",
   "pt": "O que seu país realmente exige",
@@ -760,16 +760,16 @@
   "ta": "உங்கள் நாட்டுக்கு உண்மையில் தேவைப்படுவது"
  },
  "When AMV is doing a job for you and that job needs something bought - a domain for a site it is deploying, an API key, a stock photo, a paid data source - this is what decides whether it may buy it, and how much it may spend without stopping to ask you.": {
-  "es": "Cuando AMV hace una tarea por ti y esa tarea necesita comprar algo (un dominio para un sitio que está publicando, una clave de API, una foto de stock, una fuente de datos de pago), esto decide si puede comprarlo y cuánto puede gastar sin pararse a preguntarte.",
-  "zh": "当 AMV 为你执行任务、而任务需要购买某样东西时——要部署的网站域名、API 密钥、图库照片、付费数据源——这里决定它是否可以购买,以及在不停下来问你的情况下最多能花多少。",
+  "es": "Cuando AMV hace un trabajo por ti y ese trabajo necesita comprar algo (un dominio para un sitio que está publicando, una clave de API, una foto de stock, una fuente de datos de pago), esto decide si puede comprarlo y cuánto puede gastar sin pararse a preguntarte.",
+  "zh": "当 AMV 为您执行任务、而任务需要购买某样东西时——要部署的网站域名、API 密钥、图库照片、付费数据源——这里决定它是否可以购买,以及在不停下来问您的情况下最多能花多少。",
   "hi": "जब AMV आपके लिए कोई काम कर रहा हो और उसमें कुछ खरीदना पड़े - डिप्लॉय हो रही साइट का डोमेन, API कुंजी, स्टॉक फ़ोटो, पेड डेटा स्रोत - तो यही तय करता है कि वह खरीद सकता है या नहीं, और बिना आपसे पूछे कितना खर्च कर सकता है।",
   "ar": "حين يؤدي AMV مهمة لك وتحتاج إلى شراء شيء - نطاق لموقع ينشره، أو مفتاح API، أو صورة جاهزة، أو مصدر بيانات مدفوع - فهذا ما يقرر إن كان يمكنه الشراء، وكم يمكنه أن ينفق دون أن يتوقف ليسألك.",
-  "pt": "Quando a AMV faz uma tarefa para você e ela precisa comprar algo - um domínio para um site que está publicando, uma chave de API, uma foto de banco de imagens, uma fonte de dados paga - é isto que decide se ela pode comprar e quanto pode gastar sem parar para perguntar.",
+  "pt": "Quando a AMV faz um trabalho para você e precisa comprar algo - um domínio para um site que está publicando, uma chave de API, uma foto de banco de imagens, uma fonte de dados paga - é isto que decide se ela pode comprar e quanto pode gastar sem parar para perguntar.",
   "fr": "Quand AMV accomplit une tâche pour vous et qu’elle nécessite un achat - un domaine pour un site qu’il déploie, une clé API, une photo, une source de données payante - c’est ce réglage qui décide s’il peut acheter, et combien il peut dépenser sans s’arrêter pour vous demander.",
-  "de": "Wenn AMV eine Aufgabe für Sie erledigt und dafür etwas gekauft werden muss - eine Domain für eine Website, ein API-Schlüssel, ein Stockfoto, eine kostenpflichtige Datenquelle -, entscheidet das hier, ob es kaufen darf und wie viel es ausgeben darf, ohne Sie zu fragen.",
+  "de": "Wenn AMV einen Auftrag für Sie erledigt und dafür etwas gekauft werden muss - eine Domain für eine Website, ein API-Schlüssel, ein Stockfoto, eine kostenpflichtige Datenquelle -, entscheidet das hier, ob es kaufen darf und wie viel es ausgeben darf, ohne Sie zu fragen.",
   "ja": "AMV があなたのための作業中に何かを買う必要が出たとき(公開するサイトのドメイン、API キー、ストック写真、有料データなど)、買ってよいか、確認せずにいくらまで使えるかをここで決めます。",
-  "ru": "Когда AMV выполняет для вас задачу и нужно что-то купить - домен для сайта, ключ API, стоковое фото, платный источник данных, - именно это решает, можно ли покупать и сколько тратить, не останавливаясь, чтобы спросить вас.",
-  "id": "Saat AMV mengerjakan tugas untuk Anda dan perlu membeli sesuatu - domain untuk situs yang di-deploy, kunci API, foto stok, sumber data berbayar - inilah yang menentukan apakah boleh membelinya dan berapa yang boleh dibelanjakan tanpa berhenti untuk bertanya.",
+  "ru": "Когда AMV выполняет для вас задание и нужно что-то купить - домен для сайта, ключ API, стоковое фото, платный источник данных, - именно это решает, можно ли покупать и сколько тратить, не останавливаясь, чтобы спросить вас.",
+  "id": "Saat AMV mengerjakan pekerjaan untuk Anda dan perlu membeli sesuatu - domain untuk situs yang di-deploy, kunci API, foto stok, sumber data berbayar - inilah yang menentukan apakah boleh membelinya dan berapa yang boleh dibelanjakan tanpa berhenti untuk bertanya.",
   "bn": "AMV আপনার হয়ে কোনো কাজ করার সময় যদি কিছু কিনতে হয় - সাইটের ডোমেইন, API কী, স্টক ছবি, পেইড ডেটা উৎস - তখন এটিই ঠিক করে সে কিনতে পারবে কি না, আর আপনাকে না জিজ্ঞেস করে কত খরচ করতে পারবে।",
   "ur": "جب AMV آپ کے لیے کوئی کام کر رہا ہو اور اس میں کچھ خریدنا ہو - ڈیپلائے ہونے والی سائٹ کا ڈومین، API کلید، اسٹاک فوٹو، ادا شدہ ڈیٹا سورس - تو یہی طے کرتا ہے کہ وہ خرید سکتا ہے یا نہیں، اور آپ سے پوچھے بغیر کتنا خرچ کر سکتا ہے۔",
   "tr": "AMV sizin için bir iş yaparken bir şey satın alması gerekirse - yayınladığı site için alan adı, API anahtarı, stok fotoğraf, ücretli veri kaynağı - satın alıp alamayacağına ve size sormadan ne kadar harcayabileceğine bu karar verir.",
@@ -799,7 +799,7 @@
  },
  "When a service you use is breached, you usually find out from the news months later. AMV watches for reported breaches at the companies you actually have accounts with and tells you exactly what to change.": {
   "es": "Cuando un servicio que usas sufre una brecha, normalmente te enteras por las noticias meses después. AMV vigila las brechas notificadas en las empresas en las que de verdad tienes cuenta y te dice exactamente qué cambiar.",
-  "zh": "你使用的服务遭到入侵时,通常要几个月后才从新闻中得知。AMV 会监测你实际拥有账户的公司被报告的泄露事件,并准确告诉你需要更改什么。",
+  "zh": "您使用的服务遭到入侵时,通常要几个月后才从新闻中得知。AMV 会监测您实际拥有账户的公司被报告的泄露事件,并准确告诉您需要更改什么。",
   "hi": "जब आपकी इस्तेमाल की सेवा में सेंध लगती है, तो आमतौर पर महीनों बाद ख़बरों से पता चलता है। AMV उन कंपनियों में बताई गई सेंधों पर नज़र रखता है जिनमें आपके खाते हैं, और ठीक-ठीक बताता है कि क्या बदलना है।",
   "ar": "عندما تتعرض خدمة تستخدمها لاختراق، تعرف عادةً من الأخبار بعد أشهر. يراقب AMV الاختراقات المبلغ عنها في الشركات التي لديك حسابات فيها فعلًا، ويخبرك بالضبط بما يجب تغييره.",
   "pt": "Quando um serviço que você usa sofre um vazamento, você geralmente descobre pelas notícias meses depois. A AMV acompanha vazamentos relatados nas empresas em que você realmente tem conta e diz exatamente o que mudar.",
@@ -818,7 +818,7 @@
  },
  "When something slips past its date AMV escalates it properly - reminds you, drafts the chase message to whoever is holding it up, and keeps raising it until it is actually closed.": {
   "es": "Cuando algo se pasa de fecha, AMV lo escala como es debido: te lo recuerda, redacta el mensaje de seguimiento para quien lo esté retrasando y sigue insistiendo hasta que de verdad se cierra.",
-  "zh": "当某件事超过期限时,AMV 会妥善升级处理——提醒你、给拖延的人起草催办消息,并持续跟进直到真正结束。",
+  "zh": "当某件事超过期限时,AMV 会妥善升级处理——提醒您、给拖延的人起草催办消息,并持续跟进直到真正结束。",
   "hi": "जब कोई चीज़ अपनी तारीख से आगे खिसक जाती है, AMV उसे ठीक से आगे बढ़ाता है - आपको याद दिलाता है, रोकने वाले के लिए याद दिलाने वाला संदेश तैयार करता है, और तब तक उठाता रहता है जब तक वह सच में बंद न हो जाए।",
   "ar": "عندما يتجاوز أمر موعده يصعّده AMV كما يجب - يذكّرك، ويكتب رسالة متابعة لمن يؤخره، ويواصل إثارته حتى يُغلق فعلًا.",
   "pt": "Quando algo passa do prazo, a AMV escala do jeito certo - lembra você, redige a mensagem de cobrança para quem está segurando e continua insistindo até ser realmente encerrado.",

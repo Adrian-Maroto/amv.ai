@@ -17,7 +17,7 @@
 /* In the currency the limits are counted in (Spending; never converted). */
 function _mfMoney(n){
   let cur = 'USD'; try{ cur = (AMVSpend.cfg().currency) || 'USD'; }catch(e){ cur = 'USD'; }
-  try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:cur }).format(+n || 0); }
+  try{ return _curOut(new Intl.NumberFormat(_loc(), { style:'currency', currency:cur }).format(+n || 0)); }
   catch(e){ return cur + ' ' + (+n || 0).toFixed(2); }
 }
 function _mfWhen(ts){

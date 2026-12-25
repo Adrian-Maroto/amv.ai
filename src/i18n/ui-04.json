@@ -77,7 +77,7 @@
  },
  "Any provider that speaks IMAP, in {0} countries. Pick yours from the list.": {
   "es": "Cualquier proveedor compatible con IMAP, en {0} países. Elige el tuyo de la lista.",
-  "zh": "任何支持 IMAP 的服务商,覆盖 {0} 个国家/地区。从列表中选择你的。",
+  "zh": "任何支持 IMAP 的服务商,覆盖 {0} 个国家/地区。从列表中选择您的。",
   "hi": "{0} देशों में IMAP सपोर्ट करने वाला कोई भी प्रदाता। सूची से अपना चुनें।",
   "ar": "أي مزوّد يدعم IMAP، في {0} دولة. اختر مزوّدك من القائمة.",
   "pt": "Qualquer provedor compatível com IMAP, em {0} países. Escolha o seu na lista.",
@@ -115,8 +115,8 @@
  },
  "Anyone can be invited into one on any plan - the team pays for your seat, not you. To start one yourself you need a plan that includes seats.": {
   "es": "Cualquiera puede ser invitado a uno con cualquier plan: el equipo paga tu plaza, no tú. Para crear uno tú, necesitas un plan que incluya plazas.",
-  "zh": "任何套餐的用户都可以被邀请加入:席位费由团队支付,而不是你。要自己创建,需要包含席位的套餐。",
-  "hi": "किसी भी योजना पर किसी को भी इसमें आमंत्रित किया जा सकता है - सीट का भुगतान टीम करती है, आप नहीं। खुद शुरू करने के लिए आपको सीटों वाली योजना चाहिए।",
+  "zh": "任何套餐的用户都可以被邀请加入:席位费由团队支付,而不是您。要自己创建,需要包含席位的套餐。",
+  "hi": "किसी भी प्लान पर किसी को भी इसमें आमंत्रित किया जा सकता है - सीट का भुगतान टीम करती है, आप नहीं। खुद शुरू करने के लिए आपको सीटों वाला प्लान चाहिए।",
   "ar": "يمكن دعوة أي شخص إلى فريق بأي خطة - يدفع الفريق مقعدك لا أنت. لتنشئ فريقًا بنفسك تحتاج خطة تتضمن مقاعد.",
   "pt": "Qualquer pessoa pode ser convidada em qualquer plano: a equipe paga sua vaga, não você. Para criar uma você mesmo, precisa de um plano com vagas.",
   "fr": "Tout le monde peut y être invité, quel que soit son forfait : c’est l’équipe qui paie votre place, pas vous. Pour en créer une vous-même, il faut un forfait qui inclut des places.",
@@ -134,7 +134,7 @@
  },
  "Anything AMV remembers about you personally": {
   "es": "Todo lo que AMV recuerda de ti personalmente",
-  "zh": "AMV 记住的关于你个人的一切",
+  "zh": "AMV 记住的关于您个人的一切",
   "hi": "AMV आपके बारे में जो कुछ भी याद रखता है",
   "ar": "كل ما يتذكره AMV عنك شخصيًا",
   "pt": "Tudo o que a AMV lembra sobre você",
@@ -153,7 +153,7 @@
  },
  "Anything involving money stays inside limits you set, and is only available to adults.": {
   "es": "Todo lo que implique dinero se mantiene dentro de los límites que fijes y solo está disponible para adultos.",
-  "zh": "任何涉及金钱的操作都在你设定的限额内,且仅限成年人使用。",
+  "zh": "任何涉及金钱的操作都在您设定的限额内,且仅限成年人使用。",
   "hi": "पैसे से जुड़ी हर चीज़ आपकी तय सीमाओं में रहती है, और सिर्फ़ वयस्कों के लिए है।",
   "ar": "كل ما يتعلق بالمال يبقى ضمن حدود تضعها، وهو متاح للبالغين فقط.",
   "pt": "Tudo que envolve dinheiro fica dentro dos limites que você define e só está disponível para adultos.",
@@ -172,7 +172,7 @@
  },
  "Anything that speaks MCP - GitHub, a database, your files, hundreds of services - runs on your computer and AMV can use it. It needs the bridge above, because a connector is a program and AMV is a browser tab.": {
   "es": "Cualquier cosa compatible con MCP (GitHub, una base de datos, tus archivos, cientos de servicios) se ejecuta en tu ordenador y AMV puede usarla. Necesita el puente de arriba, porque un conector es un programa y AMV es una pestaña del navegador.",
-  "zh": "任何支持 MCP 的东西(GitHub、数据库、你的文件、数百种服务)都在你的电脑上运行,AMV 可以使用它。需要上面的桥接程序,因为连接器是程序,而 AMV 只是一个浏览器标签页。",
+  "zh": "任何支持 MCP 的东西(GitHub、数据库、您的文件、数百种服务)都在您的电脑上运行,AMV 可以使用它。需要上面的桥接程序,因为连接器是程序,而 AMV 只是一个浏览器标签页。",
   "hi": "MCP बोलने वाली कोई भी चीज़ - GitHub, डेटाबेस, आपकी फ़ाइलें, सैकड़ों सेवाएँ - आपके कंप्यूटर पर चलती है और AMV उसे इस्तेमाल कर सकता है। इसके लिए ऊपर वाला ब्रिज चाहिए, क्योंकि कनेक्टर एक प्रोग्राम है और AMV एक ब्राउज़र टैब।",
   "ar": "أي شيء يدعم MCP - GitHub أو قاعدة بيانات أو ملفاتك أو مئات الخدمات - يعمل على حاسوبك ويستطيع AMV استخدامه. يحتاج إلى الجسر أعلاه، لأن الموصل برنامج وAMV علامة تبويب في المتصفح.",
   "pt": "Qualquer coisa compatível com MCP (GitHub, um banco de dados, seus arquivos, centenas de serviços) roda no seu computador e a AMV pode usar. Precisa da ponte acima, porque um conector é um programa e a AMV é uma aba do navegador.",
@@ -419,7 +419,7 @@
  },
  "Automations inside Airtable. Sign in at Airtable Automations; AMV asks you before each action.": {
   "es": "Automatizaciones dentro de Airtable. Inicia sesión en Airtable Automations; AMV te pregunta antes de cada acción.",
-  "zh": "Airtable 内的自动化。在 Airtable Automations 登录;每次操作前 AMV 都会先问你。",
+  "zh": "Airtable 内的自动化。在 Airtable Automations 登录;每次操作前 AMV 都会先问您。",
   "hi": "Airtable के अंदर स्वचालन। Airtable Automations पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "أتمتة داخل Airtable. سجّل الدخول في Airtable Automations؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Automações dentro do Airtable. Entre no Airtable Automations; a AMV pergunta antes de cada ação.",
@@ -533,7 +533,7 @@
  },
  "Bank data is read through your AMV backend so your tokens never reach the browser. Connect it and this starts working.": {
   "es": "Los datos bancarios se leen a través de tu servidor de AMV, así tus tokens nunca llegan al navegador. Conéctalo y esto empieza a funcionar.",
-  "zh": "银行数据通过你的 AMV 后端读取,令牌绝不会到达浏览器。连接后即可开始使用。",
+  "zh": "银行数据通过您的 AMV 后端读取,令牌绝不会到达浏览器。连接后即可开始使用。",
   "hi": "बैंक डेटा आपके AMV बैकएंड से पढ़ा जाता है ताकि आपके टोकन कभी ब्राउज़र तक न पहुँचें। इसे जोड़ें और यह काम करने लगेगा।",
   "ar": "تُقرأ البيانات البنكية عبر خادم AMV الخاص بك فلا تصل رموزك إلى المتصفح أبدًا. اربطه ليبدأ العمل.",
   "pt": "Os dados bancários são lidos pelo seu backend da AMV, então seus tokens nunca chegam ao navegador. Conecte e isso começa a funcionar.",
@@ -628,7 +628,7 @@
  },
  "Before each interview: the company’s real position, who is interviewing you and what they work on, the questions this company actually asks, and answers built from your own history.": {
   "es": "Antes de cada entrevista: la situación real de la empresa, quién te entrevista y en qué trabaja, las preguntas que esta empresa hace de verdad y respuestas construidas con tu propia trayectoria.",
-  "zh": "每次面试前:公司的真实状况、面试官是谁及其工作内容、这家公司真正会问的问题,以及根据你的经历准备的回答。",
+  "zh": "每次面试前:公司的真实状况、面试官是谁及其工作内容、这家公司真正会问的问题,以及根据您的经历准备的回答。",
   "hi": "हर इंटरव्यू से पहले: कंपनी की असली स्थिति, कौन इंटरव्यू ले रहा है और किस पर काम करता है, यह कंपनी असल में कौन-से सवाल पूछती है, और आपके अपने अनुभव से बने जवाब।",
   "ar": "قبل كل مقابلة: وضع الشركة الحقيقي، ومن يجري المقابلة وما يعمل عليه، والأسئلة التي تطرحها هذه الشركة فعلًا، وإجابات مبنية على مسيرتك.",
   "pt": "Antes de cada entrevista: a situação real da empresa, quem vai te entrevistar e no que trabalha, as perguntas que essa empresa realmente faz e respostas montadas com sua própria trajetória.",
@@ -647,7 +647,7 @@
  },
  "Before each meeting you get a brief on who you are meeting, their company and recent news, and the history of your thread. Afterwards it drafts the follow-up and the action list.": {
   "es": "Antes de cada reunión recibes un resumen de con quién te reúnes, su empresa y noticias recientes, y el historial de vuestros mensajes. Después redacta el seguimiento y la lista de acciones.",
-  "zh": "每次会议前,你会收到简报:对方是谁、其公司和最新动态,以及你们的往来记录。会后它会起草跟进邮件和行动清单。",
+  "zh": "每次会议前,您会收到简报:对方是谁、其公司和最新动态,以及您的往来记录。会后它会起草跟进邮件和行动清单。",
   "hi": "हर मीटिंग से पहले आपको सार मिलता है: आप किससे मिल रहे हैं, उनकी कंपनी और हाल की ख़बरें, और आपकी बातचीत का इतिहास। बाद में यह फ़ॉलो-अप और कार्य सूची का मसौदा बनाता है।",
   "ar": "قبل كل اجتماع تحصل على ملخص عمّن ستقابل وشركته وأخباره الأخيرة وتاريخ مراسلاتكما. وبعده يصيغ رسالة المتابعة وقائمة المهام.",
   "pt": "Antes de cada reunião você recebe um resumo de quem vai encontrar, a empresa e notícias recentes, e o histórico da conversa. Depois, ele rascunha o follow-up e a lista de ações.",
@@ -742,7 +742,7 @@
  },
  "Bills, renewals, fines, official letters and school dates - watched and dated for your country, not somebody else’s.": {
   "es": "Facturas, renovaciones, multas, cartas oficiales y fechas escolares: vigiladas y fechadas para tu país, no para el de otro.",
-  "zh": "账单、续费、罚款、官方信件和学校日程:按你所在的国家监控和安排日期,而不是别国。",
+  "zh": "账单、续费、罚款、官方信件和学校日程:按您所在的国家监控和安排日期,而不是别国。",
   "hi": "बिल, नवीनीकरण, जुर्माने, सरकारी पत्र और स्कूल की तारीखें - आपके देश के हिसाब से देखी और तय की गई, किसी और के नहीं।",
   "ar": "الفواتير والتجديدات والغرامات والخطابات الرسمية ومواعيد المدرسة - مراقبة ومؤرخة لبلدك لا لبلد غيرك.",
   "pt": "Contas, renovações, multas, cartas oficiais e datas escolares: acompanhadas e datadas para o seu país, não o de outra pessoa.",
@@ -780,7 +780,7 @@
  },
  "Booking links for meetings. Sign in at Calendly; AMV asks you before each action.": {
   "es": "Enlaces de reserva para reuniones. Inicia sesión en Calendly; AMV te pregunta antes de cada acción.",
-  "zh": "会议预约链接。在 Calendly 登录;每次操作前 AMV 都会先问你。",
+  "zh": "会议预约链接。在 Calendly 登录;每次操作前 AMV 都会先问您。",
   "hi": "मीटिंग के लिए बुकिंग लिंक। Calendly पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "روابط حجز للاجتماعات. سجّل الدخول في Calendly؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Links de agendamento para reuniões. Entre no Calendly; a AMV pergunta antes de cada ação.",
@@ -818,7 +818,7 @@
  },
  "Breaking changes, deprecations, price changes and security advisories for the software you depend on - filtered to the versions you actually run.": {
   "es": "Cambios incompatibles, funciones retiradas, cambios de precio y avisos de seguridad del software del que dependes, filtrados por las versiones que realmente usas.",
-  "zh": "你所依赖软件的破坏性变更、弃用、价格变动和安全公告,只筛选你实际运行的版本。",
+  "zh": "您所依赖软件的破坏性变更、弃用、价格变动和安全公告,只筛选您实际运行的版本。",
   "hi": "आप जिस सॉफ़्टवेयर पर निर्भर हैं उसके बड़े बदलाव, हटाई जा रही सुविधाएँ, कीमत बदलाव और सुरक्षा चेतावनियाँ - सिर्फ़ उन संस्करणों के लिए जो आप सच में चलाते हैं।",
   "ar": "التغييرات الجذرية والإيقافات وتغييرات الأسعار وتنبيهات الأمان للبرامج التي تعتمد عليها، مصفّاة حسب الإصدارات التي تشغّلها فعلًا.",
   "pt": "Mudanças incompatíveis, descontinuações, mudanças de preço e alertas de segurança do software de que você depende, filtrados pelas versões que você realmente usa.",
@@ -856,7 +856,7 @@
  },
  "Cloud storage and sharing. Sign in at Dropbox; AMV asks you before each action.": {
   "es": "Almacenamiento y uso compartido en la nube. Inicia sesión en Dropbox; AMV te pregunta antes de cada acción.",
-  "zh": "云存储与共享。在 Dropbox 登录;每次操作前 AMV 都会先问你。",
+  "zh": "云存储与共享。在 Dropbox 登录;每次操作前 AMV 都会先问您。",
   "hi": "क्लाउड स्टोरेज और शेयरिंग। Dropbox पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "تخزين ومشاركة سحابية. سجّل الدخول في Dropbox؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Armazenamento e compartilhamento na nuvem. Entre no Dropbox; a AMV pergunta antes de cada ação.",
@@ -875,7 +875,7 @@
  },
  "Postgres, auth and storage. Sign in at Supabase; AMV asks you before each action.": {
   "es": "Postgres, autenticación y almacenamiento. Inicia sesión en Supabase; AMV te pregunta antes de cada acción.",
-  "zh": "Postgres、身份验证和存储。在 Supabase 登录;每次操作前 AMV 都会先问你。",
+  "zh": "Postgres、身份验证和存储。在 Supabase 登录;每次操作前 AMV 都会先问您。",
   "hi": "Postgres, ऑथ और स्टोरेज। Supabase पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "Postgres والمصادقة والتخزين. سجّل الدخول في Supabase؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Postgres, autenticação e armazenamento. Entre no Supabase; a AMV pergunta antes de cada ação.",
@@ -894,7 +894,7 @@
  },
  "Cloud content for business. Sign in at Box; AMV asks you before each action.": {
   "es": "Contenido en la nube para empresas. Inicia sesión en Box; AMV te pregunta antes de cada acción.",
-  "zh": "面向企业的云内容管理。在 Box 登录;每次操作前 AMV 都会先问你。",
+  "zh": "面向企业的云内容管理。在 Box 登录;每次操作前 AMV 都会先问您。",
   "hi": "व्यवसाय के लिए क्लाउड कंटेंट। Box पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "محتوى سحابي للشركات. سجّل الدخول في Box؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Conteúdo na nuvem para empresas. Entre no Box; a AMV pergunta antes de cada ação.",
@@ -913,7 +913,7 @@
  },
  "Build and test APIs. Sign in at Postman; AMV asks you before each action.": {
   "es": "Crea y prueba API. Inicia sesión en Postman; AMV te pregunta antes de cada acción.",
-  "zh": "构建和测试 API。在 Postman 登录;每次操作前 AMV 都会先问你。",
+  "zh": "构建和测试 API。在 Postman 登录;每次操作前 AMV 都会先问您。",
   "hi": "API बनाएँ और परखें। Postman पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "بناء واجهات البرمجة واختبارها. سجّل الدخول في Postman؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Crie e teste APIs. Entre no Postman; a AMV pergunta antes de cada ação.",
@@ -932,7 +932,7 @@
  },
  "Team wiki. Sign in at Confluence; AMV asks you before each action.": {
   "es": "Wiki del equipo. Inicia sesión en Confluence; AMV te pregunta antes de cada acción.",
-  "zh": "团队知识库。在 Confluence 登录;每次操作前 AMV 都会先问你。",
+  "zh": "团队知识库。在 Confluence 登录;每次操作前 AMV 都会先问您。",
   "hi": "टीम विकी। Confluence पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "ويكي للفريق. سجّل الدخول في Confluence؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Wiki da equipe. Entre no Confluence; a AMV pergunta antes de cada ação.",
@@ -951,7 +951,7 @@
  },
  "Documents and notes. Sign in at Craft; AMV asks you before each action.": {
   "es": "Documentos y notas. Inicia sesión en Craft; AMV te pregunta antes de cada acción.",
-  "zh": "文档和笔记。在 Craft 登录;每次操作前 AMV 都会先问你。",
+  "zh": "文档和笔记。在 Craft 登录;每次操作前 AMV 都会先问您。",
   "hi": "दस्तावेज़ और नोट्स। Craft पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "مستندات وملاحظات. سجّل الدخول في Craft؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Documentos e notas. Entre no Craft; a AMV pergunta antes de cada ação.",

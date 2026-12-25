@@ -888,8 +888,7 @@ async function _bridgeCloudWire(root){
   const minLine = root.querySelector('#brg-cloud-min');
   if(!slot && !minLine) return;
   const info = await bridgeCloudInfo();
-  if(minLine && info && info.cap) minLine.textContent = info.used + ' of ' + info.cap + ' minutes used this month. '
-    + 'Minutes count while it is on, including the 5 minutes it waits after you last use it.';
+  if(minLine && info && info.cap) minLine.textContent = _tf('{0} of {1} minutes used this month. Minutes count while it is on, including the 5 minutes it waits after you last use it.', info.used, info.cap);
   if(!slot || !info || !info.available || !slot.isConnected) return;
   slot.innerHTML = _bridgeCloudRowHTML(info);
   slot.hidden = false;
@@ -946,8 +945,7 @@ function _bridgeWireCard(root){
         const s = r.stopped || {};
         toast(r.revoked
           ? T('Disconnected from the cloud workspace.') + (s.jobs ? ' ' + _tf('Commands stopped: {0}.', s.jobs) : '')
-          : 'Disconnected here. AMV could not confirm the cloud workspace stopped what it was running'
-            + (r.why ? ' (' + r.why + ')' : '') + '; it stops on its own after 5 minutes.', r.revoked ? 'info' : 'warn', 7000);
+          : T('Disconnected here. AMV could not confirm the cloud workspace stopped what it was running; it stops on its own after 5 minutes.'), r.revoked ? 'info' : 'warn', 7000);
       } else if(r.revoked){
         const s = r.stopped || {};
         toast([T('Disconnected. The bridge ended the session on your computer.'), s.jobs ? _tf('Commands stopped: {0}.', s.jobs) : '', s.servers ? _tf('Connectors stopped: {0}.', s.servers) : ''].filter(Boolean).join(' '), 'info', 5000);

@@ -23,13 +23,19 @@ function _legalShow(html, id){
   r.innerHTML=html;
   onBackdrop($(id),closeOvr);
 }
+/* The documents are in English, the language they are binding in. Somebody reading AMV in another
+   language is told so, and how to have any part of it explained. */
+function _legalNote(){
+  return typeof _lang === 'function' && !/^(en|auto)$/.test(_lang())
+    ? '<p class="ob-sub">'+escH(T('This document is in English. Ask AMV in chat to explain any part of it in your language.'))+'</p>' : '';
+}
 function openTerms(){
   _legalShow(
     '<div class="ov" id="terms-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
       '<h2>Terms of Service</h2>'+
-      '<p class="ob-sub">Effective '+escH(_legalEffective())+' - please read carefully.</p>'+
-      '<div class="ts">'+
+      '<p class="ob-sub">'+escH(_tf('Effective {0} - please read carefully.', _legalEffective()))+'</p>'+
+      _legalNote()+'<div class="ts" lang="en" dir="ltr">'+
         '<h4>1. Acceptance</h4>By using AMV.AI you agree to these terms. If you disagree, stop using the platform.'+
         /* ELIGIBILITY, WHICH THESE TERMS DID NOT STATE AT ALL.
 
@@ -71,8 +77,8 @@ function openPrivacy(){
     '<div class="ov" id="priv-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
       '<h2>Privacy Policy</h2>'+
-      '<p class="ob-sub">Effective '+escH(_legalEffective(PRIVACY_EFFECTIVE))+' - how AMV.AI handles your data.</p>'+
-      '<div class="ts">'+
+      '<p class="ob-sub">'+escH(_tf('Effective {0} - how AMV.AI handles your data.', _legalEffective(PRIVACY_EFFECTIVE)))+'</p>'+
+      _legalNote()+'<div class="ts" lang="en" dir="ltr">'+
         '<h4>1. What we collect</h4>'+
           '<b>Account:</b> your name and email. '+
           '<b>Content:</b> the chats, projects, memory, and automations you create. '+
@@ -130,8 +136,8 @@ function openAccessibility(){
     '<div class="ov" id="a11y-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr" aria-label="Close">&#215;</button>'+
       '<h2>Accessibility</h2>'+
-      '<p class="ob-sub">Updated '+escH(_legalEffective(PRIVACY_EFFECTIVE))+' - how AMV.AI works for everyone, and where it does not yet.</p>'+
-      '<div class="ts">'+
+      '<p class="ob-sub">'+escH(_tf('Updated {0} - how AMV.AI works for everyone, and where it does not yet.', _legalEffective(PRIVACY_EFFECTIVE)))+'</p>'+
+      _legalNote()+'<div class="ts" lang="en" dir="ltr">'+
         '<h4>What AMV aims for</h4>AMV is built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, on phones, tablets and computers, in light and dark mode and in all 18 languages it speaks.'+
         '<h4>What is checked, every time AMV changes</h4>'+
           'These are tested automatically in a real browser before any change reaches you:'+
@@ -163,8 +169,8 @@ function openUsage(){
     '<div class="ov" id="usage-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr" aria-label="Close">&#215;</button>'+
       '<h2>Usage Policy</h2>'+
-      '<p class="ob-sub">Effective '+escH(_legalEffective())+' - what AMV may not be used for.</p>'+
-      '<div class="ts">'+
+      '<p class="ob-sub">'+escH(_tf('Effective {0} - what AMV may not be used for.', _legalEffective()))+'</p>'+
+      _legalNote()+'<div class="ts" lang="en" dir="ltr">'+
         'AMV does real work: it writes, builds and researches, and with your permission it acts on your accounts and spends your money. These rules apply to everything you do with it - in chat, in Build, in jobs that run while you are away, through the API, and in anything you share or sell on the marketplace.'+
         '<h4>Never</h4><ul>'+
           '<li>Sexual content involving anyone under 18, or anything that sexualises children. Reported to NCMEC and law enforcement.</li>'+

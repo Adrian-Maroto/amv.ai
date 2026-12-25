@@ -115,7 +115,7 @@
  },
  "Interface design together. Sign in at Figma; AMV asks you before each action.": {
   "es": "Diseño de interfaces en equipo. Inicia sesión en Figma; AMV te pregunta antes de cada acción.",
-  "zh": "协作设计界面。在 Figma 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "协作设计界面。在 Figma 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "साथ मिलकर इंटरफ़ेस डिज़ाइन। Figma पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "تصميم الواجهات معًا. سجّل الدخول في Figma؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Design de interfaces em conjunto. Entre no Figma; a AMV pergunta antes de cada ação.",
@@ -286,7 +286,7 @@
  },
  "Invites need an AMV account on the server. Sign in and this page will show your link.": {
   "es": "Las invitaciones requieren una cuenta de AMV en el servidor. Inicia sesión y esta página mostrará tu enlace.",
-  "zh": "邀请需要服务器上的 AMV 账户。登录后此页面会显示你的链接。",
+  "zh": "邀请需要服务器上的 AMV 账户。登录后此页面会显示您的链接。",
   "hi": "आमंत्रण के लिए सर्वर पर AMV खाता चाहिए। साइन इन करें, यह पेज आपका लिंक दिखाएगा।",
   "ar": "تتطلب الدعوات حسابًا في AMV على الخادم. سجّل الدخول وستعرض هذه الصفحة رابطك.",
   "pt": "Os convites precisam de uma conta AMV no servidor. Entre e esta página mostrará seu link.",
@@ -324,7 +324,7 @@
  },
  "Issue tracking. Sign in at Linear; AMV asks you before each action.": {
   "es": "Seguimiento de incidencias. Inicia sesión en Linear; AMV te pregunta antes de cada acción.",
-  "zh": "问题跟踪。在 Linear 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "问题跟踪。在 Linear 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "इश्यू ट्रैकिंग। Linear पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "تتبع المشكلات. سجّل الدخول في Linear؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Acompanhamento de tarefas. Entre no Linear; a AMV pergunta antes de cada ação.",
@@ -343,7 +343,7 @@
  },
  "Issues and projects. Sign in at Jira; AMV asks you before each action.": {
   "es": "Incidencias y proyectos. Inicia sesión en Jira; AMV te pregunta antes de cada acción.",
-  "zh": "问题与项目。在 Jira 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "问题与项目。在 Jira 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "इश्यू और प्रोजेक्ट। Jira पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "المشكلات والمشاريع. سجّل الدخول في Jira؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Tarefas e projetos. Entre no Jira; a AMV pergunta antes de cada ação.",
@@ -400,7 +400,7 @@
  },
  "It is off until you turn it on.": {
   "es": "Está desactivado hasta que lo actives.",
-  "zh": "在你打开之前它一直处于关闭状态。",
+  "zh": "在您打开之前它一直处于关闭状态。",
   "hi": "जब तक आप इसे चालू नहीं करते, यह बंद रहता है।",
   "ar": "يبقى متوقفًا حتى تشغّله.",
   "pt": "Fica desligado até você ativá-lo.",
@@ -438,7 +438,7 @@
  },
  "It runs on AMV’s servers on a schedule you set, so the work happens with this window closed and your laptop shut. You get the finished thing, not a reminder to go and do it.": {
   "es": "Se ejecuta en los servidores de AMV con el horario que tú fijes, así que el trabajo se hace con esta ventana cerrada y el portátil apagado. Recibes el resultado terminado, no un recordatorio para hacerlo.",
-  "zh": "它按你设定的时间表在 AMV 的服务器上运行,所以即使关掉这个窗口、合上笔记本,工作也会完成。你收到的是做好的成果,而不是去做事的提醒。",
+  "zh": "它按您设定的时间表在 AMV 的服务器上运行,所以即使关掉这个窗口、合上笔记本,工作也会完成。您收到的是做好的成果,而不是去做事的提醒。",
   "hi": "यह आपके तय शेड्यूल पर AMV के सर्वर पर चलता है, इसलिए यह विंडो बंद और लैपटॉप बंद होने पर भी काम होता रहता है। आपको तैयार नतीजा मिलता है, काम करने की याद दिलाने वाला संदेश नहीं।",
   "ar": "يعمل على خوادم AMV وفق جدول تحدده أنت، فيُنجز العمل والنافذة مغلقة والحاسوب مطفأ. تحصل على النتيجة الجاهزة، لا على تذكير بالقيام بها.",
   "pt": "Ele roda nos servidores da AMV no horário que você definir, então o trabalho acontece com esta janela fechada e o notebook desligado. Você recebe o resultado pronto, não um lembrete para fazê-lo.",
@@ -457,7 +457,7 @@
  },
  "It sends you": {
   "es": "Te envía",
-  "zh": "它会给你发送",
+  "zh": "它会给您发送",
   "hi": "यह आपको भेजता है",
   "ar": "يرسل إليك",
   "pt": "Ele envia para você",
@@ -609,7 +609,7 @@
  },
  "Just you - these are individual plans": {
   "es": "Solo tú: son planes individuales",
-  "zh": "只有你——这些是个人套餐",
+  "zh": "只有您——这些是个人套餐",
   "hi": "सिर्फ़ आप - ये व्यक्तिगत प्लान हैं",
   "ar": "أنت فقط - هذه خطط فردية",
   "pt": "Só você - estes são planos individuais",
@@ -628,7 +628,7 @@
  },
  "Kalshi or Polymarket, depending on where you are. AMV shows you the exact trade and places it only after you confirm those numbers - it can never place one on its own.": {
   "es": "Kalshi o Polymarket, según dónde estés. AMV te muestra la operación exacta y solo la realiza después de que confirmes esas cifras: nunca puede hacer una por su cuenta.",
-  "zh": "根据你所在的地区使用 Kalshi 或 Polymarket。AMV 会向你展示确切的交易,只有在你确认这些数字后才会下单——它绝不会自行下单。",
+  "zh": "根据您所在的地区使用 Kalshi 或 Polymarket。AMV 会向您展示确切的交易,只有在您确认这些数字后才会下单——它绝不会自行下单。",
   "hi": "आप कहाँ हैं इसके हिसाब से Kalshi या Polymarket। AMV आपको सटीक सौदा दिखाता है और आपके उन आँकड़ों की पुष्टि करने के बाद ही उसे करता है - यह कभी खुद से सौदा नहीं कर सकता।",
   "ar": "Kalshi أو Polymarket حسب مكان وجودك. يعرض لك AMV الصفقة بالضبط ولا ينفذها إلا بعد أن تؤكد تلك الأرقام - ولا يمكنه أبدًا تنفيذ صفقة من تلقاء نفسه.",
   "pt": "Kalshi ou Polymarket, conforme onde você está. A AMV mostra a operação exata e só a executa depois que você confirma esses números - ela nunca pode fazer uma sozinha.",
@@ -666,7 +666,7 @@
  },
  "Keeps the recurring stuff on a sensible rhythm - cleaning, laundry, bins, plants, pets - scheduled around your actual calendar instead of nagging at random.": {
   "es": "Mantiene las tareas recurrentes a un ritmo sensato (limpieza, colada, basura, plantas, mascotas), programadas según tu calendario real en lugar de insistir al azar.",
-  "zh": "让日常琐事保持合理节奏——打扫、洗衣、倒垃圾、浇花、照顾宠物——按你的实际日程安排,而不是随机唠叨。",
+  "zh": "让日常琐事保持合理节奏——打扫、洗衣、倒垃圾、浇花、照顾宠物——按您的实际日程安排,而不是随机唠叨。",
   "hi": "बार-बार होने वाले कामों को सही लय में रखता है - सफ़ाई, कपड़े, कूड़ा, पौधे, पालतू - आपके असली कैलेंडर के हिसाब से, बेतरतीब टोकने के बजाय।",
   "ar": "يحافظ على المهام المتكررة بإيقاع معقول - التنظيف والغسيل والقمامة والنباتات والحيوانات الأليفة - مجدولة حول تقويمك الفعلي بدلًا من الإلحاح عشوائيًا.",
   "pt": "Mantém as tarefas recorrentes num ritmo sensato - limpeza, roupa, lixo, plantas, pets - agendadas de acordo com sua agenda real, em vez de cobrar aleatoriamente.",
@@ -837,7 +837,7 @@
  },
  "Learns what normal looks like for YOU, then flags charges far outside it - plus duplicate charges and anything from a merchant you have never used.": {
   "es": "Aprende qué es lo normal PARA TI y avisa de los cargos que se salen mucho de ello, además de cargos duplicados y cualquier cosa de un comercio que nunca has usado.",
-  "zh": "先了解对你来说什么算正常,再标记明显超出范围的扣款——还有重复扣款以及来自你从未用过的商家的任何扣款。",
+  "zh": "先了解对您来说什么算正常,再标记明显超出范围的扣款——还有重复扣款以及来自您从未用过的商家的任何扣款。",
   "hi": "सीखता है कि आपके लिए सामान्य क्या है, फिर उससे बहुत अलग शुल्कों को चिह्नित करता है - साथ ही दोहरे शुल्क और किसी ऐसे व्यापारी के शुल्क जिसे आपने कभी इस्तेमाल नहीं किया।",
   "ar": "يتعلّم ما هو طبيعي بالنسبة لك، ثم ينبّه إلى الرسوم البعيدة عنه - إضافة إلى الرسوم المكررة وأي رسوم من تاجر لم تتعامل معه من قبل.",
   "pt": "Aprende o que é normal PARA VOCÊ e sinaliza cobranças muito fora disso - além de cobranças duplicadas e qualquer coisa de um estabelecimento que você nunca usou.",
@@ -856,7 +856,7 @@
  },
  "Learns what you buy and how often, then reminds you before you run out - and builds the list for you, grouped the way a shop is laid out.": {
   "es": "Aprende qué compras y con qué frecuencia, te avisa antes de que se te acabe y te prepara la lista agrupada según la distribución de la tienda.",
-  "zh": "了解你买什么、多久买一次,在用完之前提醒你——并为你生成购物清单,按商店的布局分组。",
+  "zh": "了解您买什么、多久买一次,在用完之前提醒您——并为您生成购物清单,按商店的布局分组。",
   "hi": "सीखता है कि आप क्या और कितनी बार खरीदते हैं, फिर खत्म होने से पहले याद दिलाता है - और आपके लिए सूची बनाता है, दुकान की बनावट के हिसाब से समूहों में।",
   "ar": "يتعلّم ما تشتريه وكم مرة، ثم يذكّرك قبل أن ينفد - ويُعدّ لك القائمة مجمّعة وفق ترتيب المتجر.",
   "pt": "Aprende o que você compra e com que frequência, avisa antes de acabar - e monta a lista para você, agrupada como a loja é organizada.",

@@ -39,7 +39,7 @@
  },
  "Where you are signed in": {
   "es": "Dónde tienes la sesión iniciada",
-  "zh": "你在哪些地方登录了",
+  "zh": "您在哪些地方登录了",
   "hi": "आप कहाँ साइन इन हैं",
   "ar": "أين سجّلت الدخول",
   "pt": "Onde você está conectado",
@@ -134,7 +134,7 @@
  },
  "With it off, AMV will never pay for anything, however it is asked - it stops and tells you what it needs instead.": {
   "es": "Con esto desactivado, AMV nunca pagará nada, se le pida como se le pida: se detiene y te dice lo que necesita.",
-  "zh": "关闭后,无论如何要求,AMV 都绝不会付款——它会停下来告诉你它需要什么。",
+  "zh": "关闭后,无论如何要求,AMV 都绝不会付款——它会停下来告诉您它需要什么。",
   "hi": "इसे बंद रखने पर AMV कभी किसी चीज़ का भुगतान नहीं करेगा, चाहे कैसे भी कहा जाए - यह रुककर बताएगा कि उसे क्या चाहिए।",
   "ar": "عند إيقافه لن يدفع AMV ثمن أي شيء مهما طُلب منه - بل يتوقف ويخبرك بما يحتاجه.",
   "pt": "Desligado, a AMV nunca paga nada, não importa como peçam - ela para e diz do que precisa.",
@@ -229,7 +229,7 @@
  },
  "Work management. Sign in at Asana; AMV asks you before each action.": {
   "es": "Gestión del trabajo. Inicia sesión en Asana; AMV te pregunta antes de cada acción.",
-  "zh": "工作管理。在 Asana 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "工作管理。在 Asana 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "काम का प्रबंधन। Asana पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "إدارة العمل. سجّل الدخول في Asana؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Gestão de trabalho. Entre no Asana; a AMV pergunta antes de cada ação.",
@@ -248,7 +248,7 @@
  },
  "Work management. Sign in at Monday.com; AMV asks you before each action.": {
   "es": "Gestión del trabajo. Inicia sesión en Monday.com; AMV te pregunta antes de cada acción.",
-  "zh": "工作管理。在 Monday.com 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "工作管理。在 Monday.com 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "काम का प्रबंधन। Monday.com पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "إدارة العمل. سجّل الدخول في Monday.com؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Gestão de trabalho. Entre no Monday.com; a AMV pergunta antes de cada ação.",

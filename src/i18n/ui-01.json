@@ -268,7 +268,7 @@
  "- counted on what AMV would really send, its own instructions included, so it matches what is billed. Free: nothing is generated and nothing counts against the plan.": {
   "es": "- se cuenta sobre lo que AMV enviaría de verdad, incluidas sus propias instrucciones, así que coincide con lo que se cobra. Gratis: no se genera nada y nada cuenta para tu plan.",
   "zh": "- 按 AMV 实际会发送的内容计算,包括它自己的指令,因此与计费一致。免费:不会生成任何内容,也不计入套餐。",
-  "hi": "- AMV असल में जो भेजेगा, उसके अपने निर्देशों सहित, उसी पर गिना जाता है, इसलिए यह बिल से मेल खाता है। मुफ़्त: कुछ भी बनता नहीं और योजना में कुछ भी नहीं गिना जाता।",
+  "hi": "- AMV असल में जो भेजेगा, उसके अपने निर्देशों सहित, उसी पर गिना जाता है, इसलिए यह बिल से मेल खाता है। मुफ़्त: कुछ भी बनता नहीं और प्लान में कुछ भी नहीं गिना जाता।",
   "ar": "- يُحسب على ما سيرسله AMV فعلًا، بما في ذلك تعليماته، فيطابق ما يُفوتر. مجاني: لا يُنشأ شيء ولا يُحتسب شيء من خطتك.",
   "pt": "- contado sobre o que a AMV realmente enviaria, incluindo as próprias instruções, então bate com o que é cobrado. Grátis: nada é gerado e nada conta no plano.",
   "fr": "- calculé sur ce qu’AMV enverrait vraiment, ses propres instructions comprises, pour correspondre à ce qui est facturé. Gratuit : rien n’est généré et rien n’est décompté du forfait.",
@@ -286,7 +286,7 @@
  },
  "- every purchase appears below with what it was, where, and how much, and it is only visible to you.": {
   "es": "- cada compra aparece abajo con qué fue, dónde y cuánto, y solo la ves tú.",
-  "zh": "- 每笔购买都会列在下方:买了什么、在哪里、多少钱,仅你可见。",
+  "zh": "- 每笔购买都会列在下方:买了什么、在哪里、多少钱,仅您可见。",
   "hi": "- हर खरीद नीचे दिखती है: क्या था, कहाँ से और कितने का, और यह सिर्फ़ आपको दिखती है।",
   "ar": "- تظهر كل عملية شراء أدناه بما كانت وأين وبكم، ولا يراها أحد سواك.",
   "pt": "- cada compra aparece abaixo com o que foi, onde e quanto, e só você vê.",
@@ -305,7 +305,7 @@
  },
  "- it does not move money between your accounts, does not send money to people, and cannot spend anything after you switch this off.": {
   "es": "- no mueve dinero entre tus cuentas, no envía dinero a personas y no puede gastar nada cuando lo desactivas.",
-  "zh": "- 它不会在你的账户之间转账,不会给他人汇款,你关闭后也无法再花任何钱。",
+  "zh": "- 它不会在您的账户之间转账,不会给他人汇款,您关闭后也无法再花任何钱。",
   "hi": "- यह आपके खातों के बीच पैसा नहीं ले जाता, किसी को पैसा नहीं भेजता, और बंद करने के बाद कुछ भी खर्च नहीं कर सकता।",
   "ar": "- لا ينقل المال بين حساباتك، ولا يرسل مالًا إلى أشخاص، ولا يستطيع إنفاق شيء بعد إيقافه.",
   "pt": "- não move dinheiro entre suas contas, não envia dinheiro a pessoas e não pode gastar nada depois que você desligar.",
@@ -323,16 +323,16 @@
   "ta": "- இது உங்கள் கணக்குகளுக்கிடையே பணத்தை நகர்த்தாது, யாருக்கும் பணம் அனுப்பாது, அணைத்த பிறகு எதையும் செலவழிக்க முடியாது."
  },
  "- only things a job you started actually needs. Never a subscription, never anything recurring, and never on a site you have not approved.": {
-  "es": "- solo lo que de verdad necesita una tarea que empezaste. Nunca una suscripción, nunca nada recurrente y nunca en un sitio que no hayas aprobado.",
-  "zh": "- 只购买你启动的任务真正需要的东西。绝不订阅,绝不重复扣费,也绝不在你未批准的网站上购买。",
+  "es": "- solo lo que de verdad necesita un trabajo que empezaste. Nunca una suscripción, nunca nada recurrente y nunca en un sitio que no hayas aprobado.",
+  "zh": "- 只购买您启动的任务真正需要的东西。绝不订阅,绝不重复扣费,也绝不在您未批准的网站上购买。",
   "hi": "- सिर्फ़ वही जो आपके शुरू किए काम को सच में चाहिए। कभी सदस्यता नहीं, कभी बार-बार होने वाला कुछ नहीं, और कभी ऐसी साइट पर नहीं जिसे आपने मंज़ूर न किया हो।",
   "ar": "- فقط ما تحتاجه فعلًا مهمة بدأتها. لا اشتراكات أبدًا، ولا شيء متكرر، ولا من موقع لم توافق عليه.",
-  "pt": "- só o que uma tarefa que você iniciou realmente precisa. Nunca uma assinatura, nunca algo recorrente e nunca em um site que você não aprovou.",
+  "pt": "- só o que um trabalho que você iniciou realmente precisa. Nunca uma assinatura, nunca algo recorrente e nunca em um site que você não aprovou.",
   "fr": "- uniquement ce dont une tâche que vous avez lancée a vraiment besoin. Jamais d’abonnement, jamais rien de récurrent, jamais sur un site que vous n’avez pas approuvé.",
   "de": "- nur, was ein von Ihnen gestarteter Auftrag wirklich braucht. Nie ein Abo, nie etwas Wiederkehrendes und nie auf einer Website, die Sie nicht freigegeben haben.",
   "ja": "- 自分で始めたジョブに本当に必要なものだけ。サブスクも定期購入もなく、承認していないサイトでは決して買いません。",
-  "ru": "- только то, что действительно нужно начатой вами задаче. Никаких подписок, ничего регулярного и никогда на сайте, который вы не одобрили.",
-  "id": "- hanya yang benar-benar dibutuhkan tugas yang Anda mulai. Tidak pernah langganan, tidak pernah yang berulang, dan tidak pernah di situs yang belum Anda setujui.",
+  "ru": "- только то, что действительно нужно начатому вами заданию. Никаких подписок, ничего регулярного и никогда на сайте, который вы не одобрили.",
+  "id": "- hanya yang benar-benar dibutuhkan pekerjaan yang Anda mulai. Tidak pernah langganan, tidak pernah yang berulang, dan tidak pernah di situs yang belum Anda setujui.",
   "bn": "- শুধু আপনার শুরু করা কাজের সত্যিই যা দরকার। কখনো সাবস্ক্রিপশন নয়, কখনো পুনরাবৃত্ত কিছু নয়, আর অনুমোদন না করা সাইটে কখনো নয়।",
   "ur": "- صرف وہ جو آپ کے شروع کیے کام کو واقعی چاہیے۔ کبھی سبسکرپشن نہیں، کبھی بار بار ہونے والی چیز نہیں، اور کبھی ایسی سائٹ پر نہیں جسے آپ نے منظور نہ کیا ہو۔",
   "tr": "- yalnızca başlattığınız bir işin gerçekten ihtiyaç duyduğu şeyler. Asla abonelik yok, asla yinelenen bir şey yok ve onaylamadığınız bir sitede asla yok.",
@@ -343,7 +343,7 @@
  },
  "- say it in your own words and it works out the rest": {
   "es": "- dilo con tus palabras y se encarga del resto",
-  "zh": "- 用你自己的话说,剩下的交给它",
+  "zh": "- 用您自己的话说,剩下的交给它",
   "hi": "- अपने शब्दों में कहें, बाकी यह खुद समझ लेगा",
   "ar": "- قلها بكلماتك ويتولى الباقي",
   "pt": "- diga com suas palavras e ele resolve o resto",
@@ -362,7 +362,7 @@
  },
  "- the three numbers below are hard stops, checked before every purchase. The monthly ceiling is the one that decides the most you can lose in a bad month, so set it to a number you would not mind losing.": {
   "es": "- los tres números de abajo son topes firmes que se comprueban antes de cada compra. El tope mensual decide lo máximo que puedes perder en un mes malo, así que ponlo en una cifra que no te importaría perder.",
-  "zh": "- 下面三个数字是硬性上限,每次购买前都会检查。月度上限决定了糟糕的一个月里你最多会损失多少,所以把它设成你不介意损失的数额。",
+  "zh": "- 下面三个数字是硬性上限,每次购买前都会检查。月度上限决定了糟糕的一个月里您最多会损失多少,所以把它设成您不介意损失的数额。",
   "hi": "- नीचे के तीन नंबर सख़्त सीमाएँ हैं, हर खरीद से पहले जाँचे जाते हैं। मासिक सीमा तय करती है कि बुरे महीने में आप ज़्यादा से ज़्यादा कितना खो सकते हैं, इसलिए इसे उतनी रकम पर रखें जिसे खोने से आपको फ़र्क न पड़े।",
   "ar": "- الأرقام الثلاثة أدناه حدود صارمة تُفحص قبل كل شراء. السقف الشهري هو ما يحدد أقصى ما قد تخسره في شهر سيئ، فاجعله مبلغًا لا يضيرك فقدانه.",
   "pt": "- os três números abaixo são limites rígidos, verificados antes de cada compra. O teto mensal decide o máximo que você pode perder em um mês ruim, então defina um valor que você não se importaria de perder.",
@@ -571,7 +571,7 @@
  },
  "{0} messages a month is one every nine seconds, eight hours a day, every day. It exists as an anti-abuse ceiling - not as the thing you ration.": {
   "es": "{0} mensajes al mes son uno cada nueve segundos, ocho horas al día, todos los días. Es un tope contra el abuso, no algo que tengas que racionar.",
-  "zh": "每月 {0} 条消息,相当于每天八小时、每九秒一条,天天如此。它是防滥用的上限,不是让你省着用的额度。",
+  "zh": "每月 {0} 条消息,相当于每天八小时、每九秒一条,天天如此。它是防滥用的上限,不是让您省着用的额度。",
   "hi": "हर महीने {0} संदेश मतलब रोज़ आठ घंटे, हर नौ सेकंड में एक। यह दुरुपयोग रोकने की सीमा है, बचा-बचाकर इस्तेमाल करने की चीज़ नहीं।",
   "ar": "{0} رسالة شهريًا تعني رسالة كل تسع ثوانٍ، ثماني ساعات يوميًا، كل يوم. إنه سقف لمنع إساءة الاستخدام، لا شيء عليك تقنينه.",
   "pt": "{0} mensagens por mês são uma a cada nove segundos, oito horas por dia, todo dia. É um teto contra abuso, não algo para você racionar.",
@@ -590,7 +590,7 @@
  },
  "{0} people are waiting on you, and {1} you have gone quiet on.": {
   "es": "{0} personas esperan tu respuesta, y con {1} te has quedado en silencio.",
-  "zh": "有 {0} 人在等你回复,还有 {1} 人你一直没回音。",
+  "zh": "有 {0} 人在等您回复,还有 {1} 人您一直没回音。",
   "hi": "{0} लोग आपके जवाब का इंतज़ार कर रहे हैं, और {1} से आपने बात करना बंद कर दिया है।",
   "ar": "{0} أشخاص ينتظرون ردك، و{1} توقفت عن مراسلتهم.",
   "pt": "{0} pessoas estão esperando por você, e com {1} você sumiu.",
@@ -666,7 +666,7 @@
  },
  "{0} ideas, from what is actually landing in your corner this week - not what landed last year.": {
   "es": "{0} ideas, a partir de lo que de verdad está funcionando en tu nicho esta semana, no lo que funcionó el año pasado.",
-  "zh": "{0} 个点子,来自本周你所在领域真正受欢迎的内容,而不是去年的。",
+  "zh": "{0} 个点子,来自本周您所在领域真正受欢迎的内容,而不是去年的。",
   "hi": "{0} आइडिया, इस हफ़्ते आपके क्षेत्र में सच में चल रही चीज़ों से - पिछले साल की नहीं।",
   "ar": "{0} أفكار، مما ينجح فعلًا في مجالك هذا الأسبوع، لا ما نجح العام الماضي.",
   "pt": "{0} ideias, a partir do que está realmente funcionando no seu nicho nesta semana, não do que funcionou ano passado.",
@@ -685,7 +685,7 @@
  },
  "{0} need you today. {1} do not.": {
   "es": "{0} te necesitan hoy. {1} no.",
-  "zh": "今天有 {0} 封需要你处理,{1} 封不需要。",
+  "zh": "今天有 {0} 封需要您处理,{1} 封不需要。",
   "hi": "{0} को आज आपकी ज़रूरत है। {1} को नहीं।",
   "ar": "{0} تحتاجك اليوم. {1} لا.",
   "pt": "{0} precisam de você hoje. {1} não.",
@@ -723,7 +723,7 @@
  },
  "{0} things you said you would do and have not.": {
   "es": "{0} cosas que dijiste que harías y no has hecho.",
-  "zh": "{0} 件你说过要做却还没做的事。",
+  "zh": "{0} 件您说过要做却还没做的事。",
   "hi": "{0} काम जो आपने करने को कहा था और अभी तक नहीं किए।",
   "ar": "{0} أشياء قلت إنك ستفعلها ولم تفعلها.",
   "pt": "{0} coisas que você disse que faria e não fez.",
@@ -799,7 +799,7 @@
  },
  "{0} things on your watch list. {1} changed.": {
   "es": "{0} cosas en tu lista de seguimiento. {1} cambió.",
-  "zh": "你的关注列表中有 {0} 项,{1} 项有变化。",
+  "zh": "您的关注列表中有 {0} 项,{1} 项有变化。",
   "hi": "आपकी निगरानी सूची में {0} चीज़ें। {1} बदली।",
   "ar": "{0} عناصر في قائمة المتابعة. تغيّر {1}.",
   "pt": "{0} itens na sua lista de acompanhamento. {1} mudou.",
@@ -818,7 +818,7 @@
  },
  "{0} apps, by topic. The ones AMV connects to today come first in each - a real sign-in at the provider, checked against every provider daily, with a grant limited to what you allow that you can take back at any time. For the rest, press Notify me: every request is recorded, and the most-asked-for are connected next.": {
   "es": "{0} apps, por tema. Las que AMV conecta hoy van primero en cada una: un inicio de sesión real en el proveedor, comprobado a diario con cada proveedor, con un permiso limitado a lo que permitas y que puedes retirar cuando quieras. Para el resto, pulsa Avísame: cada petición queda registrada y las más pedidas se conectan después.",
-  "zh": "{0} 个应用,按主题分类。AMV 目前能连接的排在每类最前:在服务商处真实登录,每天与所有服务商核对,授权仅限你允许的范围,并可随时收回。其余的点「通知我」:每次请求都会被记录,呼声最高的会优先接入。",
+  "zh": "{0} 个应用,按主题分类。AMV 目前能连接的排在每类最前:在服务商处真实登录,每天与所有服务商核对,授权仅限您允许的范围,并可随时收回。其余的点「通知我」:每次请求都会被记录,呼声最高的会优先接入。",
   "hi": "{0} ऐप, विषय के हिसाब से। जिनसे AMV आज जुड़ता है वे हर विषय में पहले हैं - प्रदाता पर असली साइन-इन, हर दिन हर प्रदाता से जाँचा गया, आपकी दी हुई अनुमति तक सीमित, जिसे आप कभी भी वापस ले सकते हैं। बाकी के लिए मुझे बताएँ दबाएँ: हर अनुरोध दर्ज होता है, और सबसे ज़्यादा माँगे गए अगले जोड़े जाते हैं।",
   "ar": "{0} تطبيقًا مرتبة حسب الموضوع. ما يتصل به AMV اليوم يأتي أولًا في كل موضوع: تسجيل دخول حقيقي لدى المزوّد، يُتحقق منه يوميًا مع كل مزوّد، بإذن محدود بما تسمح به ويمكنك سحبه في أي وقت. للبقية اضغط «أبلغني»: كل طلب يُسجَّل، والأكثر طلبًا يُضاف تاليًا.",
   "pt": "{0} apps, por tema. As que a AMV conecta hoje vêm primeiro em cada um: um login real no provedor, verificado diariamente com cada provedor, com uma permissão limitada ao que você permitir e que pode revogar quando quiser. Para o resto, toque em Avise-me: cada pedido é registrado e os mais pedidos são conectados a seguir.",

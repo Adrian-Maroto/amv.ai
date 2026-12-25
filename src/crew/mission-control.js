@@ -1558,7 +1558,7 @@ try{ window.cjCat = cjCat; window.cjMore = cjMore; window.cjAsk = cjAsk; window.
 function _cjCountryBtnHTML(){
   if(_cjWhereWaits()) return '<span class="cj-country cj-chip-wait" id="cw-where" aria-hidden="true"></span>';
   const row = _cwCountryRow(_cwCountryGuess());
-  return `<button class="cj-country" id="cw-where" data-dact="cjCountry" aria-label="${escH(T('Change country'))}">${row ? `<span aria-hidden="true">${row[2]}</span> ${escH(T(row[1]))}` : escH(T('Choose your country'))}
+  return `<button class="cj-country" id="cw-where" data-dact="cjCountry" aria-label="${escH(T('Change country'))}">${row ? `<span aria-hidden="true">${row[2]}</span> ${escH(_cwPlaceName(row[1]))}` : escH(T('Choose your country'))}
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
 }
 /* Said when it is true: the country's own jobs live on AMV's servers, and a
@@ -2094,7 +2094,7 @@ const _jwTold = (w) => { const d = w.x ? String(w.x.detail || '') : '', i = d.in
 function _jwAskHTML(w){
   if(!w.ask) return '';
   const v = _jwTold(w);
-  return `<div class="crw-set crw-set-q cwp-ask"><label class="crw-set-l" for="cwp-ask"><b>${escH(T(w.j.asks.q))}</b></label><textarea id="cwp-ask" rows="2" maxlength="1500" placeholder="${escH(T(w.j.asks.ph || ''))}" aria-describedby="cwp-ask-s"${_dirAttr(v)}>${escH(v)}</textarea><small id="cwp-ask-s">${escH(T('Do not put passwords, card numbers or security codes here. What you write is kept on the server and read on every run.'))}</small><p class="cwp-ask-e" id="cwp-ask-e" role="alert"></p></div>`;
+  return `<div class="crw-set crw-set-q cwp-ask"><label class="crw-set-l" for="cwp-ask"><b>${escH(T(w.j.asks.q))}</b></label><textarea id="cwp-ask" rows="2" maxlength="1500" placeholder="${escH(_cwHint(w.j.asks.ph))}" aria-describedby="cwp-ask-s"${_dirAttr(v)}>${escH(v)}</textarea><small id="cwp-ask-s">${escH(T('Do not put passwords, card numbers or security codes here. What you write is kept on the server and read on every run.'))}</small><p class="cwp-ask-e" id="cwp-ask-e" role="alert"></p></div>`;
 }
 /* WHERE IT GOES: read in AMV, or by email when this AMV can send one - never both (the owner, Dec 23).
    For somebody else, it waits for a yes every time, and who it is, is a window of its own. */
@@ -2165,7 +2165,7 @@ function crewJob(ref){
     w.uses = _cwUseRows(j).filter(u => !u.web && !(w.parts && (u.name === 'Job hunt profile' || u.name === 'Your CV')));
     w.miss = _cwNeedsMissing(j); w.ask = !!(j.asks && j.asks.q);
   }
-  const sample = j && Array.isArray(j.sample) && j.sample.length ? `<details class="cwp-more"><summary>${escH(T('Example of what you get'))}</summary><div class="cwp-sample">${j.sample.map(l => `<div class="cwp-line">${escH(l)}</div>`).join('')}</div></details>` : '';
+  const lines = _cwSampleOf(j), sample = lines.length ? `<details class="cwp-more"><summary>${escH(T('Example of what you get'))}</summary><div class="cwp-sample">${lines.map(l => `<div class="cwp-line">${escH(l)}</div>`).join('')}</div></details>` : '';
   const rule = j && j.prompt ? `<details class="cwp-more"><summary>${escH(T('The instruction AMV follows'))}</summary><pre class="cwp-prompt">${escH(j.prompt)}</pre></details>` : '';
   const agent = x && x.agent && _mcAgentName(x.agent), foot = j ? _cwMethod(j) + ' ' + _cwWhereLabel(j) + '.' : [x.needs ? _cwUsesLine(x) : '', T('Runs with AMV closed')].filter(Boolean).join(' \u00b7 ');
   const win = _crewWin('cwp-bg', n.t, n.own, `${j && j.desc ? `<p class="crw-win-s cwp-desc">${escH(T(j.desc))}</p>` : long ? `<p class="crew-auto-d"${_ownAttr(all)}>${escH(all)}</p>` : ''}
@@ -2841,7 +2841,7 @@ function _cjTaItems(upto){
   const l = _cjList();
   if(l !== _cjTaSrc){ _cjTaSrc = l; _cjTaAt = 0; _cjTaList = []; }
   const end = Math.min(l.length, upto == null ? l.length : upto);
-  for(let i = _cjTaList.length; i < end; i++){ const j = l[i]; _cjTaList.push({ label: j.title, sub: j.desc || '', id: j.id }); }
+  for(let i = _cjTaList.length; i < end; i++){ const j = l[i]; _cjTaList.push({ label: _cwTitle(j), sub: T(j.desc || ''), id: j.id }); }
   return _cjTaList;
 }
 function _cjTaWarm(){
@@ -2908,8 +2908,8 @@ function _cjdRow(j){
   const c = _cwCountryRow(j.country);
   return `<button class="cxd-row" data-dact="cwPeek" data-darg="${escH(j.id)}">
           <span class="cj-card-ic" aria-hidden="true">${_lineIcon(j.cat)}</span>
-          <span class="cxd-b"><span class="cxd-t" data-no-i18n>${escH(j.title)}</span>
-            <span class="cxd-s">${c ? `<span aria-hidden="true">${c[2]}</span> ${escH(T(c[1]))} · ` : ''}${escH(T(_cjCat(j)))} · ${escH(_cjEvery(j))}</span></span></button>`;
+          <span class="cxd-b"><span class="cxd-t" data-no-i18n>${escH(_cwTitle(j))}</span>
+            <span class="cxd-s">${c ? `<span aria-hidden="true">${c[2]}</span> ${escH(_cwPlaceName(c[1]))} · ` : ''}${escH(T(_cjCat(j)))} · ${escH(_cjEvery(j))}</span></span></button>`;
 }
 function _cjdPaint(){
   const box = document.getElementById('cxd-list'); if(!box) return;
@@ -2952,8 +2952,8 @@ async function _cjdLoad(){
 }
 function cjDirectory(){
   const r = $('ovr'); if(!r) return;
-  const opts = (CW_WORLD_COUNTRIES || []).slice().sort((a, b) => T(a[1]).localeCompare(T(b[1])))
-    .map(c => `<option value="${c[0]}"${c[0] === _cjdCc ? ' selected' : ''}>${c[2]} ${escH(T(c[1]))}</option>`).join('');
+  const opts = (CW_WORLD_COUNTRIES || []).slice().sort((a, b) => _cwPlaceName(a[1]).localeCompare(_cwPlaceName(b[1])))
+    .map(c => `<option value="${c[0]}"${c[0] === _cjdCc ? ' selected' : ''}>${c[2]} ${escH(_cwPlaceName(c[1]))}</option>`).join('');
   r.innerHTML = `<div class="ov" id="cxd-bg"><div class="cxd" role="dialog" aria-modal="true" aria-labelledby="cxd-h">
     <header class="cxd-h"><div><h2 id="cxd-h">${escH(T('All jobs'))}</h2><span class="cj-count" id="cxd-n"></span></div>
       <button class="cwp-x" id="cxd-x" aria-label="${escH(T('Close'))}">✕</button></header>

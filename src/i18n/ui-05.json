@@ -191,7 +191,7 @@
  },
  "Build websites visually. Sign in at Webflow; AMV asks you before each action.": {
   "es": "Crea webs de forma visual. Inicia sesión en Webflow; AMV te pregunta antes de cada acción.",
-  "zh": "可视化搭建网站。在 Webflow 登录;每次操作前 AMV 都会先问你。",
+  "zh": "可视化搭建网站。在 Webflow 登录;每次操作前 AMV 都会先问您。",
   "hi": "वेबसाइटें विज़ुअली बनाएँ। Webflow पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "ابنِ مواقع بصريًا. سجّل الدخول في Webflow؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Crie sites visualmente. Entre no Webflow; a AMV pergunta antes de cada ação.",
@@ -305,7 +305,7 @@
  },
  "CRM and marketing. Sign in at HubSpot; AMV asks you before each action.": {
   "es": "CRM y marketing. Inicia sesión en HubSpot; AMV te pregunta antes de cada acción.",
-  "zh": "CRM 与营销。在 HubSpot 登录;每次操作前 AMV 都会先问你。",
+  "zh": "CRM 与营销。在 HubSpot 登录;每次操作前 AMV 都会先问您。",
   "hi": "CRM और मार्केटिंग। HubSpot पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "إدارة العملاء والتسويق. سجّل الدخول في HubSpot؛ ويسألك AMV قبل كل إجراء.",
   "pt": "CRM e marketing. Entre no HubSpot; a AMV pergunta antes de cada ação.",
@@ -362,7 +362,7 @@
  },
  "Campaigns keep spending long after they stop working. AMV reads your own reporting mail and tells you what to switch off and what to move the money to.": {
   "es": "Las campañas siguen gastando mucho después de dejar de funcionar. AMV lee tus propios correos de informes y te dice qué apagar y a dónde mover el dinero.",
-  "zh": "广告活动失效后往往还在花钱。AMV 会读取你收到的报表邮件,告诉你该关掉什么、把钱挪到哪里。",
+  "zh": "广告活动失效后往往还在花钱。AMV 会读取您收到的报表邮件,告诉您该关掉什么、把钱挪到哪里。",
   "hi": "अभियान बेअसर होने के बहुत बाद तक खर्च करते रहते हैं। AMV आपकी रिपोर्ट वाली मेल पढ़कर बताता है क्या बंद करें और पैसा कहाँ लगाएँ।",
   "ar": "تستمر الحملات في الإنفاق طويلًا بعد أن تتوقف عن النجاح. يقرأ AMV رسائل التقارير الخاصة بك ويخبرك بما توقفه وإلى أين تنقل المال.",
   "pt": "Campanhas continuam gastando muito depois de pararem de funcionar. A AMV lê seus próprios e-mails de relatório e diz o que desligar e para onde mover o dinheiro.",
@@ -438,7 +438,7 @@
  },
  "Cancel anytime. Changes are prorated, so you only pay the difference.": {
   "es": "Cancela cuando quieras. Los cambios se prorratean, así que solo pagas la diferencia.",
-  "zh": "随时可取消。变更按比例计费,你只需支付差价。",
+  "zh": "随时可取消。变更按比例计费,您只需支付差价。",
   "hi": "कभी भी रद्द करें। बदलाव आनुपातिक होते हैं, इसलिए आप सिर्फ़ अंतर चुकाते हैं।",
   "ar": "ألغِ في أي وقت. تُحتسب التغييرات تناسبيًا فتدفع الفرق فقط.",
   "pt": "Cancele quando quiser. As mudanças são proporcionais, então você só paga a diferença.",

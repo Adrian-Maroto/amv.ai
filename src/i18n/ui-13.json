@@ -1,7 +1,7 @@
 {
  "Leave nothing behind on a shared or public computer. Your account stays.": {
   "es": "No dejes nada en un ordenador compartido o público. Tu cuenta se mantiene.",
-  "zh": "在共享或公共电脑上不留下任何痕迹。你的账户会保留。",
+  "zh": "在共享或公共电脑上不留下任何痕迹。您的账户会保留。",
   "hi": "साझा या सार्वजनिक कंप्यूटर पर कुछ भी पीछे न छोड़ें। आपका खाता बना रहता है।",
   "ar": "لا تترك شيئًا على جهاز مشترك أو عام. يبقى حسابك كما هو.",
   "pt": "Não deixe nada para trás num computador compartilhado ou público. Sua conta continua.",
@@ -77,7 +77,7 @@
  },
  "Link an investment account and AMV tells you how it is doing, as often as you like.": {
   "es": "Vincula una cuenta de inversión y AMV te dice cómo va, con la frecuencia que quieras.",
-  "zh": "关联一个投资账户,AMV 会按你想要的频率告诉你它的表现。",
+  "zh": "关联一个投资账户,AMV 会按您想要的频率告诉您它的表现。",
   "hi": "एक निवेश खाता जोड़ें और AMV आपको जितनी बार चाहें उतनी बार बताएगा कि वह कैसा चल रहा है।",
   "ar": "اربط حساب استثمار وسيخبرك AMV بأدائه كلما أردت.",
   "pt": "Vincule uma conta de investimento e a AMV informa como ela está, com a frequência que quiser.",
@@ -172,7 +172,7 @@
  },
  "Looks at the shape of your week - deadlines, commitments, sleep you said you got - and says plainly when it is too much, and which single thing to move.": {
   "es": "Mira cómo es tu semana (plazos, compromisos, el sueño que dijiste haber dormido) y te dice con claridad cuándo es demasiado y qué cosa concreta mover.",
-  "zh": "查看你一周的安排——截止日期、承诺、你说过的睡眠时间——在负担过重时直接告诉你,并指出该挪走哪一件事。",
+  "zh": "查看您一周的安排——截止日期、承诺、您说过的睡眠时间——在负担过重时直接告诉您,并指出该挪走哪一件事。",
   "hi": "आपके हफ़्ते की बनावट देखता है - समय सीमाएँ, वादे, आपकी बताई नींद - और साफ़ बताता है कि कब यह ज़्यादा है, और कौन-सी एक चीज़ खिसकानी है।",
   "ar": "ينظر إلى شكل أسبوعك - المواعيد النهائية والالتزامات والنوم الذي قلت إنك حصلت عليه - ويقول بوضوح متى يكون الأمر أكثر من اللازم، وأي أمر واحد يجب تأجيله.",
   "pt": "Olha o formato da sua semana - prazos, compromissos, o sono que você disse ter tido - e diz claramente quando é demais e qual única coisa mudar de lugar.",
@@ -183,7 +183,7 @@
   "id": "Melihat bentuk minggu Anda - tenggat, komitmen, jam tidur yang Anda sebutkan - lalu terus terang memberi tahu kapan itu berlebihan dan satu hal mana yang perlu digeser.",
   "bn": "আপনার সপ্তাহের ধরন দেখে - সময়সীমা, প্রতিশ্রুতি, যতটা ঘুমিয়েছেন বলে জানিয়েছেন - আর স্পষ্ট বলে কখন তা বেশি হয়ে যাচ্ছে, এবং কোন একটি জিনিস সরাতে হবে।",
   "ur": "آپ کے ہفتے کی شکل دیکھتا ہے - ڈیڈ لائنز، وعدے، آپ کی بتائی ہوئی نیند - اور صاف بتاتا ہے کہ کب یہ زیادہ ہے، اور کون سی ایک چیز ہٹانی ہے۔",
-  "tr": "Haftanızın şekline bakar - son tarihler, taahhütler, uyuduğunu söylediğin süre - ve fazla olduğunda bunu açıkça söyler, hangi tek şeyin kaydırılacağını belirtir.",
+  "tr": "Haftanızın şekline bakar - son tarihler, taahhütler, uyuduğunuzu söylediğiniz süre - ve fazla olduğunda bunu açıkça söyler, hangi tek şeyin kaydırılacağını belirtir.",
   "vi": "Xem tổng thể tuần của bạn - hạn chót, cam kết, giấc ngủ bạn khai báo - và nói thẳng khi nào là quá sức, cùng một việc nên dời đi.",
   "it": "Guarda la forma della tua settimana - scadenze, impegni, il sonno che hai dichiarato - e dice chiaramente quando è troppo e quale singola cosa spostare.",
   "ko": "마감, 약속, 내가 말한 수면 시간 등 한 주의 전체 모양을 보고, 과할 때는 분명히 말해 주며 무엇 하나를 옮겨야 할지 알려 줍니다.",
@@ -221,7 +221,7 @@
   "id": "SEN - Laporan praktikum Biologi (~{0} mnt). Mulai sekarang, ini satu-satunya tugas untuk Rabu.",
   "bn": "সোম - বায়োলজি ল্যাব রিপোর্ট (~{0} মিনিট)। এখনই শুরু করো, বুধবারে জমা দেওয়ার এটাই একমাত্র কাজ।",
   "ur": "پیر - بائیو لیب رپورٹ (~{0} منٹ)۔ ابھی شروع کریں، بدھ کو جمع کرانے کی یہی ایک چیز ہے۔",
-  "tr": "PZT - Biyoloji laboratuvar raporu (~{0} dk). Şimdi başla, çarşambaya kadar teslim edilecek tek şey bu.",
+  "tr": "PZT - Biyoloji laboratuvar raporu (~{0} dk). Şimdi başlayın, çarşambaya kadar teslim edilecek tek şey bu.",
   "vi": "T2 - Báo cáo thí nghiệm Sinh (~{0} phút). Bắt đầu ngay, đây là bài duy nhất hạn thứ Tư.",
   "it": "LUN - Relazione di laboratorio di biologia (~{0} min). Inizia ora, è l’unica consegna di mercoledì.",
   "ko": "월 - 생물 실험 보고서(약 {0}분). 지금 시작하세요. 수요일 마감은 이것 하나뿐입니다.",
@@ -248,7 +248,7 @@
  },
  "Mail across your Microsoft account, read and drafted.": {
   "es": "El correo de tu cuenta de Microsoft, leído y redactado.",
-  "zh": "读取并起草你的 Microsoft 账户中的邮件。",
+  "zh": "读取并起草您的 Microsoft 账户中的邮件。",
   "hi": "आपके Microsoft खाते की मेल, पढ़ी और ड्राफ़्ट की गई।",
   "ar": "بريد حسابك في Microsoft، مقروءًا ومُسوَّدًا.",
   "pt": "E-mails da sua conta Microsoft, lidos e redigidos.",
@@ -305,7 +305,7 @@
  },
  "Make a plugin from your own skills and prompts": {
   "es": "Crea un plugin con tus propias habilidades y prompts",
-  "zh": "用你自己的技能和提示词制作插件",
+  "zh": "用您自己的技能和提示词制作插件",
   "hi": "अपने कौशल और प्रॉम्प्ट से एक प्लगइन बनाएँ",
   "ar": "أنشئ إضافة من مهاراتك وموجِّهاتك",
   "pt": "Crie um plugin com suas próprias habilidades e prompts",
@@ -362,7 +362,7 @@
  },
  "Manage conversations you’ve shared with a public link.": {
   "es": "Gestiona las conversaciones que has compartido con un enlace público.",
-  "zh": "管理你通过公开链接分享的对话。",
+  "zh": "管理您通过公开链接分享的对话。",
   "hi": "उन बातचीत को संभालें जिन्हें आपने सार्वजनिक लिंक से साझा किया है।",
   "ar": "أدر المحادثات التي شاركتها برابط عام.",
   "pt": "Gerencie as conversas que você compartilhou com um link público.",
@@ -571,7 +571,7 @@
  },
  "Memories you add here are automatically included in every conversation with AMV, allowing for more personalized and contextual responses. Add facts about yourself, your preferences, your work, or anything you want AMV to always know.": {
   "es": "Los recuerdos que añadas aquí se incluyen automáticamente en cada conversación con AMV, para que sus respuestas sean más personales y con más contexto. Añade datos sobre ti, tus preferencias, tu trabajo o cualquier cosa que quieras que AMV sepa siempre.",
-  "zh": "你在这里添加的记忆会自动包含在与 AMV 的每次对话中,让回答更个性化、更贴合情境。添加关于你自己、你的偏好、你的工作,或任何你希望 AMV 一直知道的事。",
+  "zh": "您在这里添加的记忆会自动包含在与 AMV 的每次对话中,让回答更个性化、更贴合情境。添加关于您自己、您的偏好、您的工作,或任何您希望 AMV 一直知道的事。",
   "hi": "यहाँ जोड़ी गई यादें AMV के साथ हर बातचीत में अपने आप शामिल होती हैं, जिससे जवाब ज़्यादा निजी और संदर्भ के हिसाब से मिलते हैं। अपने बारे में, अपनी पसंद, अपने काम या कुछ भी जो आप चाहते हैं कि AMV हमेशा जाने, जोड़ें।",
   "ar": "تُضمَّن الذكريات التي تضيفها هنا تلقائيًا في كل محادثة مع AMV، فتصبح الردود أكثر تخصيصًا وارتباطًا بالسياق. أضف حقائق عنك وعن تفضيلاتك وعملك أو أي شيء تريد أن يعرفه AMV دائمًا.",
   "pt": "As memórias que você adiciona aqui entram automaticamente em todas as conversas com a AMV, para respostas mais pessoais e contextualizadas. Adicione fatos sobre você, suas preferências, seu trabalho ou qualquer coisa que queira que a AMV sempre saiba.",
@@ -696,7 +696,7 @@
   "id": "Kurangi gerakan pada jawaban yang mengalir dan elemen antarmuka.",
   "bn": "স্ট্রিমিং উত্তর ও ইন্টারফেসের নড়াচড়া কমান।",
   "ur": "اسٹریمنگ جوابات اور انٹرفیس میں حرکت کم کریں۔",
-  "tr": "Akışlı yanıtlarda ve arayüz öğelerinde hareketi en aza indir.",
+  "tr": "Akışlı yanıtlarda ve arayüz öğelerinde hareketi en aza indirin.",
   "vi": "Giảm chuyển động trong câu trả lời đang hiển thị và các thành phần giao diện.",
   "it": "Riduci il movimento nelle risposte in streaming e nell’interfaccia.",
   "ko": "스트리밍 응답과 인터페이스 요소의 움직임을 최소화합니다.",

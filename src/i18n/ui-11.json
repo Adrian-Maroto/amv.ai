@@ -115,7 +115,7 @@
  },
  "Here's what's happening with your AMV.AI account.": {
   "es": "Esto es lo que está pasando con tu cuenta de AMV.AI.",
-  "zh": "以下是你的 AMV.AI 账户的最新动态。",
+  "zh": "以下是您的 AMV.AI 账户的最新动态。",
   "hi": "यह रहा आपके AMV.AI खाते का हाल।",
   "ar": "إليك ما يحدث في حسابك على AMV.AI.",
   "pt": "Veja o que está acontecendo na sua conta AMV.AI.",
@@ -229,7 +229,7 @@
  },
  "How AMV talks to you in every chat and agent. A tone you set for one chat still wins there.": {
   "es": "Cómo te habla AMV en cada chat y agente. El tono que fijes para un chat concreto sigue mandando en ese chat.",
-  "zh": "AMV 在每个聊天和智能体中与你交流的方式。你为某个聊天单独设置的语气在该聊天中仍然优先。",
+  "zh": "AMV 在每个聊天和智能体中与您交流的方式。您为某个聊天单独设置的语气在该聊天中仍然优先。",
   "hi": "AMV हर चैट और एजेंट में आपसे कैसे बात करता है। किसी एक चैट के लिए तय किया गया लहजा वहाँ फिर भी लागू रहता है।",
   "ar": "طريقة حديث AMV معك في كل محادثة ووكيل. النبرة التي تحددها لمحادثة بعينها تبقى هي السائدة فيها.",
   "pt": "Como a AMV fala com você em cada chat e agente. Um tom definido para um chat específico continua valendo nele.",
@@ -590,7 +590,7 @@
  },
  "How we protect your data": {
   "es": "Cómo protegemos tus datos",
-  "zh": "我们如何保护你的数据",
+  "zh": "我们如何保护您的数据",
   "hi": "हम आपका डेटा कैसे सुरक्षित रखते हैं",
   "ar": "كيف نحمي بياناتك",
   "pt": "Como protegemos seus dados",
@@ -609,7 +609,7 @@
  },
  "How we use your data": {
   "es": "Cómo usamos tus datos",
-  "zh": "我们如何使用你的数据",
+  "zh": "我们如何使用您的数据",
   "hi": "हम आपके डेटा का उपयोग कैसे करते हैं",
   "ar": "كيف نستخدم بياناتك",
   "pt": "Como usamos seus dados",
@@ -628,7 +628,7 @@
  },
  "How your limit works": {
   "es": "Cómo funciona tu límite",
-  "zh": "你的限额如何运作",
+  "zh": "您的限额如何运作",
   "hi": "आपकी सीमा कैसे काम करती है",
   "ar": "كيف يعمل حدّك",
   "pt": "Como seu limite funciona",
@@ -685,7 +685,7 @@
  },
  "Ideas and boards. Sign in at Pinterest; AMV asks you before each action.": {
   "es": "Ideas y tableros. Inicia sesión en Pinterest; AMV te pregunta antes de cada acción.",
-  "zh": "创意和图板。在 Pinterest 登录;AMV 每次操作前都会征求你的同意。",
+  "zh": "创意和图板。在 Pinterest 登录;AMV 每次操作前都会征求您的同意。",
   "hi": "आइडिया और बोर्ड। Pinterest पर साइन इन करें; AMV हर काम से पहले आपसे पूछता है।",
   "ar": "أفكار ولوحات. سجّل الدخول في Pinterest؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Ideias e pastas. Entre no Pinterest; a AMV pergunta antes de cada ação.",
@@ -723,7 +723,7 @@
  },
  "If your institution cannot be reached, this says so instead of showing you the last figure it happened to have.": {
   "es": "Si no se puede contactar con tu entidad, aquí lo dice en lugar de mostrarte la última cifra que tenía.",
-  "zh": "如果无法连接你的机构,这里会如实说明,而不是显示它碰巧留下的最后一个数字。",
+  "zh": "如果无法连接您的机构,这里会如实说明,而不是显示它碰巧留下的最后一个数字。",
   "hi": "अगर आपकी संस्था से संपर्क नहीं हो पाता, तो यह आपको आखिरी उपलब्ध आँकड़ा दिखाने के बजाय यही बताता है।",
   "ar": "إذا تعذّر الوصول إلى مؤسستك فسيقول ذلك بدلًا من عرض آخر رقم كان لديه.",
   "pt": "Se não for possível acessar sua instituição, isso é informado em vez de mostrar o último valor que havia.",

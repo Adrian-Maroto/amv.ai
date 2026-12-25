@@ -1,7 +1,7 @@
 {
  "Catches the trap that ruins trips: a passport too close to expiry for the country you booked, a visa or permit needing renewal, an entry rule that changed since you last flew.": {
   "es": "Detecta la trampa que arruina los viajes: un pasaporte demasiado cerca de caducar para el país que reservaste, un visado o permiso que hay que renovar, una norma de entrada que cambió desde tu último vuelo.",
-  "zh": "发现毁掉旅行的陷阱:护照有效期不足以入境你预订的国家、签证或许可需要续签、入境规定自你上次出行后已变化。",
+  "zh": "发现毁掉旅行的陷阱:护照有效期不足以入境您预订的国家、签证或许可需要续签、入境规定自您上次出行后已变化。",
   "hi": "यात्राएँ बिगाड़ने वाला जाल पकड़ता है: बुक किए देश के लिए पासपोर्ट की समाप्ति बहुत नज़दीक, वीज़ा या परमिट का नवीनीकरण, पिछली उड़ान के बाद बदला प्रवेश नियम।",
   "ar": "يكتشف الفخ الذي يفسد الرحلات: جواز سفر يقترب انتهاؤه بالنسبة للبلد الذي حجزته، أو تأشيرة أو تصريح يحتاج إلى تجديد، أو قاعدة دخول تغيّرت منذ آخر رحلة.",
   "pt": "Pega a armadilha que estraga viagens: passaporte perto demais do vencimento para o país reservado, visto ou permissão a renovar, regra de entrada que mudou desde seu último voo.",
@@ -96,7 +96,7 @@
  },
  "Checks every day for work that is due soon and has not been started, and tells you the last realistic moment to begin it - while there is still time to do it properly.": {
   "es": "Revisa a diario el trabajo que vence pronto y aún no has empezado, y te dice el último momento realista para empezarlo, mientras todavía hay tiempo de hacerlo bien.",
-  "zh": "每天检查即将到期但尚未开始的任务,告诉你最晚何时必须开始,趁还来得及好好完成。",
+  "zh": "每天检查即将到期但尚未开始的任务,告诉您最晚何时必须开始,趁还来得及好好完成。",
   "hi": "हर दिन जाँचता है कि कौन-सा काम जल्द देय है और शुरू नहीं हुआ, और बताता है कि उसे शुरू करने का आख़िरी व्यावहारिक समय कब है - जब तक उसे ठीक से करने का समय बचा है।",
   "ar": "يتحقق يوميًا من الأعمال المستحقة قريبًا ولم تبدأ بعد، ويخبرك بآخر لحظة واقعية لبدئها، ما دام هناك وقت لإنجازها جيدًا.",
   "pt": "Verifica todo dia os trabalhos que vencem logo e não foram começados, e diz o último momento realista para começar, enquanto ainda dá tempo de fazer direito.",
@@ -135,7 +135,7 @@
  "Choose a plan": {
   "es": "Elige un plan",
   "zh": "选择套餐",
-  "hi": "योजना चुनें",
+  "hi": "प्लान चुनें",
   "ar": "اختر خطة",
   "pt": "Escolha um plano",
   "fr": "Choisissez un forfait",
@@ -153,7 +153,7 @@
  },
  "Choose the language for AMV’s responses and everything it writes - chat replies, documents, code and {0}D models will all use it. You can still ask for any other language inside a message.": {
   "es": "Elige el idioma de las respuestas de AMV y de todo lo que escribe: las respuestas del chat, los documentos, el código y los modelos {0}D lo usarán. Puedes pedir otro idioma dentro de cualquier mensaje.",
-  "zh": "选择 AMV 回复及其所写一切内容的语言:聊天回复、文档、代码和 {0}D 模型都会使用它。你仍可在消息中要求使用其他语言。",
+  "zh": "选择 AMV 回复及其所写一切内容的语言:聊天回复、文档、代码和 {0}D 模型都会使用它。您仍可在消息中要求使用其他语言。",
   "hi": "AMV के जवाबों और उसकी लिखी हर चीज़ की भाषा चुनें - चैट जवाब, दस्तावेज़, कोड और {0}D मॉडल सब इसी में होंगे। आप किसी संदेश में कोई और भाषा भी माँग सकते हैं।",
   "ar": "اختر لغة ردود AMV وكل ما يكتبه: ستستخدمها ردود المحادثة والمستندات والشيفرة ونماذج {0}D. ويمكنك طلب أي لغة أخرى داخل رسالة.",
   "pt": "Escolha o idioma das respostas da AMV e de tudo o que ela escreve: respostas, documentos, código e modelos {0}D vão usá-lo. Você ainda pode pedir outro idioma dentro de uma mensagem.",
@@ -248,7 +248,7 @@
  },
  "Clearer, still yours": {
   "es": "Más claro, pero tuyo",
-  "zh": "更清晰,仍是你的风格",
+  "zh": "更清晰,仍是您的风格",
   "hi": "ज़्यादा साफ़, फिर भी आपका",
   "ar": "أوضح، ولا يزال بأسلوبك",
   "pt": "Mais claro, ainda seu",
@@ -343,7 +343,7 @@
  },
  "Code, CI and issues. Sign in at GitLab; AMV asks you before each action.": {
   "es": "Código, CI e incidencias. Inicia sesión en GitLab; AMV te pregunta antes de cada acción.",
-  "zh": "代码、CI 与问题跟踪。在 GitLab 登录;每次操作前 AMV 都会先问你。",
+  "zh": "代码、CI 与问题跟踪。在 GitLab 登录;每次操作前 AMV 都会先问您。",
   "hi": "कोड, CI और इश्यू। GitLab पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "الشيفرة والتكامل المستمر والمشكلات. سجّل الدخول في GitLab؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Código, CI e issues. Entre no GitLab; a AMV pergunta antes de cada ação.",
@@ -475,27 +475,27 @@
   "ta": "AMV ஒருபோதும் இயக்கக்கூடாத கட்டளைகள்"
  },
  "Commands AMV must never run on this computer, one per line. It refuses them in chat, in Build and in background jobs, before anything reaches your computer.": {
-  "es": "Comandos que AMV nunca debe ejecutar en este ordenador, uno por línea. Los rechaza en el chat, en Construir y en tareas en segundo plano, antes de que nada llegue a tu ordenador.",
-  "zh": "AMV 绝不能在此电脑上运行的命令,每行一个。无论在聊天、构建还是后台任务中,它都会在任何内容到达你的电脑之前拒绝执行。",
+  "es": "Comandos que AMV nunca debe ejecutar en este ordenador, uno por línea. Los rechaza en el chat, en Construir y en trabajos en segundo plano, antes de que nada llegue a tu ordenador.",
+  "zh": "AMV 绝不能在此电脑上运行的命令,每行一个。无论在聊天、构建还是后台任务中,它都会在任何内容到达您的电脑之前拒绝执行。",
   "hi": "वे कमांड जो AMV इस कंप्यूटर पर कभी न चलाए, हर पंक्ति में एक। यह इन्हें चैट, बिल्ड और बैकग्राउंड काम में, आपके कंप्यूटर तक कुछ पहुँचने से पहले ही मना कर देता है।",
   "ar": "أوامر يجب ألا يشغّلها AMV على هذا الحاسوب، أمر في كل سطر. يرفضها في المحادثة والبناء والمهام الخلفية قبل أن يصل أي شيء إلى حاسوبك.",
-  "pt": "Comandos que a AMV nunca deve executar neste computador, um por linha. Ela os recusa no chat, em Criar e em tarefas em segundo plano, antes que qualquer coisa chegue ao seu computador.",
+  "pt": "Comandos que a AMV nunca deve executar neste computador, um por linha. Ela os recusa no chat, em Criar e em trabalhos em segundo plano, antes que qualquer coisa chegue ao seu computador.",
   "fr": "Commandes qu’AMV ne doit jamais exécuter sur cet ordinateur, une par ligne. Il les refuse dans la discussion, dans Construire et dans les tâches de fond, avant que quoi que ce soit n’atteigne votre ordinateur.",
-  "de": "Befehle, die AMV auf diesem Computer nie ausführen darf, einer pro Zeile. Es lehnt sie im Chat, in Erstellen und in Hintergrundjobs ab, bevor irgendetwas Ihren Computer erreicht.",
+  "de": "Befehle, die AMV auf diesem Computer nie ausführen darf, einer pro Zeile. Es lehnt sie im Chat, in Erstellen und in Hintergrundaufträgen ab, bevor irgendetwas Ihren Computer erreicht.",
   "ja": "このパソコンでAMVが絶対に実行してはいけないコマンドを1行に1つ。チャット、ビルド、バックグラウンドジョブのいずれでも、パソコンに届く前に拒否します。",
-  "ru": "Команды, которые AMV никогда не должен выполнять на этом компьютере, по одной на строку. Он отклоняет их в чате, в сборке и в фоновых задачах ещё до того, как что-то дойдёт до компьютера.",
-  "id": "Perintah yang tidak boleh dijalankan AMV di komputer ini, satu per baris. AMV menolaknya di obrolan, di Bangun, dan di tugas latar, sebelum apa pun sampai ke komputer Anda.",
+  "ru": "Команды, которые AMV никогда не должен выполнять на этом компьютере, по одной на строку. Он отклоняет их в чате, в сборке и в фоновых заданиях ещё до того, как что-то дойдёт до компьютера.",
+  "id": "Perintah yang tidak boleh dijalankan AMV di komputer ini, satu per baris. AMV menolaknya di obrolan, di Bangun, dan di pekerjaan latar, sebelum apa pun sampai ke komputer Anda.",
   "bn": "যে কমান্ড AMV এই কম্পিউটারে কখনো চালাবে না, প্রতি লাইনে একটি। চ্যাট, বিল্ড আর পটভূমির কাজে - আপনার কম্পিউটারে কিছু পৌঁছানোর আগেই এগুলো প্রত্যাখ্যান করে।",
   "ur": "وہ کمانڈز جو AMV اس کمپیوٹر پر کبھی نہ چلائے، ہر لائن میں ایک۔ یہ انہیں چیٹ، تعمیر اور پس منظر کے کاموں میں، آپ کے کمپیوٹر تک کچھ پہنچنے سے پہلے رد کر دیتا ہے۔",
   "tr": "AMV’nin bu bilgisayarda asla çalıştırmaması gereken komutlar, her satırda bir tane. Sohbette, Oluştur’da ve arka plan işlerinde, bilgisayarınıza bir şey ulaşmadan önce reddeder.",
-  "vi": "Lệnh AMV không bao giờ được chạy trên máy này, mỗi dòng một lệnh. Nó từ chối chúng trong trò chuyện, trong Xây dựng và các tác vụ nền, trước khi bất cứ gì tới máy bạn.",
+  "vi": "Lệnh AMV không bao giờ được chạy trên máy này, mỗi dòng một lệnh. Nó từ chối chúng trong trò chuyện, trong Xây dựng và các công việc nền, trước khi bất cứ gì tới máy bạn.",
   "it": "Comandi che AMV non deve mai eseguire su questo computer, uno per riga. Li rifiuta in chat, in Costruisci e nei lavori in background, prima che qualcosa arrivi al tuo computer.",
   "ko": "이 컴퓨터에서 AMV가 절대 실행하면 안 되는 명령을 한 줄에 하나씩. 채팅, 빌드, 백그라운드 작업 어디서든 컴퓨터에 닿기 전에 거부합니다.",
   "ta": "இந்தக் கணினியில் AMV ஒருபோதும் இயக்கக்கூடாத கட்டளைகள், ஒரு வரிக்கு ஒன்று. அரட்டை, உருவாக்கம், பின்னணிப் பணிகள் எதிலும், உங்கள் கணினியை எதுவும் அடையும் முன்பே மறுக்கும்."
  },
  "Communities and discussion. Sign in at Reddit; AMV asks you before each action.": {
   "es": "Comunidades y debate. Inicia sesión en Reddit; AMV te pregunta antes de cada acción.",
-  "zh": "社区与讨论。在 Reddit 登录;每次操作前 AMV 都会先问你。",
+  "zh": "社区与讨论。在 Reddit 登录;每次操作前 AMV 都会先问您。",
   "hi": "समुदाय और चर्चा। Reddit पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "مجتمعات ونقاشات. سجّل الدخول في Reddit؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Comunidades e discussões. Entre no Reddit; a AMV pergunta antes de cada ação.",
@@ -553,7 +553,7 @@
  "Compare plans": {
   "es": "Comparar planes",
   "zh": "比较套餐",
-  "hi": "योजनाओं की तुलना करें",
+  "hi": "प्लान की तुलना करें",
   "ar": "قارن الخطط",
   "pt": "Comparar planos",
   "fr": "Comparer les forfaits",
@@ -685,7 +685,7 @@
  },
  "Connect an account once and AMV works inside it - reading, drafting, organizing - with a scoped grant you can take back at any time.": {
   "es": "Conecta una cuenta una vez y AMV trabaja dentro de ella (leyendo, redactando, organizando) con un permiso limitado que puedes retirar en cualquier momento.",
-  "zh": "连接一次账户,AMV 就能在其中工作:阅读、起草、整理,权限有范围限制,你可随时收回。",
+  "zh": "连接一次账户,AMV 就能在其中工作:阅读、起草、整理,权限有范围限制,您可随时收回。",
   "hi": "एक बार खाता जोड़ें और AMV उसके अंदर काम करता है - पढ़ना, मसौदा बनाना, व्यवस्थित करना - सीमित अनुमति के साथ, जिसे आप कभी भी वापस ले सकते हैं।",
   "ar": "اربط حسابًا مرة واحدة ويعمل AMV داخله - يقرأ ويصوغ وينظّم - بإذن محدود يمكنك سحبه في أي وقت.",
   "pt": "Conecte uma conta uma vez e a AMV trabalha dentro dela (lendo, redigindo, organizando) com uma permissão limitada que você pode revogar quando quiser.",
@@ -704,7 +704,7 @@
  },
  "Connect apps with automations. Sign in at Zapier; AMV asks you before each action.": {
   "es": "Conecta apps con automatizaciones. Inicia sesión en Zapier; AMV te pregunta antes de cada acción.",
-  "zh": "用自动化连接应用。在 Zapier 登录;每次操作前 AMV 都会先问你。",
+  "zh": "用自动化连接应用。在 Zapier 登录;每次操作前 AMV 都会先问您。",
   "hi": "ऑटोमेशन से ऐप जोड़ें। Zapier पर साइन इन करें; हर कार्रवाई से पहले AMV आपसे पूछता है।",
   "ar": "اربط التطبيقات بالأتمتة. سجّل الدخول في Zapier؛ ويسألك AMV قبل كل إجراء.",
   "pt": "Conecte apps com automações. Entre no Zapier; a AMV pergunta antes de cada ação.",
