@@ -18728,3 +18728,7 @@ body:has(#snd.stop) #amv-working{ display:none; }
 .jh-sites{flex-direction:row;min-inline-size:0}
 .jh-sites legend{font-size:var(--t-base);font-weight:400;color:var(--tx)}
 .jh-site{font-weight:400}
+
+/* ===== LAYER A608: THE PROFILE IN CODING AND STUDIO STAYS THERE (Dec 25) =====
+   On a phone Settings covers the screen, so what is under it is not drawn - from the first paint, as AMV's own bar is not. */
+@media(max-width:720px){ [data-gh="win"] #app:has(#vc:empty) #ws-side{ visibility:hidden; } }

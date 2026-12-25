@@ -1523,5 +1523,5 @@ function _devSavedPaint(){
   }
 }
 try{ window._devSavedPaint = _devSavedPaint;
-  window.addEventListener('amv:sessions-changed', () => { if(S.tab === 'script') _devSavedPaint(); });
-  setInterval(() => { if(S.tab === 'script' && !document.hidden) _devSavedPaint(); }, 30000); }catch(e){}
+  window.addEventListener('amv:sessions-changed', () => { if(_wsHere() === 'script') _devSavedPaint(); });
+  setInterval(() => { if(_wsHere() === 'script' && !document.hidden) _devSavedPaint(); }, 30000); }catch(e){}

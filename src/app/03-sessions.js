@@ -355,7 +355,8 @@ async function _sessStopThenResume(k, id){
   if(st.busy){ try{ toast(T('The build has not stopped yet. Try again in a moment.'), 'error', 5000); }catch(e){} return; }
   _sessResume(id);
 }
-function _sessResume(id){
+/* `behind`: under the Settings window, after a refresh - it is opened there and Settings stays. */
+function _sessResume(id, behind){
   const rec=_SESSIONS.find(s=>s.id===id); if(!rec) return;
   /* Handed-over work: bring in what the other person did since (12-handoff.js). */
   if(rec.ho){ try{ _hoPullInto(id); }catch(e){ try{ console.error('AMV: handed-over work could not be refreshed', e); }catch(_){} } }
@@ -443,7 +444,7 @@ function _sessResume(id){
   }catch(e){}
   const tab=SESSION_KINDS[k]?.tab||'chat';
   try{ _WS_HOME[k==='studio'?'studio':'script']=false; }catch(e){}
-  setTab(tab);
+  if(behind && _wsUnder===(k==='studio'?'studio':'script')) renderBuildView(); else setTab(tab);
   _resumingSession=false;
 }
 /* THE PROJECT STORE IS SHARED BY EVERYBODY WHO USES THIS BROWSER (found Dec
@@ -1742,6 +1743,8 @@ function _applyBootTab(){
   let was=false;
   try{ was=_NAV.popping; _NAV.popping=true; }catch(e){}
   if(t==='integrations') _connTo=_IN0||_connPlacePage();
+  /* Opened from Coding or Studio before the refresh: they are drawn first, and it over them. */
+  try{ const ws=_OVER_WS.test(t) && S.user && S.user.email && sessionStorage.getItem('amv_over'); if(/^(script|studio)$/.test(ws||'')) setTab(ws); }catch(e){}
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
@@ -2109,7 +2112,7 @@ function _navPane(t){
   return null;
 }
 function _navHere(){
-  try{ return { tab: S.tab, pane: _navPane(S.tab) }; }
+  try{ return { tab: S.tab, pane: _navPane(S.tab), ws: _wsUnder }; }
   catch(e){ return null; }
 }
 const _navSame = (a, b) => !!(a && b && a.tab === b.tab && (a.pane || null) === (b.pane || null));
@@ -2129,6 +2132,7 @@ function _navGo(to){
     if(to.tab === 'settings') S.settingsPane = to.pane || null;
     if(to.tab === 'crew') S.crewPage = to.pane || '';
     if(to.tab === 'integrations') _connTo = to.pane || '';
+    if(to.ws && _wsHere() !== to.ws) setTab(to.ws);   // it was opened from there: there it is opened again
     setTab(to.tab);
   } finally { _NAV.popping = false; }
   _navPaint();
@@ -2200,6 +2204,21 @@ function _focusLandsOnView(){
   };
   requestAnimationFrame(() => requestAnimationFrame(go));
 }
+/* CODING AND STUDIO STAY WHERE THEY ARE (owner, Dec 25: "if I click the profile in Studio or Coding, it
+   stays in Studio or Coding. It doesn't show anything else"). Settings is a window over the screen
+   somebody is on, but the frame around that screen turned into the main AMV behind it - its side bar, its
+   name on top - and back again on closing. What is opened FROM Coding or Studio and belongs to the account
+   (Settings, Help) keeps the frame it was opened from, over a refresh too (`amv_over`, read by boot.js). */
+const _WS_TABS=/^(script|studio|build|dev|lab)$/, _OVER_WS=/^(settings|help)$/;
+let _wsUnder='';
+/* 'script', 'studio' or '': the one somebody is in, on its own screens and behind those two. */
+function _wsHere(){ return S.tab==='studio' ? 'studio' : _WS_TABS.test(S.tab) ? 'script' : _OVER_WS.test(S.tab) ? _wsUnder : ''; }
+/* And closing Settings takes the window away, no more: drawn again, the preview went blank for a moment
+   and the page was back at its top. Only when something it is drawn from has changed meanwhile (the
+   language, the plan, the projects) is it drawn again. */
+let _wsKept=null;
+const _wsDrawn=()=>{ const v=$('vc'), ws=_wsHere(); return { ws, el: v && v.firstElementChild, of: [_lang(), loadStr('amv_plan'), JSON.stringify([_activeSession, _WS_HOME]), _SESSIONS.map(s=>s.id+s.title+!!s.pinned+(_WS_HOME[ws]?s.updated:'')).join()].join('|') }; };
+try{ window._wsHere=_wsHere; }catch(e){}
 function setTab(t){
   try{ _focusLandsOnView(); }catch(e){}
   try{ if(t==='settings' && S.tab && S.tab!=='settings') S._preSettingsTab=S.tab; }catch(e){}
@@ -2272,6 +2291,12 @@ function setTab(t){
   S.connPage = t==='integrations' ? _connTo : ''; _connTo='';
   /* The old Build names are Script: moving inside it is not a step to go back through. */
   try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
+  const _ws=_wsHere(); let _same=false;
+  try{
+    if(t==='settings' && S.tab===_ws) _wsKept=_ws ? _wsDrawn() : null;
+    else if(S.tab==='settings' && t===_ws && _wsKept){ const now=_wsDrawn(); _same=!!now.el && now.ws===_wsKept.ws && now.el===_wsKept.el && now.of===_wsKept.of; }
+  }catch(e){ _logErr('ws.kept', e); }
+  _wsUnder=_OVER_WS.test(t) ? _ws : '';
   S.tab=t; _artStay();
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
      page is centred but when you click on Pro, Ultra etc. it is not"). Billing
@@ -2284,7 +2309,7 @@ function setTab(t){
      visit to the plans made later from somewhere else. */
   if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
-  try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
+  try{ document.body.classList.toggle('ws-on', !!_wsHere()); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
 
      Asked for as "/billing". A bare path cannot be served: what the host
@@ -2302,7 +2327,7 @@ function setTab(t){
     /* The open project or design (?w=, workspace.js) belongs to Coding and
        Studio only; anywhere else it is taken out of the address. So is the
        category of Connections (?in=) that is open. */
-    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!_wsHere()) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
     const _slug=_URL_TABS[t];
     if(_slug){
       /* Paths only once this host has shown it serves them (see _tabFromURL).
@@ -2338,9 +2363,13 @@ function setTab(t){
       const bd=$('sb-backdrop'); if(bd) bd.classList.remove('on');
     }
   }catch(e){}
-  renderView();
-  if(t !== 'settings') _ghost(t);
-  try{ _mountMobilePaneToggle(t); }catch(e){}
+  if(_same) _settingsLayerClose();
+  else {
+    renderView();
+    if(t !== 'settings') _ghost(t);
+    try{ _mountMobilePaneToggle(t); }catch(e){}
+    if(t==='help' && _wsHere() && window._wsSideDraw) window._wsSideDraw();   // its left bar: none of its rows is where you are
+  }
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
   try{ setTimeout(()=>{ if(typeof maybeHabitNudge==='function') maybeHabitNudge(); }, 1200); }catch(e){}

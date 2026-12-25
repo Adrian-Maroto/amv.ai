@@ -132,7 +132,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
 
   css();
 
-  function place(){ return S.tab === 'studio' ? 'studio' : 'script'; }
+  function place(){ return _wsHere() === 'studio' ? 'studio' : 'script'; }
   function sessionsOf(p){
     const kinds = PLACE[p].kinds;
     return (Array.isArray(_SESSIONS) ? _SESSIONS : []).filter(s => s && kinds.includes(s.kind))
@@ -203,6 +203,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     if (brand) { brand.setAttribute('role', 'link'); brand.tabIndex = 0; brand.setAttribute('aria-label', tr('Back to AMV')); }
     side(p);
   }
+  /* Help opened from here (S.tab is 'help') is a page of the same frame: none of its rows is the one you are on. */
   function side(p){
     const nav = document.getElementById('ws-side'); if (!nav) return;
     nav.setAttribute('aria-label', tr(PLACE[p].name));
@@ -210,7 +211,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     for (const [k, label] of PLACE[p].nav) {
       const b = el('button', 'ws-nav-i'); b.type = 'button'; b.setAttribute('data-ws', k);
       b.appendChild(svg(IC[NAV_IC[k]], 17)); b.appendChild(el('span', '', tr(label)));
-      const here = (k === 'library' && _WS_HOME[p] && ST.pane[p] === 'library') || (k === 'plugins' && _WS_HOME[p] && ST.pane[p] === 'plugins');
+      const here = S.tab !== 'help' && _WS_HOME[p] && (k === 'library' || k === 'plugins') && ST.pane[p] === k;
       if (here) { b.classList.add('on'); b.setAttribute('aria-current', 'page'); }
       b.addEventListener('click', (e) => act(p, k, b, e));
       list.appendChild(b);
@@ -238,7 +239,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     rec.appendChild(h);
     const body = el('div', 'ws-rec-l'); body.id = 'ws-rec-l'; body.hidden = _recentsHead(h, 'amv_recents_shut_ws', !!q); rec.appendChild(body);
     if (!rows.length) body.appendChild(el('p', 'ws-rec-none', tr(q ? 'Nothing here matches that.' : 'What you make here is listed here.')));
-    const cur = openId(p);
+    const cur = S.tab === 'help' ? '' : openId(p);
     for (const s of rows) {
       const row = el('div', 'ws-rec-row' + (s.id === cur ? ' on' : ''));
       const b = el('button', 'ws-rec-i', s.title || tr('Untitled')); b.type = 'button'; b.title = s.title || '';
@@ -715,7 +716,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     } catch (e) {}
   }
   let asked = null;
-  window.addEventListener('amv:sessions-changed', () => { if (S.tab === 'script' || S.tab === 'studio') addr(openId(place())); });
+  window.addEventListener('amv:sessions-changed', () => { if (_wsHere() && S.tab !== 'help') addr(openId(place())); });
   /* UNSENT TEXT IS KEPT (A079): what is typed in Coding's, Lab's or Studio's
      box is kept for this account and this project or design, put back when it
      is drawn again - after a refresh, a crash or a trip elsewhere - with one
@@ -761,7 +762,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       /* A refresh with work open: how long until it is back, measured from the
          moment the page was asked for (journey, 02-state.js). */
       const back = (end) => { if (want === _W0) journey('restore', end, performance.now()); };
-      if (rec && PLACE[p].kinds.includes(rec.kind)) { back('ok'); if (openId(p) !== want) { _sessResume(want); return; } }
+      if (rec && PLACE[p].kinds.includes(rec.kind)) { back('ok'); if (openId(p) !== want) { _sessResume(want, true); return; } }
       else { back('fail'); ST.missing[p] = true; _WS_HOME[p] = true; addr(''); }
     }
     frame(p);
@@ -1767,6 +1768,8 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       w._wsWrapped = true; window[fn] = w;
     }
   }
+  /* A refresh on Help opened from here: the page is Help's, the frame around it is this place's. */
+  if (S.tab === 'help' && _wsHere()) frame(place());
 
   function css(){
     if (document.getElementById('ws-css')) return;

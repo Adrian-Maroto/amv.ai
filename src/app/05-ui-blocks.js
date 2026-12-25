@@ -5372,7 +5372,7 @@ function showProfMenu(trigger) {
   
   const _pk=loadStr('amv_plan')||'free';
   const plan=(PLANS[_pk]&&PLANS[_pk].name)||'Free';
-  menu.innerHTML=
+  const head=
     '<div class="prof-header">'+
       '<div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">'+
         '<div style="width:36px;height:36px;border-radius:50%;overflow:hidden;flex-shrink:0">'+
@@ -5384,7 +5384,12 @@ function showProfMenu(trigger) {
         '</div>'+
       '</div>'+
       '<span class="badge bb prof-plan">'+plan+' Plan</span>'+
-    '</div>'+
+    '</div>';
+  /* IN CODING AND STUDIO IT HOLDS WHAT BELONGS THERE (owner, Dec 25: "it shouldn't show all the options
+     ... just like settings, etc., things that are coding or studio related"). Everything else of the
+     account is one press away in the main AMV, where the full menu is. */
+  const ws=_wsHere();
+  menu.innerHTML=head+(ws ? _profWs(ws) :
     /* THE ORDER IS THE ONE THAT WAS ASKED FOR, AND IT IS ALSO THE RIGHT ONE.
 
        It used to run upgrade, help, settings, subscription, apps - which puts
@@ -5443,7 +5448,7 @@ function showProfMenu(trigger) {
     '<div class="prof-divider"></div>'+
     '<button class="prof-item danger" id="pm-delete-account" title="Permanently deletes your account. This cannot be undone.">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'+
-      '<span>Delete account<small class="prof-note">Permanent. Cannot be undone</small></span></button>';
+      '<span>Delete account<small class="prof-note">Permanent. Cannot be undone</small></span></button>');
   document.body.appendChild(menu);
   
   /* A real button opens it, says it is open, and gets focus back (A16). */
@@ -5462,10 +5467,21 @@ function showProfMenu(trigger) {
   document.getElementById('pm-billing')?.addEventListener('click',()=>{ close(); setTab('billing'); });
   document.getElementById('pm-team')?.addEventListener('click',()=>{ close(); setTab('team'); });
   menu.querySelectorAll('[data-ptab]').forEach(b=>b.addEventListener('click',()=>{ close(); setTab(b.dataset.ptab); }));
+  if(ws) Object.entries(_PROF_WS_GO).forEach(([id,go])=>on(menu.querySelector('#pm-ws-'+id),'click',()=>{ close(); go(); }));
   document.getElementById('pm-signout')?.addEventListener('click',()=>{ close(); signOut(); });
   document.getElementById('pm-signout-erase')?.addEventListener('click',()=>{ close(); signOutAndErase(); });
   document.getElementById('pm-delete-account')?.addEventListener('click',()=>{ close(); _confirmDeleteAccount(); });
   setTimeout(()=>{ if(!menu.isConnected) return; away=e=>{ if(!menu.contains(e.target)) close(); }; document.addEventListener('click',away); },50);
+}
+const _PROF_WS_GO={ settings:()=>goSettings('account'), usage:()=>goSettings('usage'), vscode:()=>_devConnectVSCode(), keys:()=>goSettings('api'), dna:()=>openDNA(), help:()=>setTab('help') };
+function _profWs(ws){
+  const it=(id,label,d)=>'<button class="prof-item" id="pm-'+id+'"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'+escH(T(label))+'</button>', line='<div class="prof-divider"></div>';
+  return it('ws-settings','Settings','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')+
+    it('ws-usage','Usage','<path d="M6 20v-6M12 20V4M18 20V10"/>')+line+
+    (ws==='studio' ? it('ws-dna','Design DNA','<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>')
+      : it('ws-vscode','AMV in VS Code','<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')+it('ws-keys','API keys','<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'))+line+
+    it('ws-help','Help','<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>')+line+
+    it('signout','Sign Out','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
 }
 /* Show Sign up / Log in in the header ONLY when signed out.
    They sit at the right of the top bar and disappear the moment you have an account. */

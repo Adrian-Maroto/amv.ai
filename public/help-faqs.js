@@ -72,9 +72,11 @@ function _renderHelpViewReal(){
      this screen is drawn at once, and the questions fill in when they land. */
   const _faqsHere=true;
   const FAQS=window._FAQS||[];
+  /* Opened in Coding or in Studio, it begins with the questions about it; All is one press away. */
+  const here=_wsHere(), first=here==='studio'?'create':here?'build':'all';
   const chips='<div class="hc-chips" role="group" aria-label="Filter help by topic">'+
-    '<button class="hc-chip on" data-hcc="all">All</button>'+
-    FAQ_CATS.map(c=>'<button class="hc-chip" data-hcc="'+c[0]+'">'+escH(c[1])+'</button>').join('')+
+    '<button class="hc-chip'+(first==='all'?' on':'')+'" data-hcc="all">All</button>'+
+    FAQ_CATS.map(c=>'<button class="hc-chip'+(first===c[0]?' on':'')+'" data-hcc="'+c[0]+'">'+escH(c[1])+'</button>').join('')+
   '</div>';
   const groups=FAQ_CATS.map(c=>{
     const items=FAQS.map((f,i)=>[f,i]).filter(x=>x[0].c===c[0]);
@@ -137,7 +139,7 @@ function _renderHelpViewReal(){
   /* One function decides what is visible, from the two inputs, every time.
      Two independent handlers each hiding rows is how a chip and a search box
      end up disagreeing about the same row. */
-  let cat='all';
+  let cat=first;
   const _FAQ_SKIP=new Set(['a','an','the','i','my','me','to','do','does','how','can','is','it','of','in','on','for','and','or','what','where','why','please']);
   function apply(){
     const s=(($('faq-search')||{}).value||'').toLowerCase().trim();
@@ -167,7 +169,8 @@ function _renderHelpViewReal(){
     vc.querySelectorAll('[data-hcc]').forEach(x=>x.classList.toggle('on',x===b));
     apply();
   }));
-  on($('faq-search'),'input',apply);
+  on($('faq-search'),'input',()=>{ if(cat===first&&cat!=='all'&&$('faq-search').value.trim()) vc.querySelector('[data-hcc="all"]').click(); else apply(); });
+  if(cat!=='all') apply();
 }
 /* THE STATUS CARD. Each part a person would recognise, with what the hourly
    check found; never the provider's answer or an error text (the server

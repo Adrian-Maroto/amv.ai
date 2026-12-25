@@ -18181,3 +18181,13 @@ the new session's cookie away as well, so the next refresh signed them out.
 (`_sessions` in `_doRefresh`, `_with` in `_fetch`), and a sign-in does not go out beside a renewal, but after it.
 **Rule:** a check that is red once is read before it is run again. Twice on this day it was the product
 and not the check: here, and in the preview that kept the older design (829).
+
+## 832 (Dec 25) - a window over a screen, and the screen behind it became another
+
+In Coding or Studio, Settings opened over the chat's frame and Coding came back when it closed. The menu was not the
+cause: the frame was drawn from the name of the tab, and a window that lies over a screen was a tab too. So for as long as
+the window stood, the page said somebody was somewhere else, and on closing it drew the whole of their work again.
+**Rule:** what lies over a screen says what it lies over (`_wsUnder`, `_wsHere` in 03-sessions.js), and everything that
+draws the frame - the bar, the side bar, the address, the first paint after a refresh - asks that and never the tab.
+**Rule:** closing a window takes the window away. The screen under it is drawn again only when something it is made of
+changed while it stood (`_wsDrawn`); a preview that goes blank for a moment is a page that was thrown away for nothing.

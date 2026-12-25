@@ -10,7 +10,7 @@
    arrived. It is applied here. What this decides, the app decides again when it runs, by its own rules;
    the two must say the same, and `the-first-paint-is-the-page-that-stays` holds them to it. */
 (function () {
-  var D = document.documentElement, C = D.classList, H = location.hash || '', framed = false, U = {}, g, l, ws, z;
+  var D = document.documentElement, C = D.classList, H = location.hash || '', framed = false, U = {}, g, l, ws, o, z;
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function is(re) { return re.test(g); }
 
@@ -30,7 +30,8 @@
   g = (/^#\/([a-z]+)$/.exec(H) || /^\/(?!family)([a-z]+)\/?$/.exec(location.pathname) || [])[1] || '';
   if (!U.email && !is(/^(billing|plans|upgrade|settings|family|help|crew|spending|usage)$/)) g = '';
   ws = is(/^(coding|studio|design|script|build|code|lab)$/);
-  try { z = sessionStorage.getItem('amv_gh'); } catch (e) { /* a new tab */ }
+  /* Settings and Help keep the frame of Coding or Studio when they were opened from there (_wsHere). */
+  try { z = sessionStorage.getItem('amv_gh'); o = U.email && is(/^(settings|family|help)$/) && sessionStorage.getItem('amv_over'); } catch (e) { /* a new tab */ }
   D.dataset.gh = ws && /[?&]w=./.test(location.search) ? (is(/^(studio|design)$/) ? 'work' : 'talk')
     : is(/^(coding|script|studio|design|build|crew|integrations|tasks|market)$/) ? 'cards'
     : is(/^plans$/) ? g
@@ -70,15 +71,15 @@
       if (t === 'light' || t === 'system' && matchMedia('(prefers-color-scheme: light)').matches) c.add('light');
       if ((n = get('amv_accent'))) b.dataset.accent = n;
       if (get('amv_sb_rail') === '1' && !matchMedia('(max-width:720px)').matches) c.add('sb-rail');
-      if (ws) c.add('ws-on');
-      if (is(/^(studio|design)$/)) c.add('ws-studio');
+      if (ws || o) c.add('ws-on');
+      if (is(/^(studio|design)$/) || o === 'studio') c.add('ws-studio');
       if (is(/^(plans|upgrade)$/)) c.add('pay-full');
       return;
     }
     n = T.en.split('|'); w = (T[l] || T.en).split('|');
     /* A phone's menu is closed (_initMobileSidebar). */
     if (matchMedia('(max-width:720px)').matches) { q('#sb').classList.add('cl'); q('#abody').classList.add('sb-collapsed'); }
-    if (ws) { q('#nav-back').hidden = false; q('#nav-crumb').innerHTML = '<span class="nav-crumb-t">' + say(c.contains('ws-studio') ? 'Studio' : 'Coding') + '</span>'; }
+    if (ws || o) { q('#nav-back').hidden = false; q('#nav-crumb').innerHTML = '<span class="nav-crumb-t">' + say(c.contains('ws-studio') ? 'Studio' : 'Coding') + '</span>'; }
     if (is(/^(crew|handoffs?)$/)) q('.snb[data-tab=' + (g === 'crew' ? g : 'handoff') + ']').classList.add('on');
     if (U.email) {
       q('#notif-btn').hidden = false;

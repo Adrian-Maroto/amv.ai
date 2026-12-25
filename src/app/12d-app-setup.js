@@ -5,7 +5,8 @@ function setupApp(){
   /* On Script and Studio the menu button opens their own left bar, and Back
      with nowhere left to go returns to AMV. */
   on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return window._wsSideToggle(); toggleSb(); });
-  on($('nav-back'),'click',()=>setTab('chat'));
+  /* From Help opened in Coding or Studio it goes back to them; from them, to the chat. */
+  on($('nav-back'),'click',()=>{ const ws=_wsHere(); setTab(ws && S.tab==='help' ? ws : 'chat'); });
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });
   on($('nav-av'),'click',function(e){ e.stopPropagation(); showProfMenu(this); });

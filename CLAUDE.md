@@ -407,6 +407,10 @@ Companion docs (do not duplicate them here - read them):
   approved draft - from the person's own mailbox, once. A job stores the language it was made in (`lang`,
   added by `_autoApi`); what it emails and the letters it writes use `EMAIL_WORDS` (76-email-words.js, `_ew`).
   LESSONS 786.
+- **What lies over Coding or Studio says so** (owner, Dec 25): Settings and Help opened there keep that place's frame,
+  address and project (`_wsHere()`, 03-sessions.js), also over a refresh, and closing the window draws nothing again
+  unless something changed. Whatever draws the frame asks `_wsHere()`, never `S.tab`; the profile menu there holds only
+  what belongs there (`_profWs`). LESSONS 832.
 - **A page belongs to one account** (`_freshPage`, `_pageIsAnothers`, `_pageTaken`, 03-sessions.js).
   Signing out ends the page and a new one starts; so does a sign-out or somebody else's sign-in in any
   other tab, a renewal that answers for somebody else (`_anothers`, 01-core.js) and signing in as somebody

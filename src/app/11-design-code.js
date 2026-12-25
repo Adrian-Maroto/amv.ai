@@ -440,7 +440,7 @@ function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok =
 try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; window._wsLibrary = _wsLibrary; window._wsStart = _wsStart; }catch(e){}
 function renderBuildView(){
   try{
-    if(S.tab !== 'script' && S.tab !== 'studio'){
+    if(S.tab !== 'script' && S.tab !== 'studio' && !(S.tab === 'settings' && _wsHere())){
       const m = BUILD_SURFACES[S.tab];
       if(m){ S.buildMode = m; _WS_HOME[_wsPlace(m)] = false; }
       S.tab = _wsPlace(m);

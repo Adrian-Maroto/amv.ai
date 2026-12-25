@@ -2260,10 +2260,10 @@ function _ghost(t){
 /* The first screen is here. Its ghost has been there since the first paint: a quarter of a second in
    all is no flash of one. Settings is a window over the chat, and so is its ghost. */
 function _ghostFirst(){
-  const win = $('set-modal'), g = win ? $('set-gh') : $('vc-load'), land = $('app'); _ghostAt = _ghostPlace(win ? 'chat' : S.tab);
+  const win = $('set-modal'), g = win ? $('set-gh') : $('vc-load'), land = $('app'); _ghostAt = _ghostPlace(win ? _wsHere() || 'chat' : S.tab);
   /* What this tab comes back to: the conversation it is in, whichever way that was opened. A temporary
      one is not kept, so there a new chat comes. */
-  window.addEventListener('pagehide', () => { try{ _rememberTabChat(); if(AMV_API._over) sessionStorage.removeItem('amv_gh'); else sessionStorage.setItem('amv_gh', _ghostShape('chat')); }catch(e){} });
+  window.addEventListener('pagehide', () => { try{ _rememberTabChat(); if(AMV_API._over) sessionStorage.removeItem('amv_gh'); else sessionStorage.setItem('amv_gh', _ghostShape('chat')); sessionStorage.setItem('amv_over', _OVER_WS.test(S.tab) ? _wsHere() : ''); }catch(e){} });
   if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
   if(win) g.classList.add('whole');
   const p = performance.getEntriesByType('paint')[0], been = p ? performance.now() - p.startTime : 0; _ghostRun(g, win || $('vc'), 240 - been, 1400 - been);
@@ -5675,7 +5675,8 @@ async function _sessStopThenResume(k, id){
   if(st.busy){ try{ toast(T('The build has not stopped yet. Try again in a moment.'), 'error', 5000); }catch(e){} return; }
   _sessResume(id);
 }
-function _sessResume(id){
+/* `behind`: under the Settings window, after a refresh - it is opened there and Settings stays. */
+function _sessResume(id, behind){
   const rec=_SESSIONS.find(s=>s.id===id); if(!rec) return;
   /* Handed-over work: bring in what the other person did since (12-handoff.js). */
   if(rec.ho){ try{ _hoPullInto(id); }catch(e){ try{ console.error('AMV: handed-over work could not be refreshed', e); }catch(_){} } }
@@ -5763,7 +5764,7 @@ function _sessResume(id){
   }catch(e){}
   const tab=SESSION_KINDS[k]?.tab||'chat';
   try{ _WS_HOME[k==='studio'?'studio':'script']=false; }catch(e){}
-  setTab(tab);
+  if(behind && _wsUnder===(k==='studio'?'studio':'script')) renderBuildView(); else setTab(tab);
   _resumingSession=false;
 }
 /* THE PROJECT STORE IS SHARED BY EVERYBODY WHO USES THIS BROWSER (found Dec
@@ -7062,6 +7063,8 @@ function _applyBootTab(){
   let was=false;
   try{ was=_NAV.popping; _NAV.popping=true; }catch(e){}
   if(t==='integrations') _connTo=_IN0||_connPlacePage();
+  /* Opened from Coding or Studio before the refresh: they are drawn first, and it over them. */
+  try{ const ws=_OVER_WS.test(t) && S.user && S.user.email && sessionStorage.getItem('amv_over'); if(/^(script|studio)$/.test(ws||'')) setTab(ws); }catch(e){}
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
@@ -7429,7 +7432,7 @@ function _navPane(t){
   return null;
 }
 function _navHere(){
-  try{ return { tab: S.tab, pane: _navPane(S.tab) }; }
+  try{ return { tab: S.tab, pane: _navPane(S.tab), ws: _wsUnder }; }
   catch(e){ return null; }
 }
 const _navSame = (a, b) => !!(a && b && a.tab === b.tab && (a.pane || null) === (b.pane || null));
@@ -7449,6 +7452,7 @@ function _navGo(to){
     if(to.tab === 'settings') S.settingsPane = to.pane || null;
     if(to.tab === 'crew') S.crewPage = to.pane || '';
     if(to.tab === 'integrations') _connTo = to.pane || '';
+    if(to.ws && _wsHere() !== to.ws) setTab(to.ws);   // it was opened from there: there it is opened again
     setTab(to.tab);
   } finally { _NAV.popping = false; }
   _navPaint();
@@ -7520,6 +7524,21 @@ function _focusLandsOnView(){
   };
   requestAnimationFrame(() => requestAnimationFrame(go));
 }
+/* CODING AND STUDIO STAY WHERE THEY ARE (owner, Dec 25: "if I click the profile in Studio or Coding, it
+   stays in Studio or Coding. It doesn't show anything else"). Settings is a window over the screen
+   somebody is on, but the frame around that screen turned into the main AMV behind it - its side bar, its
+   name on top - and back again on closing. What is opened FROM Coding or Studio and belongs to the account
+   (Settings, Help) keeps the frame it was opened from, over a refresh too (`amv_over`, read by boot.js). */
+const _WS_TABS=/^(script|studio|build|dev|lab)$/, _OVER_WS=/^(settings|help)$/;
+let _wsUnder='';
+/* 'script', 'studio' or '': the one somebody is in, on its own screens and behind those two. */
+function _wsHere(){ return S.tab==='studio' ? 'studio' : _WS_TABS.test(S.tab) ? 'script' : _OVER_WS.test(S.tab) ? _wsUnder : ''; }
+/* And closing Settings takes the window away, no more: drawn again, the preview went blank for a moment
+   and the page was back at its top. Only when something it is drawn from has changed meanwhile (the
+   language, the plan, the projects) is it drawn again. */
+let _wsKept=null;
+const _wsDrawn=()=>{ const v=$('vc'), ws=_wsHere(); return { ws, el: v && v.firstElementChild, of: [_lang(), loadStr('amv_plan'), JSON.stringify([_activeSession, _WS_HOME]), _SESSIONS.map(s=>s.id+s.title+!!s.pinned+(_WS_HOME[ws]?s.updated:'')).join()].join('|') }; };
+try{ window._wsHere=_wsHere; }catch(e){}
 function setTab(t){
   try{ _focusLandsOnView(); }catch(e){}
   try{ if(t==='settings' && S.tab && S.tab!=='settings') S._preSettingsTab=S.tab; }catch(e){}
@@ -7592,6 +7611,12 @@ function setTab(t){
   S.connPage = t==='integrations' ? _connTo : ''; _connTo='';
   /* The old Build names are Script: moving inside it is not a step to go back through. */
   try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
+  const _ws=_wsHere(); let _same=false;
+  try{
+    if(t==='settings' && S.tab===_ws) _wsKept=_ws ? _wsDrawn() : null;
+    else if(S.tab==='settings' && t===_ws && _wsKept){ const now=_wsDrawn(); _same=!!now.el && now.ws===_wsKept.ws && now.el===_wsKept.el && now.of===_wsKept.of; }
+  }catch(e){ _logErr('ws.kept', e); }
+  _wsUnder=_OVER_WS.test(t) ? _ws : '';
   S.tab=t; _artStay();
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
      page is centred but when you click on Pro, Ultra etc. it is not"). Billing
@@ -7604,7 +7629,7 @@ function setTab(t){
      visit to the plans made later from somewhere else. */
   if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
-  try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
+  try{ document.body.classList.toggle('ws-on', !!_wsHere()); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
 
      Asked for as "/billing". A bare path cannot be served: what the host
@@ -7622,7 +7647,7 @@ function setTab(t){
     /* The open project or design (?w=, workspace.js) belongs to Coding and
        Studio only; anywhere else it is taken out of the address. So is the
        category of Connections (?in=) that is open. */
-    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!_wsHere()) q.delete('w'); if(S.connPage) q.set('in',S.connPage); else q.delete('in'); const s=q.toString(); return s?'?'+s:''; })();
     const _slug=_URL_TABS[t];
     if(_slug){
       /* Paths only once this host has shown it serves them (see _tabFromURL).
@@ -7658,9 +7683,13 @@ function setTab(t){
       const bd=$('sb-backdrop'); if(bd) bd.classList.remove('on');
     }
   }catch(e){}
-  renderView();
-  if(t !== 'settings') _ghost(t);
-  try{ _mountMobilePaneToggle(t); }catch(e){}
+  if(_same) _settingsLayerClose();
+  else {
+    renderView();
+    if(t !== 'settings') _ghost(t);
+    try{ _mountMobilePaneToggle(t); }catch(e){}
+    if(t==='help' && _wsHere() && window._wsSideDraw) window._wsSideDraw();   // its left bar: none of its rows is where you are
+  }
   try{ if(_lang()!=='auto'&&_lang()!=='en'){ _translateUI(); } }catch(e){}
   try{ _initA11y(); }catch(e){}
   try{ setTimeout(()=>{ if(typeof maybeHabitNudge==='function') maybeHabitNudge(); }, 1200); }catch(e){}
@@ -15058,7 +15087,7 @@ function showProfMenu(trigger) {
   
   const _pk=loadStr('amv_plan')||'free';
   const plan=(PLANS[_pk]&&PLANS[_pk].name)||'Free';
-  menu.innerHTML=
+  const head=
     '<div class="prof-header">'+
       '<div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">'+
         '<div style="width:36px;height:36px;border-radius:50%;overflow:hidden;flex-shrink:0">'+
@@ -15070,7 +15099,12 @@ function showProfMenu(trigger) {
         '</div>'+
       '</div>'+
       '<span class="badge bb prof-plan">'+plan+' Plan</span>'+
-    '</div>'+
+    '</div>';
+  /* IN CODING AND STUDIO IT HOLDS WHAT BELONGS THERE (owner, Dec 25: "it shouldn't show all the options
+     ... just like settings, etc., things that are coding or studio related"). Everything else of the
+     account is one press away in the main AMV, where the full menu is. */
+  const ws=_wsHere();
+  menu.innerHTML=head+(ws ? _profWs(ws) :
     /* THE ORDER IS THE ONE THAT WAS ASKED FOR, AND IT IS ALSO THE RIGHT ONE.
 
        It used to run upgrade, help, settings, subscription, apps - which puts
@@ -15129,7 +15163,7 @@ function showProfMenu(trigger) {
     '<div class="prof-divider"></div>'+
     '<button class="prof-item danger" id="pm-delete-account" title="Permanently deletes your account. This cannot be undone.">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'+
-      '<span>Delete account<small class="prof-note">Permanent. Cannot be undone</small></span></button>';
+      '<span>Delete account<small class="prof-note">Permanent. Cannot be undone</small></span></button>');
   document.body.appendChild(menu);
   
   /* A real button opens it, says it is open, and gets focus back (A16). */
@@ -15148,10 +15182,21 @@ function showProfMenu(trigger) {
   document.getElementById('pm-billing')?.addEventListener('click',()=>{ close(); setTab('billing'); });
   document.getElementById('pm-team')?.addEventListener('click',()=>{ close(); setTab('team'); });
   menu.querySelectorAll('[data-ptab]').forEach(b=>b.addEventListener('click',()=>{ close(); setTab(b.dataset.ptab); }));
+  if(ws) Object.entries(_PROF_WS_GO).forEach(([id,go])=>on(menu.querySelector('#pm-ws-'+id),'click',()=>{ close(); go(); }));
   document.getElementById('pm-signout')?.addEventListener('click',()=>{ close(); signOut(); });
   document.getElementById('pm-signout-erase')?.addEventListener('click',()=>{ close(); signOutAndErase(); });
   document.getElementById('pm-delete-account')?.addEventListener('click',()=>{ close(); _confirmDeleteAccount(); });
   setTimeout(()=>{ if(!menu.isConnected) return; away=e=>{ if(!menu.contains(e.target)) close(); }; document.addEventListener('click',away); },50);
+}
+const _PROF_WS_GO={ settings:()=>goSettings('account'), usage:()=>goSettings('usage'), vscode:()=>_devConnectVSCode(), keys:()=>goSettings('api'), dna:()=>openDNA(), help:()=>setTab('help') };
+function _profWs(ws){
+  const it=(id,label,d)=>'<button class="prof-item" id="pm-'+id+'"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'+escH(T(label))+'</button>', line='<div class="prof-divider"></div>';
+  return it('ws-settings','Settings','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')+
+    it('ws-usage','Usage','<path d="M6 20v-6M12 20V4M18 20V10"/>')+line+
+    (ws==='studio' ? it('ws-dna','Design DNA','<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>')
+      : it('ws-vscode','AMV in VS Code','<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')+it('ws-keys','API keys','<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'))+line+
+    it('ws-help','Help','<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>')+line+
+    it('signout','Sign Out','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
 }
 /* Show Sign up / Log in in the header ONLY when signed out.
    They sit at the right of the top bar and disappear the moment you have an account. */
@@ -26314,7 +26359,7 @@ function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok =
 try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; window._wsLibrary = _wsLibrary; window._wsStart = _wsStart; }catch(e){}
 function renderBuildView(){
   try{
-    if(S.tab !== 'script' && S.tab !== 'studio'){
+    if(S.tab !== 'script' && S.tab !== 'studio' && !(S.tab === 'settings' && _wsHere())){
       const m = BUILD_SURFACES[S.tab];
       if(m){ S.buildMode = m; _WS_HOME[_wsPlace(m)] = false; }
       S.tab = _wsPlace(m);
@@ -31831,7 +31876,8 @@ function setupApp(){
   /* On Script and Studio the menu button opens their own left bar, and Back
      with nowhere left to go returns to AMV. */
   on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return window._wsSideToggle(); toggleSb(); });
-  on($('nav-back'),'click',()=>setTab('chat'));
+  /* From Help opened in Coding or Studio it goes back to them; from them, to the chat. */
+  on($('nav-back'),'click',()=>{ const ws=_wsHere(); setTab(ws && S.tab==='help' ? ws : 'chat'); });
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });
   on($('nav-av'),'click',function(e){ e.stopPropagation(); showProfMenu(this); });

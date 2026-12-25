@@ -868,6 +868,14 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     instruction written for them; they do now, also the ones already on. A third of the Help center described an older Crew.
     About a hundred old ready-made tasks nothing opened any more are out of the code.
 
+73. **(Done Dec 25.) The profile in Coding and Studio stays there** ("when I go to coding or studio and I open the profile,
+    it shows the main chat screen for a second ... it shouldn't show all the options, right? just like settings, etc.").
+    The menu there holds Settings, Usage, that place's own (AMV in VS Code and API keys; Design DNA), Help and Sign Out.
+    Settings, Usage and Help open over Coding or Studio, also after a refresh, and closing them leaves the preview as it was.
+
+74. **Crew: a job that is easy to set up** ("make crew so easy to run ... easy to pick a date if recurring and to give in
+    all the files, all their info. It should be flawless"), and then the full review of everything, green and on `main`.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.

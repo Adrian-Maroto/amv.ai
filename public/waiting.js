@@ -116,7 +116,7 @@
   /* The small clock beside a chat's name, and the first words of one that has nothing else yet. */
   function mark() {
     const m = [...new Set(items.map(x => x.to))].join(); if (m === marks) return;
-    marks = m; renderHist(); if (S.tab === 'studio' && window._stRedrawLog) window._stRedrawLog();
+    marks = m; renderHist(); if (_wsHere() === 'studio' && S.tab !== 'help' && window._stRedrawLog) window._stRedrawLog();
   }
   /* Taken out, and it was all there was in a project or a design: that has nothing left to keep. */
   function bare(x) {

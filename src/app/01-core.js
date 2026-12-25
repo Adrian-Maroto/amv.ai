@@ -2260,10 +2260,10 @@ function _ghost(t){
 /* The first screen is here. Its ghost has been there since the first paint: a quarter of a second in
    all is no flash of one. Settings is a window over the chat, and so is its ghost. */
 function _ghostFirst(){
-  const win = $('set-modal'), g = win ? $('set-gh') : $('vc-load'), land = $('app'); _ghostAt = _ghostPlace(win ? 'chat' : S.tab);
+  const win = $('set-modal'), g = win ? $('set-gh') : $('vc-load'), land = $('app'); _ghostAt = _ghostPlace(win ? _wsHere() || 'chat' : S.tab);
   /* What this tab comes back to: the conversation it is in, whichever way that was opened. A temporary
      one is not kept, so there a new chat comes. */
-  window.addEventListener('pagehide', () => { try{ _rememberTabChat(); if(AMV_API._over) sessionStorage.removeItem('amv_gh'); else sessionStorage.setItem('amv_gh', _ghostShape('chat')); }catch(e){} });
+  window.addEventListener('pagehide', () => { try{ _rememberTabChat(); if(AMV_API._over) sessionStorage.removeItem('amv_gh'); else sessionStorage.setItem('amv_gh', _ghostShape('chat')); sessionStorage.setItem('amv_over', _OVER_WS.test(S.tab) ? _wsHere() : ''); }catch(e){} });
   if(!g || !land || !land.classList.contains('on') || !$('vc').firstElementChild) return;
   if(win) g.classList.add('whole');
   const p = performance.getEntriesByType('paint')[0], been = p ? performance.now() - p.startTime : 0; _ghostRun(g, win || $('vc'), 240 - been, 1400 - been);
