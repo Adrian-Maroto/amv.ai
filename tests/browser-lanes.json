@@ -498,6 +498,7 @@
     "second-dispatch-path.test.mjs",
     "security.test.mjs",
     "see-all-keeps-your-place.test.mjs",
+    "see-more-is-a-page-of-its-own.test.mjs",
     "sequence-diagrams-and-vocabulary-lists.test.mjs",
     "settings-arrives-when-its-panes-do.test.mjs",
     "settings-ends-where-its-items-end.test.mjs",

@@ -68,14 +68,14 @@ await new Promise((resolve) => {
       /* What the engine said on its console is not what failed: it stood in front of the assertion that did
          (Dec 23, answer-recovery and offline), so it counts only when nothing else speaks. */
       const own = (l) => !/\[(webkit|firefox) console\]/.test(l);
-      const at = ['✗', 'Error:|TypeError|Timeout'].map(x => lines.findIndex(l => own(l) && new RegExp(x).test(l))).find(i => i >= 0) ?? -1;
+      const at = ['✗', 'Error:|TypeError|Timeout|has been closed|Assertion'].map(x => lines.findIndex(l => own(l) && new RegExp(x).test(l))).find(i => i >= 0) ?? -1;
       /* And what it got, when the assertion said: "zero uncaught page errors"
          alone does not say which error, and that is the part to fix. */
       const got = at >= 0 && /^\s*got:/.test(lines[at + 1] || '') ? ' - ' + lines[at + 1].trim() : '';
       /* A wait that ran out names no assertion: the suite's own line does. */
       const where = at >= 0 && !got ? (lines.slice(at).find(l => /tests\/e2e\/[\w-]+\.test\.mjs:\d+/.test(l)) || '').replace(/^.*(tests\/e2e\/[\w-]+\.test\.mjs:\d+).*$/, ' - at $1') : '';
       /* Nothing red and still not green: it stopped, or was stopped after four minutes. The last thing it said is where. */
-      const last = lines.filter(l => l.trim() && own(l)).slice(-1)[0] || '';
+      const last = lines.filter(l => l.trim() && own(l) && !/^Node\.js v/.test(l)).slice(-4).map(l => l.trim()).join(' | ');
       const first = (at < 0 ? (code === 0 ? '' : (code === null ? 'stopped after four minutes' : 'ended with ' + code) + ', last said: ' + last.trim()) : lines[at].trim() + got + where).slice(0, 400);
       /* What the engine said, for a failing suite: the first few console
          errors (harness.mjs prints them in these lanes). */

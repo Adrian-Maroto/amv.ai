@@ -21,7 +21,7 @@ const DRAFT = `(async()=>{ const now = Date.now(), at = { readyAt: now, startedA
 const SCREENS = {
   'the start of a chat': tab('chat'),
   'an answer': `(async()=>{ const c = newConvObj('Shelves'); c.msgs = ${JSON.stringify(ANSWER)}; S.convs = [c]; S.cur = c.id; setTab('chat'); renderHist(); renderChatMsgs(); })()`,
-  'the menu': `(async()=>{ if (innerWidth < 900 && document.getElementById('sb').classList.contains('cl')) toggleSb(); })()`,
+  'the menu': `(async()=>{ if (innerWidth < 900 && document.getElementById('sb').classList.contains('cl')) toggleSb(); for (let i = 0; i < 60; i++) { const b = document.getElementById('sb').getBoundingClientRect(); if (b.left >= -1 && b.right <= innerWidth + 1) break; await new Promise(r => setTimeout(r, 50)); } })()`,
   Crew: `(async()=>{ if (innerWidth < 900 && !document.getElementById('sb').classList.contains('cl')) toggleSb(); await _loadCrewView(); store('amv_cw_jobs', _cwJobs().map((j, i) => ({ ...j, on: i % 2 === 0 }))); setTab('crew'); for (let i = 0; i < 100 && !document.querySelector('.cj-card .cw-toggle.on'); i++) await new Promise(r => setTimeout(r, 50)); })()`,
   Tasks: tab('tasks'), Connections: tab('integrations'), Help: tab('help'), Team: tab('team'),
   'a draft': DRAFT, 'its preview': `apvPreview('a1')`, 'its editor': `(apvClose(), apvEdit('a1'))`, 'the last question': `(apvClose(), void apvQuickApprove('a1'))`,
@@ -70,7 +70,8 @@ async function run(name, viewport) {
   for (const dir of ['ltr', 'rtl']) from[dir] = await app.page.evaluate((d) => { document.documentElement.dir = d; document.documentElement.dataset.gh = 'rows'; const g = document.getElementById('vc-load'); g.classList.add('on'); const w = g.getBoundingClientRect(), r = g.querySelector('.gh i').getBoundingClientRect(), o = [Math.round(r.left - w.left), Math.round(w.right - r.right)]; g.classList.remove('on'); return o; }, dir);
   section('The ghost of a screen'); ok(from.ltr[0] < 60 && from.ltr[1] > 200 && from.rtl[1] === from.ltr[0] && from.rtl[0] === from.ltr[1], 'its title starts where reading starts, both ways round', from); await app.close();
 }
-for (const r of await Promise.all([run('On a phone', { width: 390, height: 844 }), run('On a computer', { width: 1280, height: 860 }), run('On a wide screen', { width: 1680, height: 1000 })])) {
+/* The wide one by itself: three pages at once are too many for a slow engine. */
+for (const r of [...await Promise.all([run('On a phone', { width: 390, height: 844 }), run('On a computer', { width: 1280, height: 860 })]), await run('On a wide screen', { width: 1680, height: 1000 })]) {
   section(r.name);
   for (const [k, n, bad] of r.found) ok(n > 12 && bad.length === 0, k + ': everything stands where a mirror puts it', { things: n, off: bad.slice(0, 6) });
   ok(r.switches.length === 2 && r.switches.every(([, a, b]) => a > 0 && a === b), 'and the same switches were on, both ways round', r.switches);
