@@ -146,7 +146,7 @@ section('The card shows the list and saves edits');
   await page.fill('#nr-list', 'git push\nterraform apply');
   await page.click('#nr-save');
   const after = await page.evaluate(() => ({ rules: neverRunRules(), msg: document.getElementById('nr-msg').textContent }));
-  ok(after.rules.join('|') === 'git push|terraform apply' && /2 commands/.test(after.msg), 'saved, and it says how many', after);
+  ok(after.rules.join('|') === 'git push|terraform apply' && /^Saved\. AMV will never run any of these on this computer\.$/.test(after.msg), 'both saved, and it says what that means', after);
   const box = await page.$eval('#nr-list', el => { const r = el.getBoundingClientRect(); return { w: r.width, fits: r.right <= innerWidth }; });
   ok(box.fits, 'the box fits a phone', box);
 }

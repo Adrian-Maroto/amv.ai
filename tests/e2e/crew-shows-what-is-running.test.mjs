@@ -93,7 +93,9 @@ section('Three places, and each job in one of them');
   ok(!at('price of oil').some(x => x.part === 'Done'), 'what it found last time does not stand beside it while it runs again', at('price of oil'));
   /* Build 21 audit AMV21-81: due is not started. */
   ok(at('tender board').some(x => x.at === 'now' && x.st === 'queue' && /^Due .*not started yet/.test(x.s) && !x.acts.some(a => /crewStop/.test(a))), 'a job that is due is shown due, not started', at('tender board'));
-  ok(one('concert tickets').part === 'Coming up' && / · (tomorrow|in \d+ hours|in 1 day)$/.test(one('concert tickets').s) && at('concert tickets').length === 1, 'what runs once later is coming up, with its time', one('concert tickets'));
+  /* 26 hours from now is tomorrow, or the day after once it is past ten in the evening. */
+  const later = await app.page.evaluate((h) => { const d = (t) => new Date(t).setHours(12, 0, 0, 0); return Math.round((d(Date.now() + 26 * h) - d(Date.now())) / 86400000); }, 3600e3);
+  ok(one('concert tickets').part === 'Coming up' && one('concert tickets').s.endsWith(later === 1 ? ' · tomorrow' : ' · in 2 days') && at('concert tickets').length === 1, 'what runs once later is coming up, with its time', one('concert tickets'));
   ok(one('Write the summary').part === 'Coming up' && /^Step 2 of 3 · Waits for the step before it to finish/.test(one('Write the summary').s), 'so is the next step of a longer piece of work', one('Write the summary'));
   ok(one('Compare the two').part === 'Done' && one('Compare the two').st === 'done' && /^2 hours ago · The second one is cheaper by 40/.test(one('Compare the two').s) && one('Compare the two').acts.join() === 'crewOpenRun|r3,crewClear|done:job:gone', 'what is done says when and what came of it, opens it, and can be put away', one('Compare the two'));
   ok(!r.some(x => /Read last week/.test(x.t)), 'what was read days ago is not here any more', r.map(x => x.t));

@@ -18042,3 +18042,11 @@ of them also described a Crew page that no longer exists and a menu entry that n
 **Rule:** words that stand in data are read as data: a suite takes the list as the page holds it and looks each one up
 (`the-help-center-answers-in-your-language`). A filter that makes a list shorter says what it left out. An answer that names a
 button is held to the button's own name, in every language.
+
+## 821 (Dec 25) - a suite that was green all day was red after ten in the evening
+
+"Buy the concert tickets", 26 hours from now, was expected to say "tomorrow". After ten in the evening 26 hours from now is the
+day after tomorrow, the page said so, and the complete check was red for it. The other red one read "2 commands" in a sentence that
+no longer counts: `gone.mjs` finds names that went, never words.
+**Rule:** a suite that puts something at "now plus some hours" works the day out the way a calendar does. When a sentence is
+rewritten, its old words are searched for in every suite, each distinctive piece of it by itself.
