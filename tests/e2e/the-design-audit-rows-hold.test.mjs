@@ -152,19 +152,19 @@ section('A062: Coding has one quiet way back to the latest, and marks what is ne
     _DEV.log = []; for (let i = 0; i < 40; i++) { _DEV.log.push({ role: 'user', text: 'Question ' + i }); _DEV.log.push({ role: 'ai', text: 'Answer ' + i + ' '.repeat(1) + 'with a few words of reply so the turn has some height.' }); }
     renderCodeView(); await new Promise(r => setTimeout(r, 300)); });
   const st = () => page.evaluate(() => { const b = document.querySelector('#dev-shell .log-jump'), l = document.getElementById('dev-log'); return { n: document.querySelectorAll('#dev-shell .log-jump').length, on: !!(b && b.classList.contains('on')), isNew: !!(b && b.classList.contains('new')), bottom: l.scrollHeight - l.scrollTop - l.clientHeight < 4 }; });
-  let r = await st();
+  /* The arrow follows the scroll, and a browser tells of a scroll with its next frame - on a busy machine that is
+     longer than any number written here. So each step waits for what it is about, and says what it found. */
+  const at = async (want) => { let s; for (let i = 0; i < 100; i++) { s = await st(); if (Object.keys(want).every(k => s[k] === want[k])) break; await page.waitForTimeout(50); } return s; };
+  let r = await at({ on: false });
   ok(r.n === 1 && !r.on, 'at the bottom: one arrow, hidden', r);
   await page.evaluate(() => { document.getElementById('dev-log').scrollTop = 0; });
-  await page.waitForTimeout(150);
-  r = await st();
+  r = await at({ on: true });
   ok(r.on && !r.isNew, 'reading earlier turns: it appears', r);
   await page.evaluate(() => { _DEV.log.push({ role: 'ai', text: 'Something new arrived.' }); _devRenderLog(); });
-  await page.waitForTimeout(150);
-  r = await st();
+  r = await at({ isNew: true });
   ok(r.on && r.isNew && !r.bottom, 'a new turn does not pull the reader away, and the arrow marks it', r);
   await page.click('#dev-shell .log-jump');
-  await page.waitForTimeout(700);
-  r = await st();
+  r = await at({ bottom: true, on: false, isNew: false });
   ok(r.bottom && !r.on && !r.isNew, 'pressed: at the latest, and the arrow goes', r);
   await page.evaluate(() => { _devRenderLog(); });
   ok((await st()).n === 1, 'a redraw does not add a second arrow', 1);
@@ -179,8 +179,8 @@ section('A062: Studio has the same arrow');
     _persistSessions(); _sessResume('sess_j'); });
   await page.waitForSelector('#st-log', { timeout: 20000 });
   await page.waitForTimeout(500);
-  const r = await page.evaluate(async () => { const l = document.getElementById('st-log'); l.scrollTop = 0; await new Promise(x => setTimeout(x, 150));
-    const b = document.querySelector('.log-jump-w .log-jump'); return { n: document.querySelectorAll('#st-log ~ .log-jump-w').length, scrolls: l.scrollHeight > l.clientHeight, on: !!(b && b.classList.contains('on')) }; });
+  const r = await page.evaluate(async () => { const l = document.getElementById('st-log'); l.scrollTop = 0;
+    const b = document.querySelector('.log-jump-w .log-jump'); for (let i = 0; i < 100 && !(b && b.classList.contains('on')); i++) await new Promise(x => setTimeout(x, 50)); return { n: document.querySelectorAll('#st-log ~ .log-jump-w').length, scrolls: l.scrollHeight > l.clientHeight, on: !!(b && b.classList.contains('on')) }; });
   ok(r.n === 1, 'Studio’s transcript has one arrow beside it', r);
   ok(r.scrolls && r.on, 'and it appears once the reader scrolls up', r);
   await page.evaluate(() => setTab('chat'));
