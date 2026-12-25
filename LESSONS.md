@@ -18169,3 +18169,15 @@ And two small ones from Safari's engine. It keeps the room of a scroll bar on on
 always stands and as much is left free across from it. And it slows the timers of a frame nobody sees to one a second, so
 the check of a design's buttons took a moving page for a still one and blamed the button. A button that answers after half
 a second was blamed in every browser. **Rule:** before AMV says that something of somebody's does not work, it looks twice.
+
+## 831 (Dec 25) - signed in, and asked to sign in again
+
+A suite that had passed for weeks was red once on a busy machine: signed in, a session in hand, and "Sign in to continue"
+still on the screen. Run again it would have passed, and that is how such a thing stays for a year. The renewal of the
+session that had ended was still under way when the person signed in; its refusal arrived last, and the page took it for
+news about the session it had now. On a slow line that happens to people, and after a password change the late refusal took
+the new session's cookie away as well, so the next refresh signed them out.
+**Rule:** an answer belongs to the question it was asked for. What comes back is compared with what stood when it was sent
+(`_sessions` in `_doRefresh`, `_with` in `_fetch`), and a sign-in does not go out beside a renewal, but after it.
+**Rule:** a check that is red once is read before it is run again. Twice on this day it was the product
+and not the check: here, and in the preview that kept the older design (829).

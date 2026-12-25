@@ -152,6 +152,22 @@ part('The server cannot be reached for the renewal', async (ok) => {
   ok(!v.errors.length, 'no page errors', v.errors.slice(0, 3)); await v.ctx.close();
 });
 
+/* Seen once on a busy machine (Dec 25): signed in, and "Sign in to continue" stood there again. */
+part('The old session is refused after somebody has signed in again', async (ok) => {
+  const v = await visit('ivy@example.com'), { page } = v; await page.evaluate(() => setTab('crew')); await v.calm();
+  for (const [how, ms] of [['the sign-in waits for it', 700], ['it takes longer than anybody waits', 6500]]) {
+    await v.ctx.clearCookies(); await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#auth-bg', { timeout: 40000 }); await v.calm();
+    const late = v.gate(/^\/auth\/refresh/); await page.evaluate(() => { AMV_API.listHandoff().catch(() => {}); });
+    for (const t = Date.now(); !late.held && Date.now() - t < 9000;) await page.waitForTimeout(50);
+    await page.fill('#a-pass', 'A-real-Passw0rd!'); await page.click('#auth-submit'); await page.waitForTimeout(ms); late.open();
+    const signed = await page.waitForFunction(() => AMV_API.token && !document.getElementById('auth-bg'), null, { timeout: 30000 }).then(() => true, () => false); await v.calm(1200);
+    const r = await page.evaluate(() => ({ asks: !!document.getElementById('auth-bg'), token: !!AMV_API.token }));
+    ok(late.held === 1 && signed && !r.asks && r.token, how + ': signed in, and not asked a second time', { held: late.held, signed, ...r });
+    await page.reload({ waitUntil: 'load' }); ok(await renewed(v).then(() => true, () => false) && !await page.$('#auth-bg'), 'and the next refresh finds the session'); await v.calm();
+  }
+  await v.ctx.close();
+});
+
 part('Signing out while the sign-in is being renewed', async (ok) => {
   const v = await visit('joe@example.com'), { page } = v; await page.evaluate(() => setTab('crew')); await v.calm(); v.all.length = 0;
   /* What the page before the reload was still finishing was asked by somebody who was there. */

@@ -890,6 +890,10 @@ const AMV_API = {
     const session = this._inflight || (this._inflight = (typeof AbortController !== 'undefined') ? new AbortController() : null);
     const cancelled = () => !!((caller && caller.aborted) || (session && session.signal.aborted));
     if(!_OPEN_ASK.test(path)) await this.ready();
+    /* A SIGN-IN AFTER THE RENEWAL, NOT BESIDE IT (Dec 25). A renewal of the session that has ended was still under
+       way when somebody signed in: its refusal came back last, asked them to sign in once more, and could take
+       the new session's cookie with it. So the sign-in waits for its end - a few seconds at most. */
+    if(this._refreshInFlight && /^\/auth\//.test(path) && !/^\/auth\/logout/.test(path)) await Promise.race([this._refreshInFlight, new Promise(res=>setTimeout(res, 4000))]);
     if(cancelled()) throw _abortError();
     if(!o.credentials && /^\/auth\//.test(path)) o.credentials = _authCreds();
     o.headers = Object.assign({'Content-Type':'application/json'}, o.headers||{});
@@ -899,6 +903,7 @@ const AMV_API = {
     if(this.token && _isSecureApiOrigin(_reqOrigin) && (!_boundOrigin || _boundOrigin===_reqOrigin)){
       o.headers['Authorization'] = 'Bearer '+this.token;
     } else { delete o.headers['Authorization']; }
+    const _with = this.token;
 
     // --- Retry/backoff for transient failures (auditor #6) ---
     // Retries network errors and 5xx/429 with exponential backoff + jitter.
@@ -1000,6 +1005,8 @@ const AMV_API = {
       /* Cookie mode has no refresh token on this side to test for, and that
          is the whole point of it - the browser carries one. Without this the
          401 retry never fired for exactly the deployments the cookie is for. */
+      /* Refused with a pass that has been replaced meanwhile: asked again with the one in hand. */
+      if(!_retried && this.token && this.token !== _with) return this._fetch(path, opts||{}, true);
       if(!_retried && (this.refreshTok || this.cookieAuth || _authCreds() === 'include')){
         const refreshed = await this._doRefresh();
         if(refreshed){
@@ -1082,7 +1089,7 @@ const AMV_API = {
   },
   _setTokens(d){
     /* A session is in hand: whatever the server said about the last one is over. */
-    this._refreshDenied = false;
+    this._refreshDenied = false; this._sessions = (this._sessions || 0) + 1;
     _sessionEndedAsk = false;
     /* Set BEFORE the token is stored: the setter below reads it to decide
        whether the refresh token may touch storage at all. */
@@ -1137,7 +1144,7 @@ const AMV_API = {
   },
   async _doRefresh(){
     if(this._refreshInFlight) return this._refreshInFlight;
-    const _gen = this._authGen || 0;
+    const _gen = this._authGen || 0, _nth = this._sessions || 0;
     this._refreshInFlight = (async()=>{
       // Hard timeout so a hung/stalled network request can never leave the
       // single-flight lock stuck (which would block all future refreshes).
@@ -1179,6 +1186,8 @@ const AMV_API = {
            differently: it asks for a sign-in on the spot instead of saying
            "sign out and back in". A network failure never sets this, so an
            outage cannot put a sign-in sheet in front of anybody. */
+        /* Signed in while this was in flight: what is refused here is the session before that one. */
+        if(!r.ok && this.token && (this._sessions || 0) !== _nth) return true;
         if((r.status === 400 || r.status === 401) && !this.refreshTok && await this._carryOver(_gen)) return true;
         if(!r.ok){
           this._refreshDenied = (r.status === 400 || r.status === 401 || r.status === 403);
