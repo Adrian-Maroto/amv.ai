@@ -18153,3 +18153,19 @@ was seen once, as a suite that failed on a busy machine and passed alone. **Rule
 carries the name of whom it is for, and is sent when that page asks (`_previewSend`).
 And forty boxes of Connections opened the door for sellers, agents or staff, as the usual words "sign in" stand there too.
 **Rule:** "somebody can sign in here" is not enough; ask who that somebody is (`theirs` in scripts/country-signins.mjs).
+
+## 830 (Dec 25) - an old nudge lived on in the mirror
+
+The sheet moved the chat twenty pixels to one side, a later layer made it six, and a later one still said "none".
+When the sheet was made to mirror itself for Arabic, somebody found the six and mirrored it faithfully, with a rule strong
+enough to win. So on every screen of 1380 pixels or more, in Arabic, Urdu, Hebrew and Persian, the chat stood six pixels
+from the menu, in every browser, while English was right. The check that measures the mirror was green: it looked at 390
+and 1280 pixels, and the rule begins at 1380. It was found by measuring something else, in Safari's engine.
+**Rule:** a value that is switched off by a later rule is taken out, not left under it, because the next person copies it.
+**Rule:** a check that measures a layout looks once on each side of every width at which the layout changes (the mirror is
+measured at 390, 1280 and 1680 now).
+
+And two small ones from Safari's engine. It keeps the room of a scroll bar on one side only in a flex box, so there the bar
+always stands and as much is left free across from it. And it slows the timers of a frame nobody sees to one a second, so
+the check of a design's buttons took a moving page for a still one and blamed the button. A button that answers after half
+a second was blamed in every browser. **Rule:** before AMV says that something of somebody's does not work, it looks twice.

@@ -363,6 +363,10 @@
       'var before=snap();sub=null;var stop=function(ev){if(ev.target.closest&&ev.target.closest("a[href]"))ev.preventDefault()};addEventListener("click",stop);' +
       'try{x.click()}catch(_){}await wait(150);removeEventListener("click",stop);' +
       'var ok=snap()!==before||sub==="handled"||sub==="sends";out.push({tag:x.tagName.toLowerCase(),text:w,ok:ok,why:sub==="reload"?"reload":(ok?"changes":"nothing")})}' +
+      /* A second look before a button is blamed (Dec 25): Safari slows the timers of a frame nobody sees to one a
+         second, so a page that moves by itself looked still, and a button that answers after half a second
+         looked dead in every browser. */
+      'if(out.some(function(o){return o.why==="nothing"})){a=snap();for(i=0;i<13;i++){await wait(100);if(snap()!==a){parent.postMessage({__amv:"preview-ctl",moving:true,list:[],errors:(window.__amvErrs||[]).slice(0,20)},"*");return}}}' +
       'parent.postMessage({__amv:"preview-ctl",moving:false,list:out,errors:(window.__amvErrs||[]).slice(0,20)},"*")})()})})();<\/script>';
     /* FORMS IN A PROTOTYPE (Dec 12, research F056). The preview is sandboxed
        without allow-forms, so a browser never even fires a form's submit

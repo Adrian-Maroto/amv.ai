@@ -70,7 +70,7 @@ async function run(name, viewport) {
   for (const dir of ['ltr', 'rtl']) from[dir] = await app.page.evaluate((d) => { document.documentElement.dir = d; document.documentElement.dataset.gh = 'rows'; const g = document.getElementById('vc-load'); g.classList.add('on'); const w = g.getBoundingClientRect(), r = g.querySelector('.gh i').getBoundingClientRect(), o = [Math.round(r.left - w.left), Math.round(w.right - r.right)]; g.classList.remove('on'); return o; }, dir);
   section('The ghost of a screen'); ok(from.ltr[0] < 60 && from.ltr[1] > 200 && from.rtl[1] === from.ltr[0] && from.rtl[0] === from.ltr[1], 'its title starts where reading starts, both ways round', from); await app.close();
 }
-for (const r of await Promise.all([run('On a phone', { width: 390, height: 844 }), run('On a computer', { width: 1280, height: 860 })])) {
+for (const r of await Promise.all([run('On a phone', { width: 390, height: 844 }), run('On a computer', { width: 1280, height: 860 }), run('On a wide screen', { width: 1680, height: 1000 })])) {
   section(r.name);
   for (const [k, n, bad] of r.found) ok(n > 12 && bad.length === 0, k + ': everything stands where a mirror puts it', { things: n, off: bad.slice(0, 6) });
   ok(r.switches.length === 2 && r.switches.every(([, a, b]) => a > 0 && a === b), 'and the same switches were on, both ways round', r.switches);

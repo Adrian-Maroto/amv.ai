@@ -51,6 +51,15 @@ async function ask(text, html, point){
 }
 const frameNow = () => page.evaluate(() => _studioActive().html);
 
+section('Pointing goes on when the design is drawn again meanwhile');
+{
+  await page.click('#st-aim'); await page.evaluate((h) => _studioRenderPreview(h), DESIGN.replace('Three plans.', 'Three plans, drawn again.'));
+  await frame.getByText('Three plans, drawn again.').waitFor(); await page.waitForTimeout(150); await frame.locator('#p').click();
+  const got = await page.waitForFunction(() => document.getElementById('st-aim').getAttribute('aria-pressed') === 'false' && !document.getElementById('st-chip').hidden && document.getElementById('st-chip').textContent, null, { timeout: 5000 }).then(h => h.jsonValue(), () => '');
+  ok(/Pricing/.test(got), 'the press on the new page chooses the part', got || 'the button said it was on, and nothing could be chosen');
+  await page.evaluate((h) => { const x = document.querySelector('#st-chip button'); if (x) x.click(); _studioRenderPreview(h); }, DESIGN); await frame.getByText('Three plans.', { exact: true }).waitFor();
+}
+
 section('Only the part that was pointed at changed');
 {
   await frame.locator('#p').waitFor();

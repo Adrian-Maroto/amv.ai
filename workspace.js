@@ -1168,7 +1168,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
         openTune({ rev: String(d.rev || '').slice(0, 8), tag: s2(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: s2(d.text, 80), tc: s2(d.tc, 80), path: String(d.path == null ? '' : d.path).slice(0, 600), pad: num(d.pad), rad: num(d.rad), size: num(d.size) || 16, color: col(d.color), bg: col(d.bg) });
         return;
       }
-      if (d.__amv === 'preview-page') { if (stTx.tune) closeTune(false); const tb = document.getElementById('st-tune-b'); if (tb && tb.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'tune', on: true }); const ed = document.getElementById('st-edit'); if (ed && ed.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'edit', on: true }); return; }
+      if (d.__amv === 'preview-page') { if (stTx.tune) closeTune(false); const tb = document.getElementById('st-tune-b'); if (tb && tb.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'tune', on: true }); const ed = document.getElementById('st-edit'); if (ed && ed.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'edit', on: true }); const at = document.getElementById('st-aim'); if (at && at.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'pick', on: true }); return; }
       if (d.__amv === 'preview-edit') { applyEdit(d); return; }
       if (d.__amv === 'preview-edit-off') { const ed = document.getElementById('st-edit'); if (ed) ed.setAttribute('aria-pressed', 'false'); return; }
       if (d.__amv === 'preview-edit-refused') { toast(tr('Only plain text can be changed here. For anything else, describe the change.'), 'info', 4500); return; }

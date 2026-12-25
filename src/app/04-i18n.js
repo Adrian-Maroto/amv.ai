@@ -627,6 +627,7 @@ const _I18N_FAILED_ONCE = {};
    the page, or anything else that returns 200 with the wrong body, must not be
    merged and marked done - that would leave the language "loaded" with nothing
    in it and never try again. */
+let _i18nLowIdx=null;   /* before the first merge, which runs while this file is still being read */
 function _i18nMerge(code, pack){
   const vals = (pack && typeof pack === 'object' && !Array.isArray(pack)) ? Object.values(pack) : [];
   if(vals.length < 10 || !vals.every(v => typeof v === 'string')) throw new Error('not a translation pack');
@@ -692,7 +693,6 @@ try{ window.addEventListener('online', () => {
       is the entry "{0} messages a month" with 100,000 put back, so a number
       that changes - a limit, a count, a price - does not knock a sentence back
       into English. Positional slots, filled in the order the numbers appear. */
-let _i18nLowIdx=null;
 function _i18nIndexReset(){ _i18nLowIdx=null; }
 function _i18nLow(lo){
   if(!_i18nLowIdx){ _i18nLowIdx=new Map(); for(const k in I18N){ const l=k.toLowerCase(); if(!_i18nLowIdx.has(l)) _i18nLowIdx.set(l,k); } }

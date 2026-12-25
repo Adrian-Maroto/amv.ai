@@ -82,6 +82,11 @@ section('A page that changes by itself is not judged');
 {
   const r = await open(MOVING, 'Moving');
   ok(r.checked && !r.notes.some(t => /buttons and links/.test(t)), 'it does not blame buttons it could not judge', r);
+  /* Safari gives a frame nobody sees one tick a second; and a real button may take half a second to answer. */
+  const slow = await open(MOVING.replace(',50)', ',1000)'), 'A clock');
+  ok(slow.checked && !slow.notes.some(t => /buttons and links/.test(t)), 'nor on a page that changes once a second', slow);
+  const late = await open(GOOD.replace("this.textContent=\'Added\'", "setTimeout(()=>{this.textContent=\'Added\'},500)"), 'Late');
+  ok(late.checked && !late.notes.some(t => /buttons and links/.test(t)), 'nor a button that answers after half a second', late);
 }
 
 section('Script errors, from loading and from every press, are reported');

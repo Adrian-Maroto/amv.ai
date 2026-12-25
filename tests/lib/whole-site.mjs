@@ -18,7 +18,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { dirname, join } from 'node:path';
-import { BROWSER, LAUNCH, cookiesForEngine, hear, pasteLikeAPerson } from './harness.mjs';
+import { BROWSER, LAUNCH, cookiesForEngine, hear, pasteLikeAPerson, threw } from './harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from './live-backend.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -81,7 +81,7 @@ export async function wholeSite({ env: more = {}, country = 'US', counting = fal
           const q = new Request(to, how); q.headers.set('x-page', String(performance.timeOrigin)); return ask.call(window, q);
         };
       });
-      const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
+      const page = await ctx.newPage(), errors = []; page.on('pageerror', threw(errors));
       await page.goto(url + '/', { waitUntil: 'load' }); await signUp(page, email);
       return { email, ctx, page, errors, all: who.all,
         async asked() { const now = await page.evaluate(() => String(performance.timeOrigin)); return who.all.filter(a => a.page === now); },
