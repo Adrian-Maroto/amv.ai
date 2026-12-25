@@ -20,13 +20,13 @@ section('A one-time job reads as one in Crew');
               { id: 'b', detail: 'Seats', repeat: 'once', active: false, done: true, doneAt: now - 3600e3, approval: 'auto' }];
     _AUTO_RESULTS = [{ id: 'rb', autoId: 'b', detail: 'Seats', at: now - 3600e3, outcome: 'in-app', out: 'Two seats are left in row F.' }];
     const f = _crewFlow(), when = _dateIn(now + 3 * 86400e3, { hour: 'numeric', minute: '2-digit' });
-    crewOpenAuto('a'); const soonWin = win(); closeOvr(); crewOpenAuto('b'); const ranWin = win(); closeOvr();
-    const out = { soon: f.soon.map(x => x.t + ': ' + x.line), done: f.done.map(x => x.t + ': ' + x.line + ' · ' + x.said), always: f.always.length, when, soonWin, ranWin,
+    crewOpenAuto('a'); const soonWin = win(), soonAt = _jwRead().when, d = new Date(now + 3 * 86400e3), day = _dPlus(_dToday(), 3), chip = [...document.querySelectorAll('#ovr .crw-day')].filter(b => b.getClientRects().length).map(b => b.textContent.trim()); closeOvr(); crewOpenAuto('b'); const ranWin = win(); closeOvr();
+    const out = { soon: f.soon.map(x => x.t + ': ' + x.line), done: f.done.map(x => x.t + ': ' + x.line + ' · ' + x.said), always: f.always.length, when, soonWin, soonAt, day, hour: d.getHours(), min: d.getMinutes(), chip, ranWin,
       tool: _crewLine({ id: 'b', detail: 'Tickets', repeat: 'once', active: false, done: true }) };
     [_AUTOS, _AUTO_RESULTS] = was; return out;
   });
   ok(rows.soon.length === 1 && rows.soon[0].startsWith('Tickets: ') && rows.soon[0].includes(rows.when) && / in 3 days$/.test(rows.soon[0]), 'a coming one stands under Coming up and says when it runs', rows);
-  ok(/ \[switch true\]$/.test(rows.soonWin) && rows.soonWin.split(rows.when).length === 2, 'and can be paused, in its window, which says when once', rows.soonWin);
+  ok(/ \[switch true\]$/.test(rows.soonWin) && rows.chip.length === 1 && rows.soonAt.cad === 'once' && rows.soonAt.date === rows.day && rows.soonAt.hour === rows.hour && rows.soonAt.minute === rows.min, 'and can be paused, in its window, which has its day and its time, each once', rows);
   ok(rows.done.join() === 'Seats: 1 hour ago · Two seats are left in row F.' && !rows.always, 'one that has run stands under Done, with what it found', rows.done);
   ok(/Ran once/.test(rows.ranWin) && !/\[switch/.test(rows.ranWin), 'and offers no switch that the server would refuse', rows.ranWin);
   ok(/FINISHED/.test(rows.tool), 'and the chat tool is told it is finished, not paused', rows.tool);
