@@ -93,7 +93,7 @@ section('Script errors, from loading and from every press, are reported');
   const g = await open(GOOD, 'Good2');
   ok(g.checked && !g.notes.some(x => /script error/.test(x)), 'a page without errors says nothing about them', g);
   /* The broken design's own errors are its, not AMV's. */
-  for (let i = errors.length - 1; i >= 0; i--) if (/reading 'x'|undefinedThing/.test(String(errors[i]))) errors.splice(i, 1);
+  for (let i = errors.length - 1; i >= 0; i--) if (/reading 'x'|property "x" of null|evaluating 'null\.x'|undefinedThing/.test(String(errors[i]))) errors.splice(i, 1);
 }
 
 section('A page with nothing to press claims nothing');

@@ -47,3 +47,7 @@ jobs:
           git commit -m "Worldwide services per Integrations topic, from Wikidata: $(ls data/global/*.json | wc -l) topics"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+      # After the commit, so the data is kept: the run ends red when a new address is on a public list of adult or
+      # betting sites and nobody has answered for it yet (data/not-listed.json).
+      - name: What the public lists say about the new addresses
+        run: node scripts/not-listed.mjs --read

@@ -22,6 +22,7 @@
    website is visited worldwide (Chrome UX Report bucket,
    data/global-reach.json from scripts/global-reach.mjs), then - for the
    ones the report does not reach - Wikipedia sitelinks. */
+import { listed } from './not-listed.mjs';
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { TOPICS, FIELDS, WP_CATEGORIES, SERVICE_WORD, NOT_A_KIND, TOPIC_WORDS } from './global-data.mjs';
@@ -138,7 +139,7 @@ export function buildGlobalServices(root) {
   for (const f of files) {
     const d = JSON.parse(readFileSync(join(dir, f), 'utf8'));
     if (!d || typeof d.topic !== 'string' || !Array.isArray(d.items)) continue;
-    got[d.topic] = d.items;
+    got[d.topic] = d.items.filter(e => e && listed(e.s));   // adult sites and betting never (data/not-listed.json)
     if (d.generated > generated) generated = d.generated;
   }
   let R = null;

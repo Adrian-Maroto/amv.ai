@@ -25,7 +25,7 @@
    beside it (doubt, below): a harmless name can be anything, and somebody reads it (data/not-listed.json).
 
    Which ones it looks at: all of them, or, when data/connectors/signins-request.txt has a line
-   "again: none gone", only those that ended so the last time. An address that turned out to be something else
+   "again: none gone", only those that ended so the last time, and "again: a.com b.org" those by name. An address that turned out to be something else
    (elsewhere, staff, below) is always looked at again. What was seen before is never lost to a
    worse day.
 
@@ -93,7 +93,8 @@ export function look(deep) {
   }
   list.sort((x, y) => y.n - x.n);
   const meta = (q, n = 60) => { const m = document.querySelector(q); return m ? String(m.content || '').trim().slice(0, n) : ''; };
-  return { pass, hidden, who, others, robot, title: title.slice(0, 110), about: meta('meta[name="description"]', 220), name: meta('meta[property="og:site_name"]') || meta('meta[name="application-name"]') || meta('meta[name="apple-mobile-web-app-title"]'),
+  const joins = !!document.querySelector('a[href*="register" i],a[href*="signup" i],a[href*="sign-up" i],a[href*="registr" i],a[href*="inscri" i]');
+  return { pass, hidden, who, others, robot, joins, title: title.slice(0, 110), about: meta('meta[name="description"]', 220), name: meta('meta[property="og:site_name"]') || meta('meta[name="application-name"]') || meta('meta[name="apple-mobile-web-app-title"]'),
     says: said(title) || HREF.test(location.pathname + location.search) || HREF.test(location.hostname), here: location.href, len: text.length, list: list.slice(0, 8) };
 }
 
@@ -146,8 +147,10 @@ export function elsewhere(href) {
   return !PLAIN.test(last) && parts.some(p => { const w = p.split(/[-_]+/).filter(Boolean); return w.length > 6 || w.length > 4 && !AT_IN.test('/' + w[0] + '/') && !AT_IN.test('/' + w[0] + '-' + w[1] + '/'); });
 }
 /* THE DOOR FOR THE PEOPLE WHO WRITE THE WEBSITE (Dec 25). The usual address "/login" of many sites leads there, and
-   three hundred of the six thousand on the list had nothing else: nobody who reads them can go in. */
-const STAFF = /\/wp-login\.php|\/wp-admin(\/|$)|\/(admin|administrator|cms|backend|umbraco|typo3)(\/|$)|^https?:\/\/[^/]+(\/[a-z]{2}(-[a-z]{2})?)?\/user\/login\/?([?#]|$)/i;
+   two hundred of the six thousand on the list had nothing else: nobody who reads them can go in. "/user/login" is
+   that door on one site and the readers' own on the next: it counts when the site itself leads there, or when
+   the page also lets somebody new in (visit, below). */
+const STAFF = /\/wp-login\.php|\/wp-admin(\/|$)|\/(admin|administrator|cms|backend|umbraco|typo3)(\/|$)/i, EITHER = /^https?:\/\/[^/]+(\/[a-z]{2}(-[a-z]{2})?)?\/user\/login\/?([?#]|$)/i;
 export const staff = (href) => STAFF.test(String(href || ''));
 /* WHAT A PAGE SAYS ABOUT ITSELF, WHEN THAT IS NOTHING AMV LISTS (Dec 25). "Exoticnamibia", under travel, was escorts. */
 const DOUBT = new RegExp([
@@ -220,7 +223,7 @@ export async function visit(ctx, host, slow = 25000) {
     if (page.url() !== home) { await tab(); await open(home).catch(() => {}); }
     const got = await page.evaluate(ask, [...new Set(USUAL.concat(LOCAL[lang] || []))]).catch(() => []), good = got.filter(g => g.ok && g.at && own(host, hostOf(g.at)) && plain(g.at) !== plain(home));
     const best = good.filter(g => g.pass).concat(good.filter(g => !g.pass && !g.shell && /log-?in|sign-?in|auth|sso|konto|cuenta|compte|account|mypage/i.test(g.at)), good.filter(g => !g.pass && g.shell)).slice(0, 3);
-    for (const g of best) { await tab(); try { await open(plain(g.at)); const e = await enough(); if (e.in && own(host, hostOf(page.url())) && !staff(page.url())) return Object.assign(out, { s: 'form', u: kept(page.url()), why: 'at a usual address' }); } catch { /* the next one */ } }
+    for (const g of best) { await tab(); try { await open(plain(g.at)); const e = await enough(); if (e.in && own(host, hostOf(page.url())) && !staff(page.url()) && (!EITHER.test(page.url()) || e.l.joins)) return Object.assign(out, { s: 'form', u: kept(page.url()), why: 'at a usual address' }); } catch { /* the next one */ } }
     /* A page that drew nothing, or said it does not serve a machine, says nothing about what it offers. */
     if (l.robot || l.len < 200 || code >= 400 && code !== 404 && code !== 410) { out.s = 'closed'; out.u = front; out.why = 'answered ' + code + ', ' + l.len + ' letters'; return out; }
     out.s = 'none'; return out;
@@ -273,7 +276,7 @@ async function bands(sites) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const all = sitesOf(readFileSync(join(ROOT, 'data', 'connectors', 'countries.txt'), 'utf8')), was = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).sites || {} : {};
-  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1]) || staff(was[h][1])));
+  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || again[1].split(' ').includes(h) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1]) || staff(was[h][1])));
   if (arg('only')) { const f = await run(arg('only').split(','), 4); for (const [h, r] of Object.entries(f)) console.log(h.padEnd(28), r.s.padEnd(7), r.u, '|', r.n, '|', r.t || '', '|', r.why || ''); }
   else if (arg('join')) {
     const f = {}; for (const n of readdirSync(arg('join'), { recursive: true })) if (/\.json$/.test(String(n))) Object.assign(f, JSON.parse(readFileSync(join(arg('join'), String(n)), 'utf8')));

@@ -175,7 +175,7 @@ section('The project page says what happens');
 
 /* The one error this suite causes on purpose: the host answering the missing
    file with its own page, parsed as a script. Anything else is a real one. */
-const real = errors.filter(e => !/^Unexpected token '<'$/.test(String(e)));
+const real = errors.filter(e => !/^(Unexpected token '<'|expected expression, got '<')$/.test(String(e)));
 ok(real.length === 0, 'no page errors besides the one injected above', errors);
 await app.close();
 if (report('a-project-finds-the-part-you-asked-about') > 0) process.exitCode = 1;

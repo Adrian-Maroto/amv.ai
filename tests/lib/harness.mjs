@@ -43,6 +43,14 @@ export const ENGINE = ['chromium', 'webkit', 'firefox'].includes(process.env.AMV
    it as "_" (since a version of December); the name AMV gave is the one with spaces, and that is what is asked about. */
 export const savedAs = (dl) => ENGINE === 'webkit' ? dl.suggestedFilename().replace(/_/g, ' ') : dl.suggestedFilename();
 export const BROWSER = playwright[ENGINE];
+/* What the engine says, printed in the Safari and Firefox lanes (armGeom says why). */
+export const hear = (pageOrContext) => { if (ENGINE !== 'chromium' && typeof pageOrContext.on === 'function') pageOrContext.on('console', (m) => {
+  try { if (m.type() === 'error' || m.type() === 'warning') console.log('  [' + ENGINE + ' console] ' + String(m.text()).slice(0, 300)); } catch (e) {} }); };
+/* A paste a suite makes itself. In Firefox an event made by script comes with an empty clipboard: the files put into
+   it are gone before anybody can read them, so six suites waited for a file that never came (Dec 25). A real
+   paste there has its files; the made one is given back the ones the suite handed it. */
+export const pasteLikeAPerson = async (pageOrContext) => { if (ENGINE === 'firefox') await pageOrContext.addInitScript(() => {
+  const E = window.ClipboardEvent; window.ClipboardEvent = class extends E { constructor(t, o) { super(t, o); if (o && o.clipboardData) Object.defineProperty(this, 'clipboardData', { value: o.clipboardData }); } }; }); };
 export const chromium = playwright.chromium;
 /* The page's policy says upgrade-insecure-requests, which is right for a site
    served over https. Chromium and Firefox leave a loopback address alone;
@@ -309,16 +317,13 @@ export async function fetchedAhead(page) {
   }).catch(() => {});
 }
 export async function armGeom(pageOrContext) {
+  await pasteLikeAPerson(pageOrContext);
   /* In the WebKit and Firefox lanes, what the browser itself said - a refused
      script, a blocked request - is printed, because those engines report
      much of it only to the console, and a lane that says "it did not start"
      without saying what the browser refused is a lane nobody can act on.
      Chromium's gate keeps its output as it is. */
-  if (ENGINE !== 'chromium' && typeof pageOrContext.on === 'function') {
-    pageOrContext.on('console', (m) => {
-      try { if (m.type() === 'error' || m.type() === 'warning') console.log('  [' + ENGINE + ' console] ' + String(m.text()).slice(0, 300)); } catch (e) {}
-    });
-  }
+  hear(pageOrContext);
   await armWait(pageOrContext);
   await armConfirm(pageOrContext);
   await pageOrContext.addInitScript(() => {

@@ -56,7 +56,7 @@ const CC_KINDS = {
    Nov 16 (owner: "a directory of 1,000,000+ jobs across all countries"): each
    kind grew to the things worth watching about it - a company's results,
    recalls, outages, breaches, leadership; a university's courses, fees,
-   lectures, jobs - so the directory holds 1,002,731 distinct jobs, every one
+   lectures, jobs - so the directory holds 1,005,218 distinct jobs, every one
    tied to a real entry. A fourth field 'c' marks a job about the entry IN
    the country it is listed for ("Jobs at {n} in {c}"): that job differs per
    country and is counted per country; every other job is counted once, however
@@ -353,7 +353,8 @@ const CC_CREW = {
             ['{n} in the news','Each month, news about {n}, in a few lines with links.','monthly'],
             ['New services at {n}','Each month, new services and specialists at {n}.','monthly'],
             ['Getting to {n}','Each month, changes to parking, transport and entrances at {n}.','monthly','','gone'],
-        ['Blood donation near {n}','Each month, blood donation days and blood types needed at or near {n}, with how to take part.','monthly']],
+        ['Blood donation near {n}','Each month, blood donation days and blood types needed at or near {n}, with how to take part.','monthly'],
+        ['Volunteer with {n}','Each month, volunteer openings at {n}, with what the work is and how to apply.','monthly']],
   pharma:[['New from {n}','Each month, announcements and recalls from {n} that concern [product or topic].','monthly'],
           ['{n} recalls','Each week, product recalls announced by {n}, and tell me only if there is one.','weekly'],
           ['{n} approvals','Each month, approvals and new medicines from {n}, from regulators’ announcements.','monthly'],
@@ -389,7 +390,8 @@ const CC_CREW = {
         ['This week at {n}','Each week, what is on at {n}, changed opening times and anything closed.','weekly'],
         ['Jobs at {n}','Each week, new openings at {n}, with links.','weekly'],
         ['{n} in the news','Each month, news about {n}, in a few lines with links.','monthly'],
-        ['An object a week from {n}','Each week, one object from {n}’s collection: its story, and where to see it.','weekly']],
+        ['An object a week from {n}','Each week, one object from {n}’s collection: its story, and where to see it.','weekly'],
+        ['Volunteer with {n}','Each month, volunteer openings at {n}, with what the work is and how to apply.','monthly']],
   library:[['New at {n}','Each month, new events, changed opening hours and new e-book services at {n} ({s}).','monthly'],
            ['Events at {n}','Each week, talks, readings and workshops at {n}, with dates.','weekly'],
            ['{n} opening hours','Each month, changes to {n}’s opening hours and closures.','monthly','','gone'],
@@ -560,7 +562,8 @@ const CC_CREW = {
              ['{n} in the news','Each month, news about {n}, in a few lines with links.','monthly'],
              ['{n} in {c}','Each month, what {n} is doing in {c} - projects, appeals and events.','monthly','c'],
              ['{n} finances','Each month, any new annual report or accounts {n} published, with where the money goes.','monthly','','gone'],
-             ['{n} impact','Each month, the results {n} reports from its work, checked against others’ reporting where possible.','monthly']]
+             ['{n} impact','Each month, the results {n} reports from its work, checked against others’ reporting where possible.','monthly'],
+        ['Grants from {n}','Each month, grants, prizes and funding calls {n} opens, with who can apply and the closing date.','monthly']]
 };
 
 /* Sites blocked nationwide, by country - the long-standing, widely documented
@@ -574,12 +577,26 @@ const CC_BLOCKED = {
 /* An entry as the page accepts it, from any data file: a real Wikidata ID,
    a plain one-line name and a bare host - the source is editable by anybody,
    a name reaches an instruction and a site is where somebody signs in. */
-/* Adult sites are never listed, however visited (owner, Nov 27): xHamster
-   was filed as a company in 104 countries, so "Jobs at xHamster" sat in the
-   United States' Work & career. The same list as data/not-listed.json, which
-   the data scripts drop them by (the-catalogue-lists-no-adult-sites). */
-const CC_NOT_LISTED_HOSTS = new Set(["xhamster.com", "camsoda.com", "cam4.com", "private.com", "balancetanude.fr", "lovehoney.com", "lovehoney.com.au", "lovehoney.co.uk", "lovehoney.eu", "lovehoney.co.nz", "ashleymadison.com", "eroticcity.cz", "orion.de", "fleshlight.com"]);
-const CC_NOT_LISTED = /porn|xvideos|xnxx|xhamster|chaturbate|stripchat|bongacams|livejasmin|onlyfans|fansly|brazzers|camsoda|redtube|youporn|spankbang|hentai|adultfriendfinder/i;
+/* Never listed, however many people visit them: adult sites (owner, Nov 27 -
+   xHamster was filed as a company in 104 countries, so "Jobs at xHamster" sat
+   in the United States' Work & career) and betting (Dec 25). The same as data/not-listed.json, which
+   everything that builds a list drops them by (the-catalogue-lists-no-adult-sites). */
+const CC_NOT_LISTED_HOSTS = new Set(('xhamster.com camsoda.com cam4.com private.com balancetanude.fr lovehoney.com lovehoney.com.au lovehoney.co.uk lovehoney.eu lovehoney.co.nz ashleymadison.com '
+  + 'eroticcity.cz orion.de fleshlight.com aebn.com aylo.com clips4sale.com czechboys.com dmm.co.jp erobella.com erosberry.com fakku.net giga-web.jp manyvids.com '
+  + 'mgstage.com mydirtyhobby.com mydirtyhobby.de tokyo-hot.com visit-x.net pinkrabbit.ru peachesandcream.co.nz stagshop.com sexmachinesmuseum.com annsummers.com '
+  + 'toomics.com lezhinus.com melonbooks.co.jp blossoms.com exoticnamibia.com exoticmozambique.com exoticsenegal.com elfocorojo.com eyny.com 4chan.org 8kun.top '
+  + 'adulttime.com angel-live.com awempire.com camfrog.com cammodels.com fancentro.com flirt4free.com imlive.com jerkmate.com joystick.tv popcorntime.app project-navel.com '
+  + 'redgifs.com sexlikereal.com sharesome.com streamate.com tube8.com xbiz.com xlovecam.com 2ch.hk 2chan.net 420chan.org bad-dragon.com dirtyfans.com dlsite.com '
+  + 'fetlife.com filestube.com missav.ws motherless.xxx myfreecams.com mym.fans nakednews.com nutaku.com of.tv pinklabel.tv stileproject.com txxx.com virped.org '
+  + 'bmezine.com partypoker.com betway.com bc.game sbobet.com 888casino.com 888casino.it 888sport.es ninjacasino.com 1xbet.com 32red.com betfair.com betfred.com '
+  + 'betika.com betsson.com betvictor.com boylesports.com casumo.com chance.cz cloudbet.com coral.co.uk dafabet.com draftkings.com efbet.com ifortuna.cz ifortuna.sk '
+  + 'inbet.com interwetten.com nairabet.com mybet9ja.com optibet.lt optibet.ee palmsbet.com partycasino.lt skybet.com sportingbet.com sportpesa.com sportsbet.com.au '
+  + 'stake.com sts.pl superbet.pl superbet.ro tipsport.cz tonybet.com topsport.lt videoslots.com winbet.bg 711.nl apuestatotal.com betano.com betconstruct.com '
+  + 'betsafe.ee betsafe.lv betsafe.pe bingoplus.com brazino777.com brazino777.mx caesars.com casinos.at eurobet.it favbet.hr favbet.ro fon.bet galabingo.com '
+  + 'goldbet.it hollandcasino.nl inkabet.pe klondaika.lv laimz.lv ligastavok.ru meccabingo.com mrq.com nike.sk novibet.gr olimp.bet soccerbet.rs sportium.es '
+  + 'stanleybet.ro swisscasinos.ch teapuesto.pe unibet.fr vbet.am win2day.at winner.ro zinx.ro e28-bet.co wicket71.bet tab.com.au tab.co.nz atg.se rikstoto.no '
+  + 'paf.com tsogosun.com evolution.com bookmaker-ratings.ru metaratings.ru chariloto.com tomah.xyz lldj.com pump.fun').split(' '));
+const CC_NOT_LISTED = /escort|porn|xvideos|xnxx|xhamster|chaturbate|stripchat|bongacams|livejasmin|onlyfans|fansly|brazzers|camsoda|redtube|youporn|spankbang|hentai|adultfriendfinder|\.xxx$|\.porn$|\.sex$/i;
 function _ccListed(s){ s = String(s || '').toLowerCase().replace(/^www\./, ''); return !CC_NOT_LISTED_HOSTS.has(s) && !CC_NOT_LISTED.test(s); }
 function _ccGood(e){
   return !!e && /^Q\d{1,12}$/.test(e.q) && _ccListed(e.s) && typeof e.n === 'string' && e.n.length >= 2 && e.n.length <= 90

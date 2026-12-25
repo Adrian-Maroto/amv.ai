@@ -49,3 +49,7 @@ jobs:
             sleep $((i * 7))
           done
           exit 1
+      # After the commit, so the data is kept: the run ends red when a new address is on a public list of adult or
+      # betting sites and nobody has answered for it yet (data/not-listed.json).
+      - name: What the public lists say about the new addresses
+        run: node scripts/not-listed.mjs --read

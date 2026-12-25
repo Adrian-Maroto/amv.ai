@@ -18,7 +18,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { dirname, join } from 'node:path';
-import { BROWSER, LAUNCH } from './harness.mjs';
+import { BROWSER, LAUNCH, hear, pasteLikeAPerson } from './harness.mjs';
 import { makeEnv, makeOutbound, serveArtifact } from './live-backend.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -72,7 +72,7 @@ export async function wholeSite({ env: more = {}, country = 'US', counting = fal
     url, env, worker, outbound, browser, asking: () => asking.getStore(),
     async visitor(email, { init, ...opts } = {}) {
       const who = Object.assign(somebody(), { ip: '66.7.' + (people.size >> 8) + '.' + (people.size % 250 + 1) }); people.set(email, who);
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: { 'x-visitor': email }, ...opts }); if (init) await ctx.addInitScript(init);
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: { 'x-visitor': email }, ...opts }); if (init) await ctx.addInitScript(init); await pasteLikeAPerson(ctx); hear(ctx);
       /* Every question says which page it comes from. */
       await ctx.addInitScript(() => {
         const ask = window.fetch, api = location.origin + '/api/';

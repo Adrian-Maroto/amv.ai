@@ -99,7 +99,7 @@ to show somebody a Connect button. A company is on AMV's list when
 
 **Never listed, however visited:** other AI assistants and AI builders; makers of images, video, voices and
 songs; brokers, exchanges and trading robots (their tools place real orders, AMV places none); gambling,
-adult and dating; proxies, throwaway mail and numbers, bulk texting, face and people search, lists of
+adult (every address is held against public lists of such sites, `node scripts/not-listed.mjs --read`) and dating; proxies, throwaway mail and numbers, bulk texting, face and people search, lists of
 strangers' addresses; paid clicks and followers; password managers; anything that stands in front of
 another company's service or uses its name.
 

@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { buildConnections, buildCountryList, listedByHand, connectorSlug } from '../../scripts/connections.mjs';
-import { elsewhere, signInAt } from '../../scripts/country-signins.mjs';
+import { elsewhere, signInAt, staff, doubt } from '../../scripts/country-signins.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), TMP = join(dirname(fileURLToPath(import.meta.url)), '.build', 'connections-list');
 const NEED = ['src/worker/12-app-connectors.js', 'src/worker/09c-connection-registry.js', 'src/worker/62-global-mail.js', 'src/app/13c-app-catalog.js', 'data/app-reach.json'];
@@ -101,6 +101,18 @@ section('An address that says "sign in" and is something else');
   ok(!real.some(elsewhere), 'and a real one is, however it is written', real.filter(elsewhere));
   const seen = JSON.parse(readFileSync(join(ROOT, 'data/connectors/signins.json'), 'utf8')).sites, wrong = JSON.parse(readFileSync(join(ROOT, 'connections-more.json'), 'utf8')).list.map(x => (seen[x[3]] || [])[1]).filter(u => u && elsewhere(u));
   ok(!wrong.length, 'none is on the list', wrong.slice(0, 6));
+}
+
+section('Nor the door for the people who write the website');
+{
+  /* Two hundred of six thousand (Dec 25): the usual address "/login" of many sites leads to their own staff's. */
+  const door = ['https://paper.example/wp-login.php', 'https://paper.example/wp-admin/', 'https://shop.example/admin/login', 'https://city.example/administrator/', 'https://city.example/umbraco/', 'https://x.example/typo3/'];
+  const people = ['https://uni.example/portal/user/login', 'https://trips.example/user/login', 'https://bank.example/administracion/ingreso', 'https://shop.example/account/login', 'https://admin.example/login', 'https://city.example/login/user', 'https://school.example/students/login'];
+  ok(door.every(staff) && door.every(u => signInAt(new URL(u).hostname, u) === ''), 'WordPress and the other systems a website is written in', door.filter(u => !staff(u)));
+  ok(!people.some(staff) && people.every(u => signInAt(new URL(u).hostname, u) !== ''), 'while a reader’s own sign-in is kept', people.filter(staff));
+  const seen = JSON.parse(readFileSync(join(ROOT, 'data/connectors/signins.json'), 'utf8')).sites, on = JSON.parse(readFileSync(join(ROOT, 'connections-more.json'), 'utf8')).list.map(x => (seen[x[3]] || [])[1]).filter(u => u && staff(u));
+  ok(!on.length, 'none is on the list', on.slice(0, 6));
+  ok(['Namibia Escorts | Hookups', 'Agen Judi Online', 'Vavada казино', 'xxx videos'].every(doubt) && !['Middlesex University', 'Alphabet Shop', 'Better Homes', 'Essex Property', 'Autobus betaling'].some(doubt), 'and a title that says escorts or betting is seen, one that only holds the letters is not');
 }
 
 section('What is on the list today');

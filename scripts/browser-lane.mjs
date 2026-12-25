@@ -72,7 +72,9 @@ await new Promise((resolve) => {
       /* And what it got, when the assertion said: "zero uncaught page errors"
          alone does not say which error, and that is the part to fix. */
       const got = at >= 0 && /^\s*got:/.test(lines[at + 1] || '') ? ' - ' + lines[at + 1].trim() : '';
-      const first = at < 0 ? '' : (lines[at].trim() + got).slice(0, 400);
+      /* A wait that ran out names no assertion: the suite's own line does. */
+      const where = at >= 0 && !got ? (lines.slice(at).find(l => /tests\/e2e\/[\w-]+\.test\.mjs:\d+/.test(l)) || '').replace(/^.*(tests\/e2e\/[\w-]+\.test\.mjs:\d+).*$/, ' - at $1') : '';
+      const first = at < 0 ? '' : (lines[at].trim() + got + where).slice(0, 400);
       /* What the engine said, for a failing suite: the first few console
          errors (harness.mjs prints them in these lanes). */
       const said = [...new Set(lines.filter(l => /\[(webkit|firefox) console\]/.test(l)).map(l => l.replace(/^.*console\]\s*/, '').slice(0, 200)))].slice(0, 4);

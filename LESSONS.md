@@ -18103,3 +18103,18 @@ And the log of the red run had lost what a third of its suites printed, the reas
 **Rule:** a suite that failed once has a cause; run it a hundred times, many at once, until it shows, and print what the page
 looks like at that moment. A test may check what holds in every race, never who wins one. A box that opens by growing uses
 `overflow:clip`, which nothing can scroll. Everything that prints and then exits goes through `tests/lib/say.mjs`.
+
+## 827 (Dec 25) - a harmless name hid what a site is
+
+Reading the titles behind the addresses in the last review: "Exoticnamibia", listed under travel, was escorts. So were three
+more, and "Tomah", a shop in Mongolia, had become a poker room. Then the jobs: AMV's rule since November is that adult sites are
+never listed, and it was a list of the famous names. Held against public lists of such sites (hundreds of thousands of names),
+the catalogue still offered jobs about webcam sites - filed in the source as "live streaming service" - and an online casino
+among the best-known companies of sixty countries. And some two hundred of the sign-ins in Connections were the door for
+the people who write that website: "/login" of many sites leads there, and nobody who reads them can go in.
+**Rule:** a list that sends somebody somewhere is checked by what the place says about itself and by those who keep lists of such
+places, not by its name (`scripts/not-listed.mjs --read`, run whenever data arrives; `doubt` and `staff` in
+scripts/country-signins.mjs). One file says what is never listed, every builder and the page obey it, and each address a public
+list names is answered for once: out, or read and kept. Taking them out left 998,220 jobs where the
+owner asked for a million: the check stayed as it was, and three jobs worth having every month (volunteering at a hospital
+and at a museum, grants from a foundation) went in.

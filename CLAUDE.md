@@ -344,6 +344,10 @@ Companion docs (do not duplicate them here - read them):
   after ANY change to the country files, or
   `the-most-visited-services-there-come-first` fails), then place. Crew puts
   what people there actually switch on (server counts, `meta.ranked`) ahead.
+  **Never listed, as a job, a service or a box in Connections: adult sites and betting** (`data/not-listed.json`, one
+  file every builder and the page obey). A harmless name says nothing: every workflow that brings data ends by holding
+  each address against public lists of such sites (`node scripts/not-listed.mjs --read`), and what they name is
+  answered for once - out, or read and kept (LESSONS 827).
   **A job that could only ever be run once is not offered** (owner, Dec 24): one event, one date, a fact
   looked up once. It is marked `gone` where it stands, never taken out - its place in the file is the id
   somebody has on - and a new one goes at the end of its kind (`a-job-worth-running-once-is-not-offered`).

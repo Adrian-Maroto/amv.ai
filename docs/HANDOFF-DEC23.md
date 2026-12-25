@@ -1,6 +1,6 @@
 # Handover, Dec 23 - where the work stands, and what is left
 
-Read `CLAUDE.md`, `LESSONS.md` (last entry 826), `docs/OWNER-QUEUE.md` (items 55-68 are the newest) and
+Read `CLAUDE.md`, `LESSONS.md` (last entry 827), `docs/OWNER-QUEUE.md` (items 55-68 are the newest) and
 `docs/OWNER-DECISIONS.md` first. This file is what those do not say.
 
 ## 1. Where things are
@@ -99,7 +99,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 - `scripts/dev/README.md` has the helpers. The loop: quick check (`npm run check:fast`), the suites that touch the
   change, commit, `pushrun.sh`, `watch.sh` in the background, and only that green commit goes to `main` with `tomain.sh`. Never
   the complete check on this machine while working. After `main`: read its run, then `node scripts/live-behind.mjs`.
-- A new CSS layer goes at the end (last: A606). Next lesson: 827. New sentences: 17 languages, and
+- A new CSS layer goes at the end (last: A607). Next lesson: 828. New sentences: 17 languages, and
   `node scripts/i18n-approve.mjs` for sign-in, money and privacy after reading them.
 - Never force-push. Never let CI retry a failed suite by itself. No pull request unless asked. No other company's
   name, no model name and no co-author lines in the product, the docs or a commit. No image or video generation.

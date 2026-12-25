@@ -63,9 +63,9 @@ section('Cards side by side say when they run on the same line');
     const multi = [...rows.values()].filter(g => g.length >= 2);
     const bad = multi.filter(g => new Set(g.map(c => Math.round((c.querySelector('.cj-card-w') || c).getBoundingClientRect().bottom))).size > 1);
     const d = cards.find(c => c.querySelector('.cj-card-d'));
-    return { rows: multi.length, bad: bad.length, clamp: d ? getComputedStyle(d.querySelector('.cj-card-d')).webkitLineClamp : '' };
+    return { of: cards.length, at: cards.slice(0, 4).map(c => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width].map(Math.round); }), rows: multi.length, bad: bad.length, clamp: d ? getComputedStyle(d.querySelector('.cj-card-d')).webkitLineClamp : '' };
   });
-  ok(r.rows > 2, 'there are rows of cards', r.rows);
+  ok(r.rows > 2, 'there are rows of cards', r);
   ok(r.bad === 0, 'and in each, when it runs sits on the same line', r);
   ok(r.clamp === '3', 'because the line of what it does is clamped (three lines since Nov 23), not because these happen to be short', r.clamp);
 }

@@ -18708,3 +18708,9 @@ body:has(#snd.stop) #amv-working{ display:none; }
    sticks out can still be scrolled by script or by the keyboard: half open it was, and as it grew its
    entries slid back from under the pointer, so a press on Studio landed on nothing. */
 .sb-sub-in{overflow:clip}
+
+/* LAYER A607 (Dec 25) - the job hunt profile fits its window in every browser.
+   Two fields stand beside each other, and in Firefox a field, a list and a fieldset will not go under the width of
+   what is in them unless told that they may: the window could be scrolled sideways there. */
+.jh-l,.jh-l .inp,.jh-l .sel{min-width:0;max-width:100%}
+.jh-sites{min-inline-size:0}

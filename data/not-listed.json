@@ -1,5 +1,51 @@
 {
-  "why": "Adult sites are never listed as a service, a task or a Crew job, however visited (owner, Nov 27). The page checks every entry against the same list (CC_NOT_LISTED in src/country/country-catalog.js); the-catalogue-lists-no-adult-sites holds the two equal.",
-  "hosts": ["xhamster.com", "camsoda.com", "cam4.com", "private.com", "balancetanude.fr", "lovehoney.com", "lovehoney.com.au", "lovehoney.co.uk", "lovehoney.eu", "lovehoney.co.nz", "ashleymadison.com", "eroticcity.cz", "orion.de", "fleshlight.com"],
-  "pattern": "porn|xvideos|xnxx|xhamster|chaturbate|stripchat|bongacams|livejasmin|onlyfans|fansly|brazzers|camsoda|redtube|youporn|spankbang|hentai|adultfriendfinder"
+  "why": "Never a service, a job, a task or a box in Connections, however many people visit it: adult sites (owner, Nov 27) and betting (as in Connections, docs/OWNER-DECISIONS.md; Dec 25 for the jobs as well - a casino stood among the best-known companies of sixty countries). A state's own lottery is a state company and stays. The page checks every entry against the same lists (CC_NOT_LISTED in src/country/country-catalog.js); the-catalogue-lists-no-adult-sites holds them equal. `read` is what a public list of such sites names and somebody read and kept (node scripts/not-listed.mjs --read).",
+  "hosts": [
+    "xhamster.com", "camsoda.com", "cam4.com", "private.com", "balancetanude.fr", "lovehoney.com", "lovehoney.com.au", "lovehoney.co.uk",
+    "lovehoney.eu", "lovehoney.co.nz", "ashleymadison.com", "eroticcity.cz", "orion.de", "fleshlight.com", "aebn.com", "aylo.com", "clips4sale.com",
+    "czechboys.com", "dmm.co.jp", "erobella.com", "erosberry.com", "fakku.net", "giga-web.jp", "manyvids.com", "mgstage.com", "mydirtyhobby.com",
+    "mydirtyhobby.de", "tokyo-hot.com", "visit-x.net", "pinkrabbit.ru", "peachesandcream.co.nz", "stagshop.com", "sexmachinesmuseum.com",
+    "annsummers.com", "toomics.com", "lezhinus.com", "melonbooks.co.jp", "blossoms.com", "exoticnamibia.com", "exoticmozambique.com",
+    "exoticsenegal.com", "elfocorojo.com", "eyny.com", "4chan.org", "8kun.top", "adulttime.com", "angel-live.com", "awempire.com", "camfrog.com",
+    "cammodels.com", "fancentro.com", "flirt4free.com", "imlive.com", "jerkmate.com", "joystick.tv", "popcorntime.app", "project-navel.com",
+    "redgifs.com", "sexlikereal.com", "sharesome.com", "streamate.com", "tube8.com", "xbiz.com", "xlovecam.com", "2ch.hk", "2chan.net", "420chan.org",
+    "bad-dragon.com", "dirtyfans.com", "dlsite.com", "fetlife.com", "filestube.com", "missav.ws", "motherless.xxx", "myfreecams.com", "mym.fans",
+    "nakednews.com", "nutaku.com", "of.tv", "pinklabel.tv", "stileproject.com", "txxx.com", "virped.org", "bmezine.com"
+  ],
+  "betting": [
+    "partypoker.com", "betway.com", "bc.game", "sbobet.com", "888casino.com", "888casino.it", "888sport.es", "ninjacasino.com", "1xbet.com",
+    "32red.com", "betfair.com", "betfred.com", "betika.com", "betsson.com", "betvictor.com", "boylesports.com", "casumo.com", "chance.cz",
+    "cloudbet.com", "coral.co.uk", "dafabet.com", "draftkings.com", "efbet.com", "ifortuna.cz", "ifortuna.sk", "inbet.com", "interwetten.com",
+    "nairabet.com", "mybet9ja.com", "optibet.lt", "optibet.ee", "palmsbet.com", "partycasino.lt", "skybet.com", "sportingbet.com", "sportpesa.com",
+    "sportsbet.com.au", "stake.com", "sts.pl", "superbet.pl", "superbet.ro", "tipsport.cz", "tonybet.com", "topsport.lt", "videoslots.com",
+    "winbet.bg", "711.nl", "apuestatotal.com", "betano.com", "betconstruct.com", "betsafe.ee", "betsafe.lv", "betsafe.pe", "bingoplus.com",
+    "brazino777.com", "brazino777.mx", "caesars.com", "casinos.at", "eurobet.it", "favbet.hr", "favbet.ro", "fon.bet", "galabingo.com", "goldbet.it",
+    "hollandcasino.nl", "inkabet.pe", "klondaika.lv", "laimz.lv", "ligastavok.ru", "meccabingo.com", "mrq.com", "nike.sk", "novibet.gr", "olimp.bet",
+    "soccerbet.rs", "sportium.es", "stanleybet.ro", "swisscasinos.ch", "teapuesto.pe", "unibet.fr", "vbet.am", "win2day.at", "winner.ro", "zinx.ro",
+    "e28-bet.co", "wicket71.bet", "tab.com.au", "tab.co.nz", "atg.se", "rikstoto.no", "paf.com", "tsogosun.com", "evolution.com",
+    "bookmaker-ratings.ru", "metaratings.ru", "chariloto.com", "tomah.xyz", "lldj.com", "pump.fun"
+  ],
+  "pattern": "escort|porn|xvideos|xnxx|xhamster|chaturbate|stripchat|bongacams|livejasmin|onlyfans|fansly|brazzers|camsoda|redtube|youporn|spankbang|hentai|adultfriendfinder|\\.xxx$|\\.porn$|\\.sex$",
+  "read": [
+    "101domain.com", "2m.ma", "aboutyou.ee", "aktion-mensch.de", "alc.ca", "allwyn.cz", "allwyn.gr", "almarai.com", "amaranto.edu.mx",
+    "ambitionbox.com", "aukro.cz", "b7or.net", "badoo.com", "bananamoon.com", "binebi.ge", "bitdegree.org", "blackcoin.co", "blrqueerfilmfest.com",
+    "bnotaheasal.net", "bonton.co.nz", "busexpress.bg", "canal22.org.mx", "cartoonnetwork.hu", "cartoonnetworkindia.com", "cda.pl", "chantelle.com",
+    "chicagoreader.com", "chromia.com", "cnt-ait.org", "coinsbit.io", "computerworld.dk", "concung.com", "cultdeadcow.com", "d.tube", "danskespil.dk",
+    "desingel.be", "detskabolnica.com", "dmm.com", "ekstrabladet.dk", "embamex.sre.gob.mx", "erosnow.com", "extra.ge", "facens.br", "filmio.hu",
+    "foliesbergere.com", "fundacionmarialuisa.org", "fxclub.org", "gaysir.no", "gfh.com", "ghanasoccernet.com", "goopti.com", "grindr.com", "gsb.ug",
+    "handong.edu", "hardcoregamer.com", "hooters.com", "hot.com.py", "humongous.co.il", "influx.com", "instytutpolski.pl", "intouchweekly.com",
+    "izdeniz.com.tr", "keiba.go.jp", "kghvisakhapatnam.org", "kinopoisk.ru", "lactalis.fr", "lacuarta.com", "ladio.net", "laopinionaustral.com.ar",
+    "lavieenrose.com", "lb.com", "lecrazyhorseparis.com", "lifeandstylemag.com", "lihkg.com", "likee.video", "lotterien.at", "lotto-bayern.de",
+    "lotto-bw.de", "lotto-hessen.de", "lotto.it", "lotto.pl", "lotto24.de", "low-ya.com", "mambaonline.com", "manamohome.com", "meteo.lv",
+    "michiganlottery.com", "miguvideo.com", "modthesims.info", "more.com", "mpi.gov.tr", "mundodeportivo.com", "my.mail.ru", "myvideo.ge",
+    "nationale-loterij.be", "nederlandseloterij.nl", "net-mobile.com", "news-eleven.com", "nfi.org.za", "nia.or.kr", "nicovideo.jp", "njlottery.com",
+    "oimoya-shop.jp", "oltre.com", "opensea.io", "owlcat.games", "pagcor.ph", "pais.co.il", "partyflock.nl", "playtika.com", "podimo.com",
+    "praha6.cz", "profexpo.ee", "ptsplus.tv", "qimao.com", "queerty.com", "quoka.de", "racingpost.com", "ribbet.com", "roboforex.com",
+    "rsup-drsitanala.go.id", "segurosgyt.com.gt", "sexogsamfund.dk", "singaporepools.com.sg", "skyracing.com.au", "smood.ch", "southparkstudios.com",
+    "spencersonline.com", "sportradar.com", "ss.ge", "stage-entertainment.com", "streetvoice.cn", "supermatch.com.uy", "superpaguemenos.com.br",
+    "suruga-ya.jp", "sutra.co", "suwaiqclub.net", "svenskaspel.se", "swisslos.ch", "szerencsejatek.hu", "takimag.com", "taptap.io", "thelott.com",
+    "thenationonlineng.net", "tntsports.cl", "tonton.com.my", "toto.bg", "tuvaluembassyroc.org", "unex.es", "uni-hankyu.com.tw", "univ-setif2.dz",
+    "universityofbohol.com", "unizwa.edu.om", "urban96.fm", "veikkaus.fi", "vh1.com", "videa.hu", "vijaykarnataka.com", "vkvideo.ru",
+    "xiaohongshu.com", "xxxlgroup.com", "yes24.com", "younow.com", "zeptolab.com"
+  ]
 }

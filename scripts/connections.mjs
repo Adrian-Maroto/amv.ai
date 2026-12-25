@@ -36,6 +36,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { listed } from './not-listed.mjs';
 
 const J = (root, f) => JSON.parse(readFileSync(join(root, f), 'utf8'));
 const src = (root, f) => readFileSync(join(root, f), 'utf8');
@@ -92,6 +93,7 @@ export function buildCountryList(root, direct = new Set()) {
     const [topic, site, name, own] = l.split(' | ').map(x => x.trim());
     if (!cc) no('no country above it'); if (!/^[a-z]+$/.test(topic || '')) no('no category');
     if (!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(site || '')) no('"' + site + '" is not a site');
+    if (!listed(site)) no(site + ' is never listed (data/not-listed.json)');
     if (!name || name.length > 60 || /[<>{}"\\]/.test(name + (own || ''))) no('no name'); if (at.get(cc).some(r => r.site === site)) no(site + ' is there twice in ' + cc);
     at.get(cc).push({ topic, site, name, own: own && own !== name ? own : '' });
   });

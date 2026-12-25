@@ -28,6 +28,7 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { listed } from './not-listed.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data', 'global');
@@ -189,7 +190,8 @@ const MAX_CLASS = 25000;
    say a place, a company or a broad catch-all. */
 export const SERVICE_WORD = /\b(software|service|services|app|apps|application|client|platform|website|site|provider|system|manager|marketplace|exchange|engine|editor|aggregator|messaging|messenger|streaming|hosting|registrar|delivery|wallet|payment|neobank|store|database|warehouse|directory|podcast|podcatcher|radio|forge|repository|tracker|tool|environment|game|ordering|agency|network)\b/i;
 export const NOT_A_KIND = /\b(town|city|village|county|municipality|borough|company|corporation|firm|enterprise|conglomerate|station|channel|character|product|community|project|organi[sz]ation|business|chain|restaurant|person|film|series|discipline|developer|framework|technology|privately|dot-com|super-app|mobile software|software as a service|computing platform|search engine|review site|content management system|commercial bank|television)\b/i;
-/* Never listed, whatever class brings them: adult sites and piracy. Resolved
+/* Never listed, whatever class brings them: adult sites and piracy (by address as well, not-listed.mjs:
+   a webcam site filed as a "live streaming service" is in none of these classes). Resolved
    by label like every class; an item that is one, or has one as its genre or
    main subject, is left out. */
 const NEVER = ['pornographic website', 'pornography', 'adult website', 'webcam model', 'BitTorrent tracker', 'BitTorrent index', 'torrent website', 'warez', 'shadow library', 'escort agency', 'online dating service', 'dating website', 'adult entertainment'];
@@ -280,7 +282,7 @@ async function main() {
         const name = b.iLabel && b.iLabel.value; if (!name || /^Q\d+$/.test(name)) continue;
         if (name.length < 2 || name.length > 90 || /[\u0000-\u001f\u007f<>{}\[\]`]|https?:|www\./i.test(name)) continue;
         let host = ''; try { const u = new URL(b.site.value); if (u.protocol !== 'https:' && u.protocol !== 'http:') continue; host = u.hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { continue; }
-        if (!host || host.length > 80 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(host)) continue;
+        if (!host || host.length > 80 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(host) || !listed(host)) continue;
         const id = qid(b.i.value), w = +b.n.value;
         const prev = rows.get(id);
         if (!prev || prev.w < w) rows.set(id, { q: id, n: name, s: host, w, c: label });
