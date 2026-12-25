@@ -21,7 +21,8 @@
    (Chrome UX Report, 1 = the top thousand ... 7 = the top million) is written beside it.
 
    Which ones it looks at: all of them, or, when data/connectors/signins-request.txt has a line
-   "again: none gone", only those that ended so the last time. What was seen before is never lost to a
+   "again: none gone", only those that ended so the last time. An address that turned out to be something else
+   (elsewhere, below) is always looked at again. What was seen before is never lost to a
    worse day.
 
      node scripts/country-signins.mjs --part=3/16 --out=parts/3.json   one part of the list
@@ -126,9 +127,23 @@ const STRANGER = /(^|\.)(instagram|facebook|twitter|x|tiktok|youtube|linkedin|pi
    nothing in it that belongs to one visit. Everything else would be an address that works today - then the
    front page is the better one, and '' says so. */
 const AT_IN = /(^|[\/._?=&#-])(log[-_]?in|sign[-_]?in|log[-_]?on|signon|sso|auth|authentication|prisijung\w*|vartotoj\w*|pieslegt\w*|ienakt|ieiet|clientarea|client|connexion|connect|se-connecter|identif\w*|iniciar-?sesion|inicio-?sesion|ingres(ar|o)|acceso|acceder|acces|accedi|accesso|anmeld(en|ung)|einloggen|inloggen|aanmelden|logga-?in|logg-?inn|kirjaudu|zaloguj|logowanie|prihlas\w*|bejelentkez\w*|belepes|autentific\w*|prijava|giris|uye-?girisi|dang-?nhap|masuk|kirish|entrar|vhod|vxod|avtoriz\w*|my-?account|accounts?|mi-?cuenta|minha-?conta|mon-?compte|compte|cuenta|conta|espace-?client|konto|kundenkonto|mijn[a-z-]*|mein[a-z-]*|min-?[a-z]*|mina-?[a-z]*|moj[a-z-]*|moje[a-z-]*|members?|mypage|my|mis?|profile|perfil|users?|usuarios?|clientes?|clienti|customer|cabinet|kabinet|lk|portal|passport|identity|id)([\/._?=&#-]|$)/i;
+/* AN ADDRESS THAT SAYS "SIGN IN" AND IS SOMETHING ELSE (Dec 25). Forty of the six thousand opened a story with
+   those words in its headline, a letter to subscribe to, a form to apply for a job or to report a wrong with
+   ("prijava" is all of these), a page of help, or an address with a blank in it. What an address says counts
+   only when it is the address of a sign-in. */
+const PLAIN = /^(log[-_]?in|sign[-_]?in|log[-_]?on|signon|sso|auth|connexion|iniciar-?sesion|ingresar|anmelden|einloggen|inloggen|entrar|account|profile)(\.\w{2,5})?$/i;
+const OTHER = /newsletter|nieuwsbrief|nyhedsbrev|nyhetsbrev|hirlevel|e-?novice|boletin|nepraviln|krsit(v|ev)|whistle|zaposlj|empleo|karrier|careers?(\/|$)|vacanc|prihlask|admisi[oó]n|admission|vozidla|create-?account|puk$|quick-login|observatorio|personali[sz]e|frequent_user|detaljnije|\/como-|\/docs\/|[[\]{}<>]|%5b|%7b/i;
+const HELP = /(^|[\/_-])(help|hjaelp|hjelp|hilfe|ayuda|soporte|support|pomoc\w*|faqs?|guide|oplossingen)([\/_-]|$)/i, STORY = /(^|\/)(19|20)\d\d\/(\d{1,2}|[a-z]{3})\/|(^|\/)(news|vesti|berita|noticias?|nachrichten|articles?|story|stories|watch|read)\/[^/]/i;
+export function elsewhere(href) {
+  let u; try { u = new URL(href); } catch { return false; }
+  const at = u.pathname + u.search + u.hash, parts = u.pathname.split('/').filter(Boolean), last = parts[parts.length - 1] || '';
+  if (OTHER.test(decodeURI(at)) || OTHER.test(at)) return true;
+  if ((HELP.test(u.pathname) || STORY.test(u.pathname)) && !PLAIN.test(last)) return true;
+  return !PLAIN.test(last) && parts.some(p => { const w = p.split(/[-_]+/).filter(Boolean); return w.length > 6 || w.length > 4 && !AT_IN.test('/' + w[0] + '/') && !AT_IN.test('/' + w[0] + '-' + w[1] + '/'); });
+}
 export function signInAt(host, href) {
   let u; try { u = new URL(plain(href)); } catch { return ''; }
-  const at = u.hostname.toLowerCase(); if (!own(host, at)) return '';
+  const at = u.hostname.toLowerCase(); if (!own(host, at) || elsewhere(href)) return '';
   if (u.pathname === '/' && !u.search && !u.hash) return at === host ? '' : u.origin + '/';
   if (/(^|[?&])(client_?id|response_type|redirect_uri|samlrequest|code_challenge|app_id|scope)=/i.test(new URL(href).search) || /\/(oauth2?|authorize|saml\w*|openid\w*|protocol)(\/|$)/i.test(u.pathname)) return '';
   const q = [...u.searchParams]; u.search = '';
@@ -166,7 +181,7 @@ export async function visit(ctx, host, slow = 25000) {
     if (l.pass) { out.s = 'form'; out.u = front; return out; }
     /* What leads off the service's own site counts only when its words say sign in, and never on a network. */
     const mine = (c, at = hostOf(c.href)) => !at || own(host, at) || c.s && !STRANGER.test(at), kept = (href) => signInAt(host, href) || front;
-    for (const c of l.list.filter(c => mine(c)).slice(0, 4)) {
+    for (const c of l.list.filter(c => mine(c) && !elsewhere(c.href)).slice(0, 4)) {
       try {
         const before = page.url();
         if (c.href && plain(c.href) && plain(c.href) !== plain(before)) {
@@ -176,7 +191,7 @@ export async function visit(ctx, host, slow = 25000) {
         } else {
           await press(c); let e = await enough(), now = page.url();
           /* What opened may be a small menu with the sign-in in it. */
-          if (!e.in) { const m = await eye(false), k = m && m.list.find(x => x.s && x.t !== c.t && mine(x));
+          if (!e.in) { const m = await eye(false), k = m && m.list.find(x => x.s && x.t !== c.t && mine(x) && !elsewhere(x.href));
             if (k) { if (k.href && plain(k.href)) { await open(k.href); e = await enough(); if (e.in) return Object.assign(out, { s: 'form', u: kept(k.href) }); if (out.s !== 'link') Object.assign(out, { s: 'link', u: kept(k.href), why: 'in a menu' }); } else { await press(k); e = await enough(); now = page.url(); } } }
           if (e.in && mine(c, hostOf(now))) return Object.assign(out, { s: 'form', u: plain(now) !== plain(before) ? kept(now) : front });
           if (c.s && out.s !== 'link') Object.assign(out, { s: 'link', u: front, why: 'a button' });
@@ -242,7 +257,7 @@ async function bands(sites) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const all = sitesOf(readFileSync(join(ROOT, 'data', 'connectors', 'countries.txt'), 'utf8')), was = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).sites || {} : {};
-  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || /^http/.test(was[h][1]) && !own(h, hostOf(was[h][1])));
+  const again = /^again: (.+)$/m.exec(existsSync(ASK) ? readFileSync(ASK, 'utf8') : ''), look2 = !again ? all : all.filter(h => !was[h] || again[1].split(' ').includes(was[h][0]) || /^http/.test(was[h][1]) && (!own(h, hostOf(was[h][1])) || elsewhere(was[h][1])));
   if (arg('only')) { const f = await run(arg('only').split(','), 4); for (const [h, r] of Object.entries(f)) console.log(h.padEnd(28), r.s.padEnd(7), r.u, '|', r.n, '|', r.t || '', '|', r.why || ''); }
   else if (arg('join')) {
     const f = {}; for (const n of readdirSync(arg('join'), { recursive: true })) if (/\.json$/.test(String(n))) Object.assign(f, JSON.parse(readFileSync(join(arg('join'), String(n)), 'utf8')));
@@ -250,7 +265,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const h of all.slice().sort()) {
       const r = f[h]; let row = r ? [r.s, r.u || '', r.n || ''] : was[h] ? was[h].slice(0, 3) : null; if (!row) continue;
       /* What was seen on a better day stays: a site that turned this look away did not lose its sign-in. */
-      if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])))) row = was[h].slice(0, 3);
+      if (r && was[h] && /^(form|link)$/.test(was[h][0]) && order.indexOf(was[h][0]) < order.indexOf(r.s) && (!was[h][1] || own(h, hostOf(was[h][1])) && !elsewhere(was[h][1]))) row = was[h].slice(0, 3);
       if (row[1]) row[1] = signInAt(h, row[1]);
       n[row[0]] = (n[row[0]] || 0) + 1; sites[h] = row.concat(b.g[h] || 0);
     }

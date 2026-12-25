@@ -401,8 +401,8 @@ async function _autoMakeGame(env, email, item, text) {
     .slice(0, 10);
   if (!lines.length) return null;
 
-  const title = String(item.detail || 'Crew game').slice(0, 120);
-  const scan = title + ' ' + lines.join(' ');
+  const title = (_jobName(item) || 'Crew game').slice(0, 120);
+  const scan = String(item.detail || '').slice(0, 120) + ' ' + title + ' ' + lines.join(' ');
   if (GAME_FORBIDDEN.test(scan)) {
     audit(env, 'game_money_refused', { email, via: 'automation' });
     return { refused: 'A game cannot ask about money - these are answered by people with no account, so AMV cannot know how old they are.' };

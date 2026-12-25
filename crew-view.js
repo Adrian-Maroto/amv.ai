@@ -544,11 +544,13 @@ function _mcAgentName(id){
   const a = _mcAgentsD && (_mcAgentsD.agents || []).find(x => x.id === id);
   return a ? a.name : '';
 }
+/* A job is called the same here as on the page around it. */
+const _mcAgentJobName = (j) => _crewTitle(_crewSrvJob(j.id) || j).t;
 function _mcAgentCard(a){
   const over = a.budgetUSD > 0 && a.spentUSD != null && a.spentUSD >= a.budgetUSD;
   const live = (a.jobs || []).filter(j => j.active);
   const jobs = (a.jobs || []).length
-    ? '<ul class="mc-agent-jobs">' + a.jobs.slice(0, 4).map(j => '<li>' + escH(j.detail)
+    ? '<ul class="mc-agent-jobs">' + a.jobs.slice(0, 4).map(j => '<li' + _ownAttr(_mcAgentJobName(j)) + '>' + escH(_mcAgentJobName(j))
         + (j.lastError ? ' <span class="mc-agent-err">' + escH(_crewWhy(j.lastError)) + '</span>' : '') + '</li>').join('') + '</ul>'
     : '<p class="mc-agent-none">' + escH(T('No jobs yet. Give it one and it starts working on its own.')) + '</p>';
   const last = (a.results || [])[0];
@@ -791,13 +793,13 @@ async function mcAgentDelete(id){
    handed to it - from its next run it works under the agent's
    instructions and pause. */
 function mcKeepAsAgent(jobId){
-  const detail = String((_crewSrvJob(jobId) || {}).detail || '').trim().slice(0, 400);
-  const guess = detail.split(/[.,;:\n]/)[0].split(/\s+/).slice(0, 4).join(' ');
+  const x = _crewSrvJob(jobId) || {}, detail = String(x.detail || '').trim(), title = String(x.title || '').trim();
+  const guess = title.slice(0, 60) || detail.split(/[.,;:\n]/)[0].split(/\s+/).slice(0, 4).join(' ');
   _mcAgentDialog(T('Keep this as an agent'),
     '<p class="ob-sub">' + escH(T('It gets a name, keeps doing this job, and you can give it more or pause it.')) + '</p>'
     + '<label class="ob-sub" for="ag-name">' + escH(T('Name')) + '</label><input id="ag-name" class="fp-in" maxlength="60" value="' + escH(guess) + '">',
     async () => {
-      const made = await _autoApi('/v1/agents/save', { name: $('ag-name').value, role: detail.slice(0, 160), instructions: detail.slice(0, 4000) });
+      const made = await _autoApi('/v1/agents/save', { name: $('ag-name').value, role: (title || detail).slice(0, 160), instructions: detail.slice(0, 4000) });
       const id = made && made.agent && made.agent.id;
       if(!id) throw new Error(T('The agent could not be saved. Nothing changed - try again.'));
       await _autoApi('/auto/update', { action: 'agent', id: jobId, agent: id });

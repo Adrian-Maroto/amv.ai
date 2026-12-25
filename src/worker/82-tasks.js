@@ -29,7 +29,7 @@ function _taskOfJob(it, rec, now, spent){
     : (+it.next || 0) <= now ? 'due' : 'scheduled';
   return {
     id: 'job:' + it.id, kind: it.group ? 'step' : it.agent ? 'agent_job' : (it.when && it.when.source === 'hook') ? 'triggered_job' : 'job',
-    title: String(it.detail || '').slice(0, 200), status,
+    title: _jobName(it).slice(0, 200), status,
     ...(it.group ? { group: it.group } : {}), ...(it.agent ? { agent: it.agent } : {}),
     repeat: it.repeat || null, next: it.active && !it.done ? (+it.next || null) : null,
     why: it.lastError || null,

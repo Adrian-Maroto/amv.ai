@@ -14851,7 +14851,7 @@ async function _autoEmailBatch(env, email, entries){
   const L = (list.slice().reverse().find(e => e.item.lang) || { item: {} }).item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), n = { n: list.length };
   const subject = w('many.subject', n);
   const sections = list.map((e, i) => {
-    const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
+    const label = (_jobName(e.item) || 'Background job').slice(0, 80);
     return (i > 0 ? _emRule() : '') + _emHead(_autoMailEsc(label), _dirIn(label, L)) + _autoMailHtml(e.out, L);
   }).join('');
   const html = _emailShell(
@@ -14863,7 +14863,7 @@ async function _autoEmailBatch(env, email, entries){
     w('footnote'), L
   );
   const text = w('many.title', n) + '\n\n'
-    + list.map(e => '— ' + String((e.item && e.item.detail) || 'Background job').slice(0, 80)
+    + list.map(e => '— ' + (_jobName(e.item) || 'Background job').slice(0, 80)
                   + '\n\n' + e.out).join('\n\n\n')
     + '\n\n' + w('manage')
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
@@ -32558,8 +32558,8 @@ async function _autoMakeGame(env, email, item, text) {
     .slice(0, 10);
   if (!lines.length) return null;
 
-  const title = String(item.detail || 'Crew game').slice(0, 120);
-  const scan = title + ' ' + lines.join(' ');
+  const title = (_jobName(item) || 'Crew game').slice(0, 120);
+  const scan = String(item.detail || '').slice(0, 120) + ' ' + title + ' ' + lines.join(' ');
   if (GAME_FORBIDDEN.test(scan)) {
     audit(env, 'game_money_refused', { email, via: 'automation' });
     return { refused: 'A game cannot ask about money - these are answered by people with no account, so AMV cannot know how old they are.' };
@@ -48264,7 +48264,7 @@ async function _autoAfterDisconnect(env, email) {
 function _autoNeedsMessage(item, missing, atMs) {
   const L = _langOk(item && item.lang) || 'en', w = (k, v) => _ew(L, k, v);
   const when = new Date(atMs || Date.now()).toISOString().slice(0, 10);
-  const what = String((item && item.detail) || '').slice(0, 140);
+  const what = _jobName(item).slice(0, 140);
   return w('run.needs') + '\n\n' + (what ? w('run.job', { what }) + '\n' : '') + w('run.day', { when }) + '\n\n'
        + w('run.what') + '\n' + missing.map((m) => '- ' + (w('need.' + m.id) || m.needs) + ' · ' + (w('need.' + m.id + '.where') || m.where)).join('\n')
        + '\n\n' + w('run.free');
@@ -57605,7 +57605,7 @@ function _agentMemory(rec, agentId) {
   const mine = new Set((rec.items || []).filter(i => i && i.agent === agentId).map(i => i.id));
   return (rec.results || []).filter(r => r && mine.has(r.autoId) && String(r.out || '').trim() && !r.error)
     .slice(-AGENT_MEMORY_RUNS).reverse()
-    .map(r => ({ at: r.at, job: String(r.detail || '').slice(0, 120), out: String(r.out || '').slice(0, AGENT_MEMORY_CHARS) }));
+    .map(r => ({ at: r.at, job: _jobName(r).slice(0, 120), out: String(r.out || '').slice(0, AGENT_MEMORY_CHARS) }));
 }
 /* AN OUTPUT CONTRACT (Nov 1 audit AGENT-017). What every result of this
    agent must contain, so a step that builds on it - or a person who reads
@@ -57776,7 +57776,7 @@ async function agentsList(request, env) {
       browser: _agentBrowserShown(a.browser),
       ...(await _agentSignInsShown(env, email, a).then(v => ({ signIns: v }), () => ({ signIns: null, signInsUnknown: true }))),
       spentUSD: spent == null ? null : Math.round(spent * 100) / 100,
-      jobs: jobs.map(x => ({ id: x.id, detail: String(x.detail || '').slice(0, 180), active: !!x.active, done: !!x.done,
+      jobs: jobs.map(x => ({ id: x.id, detail: String(x.detail || '').slice(0, 180), ...(x.title ? { title: x.title } : {}), active: !!x.active, done: !!x.done,
         repeat: x.repeat, next: x.next || 0, lastError: x.lastError || null })),
       results });
   }
@@ -59433,7 +59433,7 @@ function _taskOfJob(it, rec, now, spent){
     : (+it.next || 0) <= now ? 'due' : 'scheduled';
   return {
     id: 'job:' + it.id, kind: it.group ? 'step' : it.agent ? 'agent_job' : (it.when && it.when.source === 'hook') ? 'triggered_job' : 'job',
-    title: String(it.detail || '').slice(0, 200), status,
+    title: _jobName(it).slice(0, 200), status,
     ...(it.group ? { group: it.group } : {}), ...(it.agent ? { agent: it.agent } : {}),
     repeat: it.repeat || null, next: it.active && !it.done ? (+it.next || null) : null,
     why: it.lastError || null,

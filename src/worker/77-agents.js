@@ -62,7 +62,7 @@ function _agentMemory(rec, agentId) {
   const mine = new Set((rec.items || []).filter(i => i && i.agent === agentId).map(i => i.id));
   return (rec.results || []).filter(r => r && mine.has(r.autoId) && String(r.out || '').trim() && !r.error)
     .slice(-AGENT_MEMORY_RUNS).reverse()
-    .map(r => ({ at: r.at, job: String(r.detail || '').slice(0, 120), out: String(r.out || '').slice(0, AGENT_MEMORY_CHARS) }));
+    .map(r => ({ at: r.at, job: _jobName(r).slice(0, 120), out: String(r.out || '').slice(0, AGENT_MEMORY_CHARS) }));
 }
 /* AN OUTPUT CONTRACT (Nov 1 audit AGENT-017). What every result of this
    agent must contain, so a step that builds on it - or a person who reads
@@ -233,7 +233,7 @@ async function agentsList(request, env) {
       browser: _agentBrowserShown(a.browser),
       ...(await _agentSignInsShown(env, email, a).then(v => ({ signIns: v }), () => ({ signIns: null, signInsUnknown: true }))),
       spentUSD: spent == null ? null : Math.round(spent * 100) / 100,
-      jobs: jobs.map(x => ({ id: x.id, detail: String(x.detail || '').slice(0, 180), active: !!x.active, done: !!x.done,
+      jobs: jobs.map(x => ({ id: x.id, detail: String(x.detail || '').slice(0, 180), ...(x.title ? { title: x.title } : {}), active: !!x.active, done: !!x.done,
         repeat: x.repeat, next: x.next || 0, lastError: x.lastError || null })),
       results });
   }

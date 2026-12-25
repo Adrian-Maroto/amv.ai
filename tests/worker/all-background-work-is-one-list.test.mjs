@@ -34,7 +34,7 @@ const call = async (path, body, token = mine.token) => {
 };
 globalThis.fetch = async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'Result.' }], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } }), { status: 200 });
 
-const daily = await call('/auto/create', { detail: 'Brief me daily', repeat: 'daily', approval: 'auto' });
+const daily = await call('/auto/create', { title: 'Morning brief', detail: 'Brief me daily', repeat: 'daily', approval: 'auto' });
 const steps = await call('/auto/create', { approval: 'auto', steps: [{ title: 'A', detail: 'Do A' }, { title: 'B', detail: 'Do B', after: 0 }] });
 await call('/auto/update', { action: 'budget', id: daily.d.item.id, budgetUSD: 3 });
 
@@ -44,6 +44,7 @@ section('One list, one vocabulary');
   ok(r.status === 200 && Array.isArray(r.d.tasks) && r.d.tasks.length === 3, 'every job and every step is in it', r.d.tasks && r.d.tasks.map(t => t.id));
   ok(r.d.tasks.every(t => r.d.statuses.includes(t.status) && /^(job|batch):/.test(t.id) && 'budget' in t && 'evidence' in t && typeof t.cancellable === 'boolean'), 'each in the same shape and status words', r.d.tasks);
   const d = r.d.tasks.find(t => t.id === 'job:' + daily.d.item.id);
+  ok(d.title === 'Morning brief', 'a job with a name is listed by it, not by its instruction', d.title);
   ok(d.kind === 'job' && d.status === 'scheduled' && d.budget && d.budget.usd === 3 && d.budget.leftUSD === 3, 'a job: scheduled, with its budget', d);
   const b = r.d.tasks.find(t => t.kind === 'step' && t.status === 'waiting');
   ok(b && b.group === steps.d.group, 'a step that waits says so, and which task it belongs to', b);

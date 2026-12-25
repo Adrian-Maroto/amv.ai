@@ -151,8 +151,8 @@ section('And so does the verdict every suite prints before it exits')
   for (const f of ['tests/run.mjs', 'tests/lib/assert.mjs']) {
     const src = readFileSync(join(ROOT, f), 'utf8');
     const exits = /process\.exit\(/.test(src);
-    const logs  = /console\.log\(/.test(src);
-    ok(!(exits && logs), f + ' does not mix console.log with an exit', f);
+    const logs  = /console\.log\(|process\.stdout\.write\(/.test(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''));
+    ok(!(exits && logs), f + ' does not mix an unfinished write with an exit', f);
   }
 }
 

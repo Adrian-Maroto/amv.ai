@@ -274,7 +274,7 @@ async function _autoAfterDisconnect(env, email) {
 function _autoNeedsMessage(item, missing, atMs) {
   const L = _langOk(item && item.lang) || 'en', w = (k, v) => _ew(L, k, v);
   const when = new Date(atMs || Date.now()).toISOString().slice(0, 10);
-  const what = String((item && item.detail) || '').slice(0, 140);
+  const what = _jobName(item).slice(0, 140);
   return w('run.needs') + '\n\n' + (what ? w('run.job', { what }) + '\n' : '') + w('run.day', { when }) + '\n\n'
        + w('run.what') + '\n' + missing.map((m) => '- ' + (w('need.' + m.id) || m.needs) + ' · ' + (w('need.' + m.id + '.where') || m.where)).join('\n')
        + '\n\n' + w('run.free');

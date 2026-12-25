@@ -1,6 +1,6 @@
 # Handover, Dec 23 - where the work stands, and what is left
 
-Read `CLAUDE.md`, `LESSONS.md` (last entry 793), `docs/OWNER-QUEUE.md` (items 55-68 are the newest) and
+Read `CLAUDE.md`, `LESSONS.md` (last entry 826), `docs/OWNER-QUEUE.md` (items 55-68 are the newest) and
 `docs/OWNER-DECISIONS.md` first. This file is what those do not say.
 
 ## 1. Where things are
@@ -14,7 +14,7 @@ working branches can never be "in" it by name, only by content: whether a branch
 **How it stays so** (`scripts/dev/README.md`): `pushrun.sh` makes one commit on top of `main` and asks for the complete run;
 `tomain.sh` moves `main` forward to that very commit when the run is green. The branch and `main` are then the same.
 
-## 2. Crew's server half - done, the page does not use it yet
+## 2. Crew's server half
 
 Where a run says what it is doing is a counter object of the job's own (`src/worker/15c-live-runs.js`), never the account's
 record, and a press on Stop is settled in that same object: whichever came second, the press or the delivery, sees the other.
@@ -65,14 +65,14 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 
 ## 4. Then, in this order
 
-1. **57 and 65 (built Dec 24):** Crew's box is a conversation led by the engine (`_cv...` in `src/crew/mission-control.js`).
+1. **(Done Dec 24.) 57 and 65:** Crew's box is a conversation led by the engine (`_cv...` in `src/crew/mission-control.js`).
    Whatever it proposes is asked of the server first (`POST /auto/create` with `check:true`: worked out like the real
    thing, nothing kept) and stands there as a card; only a press on the card makes or changes a job. Without the
    engine's key the three old questions are asked in the same window. A job may carry a short `title`. Files go
    wherever something can be typed (`_boxTake`, `_fileWords`, 05-ui-blocks.js). Suites: `you-tell-amv-and-press-run`,
    `a-file-goes-wherever-you-can-type`, `the-crew-box-is-a-conversation` (without the engine),
    `a-job-is-checked-before-it-is-made`; the stand-in for the engine is `tests/lib/engine.mjs`.
-2. **60 (built Dec 24):** a job that could only ever be run once is marked `gone` where it stands (crew-data.js, the
+2. **(Done Dec 24.) 60:** a job that could only ever be run once is marked `gone` where it stands (crew-data.js, the
    fifth field in `CC_CREW`) and is in no list; its place in the file is the id somebody has on, so it is never taken
    out. Suite: `a-job-worth-running-once-is-not-offered`. A ready-made job now sends its name (`title`).
 3. **(Done Dec 24.) 61:** Connections, See more: one plain list on a page of its own, the country in brackets behind the name, only
@@ -99,7 +99,7 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
 - `scripts/dev/README.md` has the helpers. The loop: quick check (`npm run check:fast`), the suites that touch the
   change, commit, `pushrun.sh`, `watch.sh` in the background, and only that green commit goes to `main` with `tomain.sh`. Never
   the complete check on this machine while working. After `main`: read its run, then `node scripts/live-behind.mjs`.
-- A new CSS layer goes at the end (last: A605). Next lesson: 825. New sentences: 17 languages, and
+- A new CSS layer goes at the end (last: A606). Next lesson: 827. New sentences: 17 languages, and
   `node scripts/i18n-approve.mjs` for sign-in, money and privacy after reading them.
 - Never force-push. Never let CI retry a failed suite by itself. No pull request unless asked. No other company's
   name, no model name and no co-author lines in the product, the docs or a commit. No image or video generation.

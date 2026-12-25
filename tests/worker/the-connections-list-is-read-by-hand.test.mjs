@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { buildConnections, buildCountryList, listedByHand, connectorSlug } from '../../scripts/connections.mjs';
+import { elsewhere, signInAt } from '../../scripts/country-signins.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), TMP = join(dirname(fileURLToPath(import.meta.url)), '.build', 'connections-list');
 const NEED = ['src/worker/12-app-connectors.js', 'src/worker/09c-connection-registry.js', 'src/worker/62-global-mail.js', 'src/app/13c-app-catalog.js', 'data/app-reach.json'];
@@ -88,6 +89,18 @@ section('Every country’s services: only where somebody can sign in');
   ok(big.count.ES === 70 && of('ES') === 70 && of('ES', 'money') === 12 && of('ES', 'shop') === 18, 'seventy of a country and no more, and no category takes more than its share', [big.count, of('ES', 'money'), of('ES', 'shop')]);
   ok(big.count.FR === 60 && of('FR') === 60, 'unless the country would then have fewer than sixty', big.count);
   const money = big.rows.filter(x => x[1] === 'money').map(x => x[2]).slice(0, 24); ok(money.join() === Array(12).fill('ES,FR').join(), 'every country’s first, then every country’s second', money);
+}
+
+section('An address that says "sign in" and is something else');
+{
+  /* Dec 25: forty of six thousand opened a story, a letter to subscribe to or a form. */
+  const not = ['https://unwire.hk/2026/12/23/xbox-live-sign-in-outage-cloud-server-sync/game-channel/', 'https://www.club.com/news/users-were-unable-to-log-in', 'https://www.club.com/regions-blacklists-suspected-groups-and-freezes-their-accounts/', 'https://www.bipa.at/newsletter/anmeldung',
+    'https://www.merkur.si/prijava-krsitev-zascita-prijaviteljev', 'https://www.hep.hr/drustvena/prijava-nepravilnosti/3903', 'https://www.publico.pt/utilizador/conta/[USER_ID]/perfil', 'https://yousee.dk/hjaelp/kategori/login-og-mit-yousee', 'https://intecap.edu.gt/ingreso-de-oportunidades-de-empleo/', 'https://is.muni.cz/prihlaska/'];
+  const real = ['https://www.ymobile.jp/support/online/login/', 'https://miperfil.entel.cl/CL_Web_Mi_Entel_EU/Login', 'https://www.sydney.edu.au/content/students/log-in-to-university-systems.html', 'https://www.merkur.si/prijava', 'https://www.trabajando.cl/ingresa-a-tu-cuenta', 'https://www.work.ua/jobseeker/login/', 'https://www.washingtonpost.com/subscribe/signin/', 'https://login.club.com/'];
+  ok(not.every(elsewhere) && not.every(u => signInAt(new URL(u).hostname.replace(/^www\./, ''), u) === ''), 'a story, a letter, a report, an application, help, an address with a blank: none is kept', not.filter(u => !elsewhere(u)));
+  ok(!real.some(elsewhere), 'and a real one is, however it is written', real.filter(elsewhere));
+  const seen = JSON.parse(readFileSync(join(ROOT, 'data/connectors/signins.json'), 'utf8')).sites, wrong = JSON.parse(readFileSync(join(ROOT, 'connections-more.json'), 'utf8')).list.map(x => (seen[x[3]] || [])[1]).filter(u => u && elsewhere(u));
+  ok(!wrong.length, 'none is on the list', wrong.slice(0, 6));
 }
 
 section('What is on the list today');

@@ -295,6 +295,17 @@ section('Script and Studio are reached from Build, and each leads back (Dec 10)'
   await page.waitForTimeout(250);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.evaluate(() => { setTab('chat'); document.documentElement.classList.remove('build-open'); });
+  /* Half open, the menu could be scrolled inside; it then grew back and the entry slid away from under
+     the press, which landed on nothing (once in about a hundred, Dec 25). */
+  const slid = await page.evaluate(async () => {
+    const box = document.querySelector('#sb-build-sub .sb-sub-in'), last = box.querySelector('[data-tab="studio"]'), at = [];
+    document.querySelector('#sb .snb[data-tab="build"]').click();
+    for (let i = 0; i < 6; i++) { last.scrollIntoView({ block: 'nearest' }); at.push([Math.round(box.getBoundingClientRect().height), box.scrollTop]); await new Promise(requestAnimationFrame); }
+    document.documentElement.classList.remove('build-open');
+    return at;
+  });
+  ok(slid.some(([h]) => h < 60) && slid.every(([, by]) => by === 0), 'the menu under Build cannot slide its entries away while it opens', JSON.stringify(slid));
+  await page.waitForTimeout(300);
   await page.click('#sb .snb[data-tab="build"]');
   await page.click('#sb-build-sub .snb[data-tab="studio"]');
   await page.waitForSelector('.ws-lib', { timeout: 45000 });   /* workspace.js is fetched first; under a full gate's load it has taken over 15 s */

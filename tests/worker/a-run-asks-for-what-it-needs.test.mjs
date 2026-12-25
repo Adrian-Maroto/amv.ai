@@ -154,6 +154,7 @@ section('The request names the day and the job, because a job runs every day');
     Date.parse('2026-08-18T19:00:00Z'));
   ok(/2026-08-18/.test(msg), 'the run it applies to is dated', true);
   ok(/Check Canvas/.test(msg), 'the job is named', true);
+  { const named = W._autoNeedsMessage({ title: 'Homework', detail: 'Check Canvas and do my assignments' }, [], 1), at = named.indexOf('Homework'); ok(at > 0 && !/Check Canvas/.test(named), 'by its own name when it has one', named); }
   ok(/Google account connected/.test(msg), 'and what is needed is spelled out', true);
   ok(/nothing was charged/i.test(msg),
      'and it says nothing was charged, which is the first thing somebody wonders', true);

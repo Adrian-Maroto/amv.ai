@@ -385,7 +385,9 @@ if (PROVED) {
     while (printed < results.length && results[printed]) {
       const r = results[printed];
       sayLine(`\n\x1b[1m\x1b[36m━━━ ${r.name} ━━━\x1b[0m`);
-      if (r.out && r.out.length) process.stdout.write(r.out);
+      /* Never process.stdout.write, which the exit below outruns: on Dec 25 the output of a third
+         of the suites was missing from a red run's log, and so was the reason it was red. */
+      if (r.out && r.out.length) say(r.out.toString());
       printed++;
     }
   };

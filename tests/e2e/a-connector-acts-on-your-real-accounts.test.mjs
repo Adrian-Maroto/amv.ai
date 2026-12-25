@@ -288,7 +288,7 @@ section('Build says which services a request may touch, before it starts');
      to carry everything the turn may now do - including leaving the folder. */
   const line = await page.evaluate(() => mcpConsentLine());
   ok(/echo/.test(line), 'the consent line names the connected service', line);
-  ok(/2 tools/.test(line), 'and how much it can do', line);
+  ok(/tools: 2\b/.test(line), 'and how much it can do', line);
 }
 
 section('Disconnecting the computer takes the connectors with it');

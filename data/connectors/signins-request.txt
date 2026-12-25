@@ -2,6 +2,7 @@
 # (country-signins.yml writes data/connectors/signins.json). A line "again: none gone" looks only at those
 # that ended so the last time, and at those whose sign-in was found on somebody else's site.
 # Runs: 1 (Dec 24, all 11,814), 2 (Dec 24, the ones the first look missed), 3 (Dec 24, 341 more for the eighteen
-# countries with fewer than sixty)
-2026-12-24 the third look: more services for the countries with fewer than sixty
-again: gone
+# countries with fewer than sixty), 4 (Dec 25, addresses that said "sign in" and were a story, a letter to
+# subscribe to or a form: "again: elsewhere" is only those)
+2026-12-25 the fourth look: only where the address was something else
+again: elsewhere

@@ -18078,3 +18078,28 @@ German and 180 Turkish sentences. And a Crew job had three names in German and t
 verbs as well as the pronouns, and the thing the product is about has one name in each language; the suite holds both.
 The same photo showed a black field in the white chat box on a customer's website: a surface that is not the app needs its own
 measured colours, because the app's fields are painted with `!important`.
+
+## 825 (Dec 25) - an address that says "sign in" was taken for a sign-in
+
+Connections listed 6,107 services "where somebody can sign in", each with the address a real browser had found. Reading the
+addresses themselves in the last review showed 55 that were something else: a news story with "sign in" in its headline, a
+letter to subscribe to, a form to apply for a job or to report a wrong with (one word, "prijava", is all three in four
+languages), a page of help, one with "[USER_ID]" still in it. The look had asked whether the page held a field and the right
+words. A story with a comment box has both.
+**Rule:** a list a machine made is read by a person at least once, whole, in its rawest column. What was wrong there is
+now refused by a rule (`elsewhere`, scripts/country-signins.mjs), in the look and again where the list is joined, and a suite
+reads every address on the list with it.
+The same review found four more places that called a job by its long instruction instead of its name: a fix for one place that
+says a name is a search for every place that says it (`_jobName`).
+
+## 826 (Dec 25) - three reds that pass every time here, each with a cause
+
+A complete run was red in three of its eleven parts, and all three suites passed on this machine. One held two words of a
+sentence that had been rewritten ("2 tools"). One pressed Studio in a menu that was still opening: the test browser had scrolled
+inside the half-open menu, the menu grew back, and the entry slid from under the press (once in 120 tries here). One asked that in
+twelve races each side win at least once, and a busy machine gave all twelve to one side (once in 96 tries, sixteen at a time).
+And the log of the red run had lost what a third of its suites printed, the reason included: the runner handed their output to
+`process.stdout.write` and then left, which a pipe does not wait for.
+**Rule:** a suite that failed once has a cause; run it a hundred times, many at once, until it shows, and print what the page
+looks like at that moment. A test may check what holds in every race, never who wins one. A box that opens by growing uses
+`overflow:clip`, which nothing can scroll. Everything that prints and then exits goes through `tests/lib/say.mjs`.

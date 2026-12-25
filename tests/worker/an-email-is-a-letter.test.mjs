@@ -27,6 +27,9 @@ section('Every kind of email AMV sends');
   await W._sendSignInCodeEmail(w.env, 'letters@test.com', '482913', 'signin', 'en'); take('a sign-in code');
   await W._autoEmailResult(w.env, 'letters@test.com', { detail: 'Parking rules', lang: 'en' }, '## Today\n\nThe fee is **$42** now, says [the city](https://www.city.example/p).'); take('a job’s result');
   await W._autoEmailBatch(w.env, 'letters@test.com', [{ item: { detail: 'One', lang: 'ar' }, out: 'A.' }, { item: { detail: 'Two', lang: 'ar' }, out: 'B.' }]); take('several results in one');
+  /* The job's own name heads its part, never the instruction it runs on (Dec 25). */
+  await W._autoEmailBatch(w.env, 'letters@test.com', [{ item: { title: 'Rent in Lisbon', detail: 'Every morning, open the listings and compare them with yesterday’s' }, out: 'A.' }, { item: { detail: 'Two' }, out: 'B.' }]);
+  { const m = w.own.pop(); ok(m && m.html.includes('Rent in Lisbon') && m.text.includes('— Rent in Lisbon') && !/open the listings/.test(m.html + m.text) && m.html.includes('Two'), 'several results in one: each under its job’s name', m && m.text); }
   await W.sendTaskAssignedEmail(w.env, 'letters@test.com', { assignerName: 'Dana', taskTitle: 'Send the <b>invoice</b>', priority: 'high', teamName: 'North', appUrl: 'https://amv.test', lang: 'en' }); take('a task from the team');
   mails['a security notice'] = W._securityNoticeMail(w.env, 'password_changed', { at: 1767225600000, dev: 'Chrome on Mac', country: 'US' }, 'en').html;
   ok(Object.values(mails).filter(Boolean).length === 5, 'all five are sent and read here', Object.entries(mails).map(([k, v]) => k + ': ' + (v || '').length));

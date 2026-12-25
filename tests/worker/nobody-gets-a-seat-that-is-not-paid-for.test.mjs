@@ -87,16 +87,19 @@ section('Two people, one seat: whoever was invited has it, and nobody else can t
 
 section('The last seat, and nobody was asked by name: one of them, never both');
 {
-  slow = 3; let bad = [], first = { link: 0, dir: 0 };
-  for (let i = 0; i < 12; i++) {
+  /* Twelve real races, then the same two doors one after the other, each way round: who wins a race is the
+     machine's business, and a busy one gave all twelve to the same side (Dec 25). */
+  slow = 3; let bad = []; const first = {};
+  for (let i = 0; i < 14; i++) {
     const t = await team(3, 1), a = 'ra' + i, b = 'rb' + i; await person(a); await person(b); const link = await t.link(), rec = await t.rec();
-    const [x, y] = await Promise.all(i % 2 ? [t.use(link, a), t.use(link, b)] : [t.use(link, a), W._scimAdd(env, rec, at(b)).then(r => ({ status: r.status || 200, d: r }))]);
-    const inA = !!x.d.ok, inB = !!y.d.ok, who = await t.who(); if (inA) first.link++; else first.dir++;
+    const byLink = () => t.use(link, a), other = i % 2 ? () => t.use(link, b) : () => W._scimAdd(env, rec, at(b)).then(r => ({ status: r.status || 200, d: r }));
+    let x, y; if (i < 12) [x, y] = await Promise.all([byLink(), other()]); else if (i === 12) { x = await byLink(); y = await other(); } else { y = await other(); x = await byLink(); }
+    const inA = !!x.d.ok, inB = !!y.d.ok, who = await t.who(); if (i > 11) first[i === 12 ? 'link' : 'other'] = inA ? 'link' : 'other';
     if (inA === inB) bad.push('both or neither: ' + JSON.stringify([x, y])); if (who.includes(a) !== inA || who.includes(b) !== inB) bad.push('told one thing, and it is another');
     if (m.get('userteam:' + at(inA ? b : a))) bad.push('the other was left half in'); bad.push(...await sound(t, 3));
   }
   ok(bad.length === 0, 'twelve races between a link and a link, a link and the company’s directory', bad.slice(0, 3)); slow = 0;
-  ok(first.link > 0, 'whoever the server answers first', first);
+  ok(first.link === 'link' && first.other === 'other', 'whoever the server answers first', first);
 }
 
 section('Out of seats: another invitation cannot be sent, however it is tried');

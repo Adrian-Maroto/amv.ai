@@ -51,7 +51,7 @@ section('Crew stays one box: no Agents section until one is kept');
 
 section('A job that has worked offers "Keep as an agent"; keeping it hands the job over');
 {
-  await page.evaluate(async () => { await _autoApi('/auto/create', { detail: 'Brief me on solar energy news', repeat: 'daily', kind: 'task', notify: 'app', approval: 'require' }); });
+  await page.evaluate(async () => { await _autoApi('/auto/create', { title: 'Solar news', detail: 'Brief me on solar energy news', repeat: 'daily', kind: 'task', notify: 'app', approval: 'require' }); });
   /* It has run once, as the cron would have recorded. */
   const rec = await autoRec(); rec.items.forEach(i => { if (/solar/.test(i.detail)) i.runs = 1; });
   await (await liveDB()).put(env, 'auto', 'rui@example.com', rec);
@@ -64,12 +64,12 @@ section('A job that has worked offers "Keep as an agent"; keeping it hands the j
   ok(true, 'the job\u2019s window offers to keep it as an agent');
   await page.click('#cwp-bg [data-dact="mcKeepAsAgent"]');
   await page.waitForSelector('#ag-name');
-  ok(/Brief me/.test(await page.inputValue('#ag-name')), 'the name starts from the job', await page.inputValue('#ag-name'));
+  ok(await page.inputValue('#ag-name') === 'Solar news', 'the name starts from the job\u2019s own', await page.inputValue('#ag-name'));
   await page.fill('#ag-name', 'Solar scout');
   await page.click('#ag-save');
   await page.waitForFunction(() => document.querySelectorAll('#mc-agents .mc-agent').length === 1, null, { timeout: 15000 });
-  const card = await page.evaluate(() => document.querySelector('#mc-agents .mc-agent').textContent);
-  ok(/Solar scout/.test(card) && /Brief me on solar energy news/.test(card), 'the card shows the agent and its job', card.slice(0, 220));
+  const card = await page.evaluate(() => document.querySelector('#mc-agents .mc-agent').textContent), listed = await page.evaluate(() => [...document.querySelectorAll('#mc-agents .mc-agent-jobs li')].map(l => l.textContent.trim()));
+  ok(/Solar scout/.test(card) && listed.join() === 'Solar news', 'the card shows the agent and its job, by the job\u2019s name', [card.slice(0, 220), listed]);
   ok(!/\$|spent|cost/i.test(card), 'and never what it is costing (owner, Dec 23)', card);
   const stored = await agentsRec();
   const job = (await autoRec()).items.find(i => /solar/.test(i.detail));

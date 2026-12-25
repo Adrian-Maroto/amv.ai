@@ -18703,3 +18703,8 @@ body:has(#snd.stop) #amv-working{ display:none; }
 /* The app's own fields are painted with !important, so a white window had a black box to type in. */
 .emb-root .emb-input textarea{background:#fff!important;color:#1a1a2e!important;border:1px solid #d8dbe3!important}
 .emb-root .emb-input textarea:focus{border-color:var(--emb-accent)!important}
+
+/* LAYER A606 - The Build menu cannot be scrolled inside while it opens (Dec 25). A box that hides what
+   sticks out can still be scrolled by script or by the keyboard: half open it was, and as it grew its
+   entries slid back from under the pointer, so a press on Studio landed on nothing. */
+.sb-sub-in{overflow:clip}

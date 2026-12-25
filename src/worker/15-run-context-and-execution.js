@@ -1199,7 +1199,7 @@ async function _autoEmailBatch(env, email, entries){
   const L = (list.slice().reverse().find(e => e.item.lang) || { item: {} }).item.lang || 'en', w = (k, v) => _ew(L, 'auto.' + k, v), n = { n: list.length };
   const subject = w('many.subject', n);
   const sections = list.map((e, i) => {
-    const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
+    const label = (_jobName(e.item) || 'Background job').slice(0, 80);
     return (i > 0 ? _emRule() : '') + _emHead(_autoMailEsc(label), _dirIn(label, L)) + _autoMailHtml(e.out, L);
   }).join('');
   const html = _emailShell(
@@ -1211,7 +1211,7 @@ async function _autoEmailBatch(env, email, entries){
     w('footnote'), L
   );
   const text = w('many.title', n) + '\n\n'
-    + list.map(e => '— ' + String((e.item && e.item.detail) || 'Background job').slice(0, 80)
+    + list.map(e => '— ' + (_jobName(e.item) || 'Background job').slice(0, 80)
                   + '\n\n' + e.out).join('\n\n\n')
     + '\n\n' + w('manage')
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
