@@ -18732,3 +18732,71 @@ body:has(#snd.stop) #amv-working{ display:none; }
 /* ===== LAYER A608: THE PROFILE IN CODING AND STUDIO STAYS THERE (Dec 25) =====
    On a phone Settings covers the screen, so what is under it is not drawn - from the first paint, as AMV's own bar is not. */
 @media(max-width:720px){ [data-gh="win"] #app:has(#vc:empty) #ws-side{ visibility:hidden; } }
+
+/* ========== LAYER A609 (Dec 25): a job is easy to set up ==========
+   What it needs stands in places of its own, two and two; the days of the week are seven presses; a day is
+   picked on a month that opens under its row; files are cards, as everywhere. */
+.crw-set-when{ flex-wrap:wrap; }
+.crw-set-when>.crw-set-l{ flex:1 1 auto; }
+.crw-days{ display:flex; flex:1 0 100%; gap:var(--sp-1); order:4; padding-block:0 var(--sp-1); }
+.crw-days[hidden],.crw-set[hidden],.crw-cal[hidden],.cwp-kept[hidden]{ display:none; }
+.crw-dy{ flex:1 1 0; min-width:0; min-height:36px; padding:0 2px; border:1px solid var(--bd); border-radius:var(--r-md); background:none; color:var(--mu); font:inherit; font-size:var(--t-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+.crw-dy i{ display:none; font-style:normal; }
+.crw-dy[aria-pressed="true"]{ border-color:var(--tx); background:var(--tx); color:var(--bg); }
+/* A day, as the text it is; in the form, as a place to fill in. */
+.crw-day{ position:relative; min-height:34px; margin:0; padding-block:0; padding-inline:var(--sp-2) 24px; border:0; border-radius:var(--r-sm); background:none; color:var(--tx); font:inherit; font-size:var(--t-md); text-align:start; cursor:pointer; }
+.crw-set-e>.crw-day:last-child{ margin-inline-end:calc(-1*var(--sp-2)); }
+.crw-day::after{ content:""; position:absolute; inset-block-start:50%; inset-inline-end:9px; width:6px; height:6px; margin-top:-5px; border-inline-end:1.5px solid var(--mu); border-bottom:1.5px solid var(--mu); transform:rotate(45deg); }
+html[dir="rtl"] .crw-day::after{ transform:rotate(-45deg); }
+.crw-day[aria-expanded="true"]{ background:var(--s3); }
+.crw-cal{ padding:0 var(--sp-4) var(--sp-3); }
+.crw-form .crw-cal{ padding-inline:0; }
+.crw-cal>*{ max-width:308px; margin-inline-start:auto; }
+.crw-form .crw-cal>*{ margin-inline:0 auto; }
+.crw-cal-h{ display:flex; align-items:center; justify-content:space-between; min-height:40px; font-size:var(--t-md); font-weight:500; color:var(--tx); }
+.crw-cal-h .crw-x{ margin:0; }
+.crw-cal-h .crw-x:disabled{ opacity:.35; cursor:default; }
+html[dir="rtl"] .crw-cal-h svg{ transform:scaleX(-1); }
+.crw-cal-g [role="row"]{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); justify-items:center; }
+.crw-cal-g [role="columnheader"]{ padding-block:var(--sp-1); font-size:var(--t-sm); color:var(--mu); }
+.crw-cal-g button{ width:38px; max-width:100%; height:38px; margin:1px 0; padding:0; border:1px solid transparent; border-radius:50%; background:none; color:var(--tx); font:inherit; font-size:var(--t-base); font-variant-numeric:tabular-nums; cursor:pointer; }
+.crw-cal-g button[aria-current="date"]{ border-color:var(--bdl); }
+.crw-cal-g button:disabled{ color:var(--mu); opacity:.5; cursor:default; }
+.crw-cal-g button[aria-selected="true"]{ background:var(--tx); color:var(--bg); opacity:1; }
+.crw-cal-q{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--sp-2); padding-top:var(--sp-2); }
+.crw-form .crw-cal-q{ justify-content:flex-start; }
+:is(.crw-dy,.crw-day,.crw-cal-g button):focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+@media (hover:hover){
+  .crw-day:hover,.crw-dy[aria-pressed="false"]:hover,.crw-cal-g button:not(:disabled):not([aria-selected="true"]):hover{ background:var(--s3); }
+}
+.cwp-when-e{ margin:0; padding:0 var(--sp-4) var(--sp-3); text-align:end; }
+/* What it needs. */
+.crw-set-l b small,.crw-f-l small{ display:inline; margin-inline-start:var(--sp-1); font-size:var(--t-sm); font-weight:400; color:var(--mu); }
+.crw-form{ display:flex; flex-direction:column; gap:var(--sp-3); margin:var(--sp-3) 0; }
+.crw-fr{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sp-3); }
+.crw-f{ display:flex; flex-direction:column; justify-content:flex-end; gap:6px; min-width:0; }
+.crw-f-l{ font-size:var(--t-base); line-height:1.45; color:var(--mu); overflow-wrap:anywhere; }
+.crw-set-q .crw-f :is(input,textarea,.crw-day){ display:block; width:100%; min-height:42px; margin:0; padding:9px 12px; border:1px solid var(--bd); border-radius:var(--r-md); background:var(--bg); color:var(--tx); font:inherit; font-size:var(--t-md); line-height:1.5; }
+.crw-set-q .crw-form .crw-f textarea{ min-height:64px; }
+body.light .crw-set-q .crw-f .crw-day{ background:var(--s1); }
+.crw-set-q .crw-f .crw-day::after{ inset-inline-end:14px; }
+.crw-set-q :is(input,textarea,.crw-day)[aria-invalid="true"]{ border-color:var(--red-txt)!important; }
+/* Its files. */
+.cwp-add{ display:flex; align-items:center; gap:var(--sp-3); }
+.cwp-add .crw-btn{ flex:none; }
+.cwp-files{ display:flex; flex-direction:column; gap:var(--sp-2); margin:var(--sp-2) 0 var(--sp-3); }
+.cwp-files .bx-files{ padding:0; }
+.cwp-ask:not(:has(#cwp-ask-s)) .cwp-files{ margin-block-end:0; }
+.cwp-kept-n{ margin:var(--sp-2) 0 0; font-size:var(--t-base); color:var(--tx); overflow-wrap:anywhere; }
+.crw-win.bx-over{ outline-offset:-2px; }
+.cwd-now+.cwd-done{ margin-inline-start:0; }
+@media (min-width:641px){ .crw-fr.two{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (hover:none),(max-width:640px){
+  .crw-dy,.crw-day{ min-height:44px; }
+  .crw-dy i{ display:inline; }
+  .crw-dy span{ display:none; }
+  .crw-cal>*{ max-width:none; }
+  .crw-cal{ padding-inline:var(--sp-2); }
+  .crw-cal-g button{ width:44px; height:44px; border-radius:var(--r-lg); }
+  .cwp-add{ flex-wrap:wrap; }
+}

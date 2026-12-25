@@ -423,14 +423,14 @@ section('What they type reaches the job the server actually runs');
 
   const ANSWER = 'Chemistry test on the 14th, and the history essay due Friday.';
   const r = await page.evaluate(async ([jid, answer]) => {
-    /* Answer the real dialog by typing into it and pressing its own button,
-       so a change that broke the dialog breaks this too. */
+    /* Answer the job's real window by typing into its places and pressing Run,
+       so a change that broke the window breaks this too. */
+    await _loadCrewData(); await _loadCrewView();
     const watch = setInterval(() => {
-      const box = document.getElementById('modal-input');
-      if (!box) return;
-      box.value = answer;
-      const okBtn = document.getElementById('modal-ok');
-      if (okBtn) okBtn.click();
+      const b = document.getElementById('cwp-go'); if (!b || b.disabled) return;
+      document.querySelectorAll('.cwp-ask :is(textarea,input[type="text"])').forEach(e => { e.value = answer; e.dispatchEvent(new Event('input', { bubbles: true })); });
+      document.querySelectorAll('.cwp-ask .crw-day').forEach(e => { e.dataset.v = _dPlus(_dToday(), 30); e.dispatchEvent(new Event('change', { bubbles: true })); });
+      b.click();
     }, 100);
     cwToggle(jid);
     await new Promise(x => setTimeout(x, 2500));
@@ -460,18 +460,15 @@ section('Backing out of the question creates nothing');
 
   const before = ((JSON.parse((await KV.get('auto:' + EMAIL)) || '{}')).items || []).length;
   const r = await page.evaluate(async (jid) => {
-    const watch = setInterval(() => {
-      const cancel = document.getElementById('modal-cancel') || document.getElementById('modal-close');
-      if (cancel) cancel.click();
-    }, 100);
     cwToggle(jid);
-    await new Promise(x => setTimeout(x, 2000));
-    clearInterval(watch);
-    return { on: !!(_cwJobs().find(j => j.id === jid) || {}).on };
+    for (let i = 0; i < 60 && !document.getElementById('cwp-bg'); i++) await new Promise(x => setTimeout(x, 50));
+    const asked = !!document.getElementById('cwp-bg');
+    document.querySelector('#cwp-bg [data-crwx]').click(); await new Promise(x => setTimeout(x, 400));
+    return { asked, shut: !document.getElementById('cwp-bg'), on: !!(_cwJobs().find(j => j.id === jid) || {}).on };
   }, id);
   await L.settle();
 
-  ok(r.on === false, 'the switch stays off', r);
+  ok(r.asked && r.shut && r.on === false, 'it is asked in its window; closed, the switch stays off', r);
   const after = ((JSON.parse((await KV.get('auto:' + EMAIL)) || '{}')).items || []).length;
   ok(after === before, 'and nothing was created on the server', { before, after });
 }

@@ -384,7 +384,12 @@ Companion docs (do not duplicate them here - read them):
   own words, on or not, it is the same window, and `_crewWin` (LAYER A601) is the frame of every small window of Crew.
   A new thing to set is a row in its one list (`_jwRow`), something done now and then goes behind the three dots, and
   what is saved is only what changed. The keyboard goes back where it was through `closeOvr`, never by a timer of a window's
-  own (LESSONS 801).
+  own (LESSONS 801). **What a job needs has places of its own** (owner, Dec 25; LAYER A609): `asks.f` in crew-data.js, names
+  joined by `|` with `*` several lines, `@` a day, `!` a day that is also its last one, `?` optional - never one box with a
+  question that lists five things. A day is picked with `_calBtn`, never with the browser's own date box. `sched.from` and
+  `sched.until` are its first and last day, and `_schedNextAt` is the same text on the page and the server. A job's `detail`
+  is put together and taken apart only by `_cwWhole` and `_cwParts`; what a file says stands under `JOB_FILES`, and what a job
+  may open or send is read from `_jobWords` alone (LESSONS 833).
 - **What is sent while AMV cannot answer waits, and looks like a message that has not gone yet** (`src/chat/waiting.js`, `window._wq`; the page's doors to it are
   the `_wait...` functions in 05-ui-blocks.js; LAYER A604): one list for chat, Coding and Studio, for a message written while AMV
   answers there or while the allowance is used up - with its files, its depth and its approved plan. Nothing in it has been
@@ -502,12 +507,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES on one free machine: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,313
-  suites (528 Worker, 785 browser; Dec 25) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,316
+  suites (529 Worker, 787 browser; Dec 25) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1313]` counter on stderr is for (it counts whatever was
+  is what the `[n/1316]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

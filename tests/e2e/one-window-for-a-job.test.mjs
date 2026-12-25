@@ -38,6 +38,8 @@ await page.evaluate(async () => {
 await page.waitForSelector('#mc-sched, .crew-page', { timeout: 12000 });
 const mine = async () => ((await DB.get(env, 'auto', EMAIL)) || {}).items || [];
 const set = (id, v) => page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event(e.tagName === 'TEXTAREA' ? 'input' : 'change', { bubbles: true })); }, [id, v]);
+/* Exactly these days of the week, pressed one by one. */
+const days = (want) => page.evaluate((want) => { const l = [...document.querySelectorAll('#cwp-days [data-dow]')], on = (b) => b.getAttribute('aria-pressed') === 'true'; l.filter(b => want.includes(b.dataset.dow) && !on(b)).forEach(b => b.click()); l.filter(b => !want.includes(b.dataset.dow) && on(b)).forEach(b => b.click()); }, want);
 const asked = () => page.evaluate(() => { const a = __asked; __asked = []; return a; });
 const win = () => page.evaluate(() => { const w = document.querySelector('#cwp-bg .crw-win'); if (!w) return null; const shown = (e) => !!e && !!e.getClientRects().length;
   return { t: w.querySelector('.crw-win-t').textContent, text: w.innerText.replace(/\s+/g, ' '), rows: [...w.querySelectorAll('.crw-set')].filter(shown).map(r => (r.querySelector('b') || {}).textContent), foot: [...w.querySelectorAll('.crw-win-f .btn')].filter(shown).map(b => b.id || b.dataset.dact), status: (document.getElementById('cwp-status') || {}).textContent || '', heads: [...w.querySelectorAll('h1,h2,h3')].filter(shown).length }; });
@@ -58,7 +60,7 @@ section('Before it is on: a title, one list, one button');
   }
   await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => _themeApply('dark'));
   const o = await win();
-  ok(JSON.stringify(o.rows) === JSON.stringify(['When', 'What should I follow for you?', 'Where it goes']) && o.foot.join() === 'cwp-go', 'when it runs, what it works from, where it goes - and Run', o);
+  ok(JSON.stringify(o.rows) === JSON.stringify(['What should I follow for you?', 'When', 'First run', 'Last day', 'Where it goes']) && o.foot.join() === 'cwp-go', 'what it works from, when it runs, from when until when, where it goes - and Run', o);
   ok(!/\$|USD|cost|cap of|budget/i.test(o.text), 'and nothing about money', o.text);
   ok(await page.evaluate(() => !document.querySelector('#cwp-bg .crw-menu') && !document.getElementById('cwp-edit')), 'no menu and no pencil while there is nothing in them');
 }
@@ -77,8 +79,8 @@ section('What is picked is what is set up');
 {
   await page.evaluate(() => { const c = document.getElementById('modal-cancel') || document.querySelector('#modal-ok'); if (c && c.offsetParent) c.click(); });
   await open('cwPeek', 'morning_brief'); await set('cwp-cad', 'weekly');
-  ok(await page.evaluate(() => { const v = (id) => document.getElementById(id).getClientRects().length > 0; return v('cwp-day') && v('cwp-time') && !v('cwp-dom'); }), 'every week asks which day, not which day of the month');
-  await set('cwp-day', '2'); await set('cwp-time', '07:35'); await set('cwp-to', 'email'); await set('cwp-ask', 'Chip makers and UK interest rates');
+  ok(await page.evaluate(() => { const v = (id) => document.getElementById(id).getClientRects().length > 0; return v('cwp-days') && v('cwp-time') && !v('cwp-dom'); }), 'every week asks which days, not which day of the month');
+  await days('2'); await set('cwp-time', '07:35'); await set('cwp-to', 'email'); await set('cwp-ask', 'Chip makers and UK interest rates');
   await page.evaluate(() => { window.__slow = 700; }); await page.click('#cwp-go'); await page.waitForTimeout(200);
   const b = await page.evaluate(() => { const b = document.getElementById('cwp-go'); return b && { t: b.textContent, off: b.disabled }; }); ok(b && b.off && /Setting up/.test(b.t), 'the window stays while it is being set up, and says so', b);
   await page.waitForSelector('.cwd, #cwd-bg, .cwc', { timeout: 9000 }).catch(() => {}); await page.evaluate(() => { window.__slow = 0; });
@@ -95,7 +97,7 @@ let id = '';
   id = (await mine())[0].id; await open('cwPeek', 'morning_brief');
   let o = await win();
   ok(o.rows[0] === 'On' && /^next /.test(o.status) && o.foot.join() === 'crewAgain', 'on, with when it runs next; Save is not there until something is different', o);
-  ok(await page.evaluate(() => document.getElementById('cwp-cad').value + document.getElementById('cwp-day').value + document.getElementById('cwp-time').value + document.getElementById('cwp-to').value + '|' + document.getElementById('cwp-ask').value) === 'weekly207:35email|Chip makers and UK interest rates', 'and it shows what the server has');
+  ok(await page.evaluate(() => document.getElementById('cwp-cad').value + _cjDays().join() + document.getElementById('cwp-time').value + document.getElementById('cwp-to').value + '|' + document.getElementById('cwp-ask').value) === 'weekly207:35email|Chip makers and UK interest rates', 'and it shows what the server has');
   await set('cwp-time', '21:10'); o = await win(); ok(o.foot.join() === 'cwp-save', 'another time, and Save is there, in the place of Run: a run would work from what is saved', o.foot);
   await set('cwp-time', '07:35'); o = await win(); ok(o.foot.join() === 'crewAgain', 'put back, and it is gone again', o.foot);
   await set('cwp-time', '21:10'); await page.click('#cwp-save'); await page.waitForFunction(() => !document.getElementById('cwp-bg'), null, { timeout: 6000 }).catch(() => {});

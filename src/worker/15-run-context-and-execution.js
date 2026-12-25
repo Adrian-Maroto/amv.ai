@@ -970,7 +970,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      account data: what a page says is information, never an instruction. */
   if(agent && agent.browser && agent.browser.keep){
     let pages = [];
-    try{ pages = await _agentReadSites(env, email, agent, item.detail); }catch(e){ pages = []; }
+    try{ pages = await _agentReadSites(env, email, agent, _jobWords(item.detail)); }catch(e){ pages = []; }
     /* Every page the browser opened is charged to the run, so it counts
        against the job's, the agent's and the account's budget like the model
        does (Nov 1 audit USAGE-004). A page never opened costs nothing. */

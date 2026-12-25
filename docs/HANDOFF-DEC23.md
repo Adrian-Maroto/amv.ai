@@ -1,6 +1,6 @@
 # Handover, Dec 23 - where the work stands, and what is left
 
-Read `CLAUDE.md`, `LESSONS.md` (last entry 832), `docs/OWNER-QUEUE.md` (items 55-74 are the newest) and
+Read `CLAUDE.md`, `LESSONS.md` (last entry 833), `docs/OWNER-QUEUE.md` (items 55-75 are the newest) and
 `docs/OWNER-DECISIONS.md` first. This file is what those do not say.
 
 ## 1. Where things are
@@ -90,6 +90,8 @@ The suite of the page is `crew-shows-what-is-running`, of the Inbox `the-bell-sa
    (`one-polite-form-in-every-language`).
 7. **(Done Dec 24.) Audit rows** A047, A165; A050 as far as it goes without real work and school accounts (`docs/AUDIT-BUILD26.md`).
 8. **(Done Dec 24.)** The emails are quieter and the unused old code is out.
+   **(Done Dec 25.)** The profile in Coding and Studio stays there (`the-profile-in-coding-and-studio-stays-there`); a Crew job is easy to set up
+   (`a-job-is-easy-to-set-up` with the real server, `a-job-ends-on-its-last-day`).
 9. **Then stop before the full audit and report.** The owner runs the audit, then it is worked through, then the owner
    does what only they can, free things first.
 10. Later, only when the owner says so: the phone gets a design of its own.

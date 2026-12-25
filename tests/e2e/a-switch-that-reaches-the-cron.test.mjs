@@ -81,24 +81,19 @@ let jobId = '';
 
 section('Switching it on creates work the server knows about');
 {
-  const on = await page.evaluate(async (id) => {
-    /* The setup question, answered. Every unattended job asks one, and what is
-       typed becomes the job's detail - so a plain answer here is the real
-       shape of what a person would produce. */
-    window.showTextPromptAsync = async () => 'the things I care about';
-    /* Recorded so a refusal explains itself instead of arriving as a bare
-       false - which is how the Pro gate above was found. */
-    window.__t = []; const rt = window.toast; window.toast = (m,k)=>{ window.__t.push((k||'')+': '+m); return rt&&rt(m,k); };
-    cwToggle(id);
-    const stop = Date.now() + 12000;
-    while (Date.now() < stop) {
-      const j = (_cwJobs() || []).find(x => x.id === id);
-      if (j && j.on) return { on: true, toasts: window.__t };
-      await new Promise(r => setTimeout(r, 100));
-    }
-    const j = (_cwJobs() || []).find(x => x.id === id);
-    return { on: !!(j && j.on), toasts: window.__t };
-  }, jobId);
+  /* The switch opens the job's own window when it has to be told something (Dec 25): every place in it is
+     filled in, as a person does, and Run is pressed. Whatever is refused is said, so a refusal explains
+     itself here instead of arriving as a bare false - which is how the plan gate above was found. */
+  await page.evaluate((id) => { window.__t = []; const rt = window.toast; window.toast = (m, k) => { window.__t.push((k || '') + ': ' + m); return rt && rt(m, k); }; cwToggle(id); }, jobId);
+  const isOn = (id) => (_cwJobs() || []).some(x => x.id === id && x.on);
+  await page.waitForFunction((id) => document.getElementById('cwp-go') || (_cwJobs() || []).some(x => x.id === id && x.on), jobId, { timeout: 12000 });
+  if (await page.locator('#cwp-go').count()) {
+    for (const e of await page.locator('.cwp-ask :is(input[type="text"],textarea)').all()) if (!(await e.inputValue())) await e.fill('the things I care about');
+    for (const d of await page.locator('.cwp-ask .crw-day').all()) { await d.click(); await page.locator('.cwp-ask .crw-cal:not([hidden]) .crw-cal-q button').first().click(); }
+    await page.click('#cwp-go');
+  }
+  await page.waitForFunction(isOn, jobId, { timeout: 12000 }).catch(() => {});
+  const on = { on: await page.evaluate(isOn, jobId), toasts: await page.evaluate(() => window.__t), said: await page.evaluate(() => (document.getElementById('cwp-ask-e') || {}).textContent || '') };
   ok(on.on, 'the switch really goes on', on);
 
   /* And now the half that was missing. Not "was a function called" - what is

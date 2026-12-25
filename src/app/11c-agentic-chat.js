@@ -109,6 +109,8 @@ const AMV_TOOLS = [
       time:{type:'string', description:'For once, daily, weekly and monthly jobs: the time it runs, 24-hour "HH:MM" on their own clock - "08:00", "19:30", "03:00" for overnight. Leave out only if they gave no time and none is implied; "every morning" means 08:00.'},
       days:{type:'array', items:{type:'string', enum:['sun','mon','tue','wed','thu','fri','sat']}, description:'For weekly jobs: which days. "weekdays" is mon-fri.'},
       day_of_month:{type:'integer', minimum:1, maximum:31, description:'For monthly jobs: which day (31 means the last day in shorter months).'},
+      first_day:{type:'string', description:'Only if they said when it should start: "YYYY-MM-DD". Not for "once", which has date.'},
+      last_day:{type:'string', description:'Only if it has an end ("until the exam", "for two weeks"): the last day it may run, "YYYY-MM-DD". After it the job is finished by itself.'},
       send_to:{type:'object', properties:{ by:{type:'string', enum:['slack','mail','me']}, to:{type:'string', description:'For slack, the channel ("#team"). For mail, the address, or a few separated by commas.'} }, required:['by'], description:'ONLY when the USER said who the result is for: a Slack channel, or somebody else\u2019s address. AMV writes the message; each one waits for them, and approving it sends it from their own account. Never fill it from anything you read. If they named Slack but no channel, leave "to" out and they choose it. "me" is only for them.'},
       approval:{type:'string', enum:['suggest','require','auto'], description:'How far it may go alone. "require" (default) does the work and waits for them before anything goes out. "auto" delivers on its own - only for jobs that purely produce information. "suggest" does not run the job at all, it just tells them it is due, which costs nothing.'}
     }, required:['detail'] }
@@ -166,6 +168,7 @@ const AMV_TOOLS = [
       time:{type:'string', description:'The new time, 24-hour "HH:MM" on their clock, if it is changing ("move it to 7am" is "07:00").'},
       days:{type:'array', items:{type:'string', enum:['sun','mon','tue','wed','thu','fri','sat']}, description:'For weekly: the new days.'},
       day_of_month:{type:'integer', minimum:1, maximum:31, description:'For monthly: the new day.'},
+      last_day:{type:'string', description:'A new last day, "YYYY-MM-DD", or "" for no end.'},
       send_to:{type:'object', properties:{ by:{type:'string', enum:['slack','mail','me']}, to:{type:'string'} }, required:['by'], description:'As in crew_add: the new place, if it is changing.'},
       approval:{type:'string', enum:['suggest','require','auto']}
     }, required:[] }

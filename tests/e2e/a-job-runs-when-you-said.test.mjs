@@ -25,12 +25,14 @@ section('A server job: choose weekly, Tuesday, 07:30 - and that is what is sent'
     window._scheduleTask = async (t) => { window.__sent = t; return { id: 'srv-1' }; };
     cwPeek(j.id); await new Promise(s => setTimeout(s, 300));
     const q = document.getElementById('cwp-ask'); if (q) { q.value = 'AI chip makers'; q.dispatchEvent(new Event('input', { bubbles: true })); }   // the job's one question
-    const cad = document.getElementById('cwp-cad'), day = document.getElementById('cwp-day'), time = document.getElementById('cwp-time');
+    const cad = document.getElementById('cwp-cad'), day = document.getElementById('cwp-days'), time = document.getElementById('cwp-time');
     if (!cad) return { noPicker: true, id: j.id };
     const dayHiddenAtFirst = day.hidden;
     cad.value = 'weekly'; cad.dispatchEvent(new Event('change', { bubbles: true }));
     const dayShown = !day.hidden;
-    day.value = '2'; day.dispatchEvent(new Event('change', { bubbles: true }));
+    /* Tuesday on, and whatever was on before it off: one press each. */
+    day.querySelector('[data-dow="2"][aria-pressed="false"]')?.click();
+    day.querySelectorAll('[aria-pressed="true"]:not([data-dow="2"])').forEach(b => b.click());
     time.value = '07:30'; time.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('cwp-go').click();
     for (let i = 0; i < 40 && !window.__sent; i++) await new Promise(s => setTimeout(s, 50));

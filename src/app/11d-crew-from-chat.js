@@ -89,7 +89,7 @@ const _CREW_DOW = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
 const CREW_DEFAULT_TIME = '09:00';
 function _crewSchedOf(cad, input, fallback){
   const given = String((input && input.time) || '');
-  const dated = cad === 'monthly' || (cad === 'weekly' && Array.isArray(input && input.days) && input.days.length > 0);
+  const ends = _crewEnds(input), dated = cad === 'monthly' || !!(fallback || ends.from || ends.until) || (cad === 'weekly' && Array.isArray(input && input.days) && input.days.length > 0);
   const m = (given || (dated ? (fallback || CREW_DEFAULT_TIME) : '')).match(/^\s*(\d{1,2}):(\d{2})\s*$/);
   if(!m || ['daily','weekly','monthly'].indexOf(cad) < 0) return null;
   const hour = +m[1], minute = +m[2];
@@ -97,27 +97,30 @@ function _crewSchedOf(cad, input, fallback){
   if(cad === 'weekly'){
     let days = (Array.isArray(input.days) ? input.days : []).map(d => _CREW_DOW[String(d).slice(0,3).toLowerCase()]).filter(d => d != null);
     if(!days.length) days = [new Date().getDay()];
-    return { cad, hour, minute, days };
+    return Object.assign({ cad, hour, minute, days }, ends);
   }
   if(cad === 'monthly'){
     /* A day that is not a day of a month is refused, never moved. */
     const raw = input.day_of_month;
     const dom = (raw === undefined || raw === null || raw === '') ? 1 : Number(raw);
     if(!Number.isInteger(dom) || dom < 1 || dom > 31) return null;
-    return { cad, hour, minute, dom };
+    return Object.assign({ cad, hour, minute, dom }, ends);
   }
-  return { cad, hour, minute };
+  return Object.assign({ cad, hour, minute }, ends);
 }
+/* Its first day and its last, when they were named ("every morning until June 14"). */
+function _crewEnds(input){ const o = {}; for(const [k, v] of [['from', input && input.first_day], ['until', input && input.last_day]]) if(/^\d{4}-\d\d-\d\d$/.test(String(v || ''))) o[k] = String(v); return o; }
 /* WHEN A CHANGED JOB WILL RUN - one answer, for the question that shows it and the
    action that saves it (Dec 22). {} when nothing about the time was asked for. New
    days, or a new day of the month, keep the time it has. */
 function _crewNewSched(item, input){
   const asked = String(input.repeat || ''), base = (item && item.sched) || {};
   const days = Array.isArray(input.days) && input.days.length > 0, dom = input.day_of_month != null && input.day_of_month !== '';
-  if(!input.time && asked !== 'monthly' && !days && !dom) return {};
+  const ends = !!(input.first_day || input.last_day || (input.first_day === '' && base.from) || (input.last_day === '' && base.until));   // "" takes one off, when there is one
+  if(!input.time && asked !== 'monthly' && !days && !dom && !ends) return {};
   const cad = asked || (days ? 'weekly' : dom ? 'monthly' : base.cad || (item && item.repeat) || 'daily');
   const had = (base.hour != null && base.minute != null) ? String(base.hour).padStart(2,'0') + ':' + String(base.minute).padStart(2,'0') : '';
-  const sched = _crewSchedOf(cad, Object.assign({ days: (base.days || []).map(d => ['sun','mon','tue','wed','thu','fri','sat'][d]), day_of_month: base.dom }, input), had);
+  const sched = _crewSchedOf(cad, Object.assign({ days: (base.days || []).map(d => ['sun','mon','tue','wed','thu','fri','sat'][d]), day_of_month: base.dom, first_day: base.from, last_day: base.until }, input), had);
   if(!sched) return { error: cad === 'monthly' && !input.time ? 'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was changed.'
     : 'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.' };
   return { sched, assumed: input.time ? '' : (had || CREW_DEFAULT_TIME) };
@@ -250,6 +253,7 @@ function _crewBody(name, input){
   }
   const sched = _crewSchedOf(asked || 'daily', input);
   if(asked === 'monthly' && !sched) return { ask:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was created.' };
+  if(!sched && Object.keys(_crewEnds(input)).length) return { ask:'Only a daily, weekly or monthly job can have a first day or a last day. Ask the user which of these it should be, or leave the days out and say so. Nothing was created.' };
   return { body: Object.assign({ detail, repeat: asked === 'monthly' ? 'weekly' : _CREW_REPEATS.includes(asked) ? asked : 'daily', kind:'task', approval: level || 'require', notify:'app', sendTo: _crewSendTo(input) }, named, sched ? { sched } : {}) };
 }
 /* And what a change to one comes to: {patch, assumed}, or {error}. A new time keeps the cadence it
@@ -259,7 +263,8 @@ function _crewPatch(item, input){
   const patch = { id:item.id, action:'edit' }, asked = String(input.repeat || ''), moved = _crewNewSched(item, input), goes = _crewSendTo(input);
   if(moved.error) return { error: moved.error };
   if(String(input.title || '').trim()) patch.title = String(input.title).trim().slice(0, 80);
-  if(typeof input.detail === 'string' && input.detail.trim()) patch.detail = input.detail.trim();
+  /* New words, and the files it works from stay with it. */
+  if(typeof input.detail === 'string' && input.detail.trim()) patch.detail = input.detail.indexOf(_CW_FILES) >= 0 ? input.detail.trim() : _cwWhole(input.detail.trim(), '', _cwParts(item.detail).files);
   if(asked === 'monthly') patch.repeat = 'weekly';
   else if(_CREW_REPEATS.includes(asked)) patch.repeat = asked;
   if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }

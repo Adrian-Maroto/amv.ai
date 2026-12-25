@@ -448,7 +448,8 @@ function _cwConnectedMoment(j, cap){
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'cwd-tick');
   path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); svg.appendChild(path);
   const h = el('h1', 'cwc-t', who ? T('{0} is connected').replace('{0}', who) : cap ? T('Connected') : T('It’s on')); h.id = 'cwd-t';
-  const lead = el('p', 'cwc-lead', T('“{0}” is on.').replace('{0}', j.title) + ' ' + _cwWhereLabel(j) + '.');
+  const x = j.autoId ? (_AUTOS || []).find(a => a && a.id === j.autoId) : null, first = x && +x.next > Date.now() ? +x.next : 0;
+  const lead = el('p', 'cwc-lead', T('“{0}” is on.').replace('{0}', j.title) + ' ' + (first ? _tf('It runs for the first time on {0}.', _dateIn(first, { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })) + ' ' : '') + _cwWhereLabel(j) + '.');
   inner.append(svg, h, lead);
   if(also.length){
     inner.appendChild(el('p', 'cwd-also-h', T('Also ready, with the same account')));
@@ -462,6 +463,11 @@ function _cwConnectedMoment(j, cap){
      and you can click on info to see what's going on"). */
   const see = el('button', 'btn bs cwd-see', T('See it')); see.type = 'button';
   const acts = el('div', 'cwk-acts'); acts.append(see, done); inner.appendChild(acts);
+  /* Its first result need not wait for tomorrow morning. */
+  if(first - Date.now() > 9e5 && x.repeat !== 'once'){
+    const run = el('button', 'btn bs cwd-now', T('Run it now')); run.type = 'button'; acts.insertBefore(run, done);
+    on(run, 'click', () => { close(); setTab('crew'); _loadCrewView().then(ok => { if(ok) window.crewAgain(x.id + '|'); }); });
+  }
   box.appendChild(inner); ov.appendChild(box);
   r.replaceChildren(ov); r.classList.add('on');
   const close = () => { try{ closeOvr(); }catch(e){} };

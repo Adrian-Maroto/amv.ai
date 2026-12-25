@@ -83,7 +83,7 @@ section('And what the screens say');
     ['crew/mission-control.js', '', { Home: 'the key', End: 'the key', Stripe: NAME, Slack: NAME, Google: NAME, Canvas: NAME, 'mailto:\u0001?\u0001': 'a link', 'cal_\u0001_\u0001_\u0001': 'an id', 'cal_\u0001_holidays': 'an id',
       'Calendar, Web research': 'what a job uses, by the names it is kept under; each is looked up where it is drawn', 'every morning at 8': 'read by the engine', 'opacity .2s': 'a style', 'button, input, select, textarea': 'a selector',
       'Open the sign-in page of this site and hand it to me to sign in myself. Do not type a password, buy, send or change anything. Stop once I am signed in.': 'read by the engine' },
-      ['_cvTell', '_cvReply', '_cvTools', '_CV_SYSTEM', '_cvNow', '_cvDo', '_cvKeep']],
+      ['_cvTell', '_cvReply', '_cvTools', '_CV_SYSTEM', '_cvNow', '_cvDo', '_cvKeep', '_jwPartOf', '_jwPlain']],
     ['handoff/handoff-view.js', '', { '[\u0001\u0001 not handed over]': 'in the text handed to an agent', '[Handoff manifest] \u0001\n[Resume point] Continue from message #\u0001: \u0001\n\n\u0001': 'in the text handed to an agent', 'What was asked for:\n\u0001': 'in the text handed to an agent',
       'Files (\u0001):\n\u0001\n\n\u0001': 'in the text handed to an agent', '[Code\u0001]\n\u0001Code:\n\u0001': 'in the text handed to an agent', 'What was discussed:\n\u0001': 'in the text handed to an agent' }],
     ...['mcRunCommand', '_mcCannot', '_mcWhereItRuns', 'cwToggle', 'cwReject'].map(f => ['app/10b-mission-control-view.js', f, {}]),

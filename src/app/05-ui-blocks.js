@@ -4820,13 +4820,16 @@ async function _attachPhotos(files){
    clipboard's files, so a pasted screenshot did nothing at all. Files on the
    clipboard go through handleFiles, the same path as Upload and drag-and-drop,
    with its limits; plain text pastes as it always did. */
+/* The files of a paste, when files are what was meant. Cells copied from a spreadsheet arrive as text and
+   as a picture of the text: the text is what was meant. A picture file copied from a folder brings only its
+   own name along. */
+function _pastedFiles(e){
+  const files = e.clipboardData && !e.defaultPrevented ? [...(e.clipboardData.files || [])] : [], said = files.length ? (e.clipboardData.getData('text/plain') || '').trim() : '';
+  return said && files.every(f => /^image\//.test(f.type) && f.name !== said) ? [] : files;
+}
 function _composerPaste(e){
-  const t = e.target, box = _boxOf(t), files = e.clipboardData && !e.defaultPrevented && (box || (t && t.tagName === 'TEXTAREA' && !t.readOnly)) ? [...(e.clipboardData.files || [])] : [];
+  const t = e.target, box = _boxOf(t), files = box || (t && t.tagName === 'TEXTAREA' && !t.readOnly) ? _pastedFiles(e) : [];
   if(!files.length) return;
-  /* Cells copied from a spreadsheet arrive as text and as a picture of the text: the text is what
-     was meant. A picture file copied from a folder brings only its own name along. */
-  const said = (e.clipboardData.getData('text/plain') || '').trim();
-  if(said && files.every(f => /^image\//.test(f.type) && f.name !== said)) return;
   e.preventDefault();
   try{
     const own = !box && $(t.dataset.files || '');

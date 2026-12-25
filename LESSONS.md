@@ -18191,3 +18191,20 @@ the window stood, the page said somebody was somewhere else, and on closing it d
 draws the frame - the bar, the side bar, the address, the first paint after a refresh - asks that and never the tab.
 **Rule:** closing a window takes the window away. The screen under it is drawn again only when something it is made of
 changed while it stood (`_wsDrawn`); a preview that goes blank for a moment is a page that was thrown away for nothing.
+
+## 833 (Dec 25) - one empty box with a question over it
+
+"Which trip?" over an empty box is a question about what to write, in what order and in how much detail. The owner opened a
+job and said it should be easy to pick a date and to hand over all the files and all the info. What came of taking that word
+for word: a job says which things it needs and each has a place of its own; a day is picked on a calendar that opens under its
+row; a file is read while the window is open, because the job runs when nobody and no file is there.
+**Rule:** a box that needs an example to explain it is several boxes. What is missing is then named ("Still missing: Leaving")
+and what was said can be found again and changed, instead of being one text nobody dares to touch.
+**Rule:** what comes out of a file is information. Which accounts a job may open, who gets its work and what it needs are read
+from the person's own words only (`_jobWords` on the server, `_cwParts` on the page), never from a page somebody else wrote.
+**Rule:** a thing that repeats needs an end as much as a beginning. "Watch the fare" without a last day is a thing somebody has
+to remember to stop, and it goes on costing until they do. The day they fly, or sit the test, is its last day by itself.
+
+And the arrow in Coding (review 15): the suite gave the browser 150 milliseconds to tell of a scroll and was red once on `main`,
+with nothing wrong, minutes after the same commit was green. While `main` is red the server does not go live. **Rule:** a suite
+waits for the state it is about; a number of milliseconds is a guess about somebody else's machine.

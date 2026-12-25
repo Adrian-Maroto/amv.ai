@@ -234,18 +234,19 @@ section('Turning on a background job creates REAL scheduled work');
     window._scheduleTask = async (t) => { asked.push(t); return { id: 'auto1' }; };
     const j = _cwDefaultJobs().find(x => x.needs === 'Web research' && x.prompt);
     /* A job that works from what the person told it now asks for that first,
-       so switching one on is no longer fire-and-forget. Answer the real
-       dialog. */
+       so switching one on is no longer fire-and-forget. It is asked in the
+       job's own window (Dec 25): filled there, and Run pressed. */
+    await _loadCrewData(); await _loadCrewView();
     const answering = setInterval(() => {
-      const box = document.getElementById('modal-input');
-      if (!box) return;
-      box.value = 'MY-OWN-DETAILS';
-      const okBtn = document.getElementById('modal-ok');
-      if (okBtn) okBtn.click();
+      const b = document.getElementById('cwp-go'); if (!b || b.disabled) return;
+      document.querySelectorAll('.cwp-ask :is(textarea,input[type="text"])').forEach(e => { e.value = 'MY-OWN-DETAILS'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+      document.querySelectorAll('.cwp-ask .crw-day').forEach(e => { e.dataset.v = _dPlus(_dToday(), 30); e.dispatchEvent(new Event('change', { bubbles: true })); });
+      b.click();
     }, 50);
     cwToggle(j.id);
     await new Promise(r => setTimeout(r, 1400));
     clearInterval(answering);
+    said += ' ' + ((document.querySelector('.cwd') || {}).innerText || ''); closeOvr();
     return { asked, said, saved: (_cwJobs().find(x => x.id === j.id) || {}),
              prompt: j.prompt || '', asks: !!(j.asks && j.asks.q) };
   });
@@ -415,14 +416,13 @@ section('The plan\'s job number is enforced, not just displayed');
     window._scheduleTask = async () => ({ id: 'a' + (++n) });
     /* Jobs that work from what the person told them now ask for it before
        they are created, so switching one on is no longer fire-and-forget.
-       Answer the real dialog rather than avoiding those jobs - the property
+       Answer the real window rather than avoiding those jobs - the property
        under test is the plan limit, and it has to hold on the real path. */
     const answering = setInterval(() => {
-      const box = document.getElementById('modal-input');
-      if (!box) return;
-      box.value = 'Test details for this job.';
-      const okBtn = document.getElementById('modal-ok');
-      if (okBtn) okBtn.click();
+      const b = document.getElementById('cwp-go'); if (!b || b.disabled) return;
+      document.querySelectorAll('.cwp-ask :is(textarea,input[type="text"])').forEach(e => { e.value = 'Test details for this job.'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+      document.querySelectorAll('.cwp-ask .crw-day').forEach(e => { e.dataset.v = _dPlus(_dToday(), 30); e.dispatchEvent(new Event('change', { bubbles: true })); });
+      b.click();
     }, 40);
     /* One at a time, one more than the plan allows. */
     for (const id of free.slice(0, allow + 1)) { cwToggle(id); await new Promise(r => setTimeout(r, 220)); }

@@ -2699,6 +2699,25 @@
    "ko": "dafdf176c476",
    "ta": "a40f87e745c7"
   },
+  "Loyalty card": {
+   "es": "679547237ceb",
+   "zh": "e649de977624",
+   "hi": "1411c8de83d1",
+   "ar": "2195c30e0d28",
+   "pt": "818ad3c828ad",
+   "fr": "659a9995c95d",
+   "de": "2c3884e0467f",
+   "ja": "65205fefb633",
+   "ru": "a57d59daffab",
+   "id": "0bd555617833",
+   "bn": "3cb01fe84505",
+   "ur": "f8c37fc20141",
+   "tr": "4241dd3810d9",
+   "vi": "165deb119ed3",
+   "it": "b767d9cede34",
+   "ko": "ac1bc86856ac",
+   "ta": "e5f1620d77d0"
+  },
   "Manage Subscription": {
    "es": "f47a9ebbab4e",
    "zh": "fb87f3e65dd5",
@@ -8284,6 +8303,25 @@
    "it": "70b395b6343c",
    "ko": "c15635686500",
    "ta": "3c13c758de2a"
+  },
+  "{0} has a password or a card number in it, so it was not added.": {
+   "es": "31ec023ee968",
+   "zh": "671aac7c6051",
+   "hi": "aaaa0806c0aa",
+   "ar": "230b8d07c1ce",
+   "pt": "dc4a06f52160",
+   "fr": "d3b4aec3670e",
+   "de": "5cf221bdc194",
+   "ja": "43395f91c437",
+   "ru": "04d541d38c85",
+   "id": "4140efe6205c",
+   "bn": "428c1ac0c5bd",
+   "ur": "c8dc90a7b3e7",
+   "tr": "08cbef70d4ae",
+   "vi": "7005bd728af9",
+   "it": "cf1479d3cc5c",
+   "ko": "20087b83ce87",
+   "ta": "5337bec6ee9c"
   },
   "{0} invitations are already waiting for an answer. Withdraw some, or use a join link for a whole school or company.": {
    "es": "8d92f7972257",

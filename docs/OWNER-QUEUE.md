@@ -873,8 +873,15 @@ than what was asked, said plainly. All of it holds at every text size, not only 
     The menu there holds Settings, Usage, that place's own (AMV in VS Code and API keys; Design DNA), Help and Sign Out.
     Settings, Usage and Help open over Coding or Studio, also after a refresh, and closing them leaves the preview as it was.
 
-74. **Crew: a job that is easy to set up** ("make crew so easy to run ... easy to pick a date if recurring and to give in
-    all the files, all their info. It should be flawless"), and then the full review of everything, green and on `main`.
+74. **(Done Dec 25.) Crew: a job that is easy to set up** ("make crew so easy to run ... easy to pick a date if recurring and to
+    give in all the files, all their info. It should be flawless").
+    **When:** once on a day, or every hour, day, weekday, week (one press per day of the week) or month, with the time, the first
+    run and a last day - each day picked on a calendar. A job is over by itself after its last day and can be given a new time.
+    **What it needs:** 44 jobs ask for each thing in a place of its own (Flying from, Flying to, Leaving ...), name what is still
+    missing, and do not ask again what was told to another job. **Files:** up to five, by button, dropped or pasted; what AMV
+    keeps of them is there to be read, and a password or a card number is never kept.
+
+75. **The full review of everything, green and on `main`** (asked with 74).
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

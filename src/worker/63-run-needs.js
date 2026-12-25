@@ -80,7 +80,7 @@ const AUTO_CAPABILITIES = [
     needs: 'the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up',
     where: 'the job itself',
     match: /\b(?:(?:send (?:(?:it|this|them) )?|email (?:it|this|them) )to\b(?!\s+(?:me|myself|us|my (?:own )?(?:e-?mail|mail|inbox|mailbox|address|phone))\b)|send (?:it|this|them) off\b|submit (?:it|this|them)\b|hand (?:it|this|them) in\b|hand in (?:my|the|this) (?:homework|assignment|essay|coursework|paper|project|report|work)\b|email (?:my|the) (?:teacher|professor|tutor|boss|manager)\b)/i,
-    has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!(item && item.sendTo && item.sendTo.to) || !!c.school },
+    has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(_jobWords(item && item.detail)) || !!(item && item.sendTo && item.sendTo.to) || !!c.school },
 
   /* GitHub is a Connected account, held on the server like Google, so a
      scheduled run CAN read a repository through it (`repo.read`). This row
@@ -216,7 +216,7 @@ function _autoNeedsFor(item, connected, extra) {
 }
 /* Everything it opens, with which of it is there: a job is proposed with both halves on it. */
 function _autoNeedsAll(item, connected, extra) {
-  const text = String((item && item.detail) || '');
+  const text = _jobWords(item && item.detail);
   const asked = new Set((Array.isArray(extra) ? extra : []).map(String));
   /* What the job DECLARED it opens, folded in through the one table. `boosts`
      is deliberately not read: a source that only improves the answer is not a

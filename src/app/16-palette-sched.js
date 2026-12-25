@@ -307,7 +307,7 @@ async function _runDueAuto(){
        (_mcLocalOnly); the runner never asked the same question. Its next time
        still moves, so the row reads right, but only the server runs it. */
     if(t.autoId){
-      if(t.next<=now){ t.next=(t.sched?_schedNext(t.sched,now):_freqNext(t.freq,now)); changed=true; }
+      if(t.next<=now){ t.next=(t.sched?_schedNext(t.sched,now):_freqNext(t.freq,now)); if(!t.next) t.paused=t.over=true; changed=true; }
       continue;
     }
     if(t.next<=now){
@@ -325,7 +325,7 @@ async function _runDueAuto(){
          this missed time and its last real run, and runs once when the
          engine is back - a reload included, since the mark is saved. */
       if(!canRun){ if(!t.blocked){ t.blocked='engine'; t.blockedAt=now; changed=true; } continue; }
-      t.lastRun=now; t.next=(t.sched?_schedNext(t.sched,now):_freqNext(t.freq,now)); changed=true;
+      t.lastRun=now; t.next=(t.sched?_schedNext(t.sched,now):_freqNext(t.freq,now)); if(!t.next) t.paused=t.over=true; changed=true;   // that was the last of it
       t.heldUntil = 0; delete t.blocked; delete t.blockedAt;
       ranAny=true;
       try{
@@ -443,6 +443,7 @@ async function _schedServer(t, action, extra){
 const _SCHED_OFFLINE = 'AMV\u2019s server could not be reached, so nothing was changed - the job still runs there. Try again in a moment.';
 async function _schedTogglePause(id, quiet){
   const l=_loadSched(); const t=l.find(x=>x.id===id);
+  if(t && t.over){ toast(T('This job is over: its last day has passed. Choose a new time and it runs again.'),'info',6000); return; }
   if(t){
     if(!await _schedServer(t, t.paused ? 'resume' : 'pause')){ if(typeof toast==='function') toast(T(_SCHED_OFFLINE),'error',7000); _schedRefreshViews(); return; }
     t.paused=!t.paused; _saveSched(l); if(!quiet) toast(T(t.paused?'Job paused':'Job resumed'),'info');
@@ -532,7 +533,7 @@ function _schedEditSave(id){
   const cad=($('sce-cad')||{}).value||'daily';
   t.approval=($('sce-appr')||{}).value==='auto'?'auto':'require';
   if(cad==='hourly'){ delete t.sched; t.freq='hourly'; t.next=_freqNext('hourly',Date.now()); }
-  else{ const s=_schedEditRead(t); t.sched=s; delete t.freq; t.next=_schedNext(s,Date.now()); }
+  else{ const s=_schedEditRead(t); t.sched=s; delete t.freq; t.next=_schedNext(s,Date.now()); if(t.over){ delete t.over; t.paused=false; } }
   _saveSched(l);
   apvClose();
   /* The server keeps its own copy and runs from it. This edit was sent and
@@ -613,11 +614,13 @@ function _zoneInstant(tz, y, mo, d, h, mi){
   const real = [a, b].filter(t => wall(t) === want);
   return real.length ? Math.min.apply(null, real) : Math.max(a, b);
 }
-/* The first time after `afterMs` that the schedule is due. Walks the
-   person's calendar a day at a time - bounded, so a schedule that somehow
-   never matches still returns something. */
+/* The first time after `afterMs` that the schedule is due: never before its
+   first day, and 0 once its last day is over (`from` and `until`, days on the
+   person's own calendar). Walks that calendar a day at a time - bounded, so a
+   schedule that somehow never matches still returns something. */
 function _schedNextAt(sc, afterMs){
-  const tz = sc.tz || 'UTC';
+  const tz = sc.tz || 'UTC', from = String(sc.from || '').split('-').map(Number);
+  if(from.length === 3) afterMs = Math.max(afterMs, _zoneInstant(tz, from[0], from[1], from[2], 0, 0) - 1);
   const base = _zoneParts(tz, afterMs);
   for(let i = 0; i <= 62; i++){
     const day = new Date(Date.UTC(base.y, base.mo - 1, base.d + i));
@@ -626,16 +629,19 @@ function _schedNextAt(sc, afterMs){
     /* "The 31st" in a thirty-day month is its last day, not a skipped month. */
     if(sc.cad === 'monthly' && d !== Math.min(sc.dom, new Date(Date.UTC(y, mo, 0)).getUTCDate())) continue;
     const t = _zoneInstant(tz, y, mo, d, sc.hour, sc.minute || 0);
-    if(t > afterMs) return t;
+    if(t > afterMs) return sc.until && day.toISOString().slice(0, 10) > sc.until ? 0 : t;
   }
   return afterMs + 864e5;
 }
+/* Once, on a day somebody picked, is that instant and then no other: 0. */
 function _schedNext(s, from){
   let tz = (s && s.tz) || ''; try{ tz = tz || _myTimeZone() || 'UTC'; new Intl.DateTimeFormat('en-US', { timeZone: tz }); }catch(e){ tz = 'UTC'; }
+  if(s && s.cad === 'once'){ const d = String(s.date || '').split('-').map(Number), t = d.length === 3 ? _zoneInstant(tz, d[0], d[1], d[2], +s.hour || 0, +s.minute || 0) : 0; return t > (from || Date.now()) ? t : 0; }
   return _schedNextAt(Object.assign({ days: [1], minute: 0, dom: 1 }, s, { tz }), from || Date.now());
 }
 
 function _schedHumanOf(s){
+  if(s.until || s.from) return _schedHumanOf(Object.assign({}, s, { until:'', from:'' })) + (s.from ? ', from '+s.from : '') + (s.until ? ', until '+s.until : '');
   const t='at '+_hourLabel(s.hour, s.minute);
   if(s.cad==='daily') return 'Every day '+t;
   if(s.cad==='weekly'){
@@ -653,6 +659,8 @@ try{ window._schedHumanOf=_schedHumanOf; }catch(e){}
    engine, which reads English. '' for no schedule. */
 function _schedSaid(s){
   if(!s || !s.cad) return '';
+  if(s.cad==='once') return _tf('Once, {0}', _dayIn(s.date, { weekday:'long' })+' \u00b7 '+new Date(2024,0,7,+s.hour||0,+s.minute||0).toLocaleTimeString(_loc(),{hour:'numeric',minute:'2-digit'}));
+  if(s.until) return _schedSaid(Object.assign({}, s, { until:'' }))+' \u00b7 '+_tf('until {0}', _dayIn(s.until));
   const L=_pageLang(), at=new Date(2024,0,7,+s.hour||0,+s.minute||0).toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
   if(s.cad==='daily') return _tf('Every day at {0}', at);
   if(s.cad==='monthly') return _tf('Day {0} of each month at {1}', s.dom||1, at);
@@ -670,6 +678,10 @@ const _EVERY_DAY_AT=['Every Sunday at {0}','Every Monday at {0}','Every Tuesday 
 function _daysSaid(ds, width){
   const L=_pageLang(), names=(ds||[]).map(d=>new Date(2024,0,7+(+d)).toLocaleDateString(L,{weekday:width||'long'}));
   try{ return new Intl.ListFormat(L,{type:'conjunction',style:width==='short'?'narrow':'long'}).format(names); }catch(e){ return names.join(', '); }
+}
+/* A day on somebody's calendar ("2027-06-14") as the page writes one: no time zone can move it. */
+function _dayIn(day, how){
+  try{ return new Date(day+'T00:00:00Z').toLocaleDateString(_loc(), Object.assign({ calendar:'gregory', timeZone:'UTC', month:'short', day:'numeric' }, String(day).slice(0,4)===String(new Date().getFullYear()) ? {} : { year:'numeric' }, how)); }catch(e){ return String(day||''); }
 }
 /* How often, when there is no time of day. */
 function _everySaid(r){ r=String(r||''); return T({once:'Runs once','10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
