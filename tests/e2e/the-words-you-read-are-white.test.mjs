@@ -37,8 +37,9 @@ const read = () => page.evaluate(() => {
 
 for (const theme of ['dark', 'light']) {
   section('In ' + theme + ' mode, what you read and press is in the text colour');
-  await page.evaluate((t) => _themeApply(t), theme);
-  await page.waitForTimeout(250);
+  /* Read when nothing is on its way to its colour any more, not after a guess at how long that takes. A word
+     inside a word that fades starts again with it, so it is asked until nothing is left. */
+  await page.evaluate(async (t) => { _themeApply(t); for (let a; (a = document.getAnimations().filter((x) => x instanceof CSSTransition)).length;) await Promise.all(a.map((x) => x.finished.catch(() => {}))); }, theme);
   const r = await read();
   /* The main sidebar's white is a touch softer than the page's (owner, Dec
      15: "a bit less shiny") - still far nearer the text colour than grey. */
